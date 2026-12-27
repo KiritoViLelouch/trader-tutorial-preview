@@ -84,7 +84,7 @@ export function exam(lesson, market, onChange) {
   function render() {
     const items = Array.from({length:6}, (_, i) => questions(lesson, market, state.rounds[i] || 0)[i])
     const missed = items.map((_,i) => i).filter(i => !state.results[i]?.ok)
-    const title = el('h2', '', '第' + (lesson === 1 ? '一' : '二') + '课实战考试')
+    const title = el('h2', '', lesson === 1 ? '持仓与补仓实战考试' : '交易实操考试')
     root.replaceChildren(title)
     if (state.graded) {
       const correct = items.length - missed.length

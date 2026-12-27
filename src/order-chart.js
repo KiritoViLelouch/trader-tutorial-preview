@@ -36,13 +36,14 @@ function orderGraph(prices, min, max, display, onDrag, axisLabel) {
   })
   const guide = svgNode('line', {x1: left, x2: right, class: 'experiment-limit'})
   const limitLabel = svgNode('text', {
-    x: right - 3, class: 'experiment-svg-label experiment-limit-label experiment-halo', 'text-anchor': 'end'
+    x: right, y: 13, class: 'experiment-svg-label experiment-limit-label', 'text-anchor': 'end'
   })
   const dot = svgNode('circle', {r: 5, class: 'experiment-order-dot'})
   const orderLabel = svgNode('text', {
-    x: left + 12, y: y(prices[0]) - 13, class: 'experiment-svg-label experiment-market-label experiment-halo'
+    x: left, y: 13, class: 'experiment-svg-label experiment-market-label'
   }, '市价买入 ' + display(prices[0]))
-  const initialDot = svgNode('circle', {cx: left, cy: y(prices[0]), r: 5, class: 'experiment-market-dot'})
+  // 文字单独占用图顶一行。两种委托在第一档重合时，让较大的市价点露出外圈。
+  const initialDot = svgNode('circle', {cx: left, cy: y(prices[0]), r: 7, class: 'experiment-market-dot'})
   const hitTarget = svgNode('line', {x1: left, x2: right, class: 'experiment-svg-drag experiment-vertical-drag'})
   chart.append(path, guide, initialDot, orderLabel, dot, limitLabel,
     svgNode('text', {x: (left + right) / 2, y: 199, class: 'experiment-svg-label', 'text-anchor': 'middle'}, '报价先后 →'),
@@ -54,7 +55,6 @@ function orderGraph(prices, min, max, display, onDrag, axisLabel) {
       line.setAttribute('y1', String(limitY))
       line.setAttribute('y2', String(limitY))
     }
-    limitLabel.setAttribute('y', String(limitY < top + 18 ? limitY + 14 : limitY - 8))
     limitLabel.textContent = '限价 ' + display(limit)
     if (result.index >= 0) {
       dot.removeAttribute('visibility')

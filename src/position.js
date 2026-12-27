@@ -81,7 +81,7 @@ export function experimentRange(title, {min, max, step, value, format, ticks = [
   if (ticks.length) {
     const strip = el('span', 'experiment-ticks')
     strip.setAttribute('aria-hidden', 'true')
-    for (const tick of ticks) strip.append(el('span', '', format(tick)))
+    for (const tick of ticks) strip.append(el('span', '', format(tick).replace(/\.00$/, '')))
     label.append(strip)
   }
 
@@ -231,7 +231,7 @@ export function mountPosition(root, market, initial, save) {
   const simCard = el('div', 'experiment-card')
   const low = scalePrice(50)
   const high = scalePrice(250)
-  const step = scalePrice(1)
+  const step = isCn ? 0.01 : 0.5
   const currentRange = experimentRange('假设当前股价', {
     min: low, max: high, step, value: state.spot, format: (value) => display(value, true),
     ticks: [50, 100, 150, 200, 250].map(scalePrice), prominent: true,
@@ -290,7 +290,7 @@ export function mountPosition(root, market, initial, save) {
 
   /** @param {'firstLots'|'secondLots'} key */
   function purchaseQuantity(key) {
-    const control = experimentRange('买入股数', {
+    const control = experimentRange(key === 'firstLots' ? '第一笔买入股数' : '第二笔买入股数', {
       min: 0, max: 8, step: 1, value: state[key],
       format: (value) => shareCount(value * spec.lot),
       change(value) { changePlan(key, value) }

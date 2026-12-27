@@ -1,5 +1,5 @@
 import {el, button, link, disclosure, jump} from './dom.js'
-import {db, save, snapshot} from './store.js'
+import {db, snapshot} from './store.js'
 import {mapPage, historyPage} from './outline.js'
 import {exam, examKey} from './exam.js'
 import {mountPosition} from './position.js'
@@ -45,6 +45,7 @@ function settings() {
     const radio = el('input')
     radio.type = 'radio'
     radio.name = 'palette'
+    radio.value = value
     radio.checked = value === (db.palette || '')
     radio.onchange = () => {
       snapshot('palette', value)
@@ -150,7 +151,7 @@ function lesson(id) {
   if (id === 1) holdings(page,market)
   else orders(page,market)
   page.append(sources(market === 'cn'), paper,
-    link(id === 1 ? 'lesson/2' : 'lesson/1', id === 1 ? '下一课 · 市价单、限价单和止损单 →' : '回顾持仓与补仓'),
+    link(id === 1 ? 'lesson/2' : 'lesson/1', id === 1 ? '回顾交易实操 · 市价单、限价单和止损单' : '下一课 · 持仓与补仓 →'),
     link('map','查看课程列表'))
   return page
 }

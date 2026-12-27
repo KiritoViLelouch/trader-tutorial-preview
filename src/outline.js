@@ -2,10 +2,13 @@ import {el, link} from './dom.js'
 import {examKey} from './exam.js'
 import {db} from './store.js'
 
+// 菜单序号可变。sample 是已保存的答卷、进度和收藏链接使用的固定编号。
+/** @type {Array<{title:string, goal:string, sample?:1|2}>} */
 const outline = [
   {title:'动真钱之前', goal:'先算应急金、负债和能承受的损失'},
-  {title:'持仓与补仓', goal:'算持仓盈亏，判断补仓后能否承受再跌'},
-  {title:'市价单、限价单和止损单', goal:'看报价，判断能成交多少、要付多少钱'},
+  {title:'股市基本运行逻辑', goal:'股票是什么，股价为什么变，买了以后去哪儿看盈亏'},
+  {sample:2, title:'交易实操', goal:'看懂市价单、限价单和止损单，逐档算成交额'},
+  {sample:1, title:'持仓与补仓', goal:'算持仓盈亏，判断补仓后能否承受再跌'},
   {title:'仓位管理', goal:'按风险预算决定股数与退出条件'},
   {title:'基金与指数投资', goal:'分散持仓，安排定投和再平衡'},
   {title:'技术分析', goal:'读价格和成交量，检验证据强弱'},
@@ -26,15 +29,14 @@ export function mapPage(progress) {
   root.append(el('h1','',progress ? '建设进度' : '课程列表'))
   if (progress) root.append(el('p','','两课已开放，其余课程准备中。'))
   const list = el('ol','course-list')
-  outline.forEach(({title, goal}, i) => {
-    const active = i === 1 || i === 2
+  outline.forEach(({title, goal, sample}, i) => {
     const entry = el('li')
-    const row = active ? link('lesson/' + i,'','course-row') : el('div','course-row')
+    const row = sample ? link('lesson/' + sample,'','course-row') : el('div','course-row')
     const copy = el('div')
     copy.append(el('strong','',title),el('small','',goal))
-    const done = db[examKey(i,db.market)]?.passed
+    const done = sample && db[examKey(sample, db.market ?? 'us')]?.passed
     row.append(el('span','number', String(i).padStart(2,'0')), copy,
-      el('small','',active ? done ? '✓ 已通过' : db.lastSample === i ? '继续学习' : '开始学习' : '准备中'))
+      el('small','',sample ? done ? '✓ 已通过' : db.lastSample === sample ? '继续学习' : '开始学习' : '准备中'))
     entry.append(row)
     list.append(entry)
   })
@@ -45,8 +47,9 @@ export function mapPage(progress) {
 export function historyPage() {
   const root = el('section')
   root.append(el('h1','','学习档案'),el('p','note','仅保存在本机浏览器。两地练习独立记录。'))
-  for (const lesson of [1,2]) {
-    root.append(el('h2','',outline[lesson].title))
+  for (const {title, sample:lesson} of outline) {
+    if (!lesson) continue
+    root.append(el('h2','',title))
     for (const market of ['us','cn']) {
       const data = db[examKey(lesson,market)]
       const region = market === 'us' ? '美股' : 'A 股'
