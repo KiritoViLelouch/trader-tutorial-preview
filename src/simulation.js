@@ -1,6 +1,6 @@
 import {match} from './math.js'
 
-/** @typedef {'us' | 'cn'} Market */
+/** @typedef {'us' | 'cn' | 'base'} Market */
 /** @typedef {{qty:number, price:number}} Purchase */
 
 /** @param {Market} market */
@@ -12,7 +12,7 @@ export function config(market) {
     }
   }
   return {
-    symbol:'$', lot:1, price:130.5, shares:6, cash:650,
+    symbol:market === 'base' ? '元' : '$', lot:1, price:130.5, shares:6, cash:650,
     fee:3, tax:0, scale:1
   }
 }
