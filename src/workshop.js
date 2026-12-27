@@ -1,5 +1,5 @@
-import {compound, costs, limit, loss, nav} from './math.js'
-import {mountBook} from './labs.js'
+import {compound, costs} from './math.js'
+import {depth} from './execution.js'
 import {button, el, link} from './dom.js'
 import {db, snapshot} from './store.js'
 
@@ -79,15 +79,6 @@ const tools = {
   }
 }
 
-export function orderLab(root) {
-  const prior = db.tool1
-  const order = Array.isArray(prior) ? {
-    side: prior[0] ? 'sell' : 'buy', type: prior[1] ? 'market' : 'limit',
-    price: prior[2], qty: prior[3]
-  } : {}
-  mountBook(root, db.book ?? {order}, state => snapshot('book', state))
-}
-
 export function toolbox(selected = 'book') {
   const view = el('section', 'stack')
   const tabs = el('nav', 'actions')
@@ -101,8 +92,8 @@ export function toolbox(selected = 'book') {
   if (selected !== 'growth' && selected !== 'fees') {
     const panel = el('div')
     view.append(panel)
-    orderLab(panel)
-    view.append(link(4, '回到第 5 课，读懂成交回报 →'))
+    panel.append(depth(db.market === 'cn' ? 'cn' : 'us'))
+    view.append(link('lesson/2', '回到委托课，读懂成交回报 →'))
     return view
   }
 
@@ -150,40 +141,3 @@ export function toolbox(selected = 'book') {
   return view
 }
 
-// 其他旧课保留原来的一维演算。
-const scenarios = {
-  limit: x => ['限额', limit(x), 8000, '能亏 1,000 元 ÷ ' + x + '%，再和闲钱 8,000 元取小值。'],
-  compound: x => ['期末', compound(1000,10,x), 2600, '1,000 元连续乘 ' + x + ' 次 1.1。'],
-  nav: x => ['每份净值', nav(x), 7, '（' + x + ' ＋ 3,000 − 1,000）÷ 2,000。'],
-  cost: x => ['净盈亏', 5 - 2*x, 15, '毛利 5 元 − 两笔费用 ' + 2*x + ' 元。'],
-  loss: x => ['情景损失', loss(x), 3000, '股票 ' + 100*x + ' 元 × 30%。' +
-    (loss(x) > 1200 ? '超过预算。' : '没有超过 1,200 元。')]
-}
-
-export function scenario(root, lesson, row, save) {
-  const lab = lesson.lab
-  const label = el('label', 'stack', lab.label)
-  const range = el('input')
-  range.type = 'range'
-  range.min = lab.min
-  range.max = lab.max
-  range.step = lab.step
-  range.value = row.x ?? lab.start
-  const out = el('output', 'stack')
-  function update() {
-    const x = range.valueAsNumber
-    row.x = x
-    save()
-    const [title, value, scale, explanation] = scenarios[lab.kind](x)
-    out.replaceChildren(el('b', '', x + ' ' + lab.unit), comparison(title, value, scale),
-      el('p', '', explanation + ' 满格为 ' + scale + ' 元。'))
-  }
-  label.append(range)
-  range.oninput = update
-  root.className = 'stack panel'
-  root.append(el('h2', '', lesson.predict), label, out, button('还原示范', () => {
-    range.value = lab.start
-    update()
-  }))
-  update()
-}
