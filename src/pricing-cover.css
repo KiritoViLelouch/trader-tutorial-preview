@@ -46,6 +46,14 @@
   border-inline-end: 2px solid var(--ink);
   background: repeating-linear-gradient(135deg, var(--surface) 0 3px, var(--edge) 3px 4px);
 }
+.pricing-cover-shortfall {
+  position: absolute;
+  inset-block: 0;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-inline-start-style: dashed;
+  background: var(--surface);
+}
 .pricing-cover-facts, .pricing-cover-compare {
   display: flex;
   flex-wrap: wrap;

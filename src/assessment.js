@@ -5,7 +5,7 @@ import {db, save} from './store.js'
 import {radioOptions, numericInput, signedEntry, textInput} from './widgets.js'
 import {feedback, startPaper, extendPaper, submit, retry, variant, displayAnswer} from './tasks.js'
 import {findChapter,studyPath,volumeByKey} from './catalog.js'
-import {rememberPlace,resume,readingPath} from './progress.js'
+import {rememberPlace,resume,readingPath,stageReview,storyPath} from './progress.js'
 import {partsOf, bookUnit, paperQuestions} from './units.js'
 
 /** @param {import('./tasks.js').Task} task @param {string} name
@@ -126,6 +126,10 @@ function nextSteps(id) {
     const dest = readingPath(db,'F11',resume(db,'F11',lower))
     nav.append(link(dest,'接着学下篇 →','button-secondary'),link('0','今天先到这里','button-secondary'))
     return nav
+  }
+  const task = stageReview(db,id)
+  if (task && !task.passed) {
+    nav.append(link(storyPath(id),'接着核对'+task.label+' →','text-link'))
   }
   for (const target of onward[id] ?? []) {
     const chapter = findChapter(target)

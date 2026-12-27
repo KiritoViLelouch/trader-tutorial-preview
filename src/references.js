@@ -39,7 +39,8 @@ const comparison = [
 
 export const annualRelease = {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'}
 
-function sourceList(id,part) {
+/** 给课文和资料检查共用，避免另抄一份网址。 */
+export function sourceList(id,part) {
   if (id === 'F13' && part === 3) return [
     {label:'经济增长与需求',url:'https://www.rba.gov.au/education/resources/explainers/economic-growth.html'},
     {label:'Damodaran，周期企业',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'}

@@ -25,7 +25,7 @@ function depositLab(state,save) {
           n=>n===null?'空白合同':n===110?'原合同':'新合同'))
       }
       const formula = '一年利息 100 × '+rate+'% ＝ '+interest+' 元。本息 100 ＋ '+interest+' ＝ '+deposit+' 元。'
-      if (difference===null) return {items,formula,result:'还不知道能收多少。'}
+      if (difference===null) return {items,formula,result:'存一年能拿 '+deposit+' 元。另一边还不知道能收多少。'}
       const detail = difference===0?'拿到一样多的钱':(difference>0?'多拿 ':'少拿 ')+Math.abs(difference)+' 元'
       return {items,formula,result:'存一年能拿 '+deposit+' 元，另一边能拿 '+contract+' 元。选另一边就会'+detail+'。'}
     },s=>s.side!==-1 && s.rate!==5)
@@ -80,10 +80,10 @@ function appointmentsLab(state,save) {
       return shop.count+' × 5 − 30 ＝ '+(shop.profit<0?'−':'')+Math.abs(shop.profit)+' 元。'
     }
     function describe(shop) {
-      const gain = shop.profit<0?'亏了 ':'利润 '
+      const gain = shop.profit<0?'亏了 ':'利润 +'
       return '做完 '+shop.count+' 单，'+gain+Math.abs(shop.profit)+' 元。'
     }
     const formula = '修理 '+line(repair)+'家具 '+line(furniture)
-    return {items,formula,result:'这个月修理店'+describe(repair)+'家具店'+describe(furniture)}
+    return {items,formula,result:(next?'下月':'这个月')+'修理店'+describe(repair)+'家具店'+describe(furniture)}
   },s=>s.mode==='delay')
 }

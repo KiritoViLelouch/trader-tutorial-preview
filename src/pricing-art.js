@@ -4,6 +4,7 @@ import {revisit} from './revisit.js'
 import {equipmentSheet} from './pricing-cover.js'
 import {priceTiles} from './pricing-tiles.js'
 import {el} from './dom.js'
+import {signedWhole} from './stock-art.js'
 import {amount} from './tasks.js'
 import {action,experiment,row,switches} from './experiment.js'
 import {earningsPerShare,profitMultiple,bookMultiple,salesBill,scenarioPrice,presentValue} from './pricing-math.js'
@@ -14,16 +15,21 @@ export const pricingArt = {1:slicesLab,2:paperPriceLab,3:equipmentLab,4:takeoutL
 function slicesLab(state,save) {
   const gap = amount('店里赚了 60 元，全年共 20 股，我的两股合起来对应多少利润？','元',6,
     '全年利润 ÷ 全年总股数 × 手里股数。填整数。','每股 60 ÷ 20 ＝ 3 元。两股共 6 元。')
+  // 保留原来的纸条，抽取时只改位置，减少动态效果时直接切换。
+  const strips = el('div','profit-slips')
+  strips.setAttribute('role','img')
   return experiment(state,save,{shares:0,picked:0,loss:false},gap,({shares,picked,loss},change)=>{
     const profit = loss ? -20 : 60
     const split = earningsPerShare(profit,shares)
     const headline = el('strong','','全年'+(loss?'亏 20':'赚 60')+' 元　共 '+(shares||'？')+' 股')
     if (!split) return {items:[headline,action('lookup','找股数简表',()=>change({shares:20},'取一股'),true)],
       result:'总股数还没写，先查全店股数。不能拿手里的 2 股代替。'}
-    const strips = el('div','profit-slips')
     strips.setAttribute('aria-label','平分成 '+shares+' 份，已抽出 '+picked+' 份')
-    strips.setAttribute('role','img')
-    for (let i=0;i<shares;i++) strips.append(el('i',i<picked?'taken':''))
+    if (strips.childElementCount!==shares) {
+      strips.replaceChildren()
+      for (let i=0;i<shares;i++) strips.append(el('i'))
+    }
+    Array.from(strips.children).forEach((strip,i)=>strip.classList.toggle('taken',i<picked))
     strips.classList.toggle('loss',loss)
     const take = action('取一股','抽出一条',()=>change({picked:1}),!picked)
     const both = action('取两股','我的两条',()=>change({picked:2}),picked===1)
@@ -34,8 +40,9 @@ function slicesLab(state,save) {
     items.push(!picked ? row(take) : row(take,both,other))
     if (!picked) return {items,result:'每条代表一股。从这 '+shares+' 条里抽出一条。'}
     const {each,pair} = split
-    return {items,formula:profit+' ÷ '+shares+' ＝ '+each+' 元，叫每股收益（EPS）。'+(picked===2?'两股合计 '+pair+' 元。':''),
-      result:'店里全年'+(loss?'亏':'赚')+'了 '+Math.abs(profit)+' 元，平摊到每股是 '+each+' 元。'}
+    const own = picked===2 ? '我的两股合计 '+signedWhole(pair)+' 元。' : ''
+    return {items,formula:signedWhole(profit)+' ÷ '+shares+' ＝ '+signedWhole(each)+' 元，叫每股收益（EPS）。',
+      result:'店里全年'+(loss?'亏':'赚')+'了 '+Math.abs(profit)+' 元，平摊到每股是 '+signedWhole(each)+' 元。'+own}
   },s=>s.picked>0)
 }
 
@@ -50,8 +57,9 @@ function paperPriceLab(state,save) {
     const items = [priceTiles({profit,multiple}),switches('甲厂每股',[3,1,0,-1],profit,n=>change({profit:n}),
       n=>n>0?'赚 '+n+' 元':n<0?'亏 1 元':'持平')]
     if (multiple===null) return {items,
-      formula:profit?'亏损能算出负的商，这里不据它排谁便宜。':'每股利润为 0，不能除以 0。',
-      result:'甲厂这一年没有赚到钱，换个办法比。'}
+      result:'甲厂这一年没有赚到钱，换个办法比。'+(profit<0
+        ? '每股亏 1 元，算出的负数不能用来排谁便宜。'
+        : '每股利润为 0，不能除以 0。')}
     return {items,formula:'股价除以一年每股收益，叫市盈率（PE）。甲 12 ÷ '+profit+' ＝ '+multiple+'，乙 12 ÷ 2 ＝ 6。'+(multiple<6?'甲':'乙')+'的倍数低。',
       result:'按甲厂每股赚 '+profit+' 元算，12 元相当于 '+multiple+' 倍年利润。'}
   },s=>s.laid)
@@ -67,8 +75,10 @@ function equipmentLab(state,save) {
       result:'检查设备后，账面家底还够不够？乙店市值 120 元，净资产 100 元，拿来做对照。'}
     const items = [card,switches('资产假设',[150,100,50,40],assets,n=>change({assets:n}),n=>n+' 元')]
     const net = '净资产 '+assets+' − 50 ＝ '+equity+' 元。'
-    if (multiple===null) return {items,formula:net+(equity<0?'负数不排高低。':'不能除以零。'),
-      result:'扣掉欠款，甲店账面上没有正的净资产可比。'}
+    if (multiple===null) return {items,formula:net,
+      result:'扣掉欠款，甲店账面上没有正的净资产可比。'+(equity<0
+        ? '还缺 '+Math.abs(equity)+' 元，负数不排高低。'
+        : '正好抵完，不能除以零。')}
     return {items,formula:net+'市值除以净资产叫市净率（PB）。甲 80 ÷ '+equity+' ＝ '+multiple+' 倍。',
       result:'按这份账，甲店每 1 元净资产要付 '+multiple.toFixed(2)+' 元，乙店要付 1.20 元。'}
   },s=>s.checked)
@@ -91,7 +101,7 @@ function takeoutLab(state,save) {
         const ink = el('i',bill.profit<0?'below':'')
         ink.style.inlineSize = Math.abs(bill.profit)/220*100+'%'
         scale.append(ink)
-        slip.append(el('span','','花 '+bill.expense+' 元'),scale,el('b','',profitText(bill.profit)))
+        slip.append(el('span','','花 '+bill.expense+' 元'),scale,el('b','',bill.profit?'利润 '+signedWhole(bill.profit)+' 元':'不赚不亏'))
       }
       receipts.append(slip)
     }
@@ -132,7 +142,7 @@ function estimatesLab(state,save) {
     if (!guess) return {items,result:missing?'缺少倍数依据，试算价留空。':'还缺一枚印章。先用 6 倍试算两张纸。'}
     const {price,gap} = guess
     return {items,formula:profit+' × '+times+' ＝ '+price+' 元。'+(quote?'四种假设算出 6 至 18 元，只有每股赚 2 元的两种够到报价。':'只按选中的假设算。'),
-      result:'按每股赚 '+profit+' 元、愿付 '+times+' 倍算，我算出 '+price+' 元'+(quote?'，比 10 元报价'+(gap>0?'高':'低')+' '+Math.abs(gap)+' 元':'')+'。'}
+      result:'仅作假设。按每股赚 '+profit+' 元、愿付 '+times+' 倍算，我算出 '+price+' 元'+(quote?'，比 10 元报价'+(gap>0?'高':'低')+' '+Math.abs(gap)+' 元':'')+'。'}
   },s=>s.quote)
 }
 
@@ -149,8 +159,8 @@ function discountLab(state,save) {
     items.push(switches('年比例',[0,10,25],rate,n=>change({rate:n,side:1}),n=>n+'%'),
       action('future',future?'明年收 0 元':'明年收 110 元',()=>change({future:future?0:110,side:1})))
     const factor = (1+rate/100).toFixed(2)
-    const formula = forward ? today+' × '+factor+' ＝ '+future+' 元。原路核对，乘回同一个数。' :
-      future+' ÷ '+factor+' ＝ '+today+' 元。折回来的金额叫现值，用的年比例叫折现率。'
+    if (forward) return {items,result:'走回明年核对，'+today+' × '+factor+' ＝ '+future+' 元。'}
+    const formula = future+' ÷ '+factor+' ＝ '+today+' 元。折回来的金额叫现值，用的年比例叫折现率。'
     return {items,formula,result:'按一年 '+rate+'% 换算，明年的 '+future+' 元相当于今天的 '+today+' 元。'}
   },s=>s.side>0)
 }

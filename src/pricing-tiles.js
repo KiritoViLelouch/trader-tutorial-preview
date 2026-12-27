@@ -4,8 +4,9 @@ import {el} from './dom.js'
 function factoryStrip(name, profit, multiple) {
   const item = el('div', 'pricing-tiles-row')
   const reading = el('div', 'pricing-tiles-reading')
-  const result = profit > 0 ? '赚 +' + profit : profit < 0 ? '亏 −' + Math.abs(profit) : '赚 0'
-  reading.append(el('span', '', name + ' · 一年' + result + ' 元/股'))
+  const result = profit > 0 ? '赚 +' + profit + ' 元/股' :
+    profit < 0 ? '亏 −' + Math.abs(profit) + ' 元/股' : '不赚不亏'
+  reading.append(el('span', '', name + ' · 一年' + result))
   reading.append(el('strong', '', multiple === null ? '不作倍数比较' : multiple + ' 倍'))
   item.append(reading)
   if (multiple === null) return item

@@ -72,3 +72,17 @@ export function resume(db, id, book = null) {
   const order = book?.parts ?? readingOrder(chapter).filter(n=>chapter.sections[n-1])
   return order.find(part => !db.study?.[sectionKey(id, part)]?.done) ?? order[0]
 }
+
+/** 每个综合任务按路线保存。小考满分或只做完最后一节，都不能替代验算。 */
+export function stageReview(db,id) {
+  const chapter = findChapter(id)
+  if (!chapter?.task || !storyPath(id)) return null
+  const part = readingOrder(chapter).at(-1)
+  if (!part || !chapter.sections[part-1]) return null
+  /** @type {Record<string,import('./story-end.js').Review>} */
+  const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
+  return {
+    label:chapter.task,
+    passed:Object.values(reviews).some(review=>review?.passed===true)
+  }
+}

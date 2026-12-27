@@ -3,7 +3,7 @@ import {el, link} from './dom.js'
 import {svg} from './widgets.js'
 import {db} from './store.js'
 import {catalog, openChapters, openSections, chaptersIn, stages, volumes, readingOrder, sectionKey, studyPath} from './catalog.js'
-import {completed, validPlace, readingPath} from './progress.js'
+import {completed, validPlace, readingPath, stageReview} from './progress.js'
 import {available, partsOf, units} from './units.js'
 import {nextPart} from './outline.js'
 
@@ -41,8 +41,13 @@ function status(chapter) {
   if (!available(id)) return '准备中'
   const size = partsOf(id).length
   const done = completed(db,chapter)
+  const task = stageReview(db,id)
   if (size === count && volumes(chapter).every(book=>db.papers?.[book.key]?.attempts.some(attempt =>
-    attempt.marks.length===paperQuestions(chapter,book).length && attempt.score===100))) return '小考通过'
+    attempt.marks.length===paperQuestions(chapter,book).length && attempt.score===100))) {
+    if (task) return task.passed ? '小考和综合任务通过' : '小考通过，综合任务待核对'
+    return '小考通过'
+  }
+  if (task?.passed) return '综合任务通过，小考待完成'
   if (done === count) return '已学完'
   if (done) return '已学 ' + done + ' 节'
   if (db.lastRead?.id === id) return '在读'

@@ -32,6 +32,13 @@ export function equipmentSheet({assets, equity, multiple, checked}) {
   const owed = el('span', 'pricing-cover-debt')
   owed.style.inlineSize = (debt / scale * 100) + '%'
   track.append(owed)
+  if (equity < 0) {
+    // 欠款超过资产的那一段留空。否则正好抵完和资不抵债会画成一样。
+    const shortfall = el('span', 'pricing-cover-shortfall')
+    shortfall.style.insetInlineStart = (assets / scale * 100) + '%'
+    shortfall.style.inlineSize = (-equity / scale * 100) + '%'
+    track.append(shortfall)
+  }
 
   const facts = el('div', 'pricing-cover-facts')
   const balance = equity < 0 ? '账面缺口 −' + Math.abs(equity) : '账面家底 ' + equity
