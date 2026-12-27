@@ -1,11 +1,3 @@
-:root {
-  --race-step-thickness: 4px;
-  --race-step-gap: 4px;
-  --race-column-gap: clamp(13px, 4vw, 37px);
-  --race-chart-size: 133px;
-  --race-chart-size-wide: 153px;
-}
-
 .race-card { min-width: 0; container-type: inline-size; }
 .race-progress {
   display: grid;
@@ -35,8 +27,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px 12px;
-  margin-block: 0 22px;
+  gap: var(--micro) var(--subtle-gap);
+  margin-block: 0 var(--paragraph-gap);
 }
 .race-toolbar strong { min-width: 0; line-height: 1.35; }
 .race-advance, .race-sell {
@@ -81,7 +73,7 @@
   white-space: nowrap;
 }
 .race-change { display: block; margin-block-start: 1px; font-size: var(--body); }
-.race-plot { height: var(--race-chart-size); margin-block: 11px 10px; }
+.race-plot { height: var(--race-chart-size); margin-block: 11px var(--caption-gap); }
 .race-limit-line { stroke: var(--ink); stroke-width: 1.5px; }
 .race-sale-mark {
   transform: translate(-5px, -5px);
@@ -91,7 +83,7 @@
 }
 .race-sell { width: 100%; }
 .race-sell[aria-disabled='true'] { cursor: default; }
-.race-feedback { min-height: 2.6em; margin-block-start: 8px; }
+.race-feedback { min-height: 2.6em; margin-block-start: var(--tight); }
 @container (min-width: 420px) {
   .race-plot { height: var(--race-chart-size-wide); }
 }

@@ -20,7 +20,7 @@ function marketLine(plot, market, quote, step) {
   if (market === 'A' && step >= 4) {
     graph.push(
       svg('line', {x1: 0, x2: '70%', y1: level(18), y2: level(18), class: 'race-limit-line'}),
-      svg('text', {x: 0, y: level(18), dy: 14, class: 'chart-label'}, '首日最低 18')
+      svg('text', {x: 0, y: level(18), dy: 22, class: 'chart-label'}, '首日最低 18')
     )
   }
   for (let index = 1; index < path.length; index++) {

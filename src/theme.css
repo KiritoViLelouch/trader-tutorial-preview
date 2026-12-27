@@ -72,6 +72,58 @@
   --step: 44px;
   --rule: 2px;
   --heavy: 4px;
+  --micro: 4px;
+  --block-gap: 40px;
+  --market-title: 2.375rem;
+
+  /* 通用控件、价格牌和成交单 */
+  --widget-thumb-width: 40px;
+  --widget-thumb-height: 28px;
+  --widget-thumb-radius: 14px;
+  --widget-thumb-shadow: 0 1px 4px rgb(0 0 0 / 16%);
+  --widget-track-size: 6px;
+  --widget-track-radius: 3px;
+  --widget-range-gap: var(--subtle-gap);
+  --widget-option-size: 52px;
+  --widget-radio-size: 22px;
+  --widget-radio-checked: 7px;
+  --widget-entry-height: 56px;
+  --widget-entry-size: 34px;
+  --widget-text-height: 148px;
+  --widget-price-width: 60px;
+  --widget-price-height: 28px;
+  --widget-price-radius: 4px;
+  --widget-price-size: 15px;
+  --widget-bar-height: 16px;
+  --widget-rule: var(--rule);
+  --widget-line: var(--card-line);
+  --widget-curve: 3px;
+  --widget-trend: 2.5px;
+  --widget-dot-border: 2.5px;
+  --widget-stats-gap: 18px;
+  --widget-note-gap: var(--caption-gap);
+
+  /* 图示和演练 */
+  --art-sheet-size: 350px;
+  --art-chart-size: 480px;
+  --art-action-gap: var(--tight);
+  --art-cell-gap: 3px;
+  --art-figure-gap: var(--inset);
+  --art-ruler-size: 300px;
+  --art-recovery-size: 64px;
+  --art-progress-size: 20px;
+  --art-chart-stroke: 2.5px;
+  --art-reading-size: clamp(2rem, 6.4vw, 2.8rem);
+  --art-outline: var(--card-line);
+  --art-selected: var(--rule);
+
+  /* 双市场对照 */
+  --race-step-thickness: 4px;
+  --race-step-gap: var(--micro);
+  --race-column-gap: clamp(13px, 4vw, 37px);
+  --race-chart-size: 133px;
+  --race-chart-size-wide: 153px;
+
   --font: 'Barlow Num', 'PingFang SC', 'HarmonyOS Sans SC', MiSans, 'Microsoft YaHei UI',
     'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   font-family: var(--font);
@@ -81,6 +133,7 @@
   font-variant-numeric: tabular-nums;
   -webkit-font-smoothing: antialiased;
 }
+[data-palette="base"] { --gain: var(--ink); --loss: var(--ink); }
 [data-palette="cn"] { --gain: var(--red); --loss: var(--green); }
 [data-palette="us"] { --gain: var(--green); --loss: var(--red); }
 
@@ -136,11 +189,11 @@ details > p + p { margin-block-start: var(--tight); }
 .site-nav, .line-heading { justify-content: space-between; }
 .nav-links { flex-shrink: 0; }
 .back::before {
-  content: ''; width: 9px; height: 9px; transform: rotate(45deg); margin-inline: 3px 12px;
+  content: ''; width: 9px; height: 9px; transform: rotate(45deg); margin-inline: 3px var(--subtle-gap);
   flex-shrink: 0; border-inline-start: 1.5px solid currentColor; border-block-end: 1.5px solid currentColor;
 }
 .site-footer nav, .shortcuts, .actions { flex-wrap: wrap; }
-.site-footer { font-size: var(--small); color: var(--muted); margin-block: var(--section-gap) 32px; border-top: 1px solid var(--line); }
+.site-footer { font-size: var(--small); color: var(--muted); margin-block: var(--section-gap) var(--between); border-top: 1px solid var(--line); }
 .site-footer nav { color: var(--ink); padding-block: var(--tight); row-gap: 0; }
 .warning { border: 1px solid var(--ink); padding: var(--tight); }
 main { padding-block-start: var(--gap); min-height: 60vh; }
@@ -154,7 +207,7 @@ main { padding-block-start: var(--gap); min-height: 60vh; }
 .button-primary { background: var(--ink); color: var(--surface); }
 .button-secondary { border: 1px solid var(--edge); background: var(--surface); }
 .full { width: 100%; margin-block: var(--paragraph-gap) var(--tight); }
-.eyebrow a { color: var(--ink); padding-block: 10px; }
+.eyebrow a { color: var(--ink); padding-block: var(--caption-gap); }
 .feedback:not(:empty) { margin-block: var(--caption-gap); }
 .contents, .corrections { margin-top: var(--paragraph-gap); }
 .exam-item h2 { margin-block: var(--gap); }
@@ -169,32 +222,32 @@ main { padding-block-start: var(--gap); min-height: 60vh; }
 .contents > .text-link { margin-top: var(--tight); }
 .number-task .note { margin-block: var(--tight) var(--inset); }
 .exam-form { margin-block-start: 36px; }
-.exam-item { padding-block: var(--tight) 32px; border-top: 1px solid var(--line); }
+.exam-item { padding-block: var(--tight) var(--between); border-top: 1px solid var(--line); }
 .exam-item:first-child { border-top: 2px solid var(--ink); }
 .line-heading small { flex-shrink: 0; }
 .exam-item p + label { margin-block-start: var(--inset); }
 .score { font-size: var(--score); line-height: 1.1; }
 .score small { font-size: var(--heading); }
 .grade, .depth table { width: 100%; border-collapse: collapse; margin-block: var(--gap); }
-.grade td, .grade th, .depth td, .depth th { padding-block: 12px; border-bottom: 1px solid var(--line); text-align: right; }
+.grade td, .grade th, .depth td, .depth th { padding-block: var(--subtle-gap); border-bottom: 1px solid var(--line); text-align: right; }
 .grade th:first-child, .depth th:first-child { text-align: left; }
 .grade thead, .depth thead { color: var(--muted); font-size: var(--label); }
 .grade td:last-child { font-size: var(--minor); }
 .grade tr:last-child td, .grade tr:last-child th { border-color: var(--ink); }
-.corrections { margin-block-end: 32px; }
+.corrections { margin-block-end: var(--between); }
 .correction, .history section { border-top: 1px solid var(--line); padding-block: var(--caption-gap); }
 .correction summary { font-size: var(--body); }
 blockquote { white-space: pre-wrap; padding: var(--inset); background: var(--soft); margin-block: var(--inset); }
 .exam h2 + p, .history .lead, .chapter .lead { margin-block-end: var(--gap); }
 
 .stack, .fields, .lesson-grid, .depth, .stop { display: grid; gap: var(--gap); }
-.fields label { display: grid; gap: 4px; }
+.fields label { display: grid; gap: var(--micro); }
 .fields input, select {
   background: var(--surface); min-height: var(--target); max-width: 100%;
   border: 1px solid var(--edge); padding: 6px var(--tight); border-radius: var(--control-radius);
 }
 .depth .actions, .stack .actions { gap: var(--tight); }
-.depth button, .stack .actions a { padding-inline: 12px; font-size: var(--nav); }
+.depth button, .stack .actions a { padding-inline: var(--subtle-gap); font-size: var(--nav); }
 .depth ol { padding-inline-start: var(--gap); font-size: var(--nav); }
 .depth ol:empty { display: none; }
 .depth table { margin-block: 0; }

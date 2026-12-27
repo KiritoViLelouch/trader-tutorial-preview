@@ -9,18 +9,18 @@
 .race-log > p { color: var(--muted); }
 .race-log > :nth-child(2) { border-top: var(--rule) solid var(--ink); padding-top: var(--subtle-gap); }
 .race-record { padding-block: var(--subtle-gap); border-top: 1px solid var(--line); }
-.race-record h3 { display: flex; justify-content: space-between; gap: var(--tight); font-size: var(--label); color: var(--muted); font-weight: 500; margin-bottom: 4px; }
+.race-record h3 { display: flex; justify-content: space-between; gap: var(--tight); font-size: var(--label); color: var(--muted); font-weight: 500; margin-bottom: var(--micro); }
 .race-record h3 span { flex-shrink: 0; }
 .race-record .different { color: var(--ink); font-weight: 600; }
 .race-record small, .race-record strong { display: block; }
 .race-record strong { line-height: 1.45; }
 .fork-receipt .widget-ledger { margin-top: 0; min-width: 0; }
-.fork-receipt .widget-ledger-row { display: flex; gap: 4px; flex-wrap: wrap; justify-content: space-between; font-size: var(--label); }
+.fork-receipt .widget-ledger-row { display: flex; gap: var(--micro); flex-wrap: wrap; justify-content: space-between; font-size: var(--label); }
 .fork-receipt .widget-ledger-total { font-weight: 600; font-size: var(--minor); }
 .fork-receipt .note { margin-block-start: var(--tight); }
 .fork-tables { display: grid; gap: var(--reader-end); margin-block: var(--reader-end) var(--between); }
 .fork-tables section > p { margin-block: var(--tight) var(--inset); color: var(--muted); }
-.common-topic { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); min-height: var(--action-height); border-bottom: 1px solid var(--line); padding-block: 4px; }
+.common-topic { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); min-height: var(--action-height); border-bottom: 1px solid var(--line); padding-block: var(--micro); }
 .common-topic:first-of-type { border-top: var(--rule) solid var(--ink); }
 .fork-tables a { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--nav); flex-shrink: 0; }
 .fork-tables .ready { font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }

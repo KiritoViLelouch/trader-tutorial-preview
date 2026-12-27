@@ -73,7 +73,7 @@ function quote(state,market) {
   let message = ''
   if (soldAt !== null) message = '已卖完。图里股价还在变，这笔结果已经定了。'
   else if (step < 2) message = state.tried?.[market] ? '刚才只是试单，还没有买入。' : '还没有 100 股。'
-  else if (market === 'U') message = '这时有人接，今天买的也能卖。'
+  else if (market === 'U') message = step < 5 ? '这时有人接，今天买的也能卖。' : '现在每股 15 美元，有人肯买。'
   else if (step < 5) message = '今天买的，下一交易日才可卖出。'
   else if (step === 5) message = state.tried?.A ? '已排队，没人接。今天没卖掉。' : '可以报卖价了，能成交吗？'
   else message = '现在每股 15 元，有人买了。'

@@ -2,7 +2,7 @@ import {el, link, button, jump} from './dom.js'
 import {db, save} from './store.js'
 import {radioOptions, numericInput, textInput} from './widgets.js'
 import {feedback, startPaper, extendPaper, submit, retry, variant, displayAnswer} from './tasks.js'
-import {studyPath} from './catalog.js'
+import {findChapter,studyPath} from './catalog.js'
 import {units, partsOf} from './units.js'
 
 /** @param {import('./tasks.js').Task} task @param {string} name
@@ -16,6 +16,8 @@ export function answerField(task, name, value, change, compact = false) {
   const field = el('div', 'number-task')
   const {node, input} = numericInput('你的答案', task.unit, name)
   input.value = value ?? ''
+  input.setAttribute('aria-label',task.prompt + ' 单位' + task.unit)
+  field.append(el('p','',task.prompt),el('p','note',task.hint))
   input.oninput = () => change(input.value)
   if (task.hint?.includes('负数')) {
     const sign = button('±', () => {
@@ -28,12 +30,10 @@ export function answerField(task, name, value, change, compact = false) {
     field.classList.add('signed-task')
     const group = el('div','signed-entry')
     group.append(sign,node)
-    field.append(el('p','',task.prompt),el('p','note',task.hint),group)
-    input.setAttribute('aria-label',task.prompt + ' 单位' + task.unit)
-    return field
+    field.append(group)
+  } else {
+    field.append(node)
   }
-  input.setAttribute('aria-label', task.prompt + ' 单位' + task.unit)
-  field.append(el('p','',task.prompt), el('p','note',task.hint),node)
   return field
 }
 
@@ -91,6 +91,29 @@ export function independent(task, record) {
     form.append(field,check,result)
   }
   return form
+}
+
+// 直接指向能打开的第一节，未开放的章不生成入口。
+/** @type {Record<string,string[]>} */
+const onward = {
+  F2:['F4'], F4:['F5','compare'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['compare'],
+  compare:['A4','U3'], A4:['compare'], U3:['compare']
+}
+
+function nextSteps(id) {
+  const nav = el('nav','exam-next')
+  nav.setAttribute('aria-label','接着学')
+  for (const target of onward[id] ?? []) {
+    const chapter = findChapter(target)
+    const first = partsOf(target)[0]
+    if (!chapter || !first) continue
+    const label = target === 'compare'
+      ? (id === 'U3' ? '回分岔口，对照 A 股' : id === 'A4' ? '回分岔口，对照美股' : '去分岔口，对照两个市场')
+      : (target === 'U3' ? '美股' : target === 'A4' ? 'A 股' : '基础第 ' + target.slice(1) + ' 章') + '　' + chapter.title
+    nav.append(link(studyPath(target,first),label + ' →','button-secondary'))
+  }
+  nav.append(link('map','回到课程地图','text-link'))
+  return nav
 }
 
 /** @param {import('./catalog.js').Chapter} chapter */
@@ -205,7 +228,7 @@ export function exam(chapter) {
       button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', () => {
         retry(paper)
         refresh()
-      },'button-primary full'),link('map','回到课程地图','text-link'))
+      },'button-primary full'),nextSteps(id))
   }
 
   function refresh() {

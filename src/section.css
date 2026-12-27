@@ -1,4 +1,4 @@
-body:has(.lesson) .site-nav { border-bottom: 1px solid var(--line); padding-block: 4px; }
+body:has(.lesson) .site-nav { border-bottom: 1px solid var(--line); padding-block: var(--micro); }
 .lesson-menu { position: relative; }
 .lesson-menu > summary { list-style: none; display: flex; align-items: center; gap: var(--tight); }
 .lesson-menu > summary::after {
@@ -8,12 +8,12 @@ body:has(.lesson) .site-nav { border-bottom: 1px solid var(--line); padding-bloc
 .lesson-menu[open] > summary::after { transform: rotate(225deg); margin-bottom: -3px; }
 .lesson-menu > summary::-webkit-details-marker { display: none; }
 .lesson-menu .contents {
-  position: absolute; top: 100%; right: 0; margin: 4px 0 0; width: min(23rem, 100vw - 2 * var(--gap));
+  position: absolute; top: 100%; right: 0; margin: var(--micro) 0 0; width: min(23rem, 100vw - 2 * var(--gap));
   padding: var(--inset); max-height: 75vh; overflow: auto; z-index: 5;
   background: var(--canvas); border: 1px solid var(--line); border-top: var(--rule) solid;
 }
 .lesson .lead { color: var(--muted); text-wrap: pretty; }
-.recall { margin-top: 4px; color: var(--muted); }
+.recall { margin-top: var(--micro); color: var(--muted); }
 .recall[open] { color: var(--ink); }
 .section-meter, .section-nav { display: flex; align-items: center; gap: var(--subtle-gap); }
 .section-meter { margin-block: var(--inset); }
@@ -58,7 +58,7 @@ body:has(.lesson) .site-nav { border-bottom: 1px solid var(--line); padding-bloc
 .outcome .shortcuts { justify-content: space-between; color: var(--muted); padding-block-start: var(--tight); }
 @media (max-width: 370px) {
   .lesson-menu summary, .section-nav a { font-size: var(--label); }
-  .short-options .widget-option { padding-inline: 4px; }
+  .short-options .widget-option { padding-inline: var(--micro); }
 }
 @media (min-width: 1120px) {
   .lesson header { margin-bottom: var(--gap); }
@@ -71,3 +71,12 @@ body:has(.lesson) .site-nav { border-bottom: 1px solid var(--line); padding-bloc
 .signed-entry { display: grid; grid-template-columns: auto minmax(0,1fr); gap: var(--tight); align-items: center; min-width: 0; }
 .change-sign { min-width: var(--target); min-height: var(--target); font-size: var(--minor); border: 1px solid var(--border); border-radius: var(--control-radius); }
 .signed-entry .widget-field-label { display: none; }
+
+.exam-next {
+  display: grid;
+  justify-items: stretch;
+  gap: var(--subtle-gap);
+  margin-top: var(--subtle-gap);
+  text-align: center;
+}
+.exam-next .text-link { justify-self: center; }

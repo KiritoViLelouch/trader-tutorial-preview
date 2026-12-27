@@ -16,7 +16,8 @@ const same = [
   {lesson:'F6', text:'买卖会有费用，次数多了，费用会积累'},
   {lesson:'F9', text:'都能把钱分给多家公司，少受一家出事的影响'},
   {lesson:'F11',text:'上市公司都要定期公布经营和财务情况'},
-  {lesson:'F14',text:'每天的价格和成交股数都能画成图'}
+  {lesson:'F14',text:'每天的价格和成交股数都能画成图'},
+  {lesson:'F7',text:'用借来的钱买得更多，价格下跌时也会亏得更多'}
 ]
 
 const differences = [
@@ -67,7 +68,7 @@ function tables() {
       if (item.id) cell.append(destination(item.id))
     }
   }
-  different.append(table,el('p','note','A 股以沪深主板为例，新股刚上市的前 5 个交易日另算。表中列常规交易时间。美股能否买不到一股，要看帮你交易的机构，也就是券商。'))
+  different.append(table,el('p','note','A 股以沪深主板为例，新股刚上市的前 5 个交易日另算。表中列常规交易时间。美股能否只买一股的一部分，要看你的券商。美股卖出时还有小额监管费，这次模拟忽略了这笔钱。'))
   group.append(common,different)
   return group
 }
@@ -91,7 +92,8 @@ function logBook(frame) {
     const line = el('section','race-record')
     const heading = el('h3')
     const usGone = frame.U.soldStep !== null && frame.U.soldStep < index+1
-    const aligned = step.same && !usGone
+    const soldTogether = (frame.A.soldStep === index+1) === (frame.U.soldStep === index+1)
+    const aligned = step.same && !usGone && soldTogether
     heading.append(step.title,el('span',aligned ? '' : 'different',aligned ? '一样' : '不一样'))
     const pair = el('div','race-comparison')
     function column(title,main,detail,quote) {
@@ -123,7 +125,7 @@ function ticket(market,quote,fee) {
     {label:'买入含费',value:money(-account.spent)},
     {label:'盈亏',value:money(account.net,2,true),tone:tone(account.net),total:true}
   ])
-  ticket.node.append(el('p','note','账户剩 ' + money(account.balance)))
+  ticket.node.append(el('p','note',(quote.soldAt == null ? '试算后剩 ' : '卖完后剩 ') + money(account.balance)))
   return ticket.node
 }
 
@@ -136,9 +138,11 @@ export function forkPage(record) {
   const heading = el('div','measure fork-intro')
   const h1 = el('h1')
   h1.append('同一笔买卖，',el('span','','走两个市场'))
-  heading.append(h1,el('p','lead',compare.intro),el('p','note','模拟数据 · 沪深主板普通股票与美股。只比较数字，不换算货币。'))
+  heading.append(h1,el('p','lead',compare.intro),el('p','note','模拟数据 · ' + lesson.scene))
   const race = el('div','fork-stage')
   const main = el('section','fork-setup')
+  const recall = el('details','recall')
+  recall.append(el('summary','','开始前，先回想一下'),predict(compare.recall,'recall',record,'recall'))
   const guess = predict(lesson.guess,'guess',record)
   const result = el('p','race-verdict note')
   result.setAttribute('role','status')
@@ -154,8 +158,8 @@ export function forkPage(record) {
   const stage = el('div','lab')
   stage.append(raceArt(state,save,update))
   guess.addEventListener('change',update)
-  main.append(guess,result,el('p','instruction',lesson.action),stage,
-    el('p','note','第一步先试买 1 股，不扣钱。第二步才各买 100 股。每笔费用先假设为 5 元或 5 美元，以你的券商为准。A 股卖出另扣印花税，按卖出金额的 0.05% 算。其余费用，包括美股卖出时的小额监管费，暂时忽略。'),
+  main.append(recall,guess,result,el('p','instruction',lesson.action),stage,
+    el('p','note','第一步试买 1 股，不扣钱。第二步才各买 100 股。帮你买卖的机构叫券商，每笔收多少以它的收费表为准。这里先设每笔收 5 元或 5 美元。A 股卖出另扣一笔税，叫印花税，按卖出金额的 0.05% 算。其余费用暂时忽略。'),
     settings)
   function update() {
     const frame = raceFrame(state)
