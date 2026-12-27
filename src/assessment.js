@@ -1,7 +1,7 @@
 import {el, link, button, jump} from './dom.js'
 import {db, save} from './store.js'
 import {radioOptions, numericInput, textInput} from './widgets.js'
-import {feedback, startPaper, submit, retry, variant, displayAnswer} from './tasks.js'
+import {feedback, startPaper, extendPaper, submit, retry, variant, displayAnswer} from './tasks.js'
 import {studyPath} from './catalog.js'
 import {units, partsOf} from './units.js'
 
@@ -87,6 +87,7 @@ export function exam(chapter) {
   db.papers ??= {}
   /** @type {import('./tasks.js').Paper} */
   const paper = db.papers[id] ??= startPaper(tasks.length)
+  extendPaper(paper,tasks.length)
   const page = el('article', 'narrow exam')
   const taskAt = i => variant(tasks[i], paper.marks[i].turn)
   const topic = i => chapter.sections[numbers[i] - 1]

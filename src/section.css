@@ -64,3 +64,7 @@ body:has(.lesson) .site-nav { border-bottom: 1px solid var(--line); padding-bloc
   .lesson header { margin-bottom: var(--gap); }
   .lesson header .section-meter { margin-block-start: var(--between); }
 }
+
+.vignette { margin-top: var(--reader-end); }
+.vignette > .note { margin-block: var(--tight) var(--gap); }
+.sources summary { font-size: var(--label); color: var(--muted); }

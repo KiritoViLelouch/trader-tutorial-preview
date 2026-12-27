@@ -53,6 +53,22 @@ export function startPaper(size) {
   }
 }
 
+/** 新增末尾小节时，保留已答题、旧卷快照和开放题。原分数仍属于当时的题数。
+ * @param {Paper} paper @param {number} size */
+export function extendPaper(paper, size) {
+  if (paper.marks.length >= size) return
+  paper.marks.push(...startPaper(size - paper.marks.length).marks)
+  if (paper.submitted) {
+    for (const mark of paper.marks) {
+      if (!mark.ok && mark.draft) {
+        mark.draft = ''
+        mark.turn++
+      }
+    }
+    paper.submitted = false
+  }
+}
+
 /** @param {Paper} paper @param {Variants[]} tasks */
 export function submit(paper, tasks) {
   if (paper.submitted) return

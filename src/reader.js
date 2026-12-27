@@ -7,6 +7,12 @@ import {progress, oldPath, restoreTools, validPlace} from './progress.js'
 import {units, available, partsOf} from './units.js'
 import {exam, predict, independent} from './assessment.js'
 import {feedback} from './tasks.js'
+import {endings} from './ending.js'
+import {vignette} from './story-end.js'
+import {stockArt} from './stock-art.js'
+import {listingArt} from './listing-art.js'
+import {works} from './tea.js'
+import {references} from './references.js'
 import {practice} from './practice.js'
 import {radioOptions} from './widgets.js'
 import {portfolio, averaging} from './portfolio.js'
@@ -38,9 +44,11 @@ function settings() {
 }
 
 /** @param {import('./story.js').Section} lesson
- * @param {import('./progress.js').SectionProgress} record */
-function activity(lesson, record) {
+ * @param {import('./progress.js').SectionProgress} record @param {number} part */
+function activity(lesson, record, part) {
   const spec = lesson.activity
+  if (spec === 'stock') return stockArt(part, record.art ??= {}, save)
+  if (spec === 'listing') return listingArt(record.art ??= {},save,works)
   if (spec === 'portfolio') return portfolio(db['position-base'] ??= {}, save)
   if (spec === 'averaging') return averaging(db['position-base'] ??= {}, save)
   if (spec === 'limit') return limitOrder(db['chart-base'] ??= {}, save)
@@ -100,7 +108,7 @@ function readSection(chapter, part) {
   page.append(intro)
   const lab = el('div','lab')
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
-  lab.append(activity(lesson,record))
+  lab.append(activity(lesson,record,part))
   function tried() {
     record.tried = true
     updateReason()
@@ -125,19 +133,30 @@ function readSection(chapter, part) {
     const {id,part,label} = lesson.review
     outcome.append(link(studyPath(id,part),label + ' →','text-link'))
   }
+  const sources = references(id,part)
+  if (sources) outcome.append(sources)
   outcome.append(independent(lesson.exercise,record))
   const parts = partsOf(id)
   const next = parts.find(n => n > part)
   const previous = parts.filter(n => n < part).at(-1)
+  if (!next && endings[id]) {
+    page.append(outcome)
+    const finalCase = el('section','vignette')
+    finalCase.append(el('h2','','串起来试试'),el('p','note','模拟数据 · 做完可以换一组数字重来。'),
+      vignette(record.ending ??= {},save,endings[id]))
+    page.append(finalCase)
+  }
+  const tail = el('div','measure outcome')
   const footer = el('nav','section-nav')
   if (previous) footer.append(link(studyPath(id,previous),'上一节','button-secondary'))
   footer.append(next ? link(studyPath(id,next),'下一节　' + chapter.sections[next-1] + ' →','button-primary') :
     link('exam/' + id,'做小考 →','button-primary'))
-  outcome.append(footer)
+  tail.append(footer)
   const links = el('nav','shortcuts')
   links.append(link('chapter/' + id,'小节目录'),link('exam/' + id,'直接做题'),link('map','课程地图'))
-  outcome.append(links)
-  page.append(outcome)
+  tail.append(links)
+  if (!outcome.parentElement) page.append(outcome)
+  page.append(tail)
   return page
 }
 

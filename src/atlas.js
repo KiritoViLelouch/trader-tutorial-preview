@@ -40,7 +40,7 @@ function status(chapter) {
   if (!available(id)) return '准备中'
   const size = partsOf(id).length
   const done = completed(db,chapter)
-  if (size === count && db.papers?.[id]?.attempts.some(attempt => attempt.score === 100)) return '小考通过'
+  if (size === count && db.papers?.[id]?.attempts.some(attempt => attempt.marks.length === size && attempt.score === 100)) return '小考通过'
   if (done === count) return '已学完'
   if (done) return '已学 ' + done + ' 节'
   if (db.lastRead?.id === id) return '在读'
