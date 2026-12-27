@@ -40,6 +40,29 @@ const comparison = [
 export const annualRelease = {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'}
 
 function sourceList(id,part) {
+  if (id === 'F12' && part === 6) return [
+    {label:'现值的定义与计算',url:'https://www.investopedia.com/terms/p/presentvalue.asp'}
+  ]
+  if (id === 'F12' && part === 5) return [
+    {label:'SEC 报表指南',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'市盈率',url:'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/pe.html'}
+  ]
+  if (id === 'F12' && part === 4) return [
+    {label:'市销率',url:'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/ps.html'},
+    {label:'SEC 报表指南',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'}
+  ]
+  if (id === 'F12' && part === 3) return [
+    {label:'市净率',url:'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/pbv.html'}
+  ]
+  if (id === 'F12' && part === 2) return [
+    {label:'SEC 报表指南',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'周期企业',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'},
+    {label:'市净率',url:'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/pbv.html'}
+  ]
+  if (id === 'F12' && part === 1) return [
+    {label:'IAS 33 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ias-33-earnings-per-share/'},
+    {label:'SEC 报表指南',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'}
+  ]
   if (id === 'F11' && part === 9) return [
     {label:'IFRS 15 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/'}
   ]
@@ -138,7 +161,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (['F1','F9','F10','F11'].includes(id) ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
+  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (['F1','F9','F10','F11','F12'].includes(id) ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url

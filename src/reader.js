@@ -12,6 +12,7 @@ import {feedback} from './tasks.js'
 import {endings} from './ending.js'
 import {decisionSheet} from './decision.js'
 import {vignette} from './story-end.js'
+import {pricingArt} from './pricing-art.js'
 import {companyArt} from './company-art.js'
 import {timingArt} from './timing-art.js'
 import {basketArt} from './basket-art.js'
@@ -84,6 +85,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'offers') return offersArt(record.art ??= {},save)
   if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
   if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
+  if (spec === 'pricing') return pricingArt[part](record.art ??= {},save)
   if (spec === 'company') return companyArt[part](record.art ??= {},save)
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
@@ -129,8 +131,8 @@ function readSection(chapter, part) {
   }
   if (lesson.remember) {
     const bridge = el('p','bridge',lesson.remember)
-    if (lesson.review) {
-      bridge.append(' ',revisit(lesson.review,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
+    for (const target of [lesson.review,lesson.related]) {
+      if (target) bridge.append(' ',revisit(target,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
     }
     intro.append(bridge)
   }

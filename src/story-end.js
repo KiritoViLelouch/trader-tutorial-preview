@@ -7,11 +7,28 @@ import {el} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, prompt:string, choices:string[], log:string[],
+ * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
+ * swap?:{label:string,choices:number[],note:string},
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean}} Review */
 /** @typedef {{variantIndex?:number, choices?:number[], reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
+
+/** @param {NonNullable<StoryFrame['comparison']>} pair */
+function comparePrices(pair) {
+  const chart = el('div','price-gap')
+  const maximum = Math.max(pair.left,pair.right,1)
+  for (const [label,n] of [[pair.leftLabel,pair.left],[pair.rightLabel,pair.right]]) {
+    const track = el('div','price-gap-track')
+    const bar = el('i')
+    bar.style.inlineSize = Number(n)/maximum*100+'%'
+    track.append(bar)
+    track.setAttribute('aria-hidden','true')
+    chart.append(el('span','',label+' '+n+' '+pair.unit),track)
+  }
+  return chart
+}
 
 /** 同一条路线的验算单独保存。改动上一步后，不拿原来的金额批改新路线。
  * @param {StoryFrame} frame @param {Review} review @param {()=>void} save */
@@ -103,6 +120,15 @@ export function vignette(state, save, model) {
       else advance()
     }, 'secondary')))
     verification.replaceChildren()
+    if (frame.comparison) verification.append(comparePrices(frame.comparison))
+    if (frame.swap) {
+      const swap = frame.swap
+      verification.append(el('p','note',swap.note),artAction(swap.label,()=>{
+        state.choices = swap.choices.slice()
+        render(true)
+        save()
+      },'secondary'))
+    }
     if (frame.table) {
       const table = el('table','grade')
       const head = table.createTHead().insertRow()

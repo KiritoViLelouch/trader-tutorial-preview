@@ -1,0 +1,59 @@
+.pricing-cover {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.pricing-cover-header {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr);
+  gap: 5px;
+}
+.pricing-cover-quote, .pricing-cover-check {
+  display: grid;
+  min-inline-size: 0;
+  padding: 3px 6px;
+  border: 1px solid var(--ink);
+  background: var(--control);
+}
+.pricing-cover-check {
+  border-style: dashed;
+  background: var(--surface);
+}
+.pricing-cover-track {
+  position: relative;
+  block-size: 17px;
+  border-block-end: 1px solid var(--edge);
+  background: var(--control);
+}
+.pricing-cover-assets, .pricing-cover-debt {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+}
+.pricing-cover-assets {
+  border: 1px solid var(--ink);
+  background: var(--selected);
+}
+.pricing-cover-debt {
+  border: 1px dashed var(--ink);
+  border-inline-end: 2px solid var(--ink);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 3px, var(--edge) 3px 4px);
+}
+.pricing-cover-facts, .pricing-cover-compare {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 6px;
+}
+.pricing-cover-compare {
+  padding-block-start: 3px;
+  border-block-start: 1px solid var(--edge);
+}

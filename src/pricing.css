@@ -1,0 +1,16 @@
+.profit-slips { display: flex; gap: 2px; padding-block: 10px 4px; }
+.profit-slips i { flex: 1; height: 37px; background: var(--control); border: 1px solid var(--ink); border-block-end-style: dashed; }
+.profit-slips .taken { background: var(--selected); transform: translateY(-8px); }
+.profit-slips.loss i { background-image: repeating-linear-gradient(135deg, transparent 0 4px, var(--ink) 4px 5px); }
+@media (prefers-reduced-motion: no-preference) {
+  .profit-slips i { transition: transform .18s ease-out; }
+}
+
+.sales-profit { height: 11px; position: relative; background: linear-gradient(90deg,transparent calc(50% - 1px),var(--ink) 0 calc(50% + 1px),transparent 0); }
+.sales-profit i { position: absolute; height: 100%; inset-inline-start: 50%; background: var(--ink); }
+.sales-profit i.below { inset-inline: auto 50%; background: repeating-linear-gradient(135deg,var(--ink) 0 2px,transparent 2px 4px); }
+
+.price-gap { display: grid; grid-template-columns: auto minmax(0,1fr); align-items: center; gap: var(--tight); margin-block: var(--tight); font-variant-numeric: tabular-nums; }
+.price-gap-track { block-size: 16px; display: flex; border-inline-end: 1px solid var(--ink); background: repeating-linear-gradient(135deg,transparent 0 4px,var(--ink) 4px 5px); }
+.price-gap-track i { background: var(--selected); box-sizing: border-box; border: 1px solid var(--ink); }
+.price-gap-track:last-child i { background: var(--control); }
