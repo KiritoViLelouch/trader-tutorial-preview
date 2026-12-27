@@ -1,4 +1,5 @@
 import {el, link} from './dom.js'
+import {recordedDecision} from './decision.js'
 import {db} from './store.js'
 import {catalog, openChapters, openSections, numberFor, readingOrder, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
 import {completed, resume, storyPath, readingPath} from './progress.js'
@@ -24,7 +25,7 @@ export function contents(chapter, current = 0) {
       el('small','',!active ? '准备中' : done ? '已完成' : part === current ? '在读' : '→'))
     nav.append(item)
   })
-  if (storyPath(id)) nav.append(link(storyPath(id),'章末小情景 →','text-link'))
+  if (storyPath(id)) nav.append(link(storyPath(id),id==='F10'?'章末小情景 · 第 3 阶段综合任务 →':'章末小情景 →','text-link'))
   nav.append(link('exam/' + id,'直接做题 →','text-link'))
   return nav
 }
@@ -79,9 +80,10 @@ export function historyPage() {
       card.append(el('p','note',new Date(attempt.at).toLocaleString('zh-CN') + '　小考 ' + attempt.score + ' 分'))
     }
     const ending = db.study?.[id + '/' + readingOrder(chapter).at(-1)]?.ending
+    if (id==='F10' && ending?.plan?.saved) card.append(recordedDecision(ending.plan.saved))
     if (ending?.reviews) {
       const passed = Object.values(ending.reviews).some(review=>review.passed)
-      card.append(link(storyPath(id),'章末情景 · '+(passed?'已核对通过':'接着核对')+' →','text-link'))
+      card.append(link(storyPath(id),(id==='F10'?'第 3 阶段综合任务 · ':'章末情景 · ')+(passed?'已核对通过':'接着核对')+' →','text-link'))
     }
     root.append(card)
   }

@@ -1,3 +1,4 @@
+import {revisit} from './revisit.js'
 import {answerField} from './assessment.js'
 import {feedback} from './tasks.js'
 import {currentFrame} from './story.js'
@@ -6,10 +7,11 @@ import {el} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, prompt:string, choices:string[], log:string[],
- * checks?:import('./tasks.js').Task[], conclusion?:string, order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
+ * checks?:import('./tasks.js').Task[], conclusion?:string,
+ * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean}} Review */
-/** @typedef {{variantIndex?:number, choices?:number[], reviews?:Record<string,Review>}} StoryState */
+/** @typedef {{variantIndex?:number, choices?:number[], reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
 
 /** 同一条路线的验算单独保存。改动上一步后，不拿原来的金额批改新路线。
  * @param {StoryFrame} frame @param {Review} review @param {()=>void} save */
@@ -33,6 +35,7 @@ function checkRoute(frame,review,save) {
     const i = miss>=0 ? miss : wrong
     if (i>=0) {
       result.textContent = '第 '+(i+1)+' 问，'+scores[i].text
+      if (!scores[i].missing && frame.help?.[i]) result.append(' ',revisit(frame.help[i],'章末情景'))
       const input = form.querySelector('input[name=route-'+i+']')
       if (input instanceof HTMLInputElement && form.isConnected) input.focus()
     } else {

@@ -1,3 +1,4 @@
+import {calendar,feeTimeline,paydays,splitMoney} from './timing-math.js'
 import {shopLoss,demandLoss,settleBill} from './basket-math.js'
 import {ownedLots, shareCost, shopLedger, dayPrices, sessions, overnightPrices, intradayPrices} from './art-math.js'
 import {exposure, roundTrips} from './fee-math.js'
@@ -71,10 +72,38 @@ function falling(part, art, db) {
   return {start:500, now:500+change, floor:trigger*5, note:choice ? '已卖出' : '按触发后的报价估值'}
 }
 
+// 「补一格」的账户只显示本题已知的钱，不带入上一张图的答案。
+const gapAmounts = {
+  'F9/1':100, 'F9/3':30, 'F9/4':100, 'F9/5':100,
+  'F10/1':121, 'F10/2':105, 'F10/3':132, 'F10/4':60, 'F10/5':80
+}
+
 /** @returns {Balance | null} */
 export function lessonBalance(db,id,part) {
   const record = db.study?.[id+'/'+part] ?? {}
   const a = record.art ?? {}
+  const given = gapAmounts[id+'/'+part]
+  if (a.filling && given!=null) return {start:given,now:given,note:'补一格，按这道题给出的钱算'}
+  if (id === 'F10' && part === 1) {
+    return {start:100,now:calendar(a.sample).total,note:'账上加抽屉里的钱'}
+  }
+  if (id === 'F10' && part === 2) {
+    const {year=0,equal=false,watchHigh=false} = a.sample ?? {}
+    const point = feeTimeline(equal)[year]
+    return {start:100,now:watchHigh ? point.high : point.low,
+      note:'第 '+year+' 年，年费率 '+(watchHigh && !equal ? '1.5%' : '0.2%')+' 的账户'}
+  }
+  if (id === 'F10' && part === 3) {
+    return {start:120,now:a.sample?.wallet ?? 120,note:'买饭前钱包里的钱'}
+  }
+  if (id === 'F10' && part === 4) {
+    const {income,total} = paydays(a.sample)
+    return {start:income,now:total,note:'已领到的钱，按当月价算，含未花的现金'}
+  }
+  if (id === 'F10' && part === 5) {
+    const {start,fund,cash} = splitMoney(a.sample)
+    return {start,now:fund+cash,note:'基金和现金合计，另留的应急款不计入'}
+  }
   if (id === 'F9' && part === 5) {
     const {total,paid} = settleBill(a.sample)
     return {start:100,now:total,note:paid ? '已付 40 元，余下三笔合计' : '含暂时卖不掉的借条和股票'}
@@ -140,7 +169,7 @@ export function storyBalance(db,id) {
 
 export function accounts(db) {
   const list = []
-  for (const id of ['F7','F8','F9']) {
+  for (const id of ['F7','F8','F9','F10']) {
     const chapter = findChapter(id)
     for (const part of readingOrder(chapter)) {
       const record = db.study?.[id + '/' + part]

@@ -41,7 +41,7 @@ export function validPlace(place) {
 
 /** 章末情景和末节共用一份存档，单独记住是否正在做情景。 */
 export function storyPath(id) {
-  return /^F[1-9]$/.test(id) ? 'story/' + id : ''
+  return /^F(?:[1-9]|10)$/.test(id) ? 'story/' + id : ''
 }
 
 export function readingPath(db, id, part) {

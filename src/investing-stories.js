@@ -1,4 +1,5 @@
-import {choice} from './tasks.js'
+import {amount,choice} from './tasks.js'
+import {targetPlan} from './timing-math.js'
 
 const repairBills = [
   {start:120,due:40,fall:20},
@@ -51,6 +52,7 @@ function repair(index,picks) {
     story:'周日合计 '+sunday+' 元，周一能拿来付款的现金有 '+cash+' 元。'+payment,
     prompt:'比较同一笔钱的两种走法。',choices:[],log,
     account:{start,now:left,note:short ? '钱不够，未扣款' : '已付修理费，含未卖出的基金'},
+    help:[{id:'F9',part:5,label:'回看用钱日'},{id:'F9',part:4,label:'回看四格公司'}],
     checks:[
       choice('如果只留一半现金，其他条件相同。两条路周日总额相同，哪条路周一会缺钱？',
         ['周日卖光','留到周一','两条都不缺'],1,'卖光就能把基金换成现金。留着基金，周一只能拿出 '+due/2+' 元，还差 '+due/2+' 元。'),
@@ -62,3 +64,76 @@ function repair(index,picks) {
 
 /** @type {import('./story-end.js').StoryModel} */
 export const repairStory = {title:'周一交修理费',variants:['甲组 · 120 元','乙组 · 200 元'],steps:3,frame:repair}
+
+const salaries = [{pay:20,price:5},{pay:40,price:20}]
+
+/** 首月的份额先按新价重算，然后才有第二笔收入。
+ * 取第 3 步前后的两份余额，保留到账时点和调整的方向。 */
+export function monthlyLedger(index,half,holdSecond,adjust) {
+  const {pay,price} = salaries[index]
+  const firstBuy = half ? pay/2 : pay
+  const firstCash = pay-firstBuy
+  const firstUnits = firstBuy/10
+  const secondBuy = holdSecond ? 0 : firstBuy
+  const secondUnits = secondBuy/price
+  const previous = firstUnits*price
+  const beforeFund = previous+secondBuy
+  const beforeCash = firstCash+pay-secondBuy
+  const {total,target,sell} = targetPlan(beforeFund,beforeCash)
+  const fund = adjust ? target : beforeFund
+  const cash = adjust ? target : beforeCash
+  return {pay,price,income:pay*2,firstBuy,firstUnits,firstCash,previous,secondBuy,secondUnits,
+    beforeFund,beforeCash,total,target,sell,fund,cash}
+}
+
+/** @returns {import('./story-end.js').StoryFrame} */
+function monthly(index,picks) {
+  const [half,holdSecond,adjust] = picks
+  const {pay,price,income,firstBuy,firstUnits,firstCash,previous,secondBuy,secondUnits,
+    beforeFund,beforeCash,total,target,sell,fund,cash} = monthlyLedger(index,half,holdSecond,adjust)
+  const log = []
+  if (!picks.length) return {
+    story:'近期用的钱已另留。每月有 '+pay+' 元到账。基金买了不同行业的股票，今天每份 10 元。不收买卖费，现金没有利息。',
+    prompt:'发薪后，你打算每次拿多少买基金？',
+    choices:['全部 '+pay+' 元','一半，剩下的留现金'],log,account:{start:pay,now:pay,note:'第一笔刚到账'}
+  }
+  log.push('第一个月，'+firstBuy+' ÷ 10 ＝ '+firstUnits+' 份，留现金 '+firstCash+' 元。')
+  if (picks.length===1) return {
+    story:'每份从 10 元'+(price<10?'跌':'涨')+'到 '+price+' 元。原来的 '+firstUnits+' 份现在值 '+previous+' 元。第二笔 '+pay+' 元刚到账，连同上月留下的 '+firstCash+' 元，有现金 '+(firstCash+pay)+' 元。',
+    prompt:'第二笔钱到了，今天怎么用？',
+    choices:['照旧，买 '+firstBuy+' 元','这次全留现金'],log,
+    account:{start:income,now:previous+firstCash+pay,note:'第二笔刚到账，按今天的价格算'}
+  }
+  log.push('第二个月到账 '+pay+' 元，'+(holdSecond ? '这笔全留作现金。' :
+    secondBuy+' ÷ '+price+' ＝ '+secondUnits+' 份。')+'合起来基金值 '+beforeFund+' 元，现金 '+beforeCash+' 元。')
+  if (picks.length===2) return {
+    story:'现在共 '+(firstUnits+secondUnits)+' 份，每份 '+price+' 元，基金值 '+beforeFund+' 元。加上现金 '+beforeCash+' 元，共 '+total+' 元。检查目标是各半，允许按金额买卖。',
+    prompt:'现在要把基金和现金调成各半吗？',
+    choices:['不动','调成各半'],log,account:{start:income,now:total,note:'两个月的基金和现金合计'}
+  }
+  log.push(adjust ? (sell>0?'卖出 ':'买入 ')+Math.abs(sell)+' 元基金，两边各 '+target+' 元。' :
+    '没动，基金和现金分别保留 '+fund+' 元、'+cash+' 元。')
+  return {
+    story:'两个月共到账 '+income+' 元。现在基金值 '+fund+' 元，现金 '+cash+' 元，合计 '+total+' 元。',
+    prompt:'核对这条路。下面四问都答对，就通过第 3 阶段综合任务。',choices:[],log,
+    account:{start:income,now:total,note:'两个月的基金和现金合计'},
+    help:[
+      {id:'F10',part:4,label:'回看发薪'},{id:'F10',part:4,label:'回看收据'},
+      {id:'F10',part:5,label:'回看各半'},{id:'F9',part:4,label:'回看四格公司'}
+    ],
+    checks:[
+      choice('哪笔钱在每份从 10 元变到 '+price+' 元之后才到账？',
+        ['第一笔','第二笔','两笔都在变化前'],1,'第二笔钱在价格变化后才来，没参与第一次涨跌。'),
+      amount('单列第二次到账的钱，是多少？','元',pay,
+        '只写当月收到的钱，填整数。','每月收到 '+pay+' 元，别把上月留下的现金算进去。'),
+      amount('按现在的总额调成各半，基金和现金各是多少？','元',target,
+        '每边金额 ＝ 现在的总额 ÷ 2。四舍五入到分。','按现值算，'+total+' ÷ 2 ＝ '+target+' 元。两边相加仍是 '+total+' 元。'),
+      choice('如果换成只投同一行业的基金，多担了哪种风险？',
+        ['每份价格不会再变','现金也会跟跌','同一条坏消息能同时影响多家公司'],2,'投在同一个行业的钱更多，同一件坏事就可能让更多钱一起受影响。')
+    ],
+    conclusion:'不选个股、只做分散投资，学到这里也可以停。'
+  }
+}
+
+/** @type {import('./story-end.js').StoryModel} */
+export const monthlyStory = {title:'两个月后查一次账',variants:['甲组 · 每月 20 元','乙组 · 每月 40 元'],steps:3,frame:monthly}

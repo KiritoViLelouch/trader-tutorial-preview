@@ -10,7 +10,9 @@ import {units, available, partsOf} from './units.js'
 import {exam, predict, independent} from './assessment.js'
 import {feedback} from './tasks.js'
 import {endings} from './ending.js'
+import {decisionSheet} from './decision.js'
 import {vignette} from './story-end.js'
+import {timingArt} from './timing-art.js'
 import {basketArt} from './basket-art.js'
 import {usArt} from './us-art.js'
 import {chinaArt} from './china-art.js'
@@ -18,6 +20,7 @@ import {pnlArt} from './pnl-art.js'
 import {stockArt} from './stock-art.js'
 import {listingArt} from './listing-art.js'
 import {works} from './tea.js'
+import {revisit,followReview} from './revisit.js'
 import {references} from './references.js'
 import {practice} from './practice.js'
 import {radioOptions} from './widgets.js'
@@ -80,6 +83,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'offers') return offersArt(record.art ??= {},save)
   if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
   if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
+  if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
   if (spec === 'china') return chinaArt(part,record.art ??= {},save)
@@ -115,6 +119,7 @@ function readSection(chapter, part) {
   if (first) {
     intro.append(el('p','lead',unit.intro ?? chapter.goal + '。'))
     const recall = el('details','recall')
+    if (lesson.remember) recall.classList.add('short-options')
     recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
     if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
     else intro.append(recall)
@@ -122,15 +127,7 @@ function readSection(chapter, part) {
   if (lesson.remember) {
     const bridge = el('p','bridge',lesson.remember)
     if (lesson.review) {
-      const review = lesson.review
-      const target = studyPath(review.id,review.part)
-      const go = link(target,review.label + ' →')
-      go.addEventListener('click',event => {
-        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-        db.reviewTrip = {from:studyPath(id,part),target,label:'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'}
-        save()
-      })
-      bridge.append(' ',go)
+      bridge.append(' ',revisit(lesson.review,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
     }
     intro.append(bridge)
   }
@@ -151,7 +148,8 @@ function readSection(chapter, part) {
     if (finalCase) finalCase.hidden = waiting
     if (waiting) return
     if (lesson.remember) {
-      reason.hidden = outcome.hidden = !record.tried
+      outcome.hidden = !record.tried
+      reason.hidden = !record.tried || !!record.art?.filling
     }
     if (lesson.activity === 'listing') {
       outcome.hidden = Object.keys(record.art?.listing ?? {}).length < works.length
@@ -186,7 +184,13 @@ function readSection(chapter, part) {
   function tried() {
     if (document.querySelector('.trade[open]')) return
     refreshBar()
-    if (lesson.remember && !record.art?.tried) return
+    if (lesson.remember) {
+      if (!record.art?.tried) return
+      if (record.tried) {
+        reason.hidden = !!record.art.filling
+        return
+      }
+    }
     record.tried = true
     updateReason()
     save()
@@ -255,6 +259,10 @@ function readSection(chapter, part) {
   tail.append(links)
   if (!outcome.parentElement) page.append(outcome)
   page.append(tail)
+  // 同一时间只展开一份补充说明。切换时保留回想题的作答与互动数据。
+  if (lesson.remember) {
+    for (const note of page.querySelectorAll('details')) note.setAttribute('name','lesson-note')
+  }
   return page
 }
 
@@ -269,9 +277,11 @@ function readStory(chapter) {
   const footer = el('nav','section-nav')
   footer.append(link(studyPath(id,part),'上一节','button-secondary'),
     link('exam/' + id,'做小考 →','button-primary'))
-  page.append(el('p','eyebrow',title + ' · 章末小情景'),el('h1','','串起来试试'),
+  page.append(el('p','eyebrow',title + (id==='F10' ? ' · 第 3 阶段综合任务' : ' · 章末小情景')),el('h1','','串起来试试'),
     el('p','note','模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
-    vignette(record.ending ??= {}, save, endings[id]),footer)
+    vignette(record.ending ??= {}, save, endings[id]))
+  if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
+  page.append(footer)
   return page
 }
 
@@ -285,10 +295,7 @@ function destination() {
 function render() {
   remember()
   const path = destination()
-  if (db.reviewTrip && db.reviewTrip.target !== path) {
-    delete db.reviewTrip
-    save()
-  }
+  followReview(path)
   const [route, sub, number] = path.split('/')
   const id = route === 'compare' ? 'compare' : sub
   const chapter = available(id) ? findChapter(id) : null

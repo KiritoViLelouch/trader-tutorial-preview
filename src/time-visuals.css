@@ -1,0 +1,260 @@
+.time-fee,
+.time-meals,
+.time-balance {
+  display: grid;
+  gap: var(--tight);
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.35;
+}
+.time-fee { gap: var(--micro); }
+.time-fee-header,
+.time-fee-scale,
+.time-meals-caption {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--micro) var(--tight);
+}
+.time-fee-gap { font-weight: 600; }
+.time-fee-plot {
+  --time-thumb: 22px;
+  --time-plot-height: 120px;
+  position: relative;
+  block-size: var(--time-plot-height);
+  border-block-end: 1px solid var(--edge);
+  background: var(--control);
+}
+.time-fee-art {
+  position: absolute;
+  inset: 0 calc(var(--time-thumb) / 2);
+  pointer-events: none;
+}
+.time-fee-lines {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.time-fee-lines path {
+  fill: none;
+  stroke-width: 2.5px;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.time-fee-low { stroke: var(--ink); }
+.time-fee-high {
+  stroke: var(--focus);
+  stroke-dasharray: 4 4;
+}
+.time-fee-cursor,
+.time-fee-dot,
+.time-fee-handle,
+.time-fee-bracket,
+.time-fee-label {
+  position: absolute;
+  inset-inline-start: var(--time-cursor);
+}
+.time-fee-cursor {
+  inset-block: 0;
+  border-inline-start: 1px solid var(--edge);
+}
+.time-fee-handle {
+  inset-block-end: 0;
+  inline-size: 9px;
+  block-size: 13px;
+  box-sizing: border-box;
+  border: 2px solid var(--ink);
+  border-radius: 2px;
+  background: var(--surface);
+  transform: translateX(-50%);
+}
+.time-fee-dot {
+  inline-size: 7px;
+  block-size: 7px;
+  box-sizing: border-box;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+}
+.time-fee-dot-low {
+  border: 1px solid var(--surface);
+  background: var(--ink);
+}
+.time-fee-dot-high {
+  border: 2px solid var(--focus);
+  background: var(--surface);
+}
+.time-fee-bracket {
+  inline-size: 7px;
+  min-block-size: 2px;
+  box-sizing: border-box;
+  margin-inline-start: 3px;
+  border: 1px solid var(--ink);
+  border-inline-start: 0;
+}
+.time-fee-label {
+  padding-inline: 4px;
+  border-inline-start: 2px solid var(--ink);
+  background: var(--surface);
+  color: var(--ink);
+  white-space: nowrap;
+  transform: translate(10px, -50%);
+}
+.time-fee-label-high {
+  border-inline-start-style: dashed;
+  border-inline-start-color: var(--focus);
+}
+.time-fee-labels-before .time-fee-label {
+  border-inline-start: 0;
+  border-inline-end: 2px solid var(--ink);
+  transform: translate(calc(-100% - 10px), -50%);
+}
+.time-fee-labels-before .time-fee-label-high {
+  border-inline-end-style: dashed;
+  border-inline-end-color: var(--focus);
+}
+.time-fee-art:not(.time-fee-labels-before) .time-fee-bracket {
+  margin-inline-start: 0;
+  border-inline-start: 1px solid var(--ink);
+  border-inline-end: 0;
+  transform: translateX(calc(-100% - 3px));
+}
+.time-fee-input {
+  appearance: none;
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.time-fee-input::-webkit-slider-runnable-track {
+  height: var(--time-plot-height);
+  background: transparent;
+}
+.time-fee-input::-webkit-slider-thumb {
+  appearance: none;
+  width: var(--time-thumb);
+  height: var(--time-plot-height);
+  border: 0;
+  background: transparent;
+}
+.time-fee-input::-moz-range-track {
+  height: var(--time-plot-height);
+  background: transparent;
+}
+.time-fee-input::-moz-range-thumb {
+  width: var(--time-thumb);
+  height: var(--time-plot-height);
+  border: 0;
+  background: transparent;
+}
+.time-fee-input:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: 2px;
+}
+.time-fee-scale { color: var(--muted); }
+
+.time-meals-caption {
+  justify-content: flex-start;
+  column-gap: var(--art-figure-gap);
+}
+.time-meals-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 5px;
+  max-inline-size: var(--art-sheet-size);
+}
+.time-meals-extra { grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.time-meals-extra > :nth-child(7) { grid-column: 1; }
+.time-meals-extra > :last-child { grid-area: 2 / 7; }
+.time-meal-box {
+  display: grid;
+  grid-template-rows: 1fr 2fr;
+  gap: 2px;
+  min-inline-size: 0;
+  aspect-ratio: 5 / 3;
+  box-sizing: border-box;
+  padding: 2px 3px 3px;
+  border: 1px solid var(--ink);
+  border-radius: 4px;
+  overflow: hidden;
+  background: var(--surface);
+}
+.time-meal-lid {
+  border-block-end: 1px solid var(--edge);
+  background: var(--control);
+}
+.time-meal-lunch {
+  display: block;
+  border-radius: 2px;
+  background: linear-gradient(to right, var(--selected) 0 47%, var(--surface) 47% 54%, var(--edge) 54%);
+}
+.time-meal-missing {
+  border-style: dashed;
+  background: var(--control);
+}
+.time-meal-undecided {
+  border-color: var(--edge);
+  background: var(--control);
+}
+
+.time-balance { gap: var(--micro); }
+.time-balance-caption {
+  min-inline-size: 0;
+  text-align: center;
+  font-weight: 600;
+}
+.time-balance-panel {
+  --time-row-label: 4.25em;
+  --time-row-gap: var(--tight);
+  position: relative;
+  display: grid;
+  gap: var(--micro);
+}
+.time-balance-row {
+  display: grid;
+  grid-template-columns: var(--time-row-label) minmax(0, 1fr) var(--time-row-label);
+  gap: var(--time-row-gap);
+  align-items: center;
+  min-inline-size: 0;
+  min-block-size: 26px;
+}
+.time-balance-track {
+  display: block;
+  box-sizing: border-box;
+  block-size: 14px;
+  border: 1px solid var(--edge);
+  background: var(--control);
+}
+.time-balance-fill {
+  display: block;
+  block-size: 100%;
+  background: var(--ink);
+}
+.time-balance-row:nth-child(2) .time-balance-fill {
+  background: var(--selected);
+  box-shadow: inset 0 0 0 1px var(--edge);
+}
+.time-balance-reading {
+  text-align: end;
+  white-space: nowrap;
+  font-weight: 600;
+}
+.time-balance-midline {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 50%;
+  inline-size: 0;
+  border-inline-start: 2px dashed var(--focus);
+  filter: drop-shadow(1px 0 var(--surface)) drop-shadow(-1px 0 var(--surface));
+  pointer-events: none;
+}

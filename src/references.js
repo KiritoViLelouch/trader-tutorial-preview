@@ -38,6 +38,22 @@ const comparison = [
 ]
 
 function sourceList(id,part) {
+  if (id === 'F10' && part === 5) return [
+    {label:'Investor.gov，恢复分配比例',url:'https://www.investor.gov/introduction-investing/getting-started/asset-allocation'}
+  ]
+  if (id === 'F10' && part === 4) return [
+    {label:'Investor.gov，定期定额',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/dollar-cost-averaging'},
+    {label:'FINRA，定投的取舍',url:'https://www.finra.org/investors/insights/dollar-cost-averaging'}
+  ]
+  if (id === 'F10' && part === 3) return [
+    {label:'澳洲储备银行，通胀的衡量',url:'https://www.rba.gov.au/education/resources/explainers/inflation-and-its-measurement.html'}
+  ]
+  if (id === 'F10' && part === 2) return [
+    {label:'Investor.gov，费用',url:'https://www.investor.gov/introduction-investing/getting-started/understanding-fees'}
+  ]
+  if (id === 'F10' && part === 1) return [
+    {label:'Investor.gov，复利',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/compound-interest'}
+  ]
   if (id === 'F9' && part === 5) return [
     {label:'Investor.gov，资产分配',url:'https://www.investor.gov/introduction-investing/getting-started/asset-allocation'},
     {label:'债券问答',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds'}

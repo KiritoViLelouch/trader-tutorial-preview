@@ -1,3 +1,4 @@
+import {revisit} from './revisit.js'
 import {el, link, button, jump} from './dom.js'
 import {settlement} from './dialog.js'
 import {db, save} from './store.js'
@@ -121,7 +122,7 @@ export function independent(task, record, section = record) {
 // 直接指向能打开的第一节，未开放的章不生成入口。
 /** @type {Record<string,string[]>} */
 const onward = {
-  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['compare'],
+  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['compare'],
   compare:['A4','U3'], A4:['compare'], U3:['compare']
 }
 
@@ -252,7 +253,9 @@ export function exam(chapter) {
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
       review.append(el('p','',feedback(task,mark.draft).text),
-        link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
+        id==='F9' || id==='F10' ?
+          revisit({id,part:questions[i].part,label:'回看这一节'},'第 '+id.slice(1)+' 章小考') :
+          link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
       notes.append(review)
     })
     page.append(el('p','eyebrow',title + ' · 第 ' + paper.attempts.length + ' 次小考'),score,

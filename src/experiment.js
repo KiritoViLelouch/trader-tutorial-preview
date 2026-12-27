@@ -111,7 +111,13 @@ export function experiment(state,save,initial,gap,draw,ready = () => true) {
     const active = document.activeElement
     const key = target || (active instanceof HTMLElement && surface.contains(active) ? active.dataset.focus : '')
     const {items,result,formula:sum} = draw(/** @type {T} */ (state.sample ?? initial),change)
-    surface.replaceChildren(...items)
+    // 只换发生变化的部分。拖动年份时保留滑块本身，避免浏览器中断手势。
+    for (const [i,item] of items.entries()) {
+      const current = surface.children[i]
+      if (!current) surface.append(item)
+      else if (current !== item) current.replaceWith(item)
+    }
+    while (surface.childElementCount > items.length) surface.lastElementChild.remove()
     formula.hidden = !sum
     formula.textContent = sum ?? ''
     sentence.textContent = result
@@ -119,7 +125,7 @@ export function experiment(state,save,initial,gap,draw,ready = () => true) {
     if (key) {
       const all = Array.from(surface.querySelectorAll('button,input'))
       const picked = all.find(n => n.getAttribute('data-focus')===key) ?? all[0]
-      if (picked instanceof HTMLElement) picked.focus({preventScroll:true})
+      if (picked instanceof HTMLElement && picked!==active) picked.focus({preventScroll:true})
     }
   }
   show()
