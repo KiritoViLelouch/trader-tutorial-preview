@@ -12,6 +12,7 @@ const direction = change => money(change, Number.isInteger(change) ? 0 : 1, true
 
 function marketLine(plot, market, quote, step) {
   const {path, change, soldAt, soldStep} = quote
+  /** @type {SVGElement[]} */
   const graph = [
     svg('line', {x1: 0, x2: '100%', y1: level(20), y2: level(20), class: 'chart-reference'}),
     svg('text', {x: '100%', y: level(20), dy: -7, class: 'chart-tick chart-label', 'text-anchor': 'end'}, '买入价 20')
