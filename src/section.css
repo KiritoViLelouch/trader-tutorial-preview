@@ -68,3 +68,6 @@ body:has(.lesson) .site-nav { border-bottom: 1px solid var(--line); padding-bloc
 .vignette { margin-top: var(--reader-end); }
 .vignette > .note { margin-block: var(--tight) var(--gap); }
 .sources summary { font-size: var(--label); color: var(--muted); }
+.signed-entry { display: grid; grid-template-columns: auto minmax(0,1fr); gap: var(--tight); align-items: center; min-width: 0; }
+.change-sign { min-width: var(--target); min-height: var(--target); font-size: var(--minor); border: 1px solid var(--border); border-radius: var(--control-radius); }
+.signed-entry .widget-field-label { display: none; }

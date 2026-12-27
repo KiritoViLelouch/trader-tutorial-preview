@@ -1,0 +1,365 @@
+import {el} from './dom.js'
+import {chart, largeNumber, money, setNumber, svg} from './widgets.js'
+import {recoveryPercent, returnPercent, tradeDelta} from './art-math.js'
+import {artAction, artChoices, artFrame, artSquares, artStepper, bounded, live, signedWhole, whole, yuan} from './stock-art.js'
+
+/** @typedef {{price?:number, qty?:number, day?:number, sold?:number|null, base?:number, fall?:number, recovered?:number, open?:number[]}} PnlState */
+
+const buyPrice = 10
+const dayPrices = [10, 12, 15, 13, 9, 11]
+
+function profitText(value) {
+  return value > 0 ? '赚 ' + yuan(value) : value < 0 ? '亏 ' + yuan(-value) : '不赚不亏'
+}
+
+/** @param {string} label @param {number} height */
+function figure(label, height) {
+  const graphic = chart(label, 'art-fixed-chart')
+  graphic.setAttribute('viewBox', '0 0 320 ' + height)
+  return graphic
+}
+
+/** @param {PnlState} state @param {()=>void} save */
+function oneShare(state, save) {
+  const {node, card, main, side} = artFrame('算这笔钱', '单位为元')
+  const reading = live(el('strong', 'art-large-text'))
+  const graphic = figure('', 240)
+  const row = artStepper('卖出价', direction => set((state.price ?? 10) + direction))
+  card.append(reading, graphic, row.node)
+  main.append(el('p', 'widget-note', '一条是 1 元。点右边那一摞，或用加减按钮改卖出价。'))
+
+  graphic.addEventListener('click', event => {
+    const box = graphic.getScreenCTM()
+    if (!box) return
+    const point = graphic.createSVGPoint()
+    point.x = event.clientX
+    point.y = event.clientY
+    const {x, y} = point.matrixTransform(box.inverse())
+    if (x >= 165 && y >= 10 && y <= 214) set(Math.ceil((214 - y) / 14.5))
+  })
+
+  function set(price) {
+    const value = bounded(Math.round(price), 10, 1, 14)
+    if (value === (state.price ?? 10)) return
+    state.price = value
+    render()
+    save()
+  }
+
+  function render() {
+    const price = bounded(state.price, 10, 1, 14)
+    const difference = tradeDelta(buyPrice, price)
+    const baseline = 214
+    const height = 14.5
+    const equal = baseline - buyPrice * height
+    const blocks = (count, x, received) => Array.from({length: count}, (_, index) => svg('rect', {
+      x, y: baseline - (index + 1) * height, width: 93, height: height - 2,
+      class: received && index >= price ? 'art-block-missing' :
+        received && index >= buyPrice ? 'art-block-solid' : 'art-block-base'
+    }))
+    reading.textContent = profitText(difference)
+    row.sync(yuan(price), price === 1, price === 14)
+    graphic.replaceChildren(
+      ...blocks(buyPrice, 20, false),
+      ...blocks(Math.max(buyPrice, price), 192, true),
+      svg('line', {x1: 0, x2: 320, y1: equal, y2: equal, class: 'chart-zero'}),
+      svg('line', {x1: 0, x2: 320, y1: baseline + 1, y2: baseline + 1, class: 'chart-zero'}),
+      svg('text', {x: 66, y: 237, 'text-anchor': 'middle'}, '买的时候付 10 元'),
+      svg('text', {x: 238, y: 237, 'text-anchor': 'middle'}, '卖的时候拿 ' + price + ' 元'),
+      svg('text', {x: 290, y: equal + 5 - difference * height / 2, class: 'art-chart-value'}, signedWhole(difference))
+    )
+    graphic.setAttribute('aria-label', '付 10 元，卖出收 ' + yuan(price) + '。' + profitText(difference) + '。')
+    side.update([
+      {label: '卖出收到', value: whole(price)},
+      {label: '买时付出', value: '−10'},
+      {label: '这一笔的差额', value: signedWhole(difference), detail: price + ' − 10', total: true}
+    ])
+  }
+  render()
+  return node
+}
+
+/** @param {PnlState} state @param {()=>void} save */
+function severalShares(state, save) {
+  const {node, card, main, side} = artFrame('股数乘进去', '单位为元')
+  const result = live(el('div', 'art-measure-row art-result-band'))
+  const reading = largeNumber(0)
+  const equation = el('span')
+  const graphic = figure('', 294)
+  result.append(reading, equation)
+  const quantity = artStepper('股数', direction => set('qty', (state.qty ?? 1) + direction))
+  const priceStep = artStepper('卖出价', direction => set('price', (state.price ?? 12) + direction))
+  card.append(result, graphic, quantity.node, priceStep.node)
+  main.append(el('p', 'widget-note', '一格是 1 元。黑格在基准线上方，表示赚。空格在下方，表示亏。'))
+
+  /** @param {'qty'|'price'} key @param {number} value */
+  function set(key, value) {
+    state[key] = value
+    render()
+    save()
+  }
+
+  function render() {
+    const qty = bounded(state.qty, 1, 1, 8)
+    const sell = bounded(state.price, 12, 6, 15)
+    const per = tradeDelta(buyPrice, sell)
+    const total = tradeDelta(buyPrice, sell, qty)
+    const baseline = 145
+    const size = 25
+    const boxes = []
+    for (let col = 0; col < qty; col++) {
+      for (let row = 0; row < Math.abs(per); row++) {
+        boxes.push(svg('rect', {
+          x: 29 + col * size, y: per > 0 ? baseline - (row + 1) * size : baseline + row * size + 1,
+          width: size, height: size, class: per > 0 ? 'art-block-positive' : 'art-block-negative'
+        }))
+      }
+    }
+    setNumber(reading, total, {digits: 0, unit: '元', signed: true})
+    reading.dataset.tone = ''
+    equation.textContent = '(' + sell + ' − 10) × ' + qty + ' 股'
+    quantity.sync(qty + ' 股', qty === 1, qty === 8)
+    priceStep.sync(yuan(sell), sell === 6, sell === 15)
+    graphic.replaceChildren(
+      ...boxes,
+      svg('line', {x1: 0, x2: 320, y1: baseline, y2: baseline, class: 'chart-zero'}),
+      svg('text', {x: 0, y: baseline - 8, class: 'chart-tick'}, '10'),
+      svg('text', {x: 29 + qty * size / 2, y: baseline + (per < 0 ? -8 : 20), 'text-anchor': 'middle'}, qty + ' 股'),
+      svg('text', {x: 36 + qty * size, y: baseline - per * size / 2 + 4}, '每股 ' + signedWhole(per))
+    )
+    graphic.setAttribute('aria-label', '每股差 ' + signedWhole(per) + ' 元，' + qty + ' 股合计' + profitText(total))
+    side.update([
+      {label: '每股卖出', value: whole(sell)},
+      {label: '每股买入', value: '−10'},
+      {label: '每股差额', value: signedWhole(per)},
+      {label: '乘以持有股数', value: qty + ' 股'},
+      {label: '一共赚或亏', value: signedWhole(total), total: true}
+    ])
+  }
+  render()
+  return node
+}
+
+/** @param {PnlState} state @param {()=>void} save */
+function dailyHolding(state, save) {
+  const {node, card, side} = artFrame('什么时候才确定', '6 股，10 元一股买入')
+  const figure = live(el('div'))
+  const meaning = el('div', 'widget-label')
+  const reading = largeNumber(0)
+  const table = el('table', 'widget-ledger-table art-holding-table')
+  table.setAttribute('aria-label', '每天的股价和 6 股的盈亏')
+  const head = table.createTHead().insertRow()
+  for (const name of ['日子', '股价（元）', '6 股一共', '状态']) {
+    const cell = el('th', '', name)
+    cell.scope = 'col'
+    head.append(cell)
+  }
+  const tape = table.createTBody()
+  const controls = el('div', 'art-actions')
+  const next = artAction('过一天', () => {
+    state.day = bounded(state.day, 0, 0, dayPrices.length - 1) + 1
+    render()
+    save()
+  })
+  const sell = artAction('现在就卖', () => {
+    if (state.sold == null) state.sold = state.day ?? 0
+    else {
+      state.sold = null
+      state.day = 0
+    }
+    render()
+    save()
+  }, 'secondary')
+  controls.append(next, sell)
+  figure.append(meaning, reading)
+  card.append(figure, table, controls)
+
+  function render() {
+    const day = bounded(state.day, 0, 0, dayPrices.length - 1)
+    const sold = Number.isInteger(state.sold) && state.sold >= 0 && state.sold <= day ? state.sold : null
+    const price = dayPrices[sold ?? day]
+    const value = tradeDelta(buyPrice, price, 6)
+    reading.classList.toggle('art-outlined-number', value < 0)
+    setNumber(reading, value, {digits: 0, unit: '元', signed: true})
+    reading.dataset.tone = ''
+    meaning.textContent = sold === null ? '还没卖，按现在的价格算' : '卖出时确定的盈亏'
+    tape.replaceChildren(...dayPrices.map((quotation, index) => {
+      const entry = el('tr')
+      const date = el('th', '', '第 ' + (index + 1) + ' 天')
+      date.scope = 'row'
+      if (index === day) entry.classList.add('art-current-row')
+      const hasSold = sold !== null && index >= sold
+      const status = hasSold ? (index === sold ? '卖掉了' : '不再变') : index ? '还没卖' : '买入'
+      const change = tradeDelta(buyPrice, hasSold ? price : quotation, 6)
+      entry.append(date, el('td', '', index <= day ? money(quotation) : '–'),
+        el('td', '', index <= day ? signedWhole(change) : '–'),
+        el('td', '', index <= day ? status : '–'))
+      return entry
+    }))
+    next.textContent = day + 1 >= dayPrices.length ? '没有下一天了' : '过一天'
+    next.setAttribute('aria-disabled', String(day + 1 >= dayPrices.length))
+    sell.textContent = sold === null ? '现在就卖' : '从头再来'
+    side.update([
+      {label: '买入时付出', value: '60 元'},
+      {label: sold === null ? '这 6 股现在值' : '实际卖出收入', value: yuan(price * 6), detail: yuan(price) + ' × 6 股'},
+      {label: sold === null ? '还没卖，估算盈亏' : '卖出后盈亏', value: signedWhole(value) + ' 元', total: true}
+    ])
+  }
+  render()
+  return node
+}
+
+/** @param {PnlState} state @param {()=>void} save */
+function percentReturn(state, save) {
+  const {node, card, side} = artFrame('同样赚 20 元')
+  const principals = [50, 100, 200, 500, 1000]
+  const choices = artChoices('花出去多少钱', principals.map(whole), index => {
+    state.base = principals[index]
+    render()
+    save()
+  })
+  const square = artSquares(100, 20)
+  const note = el('p', 'art-explain')
+  const sum = live(el('div', 'art-measure-row'))
+  const reading = largeNumber(0)
+  sum.append(el('span', '', '赚的 20 元，占了'), reading)
+  card.append(el('div', 'widget-label', '花出去多少元'), choices.node, square.node, note, sum)
+  square.node.classList.add('art-return-grid')
+  square.node.setAttribute('aria-hidden', 'true')
+
+  function render() {
+    const principal = principals.includes(state.base) ? state.base : 100
+    const result = returnPercent(20, principal)
+    choices.sync(principals.indexOf(principal))
+    square.cells.forEach((cell, index) => cell.classList.toggle('art-square-dark', index < result))
+    note.textContent = yuan(principal) + ' 平分成 100 格，每格 ' + money(principal / 100, principal === 50 ? 1 : 0) + ' 元。'
+    setNumber(reading, result, {digits: 0, unit: '%'})
+    side.update([
+      {label: '赚的钱', value: '20 元'},
+      {label: '买时花的钱', value: yuan(principal)},
+      {label: '赚的钱占多少', value: result + '%', detail: '20 ÷ ' + whole(principal) + ' × 100%', total: true}
+    ])
+  }
+  render()
+  return node
+}
+
+/** @param {PnlState} state @param {()=>void} save */
+function climbBack(state, save) {
+  const {node, main, card, side} = artFrame('涨回 100 元', '原来是 100 元')
+  const levels = [10, 20, 50, 80]
+  const choices = artChoices('先跌多少', levels.map(value => value + '%'), index => {
+    state.fall = levels[index]
+    state.recovered = 100 - state.fall
+    render()
+    save()
+  })
+  const reading = largeNumber(0)
+  const caption = live(el('div'))
+  const span = el('span')
+  const feedback = el('strong')
+  feedback.classList.add('art-feedback')
+  caption.append(span, feedback)
+  const summary = el('div', 'art-measure-row art-recovery-summary')
+  summary.append(caption, reading)
+  const visual = el('div', 'art-recovery-track')
+  const left = el('span', 'art-recovery-start')
+  const gained = el('span', 'art-recovery-gain')
+  const target = el('span', 'art-recovery-target')
+  const accessible = el('input', 'art-recovery-input')
+  accessible.type = 'range'
+  accessible.max = '110'
+  accessible.step = '0.5'
+  accessible.setAttribute('aria-label', '把价格拉回 100 元')
+  accessible.addEventListener('input', () => {
+    state.recovered = accessible.valueAsNumber
+    render()
+    save()
+  })
+  visual.append(left, gained, target, accessible)
+  const ticks = el('div', 'art-recovery-ticks widget-note')
+  ticks.append(el('span', '', '0'), el('span', '', '100 元'))
+  const same = artAction('', () => {
+    const fall = currentFall()
+    state.recovered = (10000 - fall * fall) / 100
+    render()
+    save()
+  }, 'secondary')
+  card.append(el('div', 'widget-label', '先跌多少'), choices.node, summary, visual, ticks, same)
+  const revealList = el('div', 'art-reveal-list')
+  revealList.append(el('strong', '', '点每一行，看涨多少才能回来。'))
+  const headers = el('div', 'art-reveal-tabs widget-note')
+  headers.append(el('span', '', '跌了'), el('span', '', '要涨'))
+  revealList.append(headers)
+  const rows = [...levels, 90].map(fall => {
+    const value = recoveryPercent(100 - fall, 100)
+    const row = artAction('', () => {
+      const open = new Set(state.open ?? [])
+      if (open.has(fall)) open.delete(fall)
+      else open.add(fall)
+      state.open = [...open]
+      render()
+      save()
+    }, 'secondary')
+    row.className = 'art-reveal-row'
+    const compare = el('span', 'art-reveal-loss')
+    const leftLabel = el('strong', '', fall + '%')
+    const lossBar = el('span', 'art-loss-bar')
+    lossBar.style.width = fall / 2 + '%'
+    compare.append(leftLabel, lossBar)
+    const rise = el('span', 'art-reveal-rise')
+    const riseBar = el('span', 'art-rise-bar')
+    riseBar.style.width = Math.min(value, 400) / 400 * 100 + '%'
+    const reveal = el('strong')
+    rise.append(riseBar, reveal)
+    row.append(compare, rise)
+    revealList.append(row)
+    return {fall, value, row, reveal, riseBar}
+  })
+  main.append(revealList)
+
+  function currentFall() {
+    return levels.includes(state.fall) ? state.fall : 50
+  }
+
+  function render() {
+    const fall = currentFall()
+    const rest = 100 - fall
+    const now = bounded(state.recovered, rest, rest, 110)
+    const change = recoveryPercent(rest, now)
+    choices.sync(levels.indexOf(fall))
+    span.textContent = '从 ' + yuan(rest) + ' 涨到 ' + money(now, Number.isInteger(now) ? 0 : 1) + ' 元'
+    feedback.textContent = now >= 100 ? (now === 100 ? '回到 100 元了' : '超过 100 元了') :
+      '回到 100 元还差 ' + money(100 - now, Number.isInteger(now) ? 0 : 1) + ' 元'
+    setNumber(reading, change, {unit: '%', digits: Number.isInteger(change) ? 0 : 1})
+    left.style.width = rest / 110 * 100 + '%'
+    gained.style.width = now / 110 * 100 + '%'
+    visual.style.setProperty('--art-recovery-start', rest / 110 * 100 + '%')
+    accessible.min = String(rest)
+    accessible.value = String(now)
+    accessible.setAttribute('aria-valuetext', now + ' 元')
+    same.textContent = '只涨 ' + fall + '% 试试'
+    for (const {fall: loss, value, row, reveal, riseBar} of rows) {
+      const open = Array.isArray(state.open) && state.open.includes(loss)
+      const result = money(value, Number.isInteger(value) ? 0 : 1) + '%'
+      row.setAttribute('aria-expanded', String(open))
+      row.setAttribute('aria-label', '跌 ' + loss + '%，' + (open ? '要涨 ' + result : '查看要涨多少'))
+      reveal.textContent = open ? result + (value > 400 ? ' ›' : '') : '点开'
+      riseBar.hidden = !open
+    }
+    side.update([
+      {label: '先跌 ' + fall + '% 后剩下', value: yuan(rest)},
+      {label: '到 100 元还需增加', value: yuan(100 - rest)},
+      {label: '涨回去要涨多少', value: state.recovered == null ? '–' : money(recoveryPercent(rest, 100), rest === 90 ? 1 : 0) + '%',
+        detail: state.recovered == null ? '拉动把手看看' : '(' + (100 - rest) + ' ÷ ' + rest + ') × 100%', total: true}
+    ])
+  }
+  render()
+  return node
+}
+
+/** @param {number} part @param {PnlState} state @param {()=>void} save */
+export function pnlArt(part, state, save) {
+  const render = [oneShare, severalShares, dailyHolding, percentReturn, climbBack][part - 1]
+  return render ? render(state, save) : el('div')
+}

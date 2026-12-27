@@ -6,7 +6,7 @@ import {money} from './widgets.js'
  * @typedef {import('./practice.js').PracticeSpec} Activity
  * @typedef {import('./practice.js').Result} Result
  * @typedef {{question:string, scene:string, guess:Task, action:string,
- *   activity:Activity|'stock'|'listing'|'limit'|'depth'|'portfolio'|'averaging'|'stop',
+ *   activity:Activity|'pnl'|'stock'|'listing'|'limit'|'depth'|'portfolio'|'averaging'|'stop',
  *   why:string, terms?:Record<string,string>, exercise:Task, quiz:Variants,
  *   integratedGuess?:boolean, assumption?:string, review?:{id:string,part:number,label:string}}} Section
  * @typedef {{intro?:string, recall:Task, reflection:string, check:string, parts:Record<number,Section>}} Unit

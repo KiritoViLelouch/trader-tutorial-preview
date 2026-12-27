@@ -17,6 +17,21 @@ export function answerField(task, name, value, change, compact = false) {
   const {node, input} = numericInput('你的答案', task.unit, name)
   input.value = value ?? ''
   input.oninput = () => change(input.value)
+  if (task.hint?.includes('负数')) {
+    const sign = button('±', () => {
+      const n = input.value.trim()
+      input.value = /^[-−]/.test(n) ? n.slice(1) : '-' + n.replace(/^\+/,'')
+      input.dispatchEvent(new Event('input',{bubbles:true}))
+      input.focus()
+    },'change-sign')
+    sign.setAttribute('aria-label','切换正负号')
+    field.classList.add('signed-task')
+    const group = el('div','signed-entry')
+    group.append(sign,node)
+    field.append(el('p','',task.prompt),el('p','note',task.hint),group)
+    input.setAttribute('aria-label',task.prompt + ' 单位' + task.unit)
+    return field
+  }
   input.setAttribute('aria-label', task.prompt + ' 单位' + task.unit)
   field.append(el('p','',task.prompt), el('p','note',task.hint),node)
   return field

@@ -1,4 +1,4 @@
-import {closingPayout, tradeDelta} from './art-math.js'
+import {closingPayout, tradeDelta, returnPercent, recoveryPercent} from './art-math.js'
 import {format} from './story.js'
 
 /** @typedef {import('./story-end.js').StoryModel} StoryModel */
@@ -47,7 +47,47 @@ function shop(index, choices) {
   }
 }
 
+/** @returns {Frame} */
+function priceWalk(index, choices) {
+  const dayTwo = index ? 8 : 12
+  const dayThree = index ? 15 : 5
+  const qty = choices[0] ? 6 : 1
+  const units = qty + ' 股'
+  const log = []
+  if (!choices.length) return {
+    story:'晴天茶铺每股 10 元。这一次，先定股数再决定哪天卖。没有额外收支。',
+    prompt:'第一天买多少？',choices:['买 1 股','买 6 股'],log
+  }
+  log.push('买入 ' + units + '，花了 ' + format(10*qty) + '。')
+  const today = tradeDelta(10,dayTwo,qty)
+  if (choices.length === 1) return {
+    story:'第二天，有人想出每股 ' + format(dayTwo) + '。你手里的 ' + units + ' 现在值 ' + format(dayTwo*qty) + '。',
+    prompt:'你接受这个价格，还是留到明天再卖？', choices:['今天全卖','明天全卖'], log
+  }
+  const late = choices[1] === 1
+  const exit = late ? dayThree : dayTwo
+  const profit = tradeDelta(10,exit,qty)
+  const rate = returnPercent(profit,10*qty)
+  const answer = rate + '%'
+  const distraction = (late ? returnPercent(today,10*qty) : returnPercent(tradeDelta(10,dayThree,qty),10*qty)) + '%'
+  const options = late ? [distraction,answer] : [answer,distraction]
+  log.push('第二天' + (late ? '没卖，当天的账面盈亏是 ' : '卖完，盈亏确定为 ') + format(today) + '。')
+  if (choices.length === 2) return {
+    story:'第三天，股价到了 ' + format(dayThree) + '。' +
+      (late ? '你按这个价格卖完了。' : '你昨天已经卖完。'),
+    prompt:'按自己卖出的价钱算，收益率是多少？',choices:options,log
+  }
+  log.push('你选了 ' + options[choices[2]] + '。卖价 ' + format(exit) + '，每股盈亏 ' + format(exit-10) + '。')
+  return {
+    story:(options[choices[2]] === answer ? '算对了。' : '用卖掉那天的价格来算。') + '收到 ' + format(exit*qty) +
+      '，减去 ' + format(10*qty) + '，盈亏是 ' + format(profit) + '。除以买入时花的钱，收益率是 ' + answer + '。',
+    prompt:profit < 0 ? '把收回的钱变回原来的金额，还得涨 ' + recoveryPercent(exit,10) + '%。' :
+      '收益率相同，股数不同，赚的钱也不同。换个股数试试。',choices:[],log
+  }
+}
+
 /** @type {Record<string, StoryModel>} */
 export const endings = {
-  F2:{title:'再开一次店',variants:['第一家店','换一家店'],steps:3,frame:shop}
+  F2:{title:'再开一次店',variants:['第一家店','换一家店'],steps:3,frame:shop},
+  F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk}
 }
