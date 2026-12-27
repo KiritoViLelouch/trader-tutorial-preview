@@ -1,0 +1,192 @@
+import {el, link, button, jump} from './dom.js'
+import {db, save} from './store.js'
+import {radioOptions, numericInput, textInput} from './widgets.js'
+import {feedback, startPaper, submit, retry, variant, displayAnswer} from './tasks.js'
+import {studyPath} from './catalog.js'
+import {units, partsOf} from './units.js'
+
+/** @param {import('./tasks.js').Task} task @param {string} name
+ * @param {string} value @param {(answer:string)=>void} change */
+export function answerField(task, name, value, change) {
+  if (task.options) {
+    return radioOptions(name, task.options.map((label,i) => ({label, value:String(i)})), {
+      value, label:task.prompt, onChange:change
+    })
+  }
+  const field = el('div', 'number-task')
+  const {node, input} = numericInput('你的答案', task.unit, name)
+  input.value = value ?? ''
+  input.oninput = () => change(input.value)
+  input.setAttribute('aria-label', task.prompt + ' 单位' + task.unit)
+  field.append(el('p','',task.prompt), el('p','note',task.hint),node)
+  return field
+}
+
+/** @param {import('./tasks.js').Task} task @param {string} name
+ * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key */
+export function predict(task, name, record, key = 'guess') {
+  const box = el('div', 'predict')
+  const message = el('p','feedback')
+  message.setAttribute('role','status')
+  const update = value => {
+    record[key] = value
+    message.textContent = feedback(task, value).text
+    save()
+  }
+  box.append(answerField(task,name,record[key],update),message)
+  if (record[key] != null) message.textContent = feedback(task, record[key]).text
+  return box
+}
+
+/** @param {import('./tasks.js').Task} task
+ * @param {import('./progress.js').SectionProgress} record */
+export function independent(task, record) {
+  const form = el('form', 'independent')
+  const result = el('p','feedback')
+  result.setAttribute('role','status')
+  const check = el('button','button-secondary',record.done ? '再核对一次' : '核对答案')
+  check.type = 'submit'
+  const field = answerField(task,'independent',record.draft,value => {
+    record.draft = value
+    result.textContent = record.message = ''
+    save()
+  })
+  form.onsubmit = event => {
+    event.preventDefault()
+    const mark = feedback(task, record.draft ?? '')
+    if (mark.ok) {
+      record.done = true
+      check.textContent = '再核对一次'
+      const link = document.querySelector('.contents a[aria-current="step"] small')
+      if (link) link.textContent = '已完成'
+    }
+    record.message = mark.text + (mark.ok ? ' 本节已完成。' : '')
+    result.textContent = record.message
+    save()
+  }
+  result.textContent = record.message ?? ''
+  form.append(el('h2','','换个数字，自己试试'),field,check,result)
+  return form
+}
+
+/** @param {import('./catalog.js').Chapter} chapter */
+export function exam(chapter) {
+  const {id, title} = chapter
+  const unit = units[id]
+  const numbers = partsOf(id)
+  const tasks = numbers.map(n => unit.parts[n].quiz)
+  db.papers ??= {}
+  /** @type {import('./tasks.js').Paper} */
+  const paper = db.papers[id] ??= startPaper(tasks.length)
+  const page = el('article', 'narrow exam')
+  const taskAt = i => variant(tasks[i], paper.marks[i].turn)
+  const topic = i => chapter.sections[numbers[i] - 1]
+
+  function showForm() {
+    const form = el('form','exam-form')
+    const left = paper.marks.filter(mark => !mark.ok).length
+    const outline = left < tasks.length ? '答对的题已保留，只重做 ' + left + ' 题。' :
+      '共 ' + tasks.length + ' 题，分值相同。开放题用于自评，不计分。'
+    page.append(el('h1','',title),el('p','lead','小考 · ' + outline))
+    const fields = new Map()
+    paper.marks.forEach((mark, i) => {
+      if (mark.ok) return
+      const task = taskAt(i)
+      const section = el('section','exam-item')
+      const head = el('div','line-heading')
+      head.append(el('h2','',String(i + 1).padStart(2,'0') + '　' + topic(i)),
+        el('small','',task.options ? '单选' : '填空'))
+      const error = el('p','feedback')
+      error.setAttribute('role','alert')
+      const field = answerField(task, 'question-' + i, mark.draft, value => {
+        mark.draft = value
+        error.textContent = ''
+        save()
+      })
+      fields.set(i,{field,error})
+      section.append(head,field,error)
+      form.append(section)
+    })
+    if (left === tasks.length) {
+      const written = el('section','exam-item')
+      const {node,input} = textInput('写下想法（选填）','reflection')
+      input.value = paper.reflection
+      input.oninput = () => {
+        paper.reflection = input.value
+        save()
+      }
+      written.append(el('h2','','开放题'),el('p','',unit.reflection),node)
+      form.append(written)
+    }
+    const send = el('button','button-primary full','提交并查看批改')
+    send.type = 'submit'
+    form.append(send)
+    form.onsubmit = event => {
+      event.preventDefault()
+      for (const [i, {field,error}] of fields) {
+        const result = feedback(taskAt(i),paper.marks[i].draft)
+        if (result.missing) {
+          error.textContent = result.text
+          field.querySelector('input').focus()
+          return
+        }
+      }
+      submit(paper,tasks)
+      refresh()
+    }
+    page.append(form)
+  }
+
+  function showReport() {
+    const attempt = paper.attempts.at(-1)
+    const fails = paper.marks.filter(mark => !mark.ok).length
+    const score = el('h1','score',String(attempt.score))
+    score.append(el('small','',' / 100'))
+    const table = el('table','grade')
+    table.setAttribute('aria-label','逐题批改')
+    const first = table.createTHead().insertRow()
+    for (const label of ['题号','你的答案','正确答案','结果']) first.append(el('th','',label))
+    const body = table.createTBody()
+    const notes = el('div','corrections')
+    paper.marks.forEach((mark,i) => {
+      const task = taskAt(i)
+      const tr = body.insertRow()
+      const icon = el('td','',mark.ok ? '✓' : '×')
+      icon.setAttribute('aria-label',mark.ok ? '正确' : '错误')
+      tr.append(el('th','',String(i+1)),el('td','',displayAnswer(task,mark.draft)),
+        el('td','',displayAnswer(task,String(task.answer))),icon)
+      const review = el('details','correction')
+      review.open = !mark.ok
+      review.append(el('summary','',(i + 1) + '　' + topic(i)),
+        el('p','',task.prompt))
+      if (task.options) {
+        review.append(el('p','note','你选了「' + task.options[Number(mark.draft)] +
+          '」。正确答案是「' + task.options[task.answer] + '」。'))
+      }
+      review.append(el('p','',feedback(task,mark.draft).text),
+        link(studyPath(id,numbers[i]),'回看这一节 →','text-link'))
+      notes.append(review)
+    })
+    page.append(el('p','eyebrow',title + ' · 第 ' + paper.attempts.length + ' 次小考'),score,
+      el('p','lead',fails ? '答对 ' + (tasks.length - fails) + ' 题。看看哪里算错了。' : '全部答对了。'),
+      table,el('h2','',fails ? '错题讲解' : '逐题回顾'),notes,
+      el('h2','','开放题自评'),el('p','',unit.reflection))
+    if (paper.reflection.trim()) page.append(el('blockquote','',paper.reflection))
+    page.append(el('p','',unit.check),
+      button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', () => {
+        retry(paper)
+        refresh()
+      },'button-primary full'),link('map','回到课程地图','text-link'))
+  }
+
+  function refresh() {
+    save()
+    page.replaceChildren()
+    if (paper.submitted) showReport()
+    else showForm()
+    if (page.isConnected) jump(page)
+  }
+
+  refresh()
+  return page
+}

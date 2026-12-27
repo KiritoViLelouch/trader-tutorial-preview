@@ -1,0 +1,12 @@
+import {orders} from './orders.js'
+import {costs, falling} from './holdings.js'
+import {tea} from './tea.js'
+
+/** @type {Record<string, import('./story.js').Unit>} */
+export const units = {F2:tea, F5:orders, F6:costs, F8:falling}
+
+export const available = id => Object.hasOwn(units, id)
+
+export function partsOf(id) {
+  return Object.keys(units[id]?.parts ?? {}).map(Number)
+}

@@ -1,0 +1,420 @@
+import {button, el} from './dom.js'
+import {config, position} from './simulation.js'
+import {chart, largeNumber, ledger, money, range, setNumber, svg, tone} from './widgets.js'
+
+/** @typedef {{spot?:number, firstLots?:number, secondLots?:number, firstPrice?:number, secondPrice?:number, future?:number}} PortfolioState */
+
+const account = config('base')
+const priceText = value => money(value) + ' 元'
+const sharesText = value => value + ' 股'
+const signed = value => money(value, 2, true)
+const pct = value => value + '%'
+
+function stat(label) {
+  const node = el('div', 'widget-stat')
+  const title = el('dt', 'widget-label', label)
+  const value = el('dd')
+  const note = el('small', 'widget-note')
+  node.append(title, value, note)
+  return {node, title, value, note}
+}
+
+function resultFrame() {
+  const node = el('div')
+  const heading = el('div', 'widget-result-label')
+  const label = el('span', 'widget-label')
+  const judgment = el('strong')
+  const line = el('div', 'widget-result-line')
+  const number = largeNumber(0)
+  const percent = el('span', 'widget-percent')
+  heading.append(label, judgment)
+  line.append(number, percent)
+  node.append(heading, line)
+  node.setAttribute('aria-live', 'polite')
+  node.setAttribute('aria-atomic', 'true')
+  return {node, label, judgment, number, percent}
+}
+
+/** @param {ReturnType<typeof resultFrame>} frame @param {ReturnType<typeof position>} sample @param {number} price */
+function report(frame, sample, price) {
+  frame.label.textContent = '股价 ' + money(price) + ' 时，卖掉 ' + sample.qty + ' 股'
+  frame.judgment.textContent = sample.net > 0 ? '赚了' : sample.net < 0 ? '亏了' : '回本'
+  frame.judgment.dataset.tone = tone(sample.net)
+  setNumber(frame.number, sample.net, {unit: '元', signed: true})
+  frame.percent.textContent = signed(sample.percent) + '%'
+  frame.percent.dataset.tone = tone(sample.net)
+}
+
+/** @param {number} min @param {number} max */
+function profitPlot(min, max) {
+  const node = el('div', 'portfolio-plot')
+  const axes = chart('', 'portfolio-axes')
+  const curve = chart('', 'portfolio-curve')
+  node.append(axes, curve)
+  axes.setAttribute('aria-hidden', 'true')
+  const left = position('base', min).net
+  const right = position('base', max).net
+  const zero = position('base', min).breakeven
+  const x = value => pct((value - min) / (max - min) * 100)
+  const y = value => pct(5 + (right - value) / (right - left) * 88)
+
+  for (const mark of [600, 300, 0, -300]) {
+    const target = mark < 0 ? '100%' : 0
+    axes.append(
+      svg('line', {x1: 0, x2: '100%', y1: y(mark), y2: y(mark), class: mark ? 'chart-grid' : 'chart-zero'}),
+      svg('text', {
+        x: target, y: y(mark), dy: -6, 'text-anchor': mark < 0 ? 'end' : 'start',
+        class: 'chart-tick'
+      }, money(mark, 0, true))
+    )
+  }
+
+  const permanent = [
+    svg('line', {x1: 0, x2: x(zero), y1: y(left), y2: y(0), class: 'chart-curve', 'data-tone': 'loss'}),
+    svg('line', {x1: x(zero), x2: '100%', y1: y(0), y2: y(right), class: 'chart-curve', 'data-tone': 'gain'}),
+    svg('circle', {cx: x(zero), cy: y(0), r: 4, class: 'chart-hollow'}),
+    svg('text', {x: x(zero), y: y(0), dx: -9, dy: -9, 'text-anchor': 'end', class: 'chart-label'}, '回本 ' + money(zero))
+  ]
+
+  /** @param {number} price @param {number} net */
+  function update(price, net) {
+    const selected = x(price)
+    const current = y(net)
+    const zeroY = y(0)
+    curve.replaceChildren(
+      svg('line', {x1: selected, x2: selected, y1: current, y2: '100%', class: 'chart-guide'}),
+      ...permanent,
+      svg('line', {
+        x1: selected, x2: selected, y1: current, y2: zeroY,
+        class: 'chart-curve', 'data-tone': tone(net)
+      }),
+      svg('circle', {cx: selected, cy: current, r: 7, class: 'chart-dot', 'data-tone': tone(net)})
+    )
+    curve.setAttribute('aria-label', '盈亏图。回本价 ' + priceText(zero) + '。当前股价 ' +
+      priceText(price) + '，净盈亏 ' + signed(net) + ' 元。')
+  }
+
+  return {node, update}
+}
+
+/** @param {PortfolioState} state @param {()=>void} save */
+export function portfolio(state, save) {
+  const outer = el('div', 'widget-split')
+  const main = el('div')
+  const card = el('div', 'widget-card')
+  const result = resultFrame()
+  const plot = profitPlot(50, 250)
+  const stats = el('dl', 'widget-stats portfolio-stats')
+  const worth = stat('股票市值')
+  const balance = stat('总资产（还没卖）')
+  const breakEven = stat('每股回本价')
+  const side = ledger('这笔怎么计算', '单位为元')
+  const slider = range({
+    label: '当前股价', min: 50, max: 250, step: 0.5, ticks: [50, 100, 150, 200, 250],
+    value: state.spot ?? 170, format: priceText, showValue: false,
+    onInput: value => {
+      state.spot = value
+      update(value)
+      save()
+    }
+  })
+  stats.append(worth.node, balance.node, breakEven.node)
+  card.append(result.node, plot.node, slider.node, stats)
+  main.append(card, el('p', 'widget-note', '模拟数据。买入和一次全部卖出各收 3 元佣金，练习不计税费。'))
+  outer.append(main, side.node)
+
+  /** @param {number} price */
+  function update(price) {
+    const sample = position('base', price)
+    const gross = account.price * account.shares
+    report(result, sample, price)
+    plot.update(price, sample.net)
+    worth.value.textContent = money(sample.value)
+    worth.note.textContent = sharesText(sample.qty) + ' × ' + money(price)
+    balance.value.textContent = money(sample.assets)
+    balance.note.textContent = '市值 + 现金 ' + money(sample.cash)
+    breakEven.value.textContent = money(sample.breakeven)
+    breakEven.note.textContent = '(' + money(gross, 0) + ' + 3 + 3) ÷ ' + sample.qty
+    side.update([
+      {label: '卖出 ' + sharesText(sample.qty) + ' × ' + money(price), value: money(sample.value)},
+      {label: '卖出佣金', value: signed(-account.fee)},
+      {label: '当初买入 ' + sharesText(account.shares) + ' × ' + money(account.price), value: signed(-gross)},
+      {label: '买入佣金', value: signed(-account.fee)},
+      {label: '净盈亏', value: signed(sample.net), total: true, tone: tone(sample.net)}
+    ])
+  }
+
+  update(slider.input.valueAsNumber)
+  return outer
+}
+
+function purchaseTable() {
+  const node = el('section', 'widget-ledger')
+  node.setAttribute('aria-label', '买入成交单')
+  const head = el('header', 'widget-ledger-head')
+  head.append(el('strong', '', '买入成交单'), el('span', 'widget-note', '每笔佣金 3 元'))
+  const table = el('table', 'widget-ledger-table')
+  const columns = table.createTHead().insertRow()
+  for (const title of ['买入', '价格（元）', '股数', '付出（元）']) {
+    const cell = el('th', '', title)
+    cell.scope = 'col'
+    columns.append(cell)
+  }
+  const body = table.createTBody()
+  const total = table.createTFoot()
+  node.append(head, table)
+  const risk = el('p')
+  node.append(risk)
+  /** @param {import('./simulation.js').Purchase[]} buys @param {ReturnType<typeof position>} sample */
+  function update(buys, sample) {
+    const orders = [{qty: account.shares, price: account.price}, ...buys]
+    body.replaceChildren(...orders.map(({qty, price}, index) =>
+      row(['最初买入', '第一次补买', '第二次补买'][index], [
+        qty ? money(price) : '–', String(qty), qty ? money(price * qty + account.fee) : '0.00'
+      ])))
+    total.replaceChildren(row('合计', ['–', String(sample.qty), money(sample.invested)]))
+    risk.textContent = sample.shortfall > 0
+      ? '表中金额是这份方案需要支付的钱。现金还差 ' + priceText(sample.shortfall) + '。'
+      : '股价每跌 1 元，原来的 6 股少值 6 元。按这个方案持有 ' +
+        sample.qty + ' 股，每跌 1 元就少值 ' + sample.qty + ' 元。'
+  }
+
+  /** @param {string} title @param {string[]} values */
+  function row(title, values) {
+    const result = el('tr')
+    const cell = el('th', '', title)
+    cell.scope = 'row'
+    result.append(cell, ...values.map(value => el('td', '', value)))
+    return result
+  }
+  return {node, update}
+}
+
+function purchaseStacks() {
+  const node = el('div', 'averaging-stack')
+  const axis = chart('', 'portfolio-stack-axis')
+  const figure = chart('', 'averaging-stack-plot')
+  axis.setAttribute('aria-hidden', 'true')
+  axis.append(
+    svg('line', {x1: 0, x2: '100%', y1: 101, y2: 101, class: 'chart-zero'}),
+    svg('text', {x: 0, y: 154, class: 'chart-tick'}, '70'),
+    svg('text', {x: '100%', y: 154, class: 'chart-tick', 'text-anchor': 'end'}, '160')
+  )
+  node.append(axis, figure)
+  const oldBreakEven = position('base', 100).breakeven
+  const x = price => pct((price - 70) / 90 * 100)
+
+  /** @param {import('./simulation.js').Purchase[]} buys @param {number} breakEven */
+  function update(buys, breakEven) {
+    const quantities = new Map([[account.price, account.shares]])
+    for (const {qty, price} of buys) {
+      if (qty) quantities.set(price, qty + (quantities.get(price) ?? 0))
+    }
+    const stacks = [...quantities].sort(([first], [second]) => first - second)
+    const pitch = Math.min(9, 61 / Math.max(...quantities.values()))
+    const fields = stacks.flatMap(([price, qty], index) => {
+      const lastNear = stacks[index - 1] && price - stacks[index - 1][0] < 13
+      const nextNear = stacks[index + 1] && stacks[index + 1][0] - price < 13
+      const minimumDistance = Math.min(
+        price - (stacks[index - 1]?.[0] ?? (price - 5)),
+        (stacks[index + 1]?.[0] ?? (price + 5)) - price
+      )
+      const width = pct(Math.min(5, 0.84 * minimumDistance / 90 * 100))
+      const top = 100 - qty * pitch
+      const anchor = price < 76 ? 'start' : price > 154 ? 'end' : 'middle'
+      const labelOffset = lastNear || nextNear ? (index % 2 ? -20 : -5) : -5
+      const leader = svg('line', {x1: x(price), x2: x(price), y1: top - 1, y2: top + labelOffset + 2, class: 'chart-reference'})
+      const label = svg('text', {
+        x: x(price), y: top, dy: labelOffset, 'text-anchor': anchor, class: 'chart-tick chart-label'
+      }, sharesText(qty))
+      const bars = Array.from({length: qty}, (_, bar) => svg('rect', {
+        x: x(price), y: 99 - (bar + 1) * pitch, width, height: pitch - 2,
+        class: 'averaging-share'
+      }))
+      return [...bars, leader, label]
+    })
+    const moved = Math.abs(breakEven - oldBreakEven) >= 0.005
+    if (moved) {
+      fields.push(
+        svg('text', {x: x(oldBreakEven), y: 117, 'text-anchor': 'middle', class: 'chart-tick'}, '△'),
+        svg('text', {x: x(oldBreakEven), y: 117, dx: 10, class: 'chart-tick chart-label'}, '原来 ' + money(oldBreakEven))
+      )
+    }
+    fields.push(
+      svg('text', {x: x(breakEven), y: 117, 'text-anchor': 'middle'}, '▲'),
+      svg('text', {x: x(breakEven), y: 136, 'text-anchor': 'middle', class: 'chart-label'}, '回本约 ' + money(breakEven))
+    )
+    figure.replaceChildren(...fields)
+    figure.setAttribute('aria-label',
+      stacks.map(([price, qty]) => money(price) + ' 元买入 ' + sharesText(qty)).join('，') +
+      '。回本价约 ' + priceText(breakEven) + '，原来是 ' + priceText(oldBreakEven) + '。')
+  }
+  return {node, update}
+}
+
+const scenarios = [100, 110, 120, 125, 130.5, 150, 180, 200, 240]
+
+/** @param {(price:number)=>void} choose */
+function scenarioChart(choose) {
+  const node = el('div', 'scenario-chart')
+  const heading = el('div', 'scenario-row scenario-heading')
+  const scale = el('span', 'scenario-track')
+  scale.append(el('span', 'scenario-loss-label', '亏'), el('span', 'scenario-gain-label', '赚'))
+  heading.append(el('span', '', '股价'), scale, el('span', '', '净盈亏'))
+  const split = el('div', 'scenario-row scenario-break')
+  const marker = el('span', 'scenario-break-label')
+  split.append(marker, el('span', 'scenario-track'))
+  const rows = scenarios.map(price => {
+    const row = button('', () => choose(price), 'scenario-row')
+    const track = el('span', 'scenario-track')
+    const bar = el('span', 'scenario-bar')
+    const amount = el('span')
+    track.setAttribute('aria-hidden', 'true')
+    track.append(bar)
+    row.append(el('span', '', money(price, Number.isInteger(price) ? 0 : 2)), track, amount)
+    return {row, bar, amount, price}
+  })
+  node.append(heading, ...rows.map(({row}) => row))
+
+  /** @param {import('./simulation.js').Purchase[]} buys @param {ReturnType<typeof position>} sample @param {number} current */
+  function update(buys, sample, current) {
+    const values = scenarios.map(price => position('base', price, buys).net)
+    const high = Math.max(1, ...values)
+    const low = Math.max(1, high * 0.18, ...values.map(value => -value))
+    const axis = low / (low + high)
+    node.style.setProperty('--scenario-zero', pct(axis * 100))
+    rows.forEach(({row, bar, amount, price}, index) => {
+      const value = values[index]
+      const length = Math.abs(value) / (low + high)
+      bar.style.setProperty('--scenario-start', pct((value < 0 ? axis - length : axis) * 100))
+      bar.style.setProperty('--scenario-length', pct(length * 100))
+      amount.textContent = signed(value)
+      bar.dataset.tone = amount.dataset.tone = tone(value)
+      row.setAttribute('aria-label', '股价 ' + priceText(price) + '，净盈亏 ' + signed(value) + ' 元')
+      row.setAttribute('aria-pressed', String(price === current))
+    })
+    const upper = rows.find(({price}) => price >= sample.breakeven)
+    marker.textContent = '回本约 ' + money(sample.breakeven)
+    node.insertBefore(split, upper?.row ?? null)
+  }
+  return {node, update}
+}
+
+/** @param {PortfolioState} state @param {()=>void} save */
+export function averaging(state, save) {
+  const outer = el('div')
+  const planRow = el('div', 'widget-split')
+  const planMain = el('div')
+  const plan = el('div', 'widget-card averaging-plan')
+  const fields = el('div', 'averaging-controls')
+  const summary = el('div', 'averaging-summary')
+  const breakLine = el('div', 'widget-result-line')
+  const breakNumber = largeNumber(0)
+  const change = el('span', 'averaging-change')
+  const bars = purchaseStacks()
+  const stats = el('dl', 'widget-stats')
+  const invested = stat('一共投入')
+  const cash = stat('还剩现金')
+  const warning = el('p', 'averaging-warning')
+  const purchases = purchaseTable()
+  const original = position('base', 100).breakeven
+
+  const futureRow = el('div', 'widget-split')
+  const futureMain = el('div')
+  const futureCard = el('div', 'widget-card')
+  const futureResult = resultFrame()
+  const futureReceipt = ledger('这笔怎么计算', '单位为元')
+  const future = range({
+    label: '未来股价', min: 80, max: 240, step: 0.5, ticks: [80, 120, 160, 200, 240],
+    value: state.future ?? 150, format: priceText, showValue: false, onInput: choose
+  })
+  const prices = scenarioChart(choose)
+
+  /** @param {'firstPrice'|'secondPrice'|'firstLots'|'secondLots'} key @param {string} label @param {number} initial */
+  function purchaseInput(key, label, initial) {
+    const isPrice = key.endsWith('Price')
+    return range({
+      label, min: isPrice ? 70 : 0, max: isPrice ? 160 : 8, step: 1,
+      value: state[key] ?? initial, format: isPrice ? priceText : sharesText,
+      onInput: next => {
+        state[key] = next
+        update()
+        save()
+      }
+    })
+  }
+
+  const firstPrice = purchaseInput('firstPrice', '第一次买入价', 120)
+  const firstLots = purchaseInput('firstLots', '第一次再买几股', 2)
+  const secondPrice = purchaseInput('secondPrice', '第二次买入价', 110)
+  const secondLots = purchaseInput('secondLots', '第二次再买几股', 3)
+  for (const [price, lots] of [[firstPrice, firstLots], [secondPrice, secondLots]]) {
+    const group = el('div', 'averaging-purchase')
+    group.append(price.node, lots.node)
+    fields.append(group)
+  }
+  fields.append(warning)
+  warning.setAttribute('aria-live', 'polite')
+  summary.setAttribute('aria-label', '补买方案')
+  breakLine.append(breakNumber, change)
+  stats.append(invested.node, cash.node)
+  summary.append(el('div', 'widget-label', '按此方案，每股回本价约为'), breakLine, bars.node, stats)
+  plan.append(fields, summary)
+  planMain.append(plan, el('p', 'widget-note', '一格是一股，摆在买入价格上。三角标出回本价。假设每次买入和最后一次卖出各收 3 元。'))
+  planRow.append(planMain, purchases.node)
+
+  futureMain.append(
+    el('h3', 'averaging-future-title', '补买后会赚多少，会亏多少？'),
+    el('p', 'averaging-future-intro', '拖动未来股价，或点下面一行，看看卖出时会怎样。'),
+    futureCard,
+    el('p', 'widget-note', '模拟数据。已扣每笔买入佣金和一次卖出佣金。回本价显示到分，表中盈亏按买卖金额计算。')
+  )
+  futureCard.append(futureResult.node, future.node, prices.node)
+  futureRow.append(futureMain, futureReceipt.node)
+  futureRow.classList.add('averaging-future')
+  outer.append(planRow, futureRow)
+
+  /** @param {number} value */
+  function choose(value) {
+    const current = future.set(value)
+    state.future = current
+    update()
+    save()
+  }
+
+  function update() {
+    const buys = [
+      {price: firstPrice.input.valueAsNumber, qty: firstLots.input.valueAsNumber},
+      {price: secondPrice.input.valueAsNumber, qty: secondLots.input.valueAsNumber}
+    ]
+    const futurePrice = future.input.valueAsNumber
+    const sample = position('base', futurePrice, buys)
+    const difference = original - sample.breakeven
+    const affordable = sample.shortfall === 0
+    warning.textContent = affordable ? '' : '现金不够，还差 ' + priceText(sample.shortfall) + '。调低买入价格或股数后，再看卖出情景。'
+    warning.classList.toggle('averaging-warning-active', !affordable)
+    setNumber(breakNumber, sample.breakeven, {unit: '元'})
+    change.textContent = Math.abs(difference) < 0.005 ? '和补买前一样' :
+      '比补买前' + (difference > 0 ? '低 ' : '高 ') + priceText(Math.abs(difference))
+    bars.update(buys, sample.breakeven)
+    invested.value.textContent = money(sample.invested)
+    invested.note.textContent = sharesText(sample.qty) + '，含买入佣金'
+    cash.title.textContent = affordable ? '还剩现金' : '现金缺口'
+    cash.value.textContent = money(Math.abs(sample.cash))
+    cash.note.textContent = '原有 ' + priceText(account.cash)
+    purchases.update(buys, sample)
+    futureRow.hidden = !affordable
+    if (!affordable) return
+    report(futureResult, sample, futurePrice)
+    prices.update(buys, sample, futurePrice)
+    futureReceipt.update([
+      {label: '卖出 ' + sharesText(sample.qty) + ' × ' + money(futurePrice), value: money(sample.value)},
+      {label: '卖出佣金', value: signed(-account.fee)},
+      {label: '已经投入（含买入佣金）', value: signed(-sample.invested)},
+      {label: '净盈亏', value: signed(sample.net), total: true, tone: tone(sample.net)}
+    ])
+  }
+
+  update()
+  return outer
+}

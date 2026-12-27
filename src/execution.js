@@ -1,18 +1,16 @@
 import {el, button} from './dom.js'
-import {replay, stopSale, config} from './simulation.js'
+import {replay, stopSale} from './simulation.js'
 import {db, snapshot} from './store.js'
 
-const format = n => n.toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2})
+const format = n => n.toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' 元'
 
-/** @param {import('./simulation.js').Market} market */
-export function depth(market) {
-  const cn = market === 'cn'
-  const key = 'replay-' + market
-  const {symbol} = config(market)
-  const base = cn ? 12 : 120
-  const step = cn ? 0.1 : 1
+
+export function depth() {
+  const key = 'replay-base'
+  const base = 120
+  const step = 1
   let order = db[key] || {index:0, limit:base}
-  const box = el('section', 'panel depth')
+  const box = el('section', 'widget-card depth')
   const caption = el('p')
   const table = el('table')
   const header = table.createTHead().insertRow()
@@ -24,7 +22,7 @@ export function depth(market) {
   const actions = el('div', 'actions')
   const selector = el('select')
   for (const value of [base - step, base, base + step]) {
-    const option = el('option', '', symbol + format(value))
+    const option = el('option', '', format(value))
     option.value = String(value)
     selector.append(option)
   }
@@ -52,9 +50,9 @@ export function depth(market) {
   box.append(caption, label, table, actions, log, status)
 
   function update() {
-    const {buy, sell, fills, requested} = replay(market, order.limit)
+    const {buy, sell, fills, requested} = replay('base', order.limit)
     order.index = Math.max(0, Math.min(order.index, fills.length))
-    caption.textContent = '第 6 个报价时，试买 ' + requested + ' 股。先找卖一，再决定是否继续。'
+    caption.textContent = '按第 6 次报价，试买 ' + requested + ' 股。先找卖一，再决定是否继续。'
     body.replaceChildren()
     log.replaceChildren()
     const done = fills.slice(0,order.index)
@@ -68,7 +66,7 @@ export function depth(market) {
       bar.style.width = left / max * 100 + '%'
       cell.append(bar, el('span','depth-value',String(left)))
       tr.append(el('th','',name + (upcoming ? ' ←' : filled ? ' ✓' : '')),
-        el('td','',symbol + format(level.price)), cell)
+        el('td','',format(level.price)), cell)
     }
     row('卖二',buy[1], done[1]?.size, fills.length > 1 && order.index === 1)
     row('卖一',buy[0], done[0]?.size, fills.length > 0 && order.index === 0)
@@ -79,13 +77,13 @@ export function depth(market) {
     for (const fill of done) {
       qty += fill.size
       sum += fill.amount
-      log.append(el('li','',fill.size + ' 股 × ' + symbol + format(fill.price) + ' ＝ ' + symbol + format(fill.amount)))
+      log.append(el('li','',fill.size + ' 股 × ' + format(fill.price) + ' ＝ ' + format(fill.amount)))
     }
     const remaining = requested - qty
     const message = !remaining ? '已经全部成交。'
       : fills.length === order.index ? '下一档超过限价，剩余 ' + remaining + ' 股未成交。'
       : '还需 ' + remaining + ' 股，箭头指向下一档。'
-    status.textContent = '已买 ' + qty + ' 股，成交额 ' + symbol + format(sum) + '。' + message
+    status.textContent = '已买 ' + qty + ' 股，成交额 ' + format(sum) + '。' + message
     next.disabled = fills.length === order.index
     back.disabled = !order.index
     snapshot(key, order)
@@ -94,16 +92,13 @@ export function depth(market) {
   return box
 }
 
-/** @param {import('./simulation.js').Market} market */
-export function stopDemo(market) {
-  const key = 'stop-' + market
-  const cn = market === 'cn'
-  const {symbol,fee} = config(market)
-  const panel = el('section','panel stop')
-  const label = el('label','','触发后的情景　')
+
+export function stopDemo() {
+  const key = 'stop-base'
+  const panel = el('section','widget-card stop')
+  const label = el('label','','碰到 120 元后　')
   const scenario = el('select')
-  const options = {normal:'买价就在触发线',gap:'跳空，买价低于触发线',empty:cn ? '跌停且没有买家' : '一时没有买家'}
-  if (cn) Object.assign(options,{today:'只有今天刚买的股票'})
+  const options = {normal:'买家正好出 120 元',gap:'买家只出 114 元',empty:'一时没有买家'}
   for (const [value, title] of Object.entries(options)) {
     const option = el('option','',title)
     option.value = value
@@ -116,23 +111,21 @@ export function stopDemo(market) {
   const summary = el('p','note')
   panel.append(label, output, text, summary)
   function show() {
-    const r = stopSale(market,scenario.value)
+    const r = stopSale('base',scenario.value)
     output.replaceChildren()
     for (const [name, value] of [
-      ['触发价',symbol + format(r.price)],
-      ['模拟成交价',r.filled ? symbol + format(r.bid) : '未成交'],
+      ['触发价',format(r.price)],
+      ['模拟成交价',r.filled ? format(r.bid) : '未成交'],
       ['卖出股数',r.filled + ' 股'],
-      ['卖出到手',symbol + format(r.received)]
+      ['卖出到手',format(r.received)]
     ]) {
       const cell = el('div')
       cell.append(el('small','',name),el('strong','',value))
       output.append(cell)
     }
-    text.textContent = r.blocked ? '当天买入的普通 A 股当天不能卖出，即使出现买价也不行。'
-      : r.filled ? '卖出额 ' + symbol + format(r.gross) + ' − 佣金 ' + symbol + fee +
-        (cn ? ' − 卖方印花税 ¥' + format(r.tax) : '') + '。' +
+    text.textContent = r.filled ? '卖出额 ' + format(r.gross) + ' − 手续费 3 元。' +
         (r.bid < r.price ? '价格直接跨过触发线，这叫跳空。' : '这次恰好在触发价成交。')
-      : '没有对手买单，触发也未成交。未卖出不产生本例的卖出费用。'
+      : '没人出钱买，触发后也卖不出去。未卖出不产生本例的卖出费用。'
     summary.textContent = '模拟卖出 ' + r.qty + ' 股。只看触发后的第一笔可用报价，假设它能覆盖全部股数。'
     snapshot(key, scenario.value)
   }

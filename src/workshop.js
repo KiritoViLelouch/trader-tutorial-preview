@@ -80,7 +80,7 @@ const tools = {
 }
 
 export function toolbox(selected = 'book') {
-  const view = el('section', 'stack')
+  const view = el('section', 'narrow stack')
   const tabs = el('nav', 'actions')
   tabs.setAttribute('aria-label', '选择工具')
   for (const [id, title] of Object.entries({book:'盘口模拟', growth:'复利', fees:'交易成本'})) {
@@ -92,8 +92,8 @@ export function toolbox(selected = 'book') {
   if (selected !== 'growth' && selected !== 'fees') {
     const panel = el('div')
     view.append(panel)
-    panel.append(depth(db.market === 'cn' ? 'cn' : 'us'))
-    view.append(link('lesson/2', '回到委托课，读懂成交回报 →'))
+    panel.append(depth())
+    view.append(link('learn/F5/5', '回到第 5 章，看为什么只买到一部分 →'))
     return view
   }
 
