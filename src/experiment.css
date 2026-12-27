@@ -37,13 +37,14 @@
 
 .independent.linked-exercise { display: grid; grid-template-columns: minmax(0,1fr); gap: var(--tight); }
 .linked-exercise .number-task { display: grid; gap: var(--micro); }
-.linked-exercise .number-task:nth-child(2) {
+.linked-exercise .number-task:nth-child(n+2) {
   grid-template-columns: minmax(0,1fr) minmax(0,40%);
   align-items: center;
 }
-.linked-exercise .number-task:nth-child(2) p { grid-column: 1; }
-.linked-exercise .number-task:nth-child(2) label { grid-area: 1 / 2 / 3 / 3; }
-.linked-exercise .number-task:nth-child(2) .widget-field-label { display: none; }
+.linked-exercise .number-task:nth-child(n+2) p { grid-column: 1; }
+.linked-exercise .number-task:nth-child(n+2) > :is(label,.signed-entry) { grid-area: 1 / 2 / 3 / 3; }
+.linked-exercise .number-task:nth-child(n+2) .widget-field-label { display: none; }
+.linked-exercise .signed-task:nth-child(n+2) { grid-template-columns: minmax(0,1fr) minmax(0,48%); }
 .linked-exercise .number-task .note { margin: 0; }
 .linked-exercise .button-secondary { justify-self: end; }
 .fund-grid { display: grid; gap: var(--micro); grid-template-columns: minmax(0,1.55fr) repeat(2,minmax(0,1fr)); }

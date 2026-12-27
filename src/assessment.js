@@ -2,10 +2,10 @@ import {revisit} from './revisit.js'
 import {el, link, button, jump} from './dom.js'
 import {settlement} from './dialog.js'
 import {db, save} from './store.js'
-import {radioOptions, numericInput, textInput} from './widgets.js'
+import {radioOptions, numericInput, signedEntry, textInput} from './widgets.js'
 import {feedback, startPaper, extendPaper, submit, retry, variant, displayAnswer} from './tasks.js'
-import {findChapter,studyPath} from './catalog.js'
-import {rememberPlace} from './progress.js'
+import {findChapter,studyPath,volumeByKey} from './catalog.js'
+import {rememberPlace,resume,readingPath} from './progress.js'
 import {partsOf, bookUnit, paperQuestions} from './units.js'
 
 /** @param {import('./tasks.js').Task} task @param {string} name
@@ -23,17 +23,8 @@ export function answerField(task, name, value, change, compact = false) {
   field.append(el('p','',task.prompt),el('p','note',task.hint))
   input.oninput = () => change(input.value)
   if (task.hint?.includes('负数')) {
-    const sign = button('±', () => {
-      const n = input.value.trim()
-      input.value = /^[-−]/.test(n) ? n.slice(1) : '-' + n.replace(/^\+/,'')
-      input.dispatchEvent(new Event('input',{bubbles:true}))
-      input.focus()
-    },'change-sign')
-    sign.setAttribute('aria-label','切换正负号')
     field.classList.add('signed-task')
-    const group = el('div','signed-entry')
-    group.append(sign,node)
-    field.append(group)
+    field.append(signedEntry(node,input))
   } else {
     field.append(node)
   }
@@ -131,8 +122,9 @@ function nextSteps(id) {
   const nav = el('nav','exam-next')
   nav.setAttribute('aria-label','接着学')
   if (id==='F11/1') {
-    nav.append(partsOf('F11').includes(5) ? link(studyPath('F11',5),'接着学下篇 →','button-secondary') :
-      el('span','note','下篇准备中'),link('0','今天先到这里','button-secondary'))
+    const lower = volumeByKey('F11/2')
+    const dest = readingPath(db,'F11',resume(db,'F11',lower))
+    nav.append(link(dest,'接着学下篇 →','button-secondary'),link('0','今天先到这里','button-secondary'))
     return nav
   }
   for (const target of onward[id] ?? []) {

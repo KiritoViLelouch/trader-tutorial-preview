@@ -1,4 +1,4 @@
-import {rivalStory} from './business-stories.js'
+import {rivalStory,closingStory} from './business-stories.js'
 import {priceBounds, closingPayout, tradeDelta, returnPercent, recoveryPercent} from './art-math.js'
 import {repairStory,monthlyStory} from './investing-stories.js'
 import {startingStories} from './starting-stories.js'
@@ -184,6 +184,7 @@ export const endings = {
   F9:repairStory,
   F10:monthlyStory,
   'F11/1':rivalStory,
+  'F11/2':closingStory,
   F2:{title:'再开一次店',variants:['第一家店','换一家店'],steps:3,frame:shop},
   F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk},
   A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine},

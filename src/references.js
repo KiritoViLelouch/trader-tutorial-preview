@@ -40,6 +40,23 @@ const comparison = [
 export const annualRelease = {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'}
 
 function sourceList(id,part) {
+  if (id === 'F11' && part === 9) return [
+    {label:'IFRS 15 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/'}
+  ]
+  if (id === 'F11' && part === 8) return [
+    {label:'ROE 定义与算例',url:'https://www.investopedia.com/terms/r/returnonequity.asp'}
+  ]
+  if (id === 'F11' && part === 7) return [
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'IFRS 15 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/'}
+  ]
+  if (id === 'F11' && part === 6) return [
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'}
+  ]
+  if (id === 'F11' && part === 5) return [
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'IFRS 15 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/'}
+  ]
   if (id === 'F11' && part === 4) return [
     {label:'Damodaran，周期企业估值，第 2 至 4 页',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'}
   ]

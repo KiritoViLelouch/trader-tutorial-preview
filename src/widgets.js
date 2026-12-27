@@ -170,6 +170,20 @@ export function radioOptions(name, choices, {value, label, letters = true, onCha
   return node
 }
 
+/** 有些手机的数字键盘不带减号。输入和切换符号共用同一次保存。 */
+export function signedEntry(node,input) {
+  const sign = button('±', () => {
+    const n = input.value.trim()
+    input.value = /^[-−]/.test(n) ? n.slice(1) : '-' + n.replace(/^\+/,'')
+    input.dispatchEvent(new Event('input',{bubbles:true}))
+    input.focus()
+  },'change-sign')
+  sign.setAttribute('aria-label','切换正负号')
+  const group = el('div','signed-entry')
+  group.append(sign,node)
+  return group
+}
+
 export function numericInput(label, unit = '', name = '') {
   const node = el('label', 'widget-number-field')
   const input = el('input', 'widget-number-input')

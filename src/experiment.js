@@ -1,6 +1,6 @@
 import {el,button} from './dom.js'
 import {feedback} from './tasks.js'
-import {numericInput} from './widgets.js'
+import {numericInput,signedEntry} from './widgets.js'
 import {artAction,artChoices,live} from './stock-art.js'
 
 /** @typedef {import('./tasks.js').Task} Task */
@@ -56,7 +56,8 @@ function missingNumber(task, state, save) {
     if (mark.missing) input.focus()
     save()
   }
-  form.append(el('strong','',task.prompt),el('p','note',task.hint),node,send,reply)
+  form.append(el('strong','',task.prompt),el('p','note',task.hint),
+    task.hint?.includes('负数') ? signedEntry(node,input) : node,send,reply)
   return form
 }
 

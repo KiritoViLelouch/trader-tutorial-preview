@@ -1,0 +1,84 @@
+.company-fold {
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.company-fold-list {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.company-fold-row {
+  display: grid;
+  grid-template-columns: minmax(0, 3.1em) minmax(0, 1fr);
+  gap: 4px;
+  align-items: center;
+}
+.company-fold-name { overflow-wrap: anywhere; }
+.company-fold-snapshots {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 11px;
+  min-inline-size: 0;
+}
+.company-fold-folded { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.company-fold-snapshot {
+  display: grid;
+  position: relative;
+  min-inline-size: 0;
+  padding: 3px 1px;
+  text-align: center;
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  background: var(--surface);
+}
+.company-fold-center {
+  border-color: var(--ink);
+  background: var(--control);
+}
+.company-fold-center::before,
+.company-fold-center::after {
+  position: absolute;
+  inset-block-start: 50%;
+  content: '';
+  inline-size: 5px;
+  block-size: 5px;
+  box-sizing: border-box;
+  border: solid var(--ink);
+}
+.company-fold-center::before {
+  inset-inline-start: -10px;
+  border-width: 1px 1px 0 0;
+  transform: translateY(-50%) rotate(45deg);
+}
+.company-fold-center::after {
+  inset-inline-end: -10px;
+  border-width: 0 0 1px 1px;
+  transform: translateY(-50%) rotate(45deg);
+}
+.company-fold-chart { align-items: start; }
+.company-fold-details { display: grid; gap: 3px; min-inline-size: 0; }
+.company-fold-track {
+  display: flex;
+  position: relative;
+  box-sizing: border-box;
+  block-size: 12px;
+  border: 1px solid var(--ink);
+  background: var(--control);
+}
+.company-fold-track > span { display: block; box-sizing: border-box; }
+.company-fold-profit {
+  border-inline-end: 1px solid var(--ink);
+  background: var(--selected);
+}
+.company-fold-debt {
+  margin-inline-start: auto;
+  border-inline-start: 1px solid var(--cancel);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 3px, var(--cancel) 3px 4px);
+}

@@ -198,7 +198,7 @@ function readSection(chapter, part) {
     updateReason()
     save()
   }
-  for (const event of ['change','input','click','tradeconfirmed']) lab.addEventListener(event,tried)
+  for (const event of ['change','input','click','submit','tradeconfirmed']) lab.addEventListener(event,tried)
   updateReason()
   page.append(lab)
   if (lesson.assumption) outcome.append(el('p','note',lesson.assumption))
@@ -301,7 +301,7 @@ function render() {
   followReview(path)
   const [route, sub, number] = path.split('/')
   const id = route === 'compare' ? 'compare' : sub
-  const chapter = available(id) ? findChapter(id) : null
+  const chapter = route!=='map' && route!=='progress' && available(id) ? findChapter(id) : null
   const part = route === 'compare' ? 1 : Number(number)
   const reading = route === 'learn' || route === 'compare'
   const key = chapter?.volumes ? id+'/'+number : id

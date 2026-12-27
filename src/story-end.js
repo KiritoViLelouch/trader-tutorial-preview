@@ -7,7 +7,7 @@ import {el} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, prompt:string, choices:string[], log:string[],
- * table?:{head:string[],rows:string[][]}, checks?:import('./tasks.js').Task[], conclusion?:string,
+ * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean}} Review */
@@ -40,7 +40,7 @@ function checkRoute(frame,review,save) {
       if (input instanceof HTMLInputElement && form.isConnected) input.focus()
     } else {
       review.passed = true
-      result.textContent = '核对通过。'+scores.map(s=>s.text.replace('答对了。','')).join('')
+      result.textContent = '核对通过。'+(frame.passedText ?? scores.map(s=>s.text.replace('答对了。','')).join(''))
     }
   }
   form.onsubmit = event=>{

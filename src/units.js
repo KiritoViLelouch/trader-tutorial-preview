@@ -1,4 +1,4 @@
-import {upper} from './company.js'
+import {upper,lower} from './company.js'
 import {timing} from './timing.js'
 import {basket} from './basket.js'
 import {findChapter, readingOrder} from './catalog.js'
@@ -14,7 +14,7 @@ import {tea} from './tea.js'
 import {risk} from './risk.js'
 
 /** @type {Record<string, import('./story.js').Unit>} */
-export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:upper, compare, A4:china, U3:us}
+export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:{...upper,parts:{...upper.parts,...lower.parts}}, compare, A4:china, U3:us}
 
 export const available = id => Object.hasOwn(units, id)
 
@@ -24,6 +24,8 @@ export function partsOf(id) {
 
 /** 分篇只切换这次学习的范围。小节存档仍用原来的章号和节号。 */
 export function bookUnit(book) {
+  if (book.key==='F11/1') return upper
+  if (book.key==='F11/2') return lower
   return units[book.id]
 }
 

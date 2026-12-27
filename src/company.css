@@ -22,3 +22,14 @@
 .shop-bill { display: grid; gap: var(--micro); background: var(--control); border-block: 1px dashed var(--edge); padding: var(--tight); font-size: var(--nav); line-height: 1.4; font-variant-numeric: tabular-nums; }
 .shop-bill > strong { border-top: 1px solid var(--edge); padding-top: var(--micro); }
 .shop-bill .fee-paid { text-decoration: underline double; text-underline-offset: .15em; }
+
+.shop-bill.till { border: 1px solid var(--edge); border-block-end: 4px double var(--ink); }
+
+.receipt-stamp { font-variant-numeric: tabular-nums; }
+.receipt-line { border-inline-start: 4px solid var(--ink); padding: var(--tight); background: var(--control); font-size: var(--nav); }
+.receipt-match { display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: var(--tight); }
+.receipt-match .widget-number-field { min-width: 0; }
+
+.signatures .art-action { display: grid; justify-items: center; gap: var(--micro); padding-inline: 2px; border-block-start: 2px dashed; }
+.stamp-date { padding: 1px 3px; border: 1px dashed; font-size: var(--label); }
+.stamped .stamp-date { border: 2px double; background: var(--control); color: var(--ink); transform: rotate(-3deg); }

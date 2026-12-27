@@ -36,3 +36,44 @@ export function earned(n) {
 export function paperYear(price, cost=8, cases=10) {
   return price===null ? null : (price-cost)*cases
 }
+
+/** 这笔货只卖一次。次月清收以未收的金额为上限。 */
+export function cashDrawer(paid, next=false) {
+  if (![0,60,100].includes(paid)) throw RangeError('请按交货单选择收款金额')
+  const receivable = 100-paid
+  const flow = paid-90
+  const cash = 100+flow
+  return {profit:10,receivable:next?0:receivable,flow:next?receivable:flow,cash:next?cash+receivable:cash,
+    sales:next?0:100,received:next?receivable:paid,spent:next?0:90,opening:next?cash:100}
+}
+
+export function netWorth(debt, cash=70, due=40, equipment=0) {
+  const assets = cash+due+equipment
+  return {assets,debt,equity:assets-debt}
+}
+
+/** 同一张交货单，三步收款都按本月累计数对账。 */
+export function reconcile(step) {
+  if (!Number.isInteger(step) || step<0 || step>2) throw RangeError('已收齐，不能重复进账')
+  const bill = cashDrawer([0,60,100][step])
+  return {...bill,equity:bill.cash+bill.receivable}
+}
+
+/** 仅比较普通股，按期初、期末算平均。平均非正不排名。 */
+export function ownerReturn(opening,closing,profit=10) {
+  const average = (opening+closing)/2
+  return {opening,closing,average,rate:average>0 ? profit/average*100 : null}
+}
+
+export function shopCapital() {
+  return [95,45,15].map((opening,i)=>({
+    label:['甲店','乙店','丙店'][i],...ownerReturn(opening,opening+10),debt:120-(opening+10)
+  }))
+}
+
+/** 签收凭据不完整时，收入和应收都保留未知。 */
+export function auditSales(months,price=30) {
+  if (!months.length || months.includes(null)) return null
+  const correct = months.filter(month=>month===12).length*price
+  return {correct,due:correct,extra:months.length*price-correct}
+}

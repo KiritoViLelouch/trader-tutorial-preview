@@ -1,0 +1,79 @@
+.company-photo {
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  padding: 6px;
+  border: 1px solid var(--edge);
+  background: var(--control);
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.company-photo-notes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.company-photo-note {
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: 39px;
+  padding: 3px 1px;
+  place-content: center;
+  border: 1px solid var(--edge);
+  border-radius: 2px;
+  background: var(--surface);
+  text-align: center;
+}
+.company-photo-note:last-child { border-style: dashed; }
+.company-photo-layers {
+  position: relative;
+  block-size: 28px;
+  margin-inline: 3px;
+}
+.company-photo-asset, .company-photo-debt, .company-photo-zero {
+  position: absolute;
+  box-sizing: border-box;
+}
+.company-photo-asset {
+  inset-block: 0 14px;
+  inset-inline-end: 0;
+  border: 1px solid var(--ink);
+  background: var(--surface);
+}
+.company-photo-cash {
+  display: block;
+  block-size: 100%;
+  border-inline-end: 1px solid var(--ink);
+  background: var(--selected);
+}
+.company-photo-debt {
+  inset-block: 15px 1px;
+  inset-inline-end: 0;
+  border: 1px dashed var(--cancel);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 4px, var(--cancel) 4px 5px);
+}
+.company-photo-cut {
+  position: absolute;
+  inset-block-start: 2px;
+  inset-inline-start: 2px;
+  inline-size: 5px;
+  block-size: 5px;
+  border: solid var(--ink);
+  border-width: 1px 0 0 1px;
+  transform: rotate(-45deg);
+  background: var(--surface);
+}
+.company-photo-zero {
+  inset-block: 0;
+  border-inline-start: 1px solid var(--ink);
+}
+.company-photo-result {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 0 5px;
+}
