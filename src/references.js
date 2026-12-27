@@ -40,6 +40,16 @@ const comparison = [
 export const annualRelease = {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'}
 
 function sourceList(id,part) {
+  if (id === 'F13' && part === 3) return [
+    {label:'经济增长与需求',url:'https://www.rba.gov.au/education/resources/explainers/economic-growth.html'},
+    {label:'Damodaran，周期企业',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'}
+  ]
+  if (id === 'F13' && part === 2) return [
+    {label:'澳洲储备银行，通胀的成因',url:'https://www.rba.gov.au/education/resources/explainers/causes-of-inflation.html'}
+  ]
+  if (id === 'F13' && part === 1) return [
+    {label:'澳洲储备银行，货币政策传导',url:'https://www.rba.gov.au/education/resources/explainers/the-transmission-of-monetary-policy.html'}
+  ]
   if (id === 'F12' && part === 6) return [
     {label:'现值的定义与计算',url:'https://www.investopedia.com/terms/p/presentvalue.asp'}
   ]
@@ -161,7 +171,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (['F1','F9','F10','F11','F12'].includes(id) ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
+  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (['F1','F9','F10','F11','F12','F13'].includes(id) ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url

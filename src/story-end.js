@@ -8,12 +8,12 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, prompt:string, choices:string[], log:string[],
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
- * swap?:{label:string,choices:number[],note:string},
+ * swap?:{label:string,choices:number[],note:string}, work?:import('./tasks.js').Task[], highlight?:string,
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean}} Review */
-/** @typedef {{variantIndex?:number, choices?:number[], reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
+/** @typedef {{variantIndex?:number, choices?:number[], workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
 
 /** @param {NonNullable<StoryFrame['comparison']>} pair */
 function comparePrices(pair) {
@@ -71,6 +71,27 @@ function checkRoute(frame,review,save) {
   return form
 }
 
+/** 先留下自己的计算，选完方向才批改。一份草稿只属于同一家店、同一组假设。
+ * @param {HTMLElement} area @param {import('./tasks.js').Task[]} tasks
+ * @param {string[]} answers @param {()=>void} save */
+function draftNumbers(area,tasks,answers,save) {
+  const message = live(el('p','feedback'))
+  tasks.forEach((task,i)=>area.append(answerField(task,'work-'+i,answers[i],value=>{
+    answers[i]=value
+    message.textContent=''
+    save()
+  })))
+  area.append(message)
+  return () => {
+    const missing = tasks.findIndex((task,i)=>feedback(task,answers[i] ?? '').missing)
+    if (missing===-1) return true
+    message.textContent = '请先填「'+tasks[missing].prompt+'」，单位是元。'
+    const input = area.querySelector('input[name=work-'+missing+']')
+    if (input instanceof HTMLInputElement) input.focus()
+    return false
+  }
+}
+
 /** @param {StoryState} state @param {()=>void} save @param {StoryModel} model */
 export function vignette(state, save, model) {
   const {node, card, side} = artFrame('这一路发生了什么')
@@ -98,7 +119,8 @@ export function vignette(state, save, model) {
     save()
   })
   const verification = el('div','story-verification')
-  focus.append(status, narrative, prompt)
+  const work = el('div','story-working')
+  focus.append(status, narrative, work, prompt)
   card.append(title, focus, steps, verification, back, restart, variants.node)
 
   const current = () => currentFrame(model,state)
@@ -109,8 +131,16 @@ export function vignette(state, save, model) {
     status.textContent = ended ? '已走完这个情境' : '第 ' + (choices.length + 1) + ' 步，共 ' + model.steps + ' 步'
     narrative.textContent = frame.story
     prompt.textContent = frame.prompt
+    work.replaceChildren()
+    work.hidden = !frame.work
+    const path = [index,...choices]
+    const key = path.join('/')
+    const complete = frame.work
+      ? draftNumbers(work,frame.work,(state.workings ??= {})[key] ??= [],save)
+      : null
     steps.replaceChildren(...frame.choices.map((text, picked) => artAction(text, () => {
       function advance() {
+        if (complete && !complete()) return
         state.choices = [...choices, picked]
         render(true)
         save()
@@ -120,6 +150,7 @@ export function vignette(state, save, model) {
       else advance()
     }, 'secondary')))
     verification.replaceChildren()
+    if (frame.highlight) verification.append(el('mark','story-reminder',frame.highlight))
     if (frame.comparison) verification.append(comparePrices(frame.comparison))
     if (frame.swap) {
       const swap = frame.swap
@@ -142,9 +173,17 @@ export function vignette(state, save, model) {
     }
     if (ended && frame.checks?.length) {
       state.reviews ??= {}
-      const key = [index,...choices].join('/')
       const review = state.reviews[key] ??= {answers:[]}
-      verification.append(checkRoute(frame,review,save))
+      const draft = state.workings?.[path.slice(0,-1).join('/')]
+      draft?.forEach((value,i)=>{
+        if (value!==review.answers[i]) review.submitted = false
+        review.answers[i] = value
+      })
+      verification.append(checkRoute(frame,review,()=>{
+        // 回退一步时，带上刚才在验算区修正的两笔金额。
+        draft?.forEach((_,i)=>{ draft[i]=review.answers[i] })
+        save()
+      }))
     }
     if (ended && frame.conclusion) verification.append(el('p','stage-end',frame.conclusion))
     side.update(frame.log.length

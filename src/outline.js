@@ -25,7 +25,7 @@ export function contents(chapter, current = 0, book = volumes(chapter)[0]) {
       el('small','',!active ? '准备中' : done ? '已完成' : part === current ? '在读' : '→'))
     nav.append(item)
   })
-  if (storyPath(book.key)) nav.append(link(storyPath(book.key),id==='F10'?'章末小情景 · 第 3 阶段综合任务 →':'章末小情景 →','text-link'))
+  if (storyPath(book.key)) nav.append(link(storyPath(book.key),chapter.task?'章末小情景 · '+chapter.task+' →':'章末小情景 →','text-link'))
   nav.append(link('exam/' + book.key,'直接做题 →','text-link'))
   return nav
 }
@@ -98,7 +98,7 @@ export function historyPage() {
       if (id==='F10' && ending?.plan?.saved) card.append(recordedDecision(ending.plan.saved))
       if (ending?.reviews) {
         const passed = Object.values(ending.reviews).some(review=>review.passed)
-        card.append(link(storyPath(key),(id==='F10'?'第 3 阶段综合任务 · ':book.label+'章末情景 · ')+(passed?'已核对通过':'接着核对')+' →','text-link'))
+        card.append(link(storyPath(key),(chapter.task ?? book.label+'章末情景')+' · '+(passed?'已核对通过':'接着核对')+' →','text-link'))
       }
     }
     root.append(card)

@@ -1,7 +1,7 @@
 /**
  * 路由和存档用固定 id。未开放的章只展示学习目标与节数。
  * @typedef {{id:string, title:string, group:string, level:string, count:number,
- *   goal:string, sections:string[], planned?:string[], order?:number[], volumes?:{label:string, title:string, first:number, last:number}[]}} Chapter
+ *   goal:string, task?:string, sections:string[], planned?:string[], order?:number[], volumes?:{label:string, title:string, first:number, last:number}[]}} Chapter
  */
 export const stages = [
   {id:'S1', title:'从零开始', level:'入门'},
@@ -61,7 +61,7 @@ export const catalog = [
     sections:['一家店关了，还剩多少', '新闻说涨了 5 点', '30 元能买几“点”', '四个名字，几件麻烦', '明天要交的钱放哪儿']
   },
   {
-    id:'F10', group:'S3', title:'时间和费率', level:'基础', count:5,
+    id:'F10', group:'S3', title:'时间和费率', level:'基础', count:5, task:'第 3 阶段综合任务',
     goal:'算清费用和能买多少，按到账时间投入，再检查钱的分配',
     sections:['第二年还是多拿 10 元吗', '二十年后差多少', '钱还在，够吃几顿', '每月拿出 20 元', '一年没动，股票占得更多']
   },
@@ -81,8 +81,9 @@ export const catalog = [
   },
   {
     id:'F13', group:'S4', title:'大环境', level:'进阶', count:3,
-    goal:'借钱的成本和物价怎样影响生意', sections:[],
-    planned:['利率变化会怎样', '物价涨，谁受得了', '经济的冷和热']
+    task:'第 4 阶段综合任务',
+    goal:'把利率、进价或销量的变化算进利润和报价，指出还需核实的条件',
+    sections:['一百元的两种去处','面粉贵了','推迟的预约']
   },
   {
     id:'F14', group:'S5', title:'K 线和成交量', level:'进阶', count:4,

@@ -13,6 +13,7 @@ import {endings} from './ending.js'
 import {decisionSheet} from './decision.js'
 import {vignette} from './story-end.js'
 import {pricingArt} from './pricing-art.js'
+import {economyArt} from './economy-art.js'
 import {companyArt} from './company-art.js'
 import {timingArt} from './timing-art.js'
 import {basketArt} from './basket-art.js'
@@ -86,6 +87,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
   if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
   if (spec === 'pricing') return pricingArt[part](record.art ??= {},save)
+  if (spec === 'economy') return economyArt[part](record.art ??= {},save)
   if (spec === 'company') return companyArt[part](record.art ??= {},save)
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
@@ -282,7 +284,7 @@ function readStory(chapter,book) {
   const footer = el('nav','section-nav')
   footer.append(link(studyPath(id,part),'上一节','button-secondary'),
     link('exam/' + book.key,'做小考 →','button-primary'))
-  page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + (id==='F10' ? ' · 第 3 阶段综合任务' : ' · 章末小情景')),el('h1','','串起来试试'),
+  page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
     el('p','note','模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
     vignette(record.ending ??= {}, save, endings[book.key]))
   if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
