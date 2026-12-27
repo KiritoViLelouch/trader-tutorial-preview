@@ -1,6 +1,7 @@
 import {el, link, jump} from './dom.js'
 import {db, save, snapshot} from './store.js'
 import {chapterPage, contents, historyPage} from './outline.js'
+import {forkPage} from './fork.js'
 import {mapPage} from './atlas.js'
 import {findChapter, numberFor, studyPath} from './catalog.js'
 import {progress, oldPath, restoreTools, validPlace} from './progress.js'
@@ -48,6 +49,7 @@ function settings() {
  * @param {import('./progress.js').SectionProgress} record @param {number} part */
 function activity(lesson, record, part) {
   const spec = lesson.activity
+  if (spec === 'race') return forkPage(record)
   if (spec === 'pnl') return pnlArt(part,record.art ??= {},save)
   if (spec === 'stock') return stockArt(part, record.art ??= {}, save)
   if (spec === 'listing') return listingArt(record.art ??= {},save,works)
@@ -67,6 +69,7 @@ function readSection(chapter, part) {
   const record = progress(db,id,part)
   db.lastRead = {id,part}
   save()
+  if (lesson.activity === 'race') return activity(lesson,record,part)
   const page = el('article','lesson')
   const intro = el('header','measure')
   const first = partsOf(id)[0] === part
@@ -231,7 +234,9 @@ function render() {
   main.focus({preventScroll:true})
   scrollTo(0,0)
   if (route === 'map' || route === 'progress') {
-    const target = document.getElementById('block-' + sub)
+    const entry = document.getElementById('entry-' + sub)
+    if (entry instanceof HTMLDetailsElement) entry.open = true
+    const target = entry ?? document.getElementById('block-' + sub)
     if (target) jump(target)
   }
 }

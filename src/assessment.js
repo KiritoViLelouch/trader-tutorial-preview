@@ -98,14 +98,18 @@ export function exam(chapter) {
   const {id, title} = chapter
   const unit = units[id]
   const numbers = partsOf(id)
-  const tasks = numbers.map(n => unit.parts[n].quiz)
+  const questions = [
+    ...numbers.map(part => ({topic:chapter.sections[part - 1],part,quiz:unit.parts[part].quiz})),
+    ...(unit.extraQuiz ?? [])
+  ]
+  const tasks = questions.map(item => item.quiz)
   db.papers ??= {}
   /** @type {import('./tasks.js').Paper} */
   const paper = db.papers[id] ??= startPaper(tasks.length)
   extendPaper(paper,tasks.length)
   const page = el('article', 'narrow exam')
   const taskAt = i => variant(tasks[i], paper.marks[i].turn)
-  const topic = i => chapter.sections[numbers[i] - 1]
+  const topic = i => questions[i].topic
 
   function showForm() {
     const form = el('form','exam-form')
@@ -189,7 +193,7 @@ export function exam(chapter) {
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
       review.append(el('p','',feedback(task,mark.draft).text),
-        link(studyPath(id,numbers[i]),'回看这一节 →','text-link'))
+        link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
       notes.append(review)
     })
     page.append(el('p','eyebrow',title + ' · 第 ' + paper.attempts.length + ' 次小考'),score,

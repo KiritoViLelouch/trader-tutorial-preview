@@ -1,0 +1,105 @@
+:root {
+  --race-step-thickness: 4px;
+  --race-step-gap: 4px;
+  --race-column-gap: clamp(13px, 4vw, 37px);
+  --race-chart-size: 133px;
+  --race-chart-size-wide: 153px;
+}
+
+.race-card { min-width: 0; container-type: inline-size; }
+.race-progress {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  gap: var(--race-step-gap);
+  margin-block-start: -9px;
+}
+.race-marker {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  min-block-size: var(--target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.race-marker::after {
+  content: '';
+  width: 100%;
+  height: var(--race-step-thickness);
+  background: var(--border);
+}
+.race-marker-reached::after { background: var(--ink); }
+.race-marker:focus-visible { outline-offset: 0; }
+.race-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 12px;
+  margin-block: 0 22px;
+}
+.race-toolbar strong { min-width: 0; line-height: 1.35; }
+.race-advance, .race-sell {
+  min-height: var(--target);
+  padding: 5px 14px;
+  border: 1px solid var(--edge);
+  border-radius: var(--control-radius);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.35;
+  text-align: center;
+  cursor: pointer;
+}
+.race-advance {
+  min-height: var(--action-height);
+  min-width: min(46%, 150px);
+  border-color: var(--ink);
+  background: var(--ink);
+  color: var(--surface);
+  font-weight: 600;
+}
+.race-comparison {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--race-column-gap);
+}
+.race-panel { min-width: 0; }
+.race-panel-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 5px;
+}
+.race-panel-title h3 { margin: 0; font-size: var(--minor); }
+.race-price {
+  margin-block-start: 13px;
+  font-size: clamp(2.1rem, 12.6cqi, var(--result));
+  font-weight: 600;
+  line-height: 1.08;
+  white-space: nowrap;
+}
+.race-change { display: block; margin-block-start: 1px; font-size: var(--body); }
+.race-plot { height: var(--race-chart-size); margin-block: 11px 10px; }
+.race-limit-line { stroke: var(--ink); stroke-width: 1.5px; }
+.race-sale-mark {
+  transform: translate(-5px, -5px);
+  stroke: var(--ink);
+  stroke-width: 1.5px;
+  fill: var(--surface);
+}
+.race-sell { width: 100%; }
+.race-sell[aria-disabled='true'] { cursor: default; }
+.race-feedback { min-height: 2.6em; margin-block-start: 8px; }
+@container (min-width: 420px) {
+  .race-plot { height: var(--race-chart-size-wide); }
+}
+@media (max-width: 370px) {
+  .race-advance, .race-sell, .race-toolbar { font-size: var(--label); }
+  .race-advance, .race-sell { padding-inline: 6px; }
+}
+@media (forced-colors: active) {
+  .race-marker::after { forced-color-adjust: none; background: GrayText; }
+  .race-marker-reached::after { background: CanvasText; }
+}
