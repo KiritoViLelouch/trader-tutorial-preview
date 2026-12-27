@@ -1,6 +1,6 @@
 import {el, link} from './dom.js'
 import {db} from './store.js'
-import {catalog, numberFor, readingOrder, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
+import {catalog, openChapters, openSections, numberFor, readingOrder, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
 import {completed, resume, storyPath, readingPath} from './progress.js'
 import {available, partsOf, units} from './units.js'
 
@@ -68,7 +68,7 @@ function archive() {
 
 export function historyPage() {
   const root = el('section','narrow history')
-  root.append(el('h1','','学习档案'),el('p','lead','练习、作答和进度保存在这台设备的浏览器里。'))
+  root.append(el('h1','','学习档案'),el('p','lead','已开放 ' + openChapters.length + ' 章、' + openSections + ' 节，另有分岔口。练习、作答和进度保存在这台设备的浏览器里。'))
   for (const chapter of [...catalog, fork]) {
     const {id, title} = chapter
     if (!available(id)) continue
@@ -77,6 +77,11 @@ export function historyPage() {
       el('p','note','完成 ' + completed(db,chapter) + ' / ' + chapter.count + ' 节'))
     for (const attempt of db.papers?.[id]?.attempts ?? []) {
       card.append(el('p','note',new Date(attempt.at).toLocaleString('zh-CN') + '　小考 ' + attempt.score + ' 分'))
+    }
+    const ending = db.study?.[id + '/' + readingOrder(chapter).at(-1)]?.ending
+    if (ending?.reviews) {
+      const passed = Object.values(ending.reviews).some(review=>review.passed)
+      card.append(link(storyPath(id),'章末情景 · '+(passed?'已核对通过':'接着核对')+' →','text-link'))
     }
     root.append(card)
   }

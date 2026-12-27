@@ -1,3 +1,4 @@
+import {shopLoss,demandLoss,settleBill} from './basket-math.js'
 import {ownedLots, shareCost, shopLedger, dayPrices, sessions, overnightPrices, intradayPrices} from './art-math.js'
 import {exposure, roundTrips} from './fee-math.js'
 import {planOutcome, reaction} from './discipline.js'
@@ -74,6 +75,22 @@ function falling(part, art, db) {
 export function lessonBalance(db,id,part) {
   const record = db.study?.[id+'/'+part] ?? {}
   const a = record.art ?? {}
+  if (id === 'F9' && part === 5) {
+    const {total,paid} = settleBill(a.sample)
+    return {start:100,now:total,note:paid ? '已付 40 元，余下三笔合计' : '含暂时卖不掉的借条和股票'}
+  }
+  if (id === 'F9' && part === 4) {
+    const {slots = [],shock = 'none'} = a.sample ?? {}
+    return {start:100,now:demandLoss(slots,shock).left,note:'四格合计，含现金'}
+  }
+  if (id === 'F9' && part === 3) {
+    const {budget = 30} = a.sample ?? {}
+    return {start:budget,now:budget,note:'基金按买入价计，加上余款'}
+  }
+  if (id === 'F9' && part === 1) {
+    const {shops = 1,closed = false} = a.sample ?? {}
+    return {start:100,now:shopLoss(shops,closed).left,note:'只计茶铺关门的影响'}
+  }
   if (id === 'F2' && part === 1) {
     const paid = ownedLots(a.own).size * shareCost
     return paid ? {start:paid,now:paid,note:'按已选份数的买价算'} : null
@@ -123,7 +140,7 @@ export function storyBalance(db,id) {
 
 export function accounts(db) {
   const list = []
-  for (const id of ['F7','F8']) {
+  for (const id of ['F7','F8','F9']) {
     const chapter = findChapter(id)
     for (const part of readingOrder(chapter)) {
       const record = db.study?.[id + '/' + part]
@@ -144,7 +161,7 @@ export function accounts(db) {
 
 /** @param {Balance} account */
 export function barStyle({start, now, floor}) {
-  const ratio = Math.min(1,Math.max(0,now/start))
+  const ratio = start > 0 ? Math.min(1,Math.max(0,now/start)) : 0
   const remaining = floor == null ? ratio : (now-floor)/(start-floor)
   const tone = floor == null
     ? ratio <= .25 ? 'red' : ratio <= .5 ? 'amber' : ratio < 1 ? 'blue' : 'green'

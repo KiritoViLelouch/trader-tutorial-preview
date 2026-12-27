@@ -45,6 +45,7 @@ export function showWindow(page,chapter,part,route) {
   document.querySelector('.wt .en').textContent = kind
   name.textContent = title
   document.title = title + ' · Kirito投资小课堂'
+  if (db.reviewTrip) left = link(db.reviewTrip.from,'← 回到' + db.reviewTrip.label)
   footer.replaceChildren(left,right)
 }
 

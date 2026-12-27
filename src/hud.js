@@ -1,6 +1,6 @@
 import {el, link} from './dom.js'
 import {svg, money} from './widgets.js'
-import {catalog, findChapter, studyPath} from './catalog.js'
+import {catalog, openChapters, findChapter, studyPath} from './catalog.js'
 import {readingPath, validPlace} from './progress.js'
 import {barStyle, lessonBalance, storyBalance, summary} from './accounts.js'
 import {endings} from './ending.js'
@@ -35,7 +35,7 @@ export function refreshBar() {
     const inStory = story && story.getBoundingClientRect().top < pane.getBoundingClientRect().top + pane.clientHeight / 2
     account = inStory ? storyBalance(db,id) : lessonBalance(db,id,part)
   }
-  if (!Number.isFinite(account?.now) || !(account.start > 0)) account = {start:1000,now:1000}
+  if (!Number.isFinite(account?.now) || !Number.isFinite(account.start) || account.start < 0) account = {start:1000,now:1000}
   const {now,start,day,floor,unit = '元', note} = account
   const {ratio,tone} = barStyle(account)
   const bar = document.querySelector('.hp')
@@ -111,7 +111,7 @@ export function profile() {
     track.append(bar)
     bottom.append(pair,track)
   }
-  tally('学完的章',full,catalog.length)
+  tally('学完的章 · 已开放 ' + openChapters.length + ' 章',full,catalog.length)
   tally('小考答对 · 每章最近一次',correct,questions)
   const links = el('div','profile-links')
   links.append(link('desk','学习档案'),link('progress','建设进度'))

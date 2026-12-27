@@ -1,10 +1,10 @@
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
- * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string}} Task
+ * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string, also?:Task[]}} Task
  * @typedef {{first:Task, again:Task}} Variants
  * @typedef {{draft:string, turn:number, ok:boolean}} Mark
  * @typedef {{at:number, marks:Mark[], score:number}} Attempt
- * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string}} Paper
+ * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string, secondNote?:string}} Paper
  */
 
 /** @returns {Task} */
@@ -34,7 +34,7 @@ export function parseAnswer(task, draft) {
 export function feedback(task, draft) {
   const n = parseAnswer(task, draft)
   if (!Number.isFinite(n)) {
-    return {ok:false, missing:true, text:task.options ? '请先选一个答案。' : '请填数字，单位已写在右侧。'}
+    return {ok:false, missing:true, text:task.options ? '请先选一个答案。' : '请填有效的数字，单位已写在右侧。'}
   }
   const ok = n === task.answer
   const label = ok ? '答对了' : task.options ? '再看判断依据'

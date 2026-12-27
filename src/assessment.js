@@ -69,9 +69,31 @@ export function independent(task, record, section = record) {
     result.textContent = record.message = ''
     save()
   },true)
+  // 一道题的份数、余款和判断可以分开填。一次提交，少一项也不算完成。
+  const more = task.also ?? []
+  if (more.length) {
+    form.classList.add('linked-exercise')
+    form.append(field)
+    const drafts = record.otherDrafts ??= []
+    more.forEach((extra,i) => {
+      form.append(answerField(extra,'independent-'+i,drafts[i],value=>{
+        drafts[i] = value
+        result.textContent = record.message = ''
+        save()
+      },true))
+    })
+  }
   form.onsubmit = event => {
     event.preventDefault()
-    const mark = feedback(task, record.draft ?? '')
+    const marks = [feedback(task,record.draft ?? ''), ...more.map((extra,i)=>
+      feedback(extra,record.otherDrafts?.[i] ?? ''))]
+    const missing = marks.findIndex(m=>m.missing)
+    const mark = missing>=0 ? marks[missing] : marks.find(m=>!m.ok) ?? marks[0]
+    if (missing>=0 && more.length) {
+      const name = missing ? 'independent-'+(missing-1) : 'independent'
+      const incomplete = form.querySelector('input[name="'+name+'"]')
+      if (incomplete instanceof HTMLInputElement) incomplete.focus()
+    }
     if (mark.ok) {
       section.done = record.done = true
       for (const label of document.querySelectorAll('.contents a[aria-current="step"] small')) {
@@ -84,7 +106,9 @@ export function independent(task, record, section = record) {
   }
   result.textContent = record.message ?? ''
   form.setAttribute('aria-label','换个数字，自己试试')
-  if (task.options) {
+  if (more.length) {
+    form.append(check,result)
+  } else if (task.options) {
     field.addEventListener('change', () => form.requestSubmit())
     form.append(field, result)
   } else {
@@ -97,7 +121,7 @@ export function independent(task, record, section = record) {
 // 直接指向能打开的第一节，未开放的章不生成入口。
 /** @type {Record<string,string[]>} */
 const onward = {
-  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['compare'],
+  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['compare'],
   compare:['A4','U3'], A4:['compare'], U3:['compare']
 }
 
@@ -134,6 +158,7 @@ export function exam(chapter) {
   const page = el('article', 'narrow exam')
   const taskAt = i => variant(tasks[i], paper.marks[i].turn)
   const topic = i => questions[i].topic
+  const alternate = () => unit.secondReflection && paper.marks.every(mark=>mark.turn>0)
 
   function repeat() {
     retry(paper)
@@ -169,12 +194,13 @@ export function exam(chapter) {
     if (left === tasks.length) {
       const written = el('section','exam-item')
       const {node,input} = textInput('写下想法（选填）','reflection')
-      input.value = paper.reflection
+      const key = alternate() ? 'secondNote' : 'reflection'
+      input.value = paper[key] ?? ''
       input.oninput = () => {
-        paper.reflection = input.value
+        paper[key] = input.value
         save()
       }
-      written.append(el('h2','','开放题'),el('p','',unit.reflection),node)
+      written.append(el('h2','','开放题'),el('p','',alternate() ? unit.secondReflection.prompt : unit.reflection),node)
       form.append(written)
     }
     const send = el('button','button-primary full','提交并查看批改')
@@ -234,8 +260,18 @@ export function exam(chapter) {
       table,el('h2','',fails ? '错题讲解' : '逐题回顾'),notes,
       el('h2','','开放题自评'),el('p','',unit.reflection))
     if (paper.reflection.trim()) page.append(el('blockquote','',paper.reflection))
-    page.append(el('p','',unit.check),
-      button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(id))
+    page.append(el('p','',unit.check))
+    if (unit.secondReflection) {
+      const extra = el('details','terms')
+      extra.open = !!alternate()
+      extra.append(el('summary','','换一种情况再想想'),el('p','',unit.secondReflection.prompt))
+      if (paper.secondNote?.trim()) extra.append(el('blockquote','',paper.secondNote))
+      const reveal = el('details')
+      reveal.append(el('summary','','对照自己的想法'),el('p','',unit.secondReflection.check))
+      extra.append(reveal)
+      page.append(extra)
+    }
+    page.append(button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(id))
   }
 
   function refresh() {

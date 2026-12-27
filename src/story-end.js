@@ -1,12 +1,55 @@
+import {answerField} from './assessment.js'
+import {feedback} from './tasks.js'
 import {currentFrame} from './story.js'
 import {confirmTrade} from './dialog.js'
 import {el} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, prompt:string, choices:string[], log:string[],
- * order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
+ * checks?:import('./tasks.js').Task[], conclusion?:string, order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
-/** @typedef {{variantIndex?:number, choices?:number[]}} StoryState */
+/** @typedef {{answers:string[],submitted?:boolean,passed?:boolean}} Review */
+/** @typedef {{variantIndex?:number, choices?:number[], reviews?:Record<string,Review>}} StoryState */
+
+/** 同一条路线的验算单独保存。改动上一步后，不拿原来的金额批改新路线。
+ * @param {StoryFrame} frame @param {Review} review @param {()=>void} save */
+function checkRoute(frame,review,save) {
+  const form = el('form','story-check short-options')
+  const result = live(el('p','feedback'))
+  const submit = el('button','button-primary full','核对这条路')
+  submit.type = 'submit'
+  for (const [i,task] of frame.checks.entries()) {
+    form.append(answerField(task,'route-'+i,review.answers[i],value=>{
+      review.answers[i] = value
+      review.submitted = false
+      result.textContent = ''
+      save()
+    },true))
+  }
+  function grade() {
+    const scores = frame.checks.map((task,i)=>feedback(task,review.answers[i] ?? ''))
+    const miss = scores.findIndex(s=>s.missing)
+    const wrong = scores.findIndex(s=>!s.ok)
+    const i = miss>=0 ? miss : wrong
+    if (i>=0) {
+      result.textContent = '第 '+(i+1)+' 问，'+scores[i].text
+      const input = form.querySelector('input[name=route-'+i+']')
+      if (input instanceof HTMLInputElement && form.isConnected) input.focus()
+    } else {
+      review.passed = true
+      result.textContent = '核对通过。'+scores.map(s=>s.text.replace('答对了。','')).join('')
+    }
+  }
+  form.onsubmit = event=>{
+    event.preventDefault()
+    review.submitted = true
+    grade()
+    save()
+  }
+  form.append(submit,result)
+  if (review.submitted) grade()
+  return form
+}
 
 /** @param {StoryState} state @param {()=>void} save @param {StoryModel} model */
 export function vignette(state, save, model) {
@@ -34,8 +77,9 @@ export function vignette(state, save, model) {
     render(true)
     save()
   })
+  const verification = el('div','story-verification')
   focus.append(status, narrative, prompt)
-  card.append(title, focus, steps, back, restart, variants.node)
+  card.append(title, focus, steps, verification, back, restart, variants.node)
 
   const current = () => currentFrame(model,state)
 
@@ -55,6 +99,14 @@ export function vignette(state, save, model) {
       if (order) confirmTrade(order,advance,'story')
       else advance()
     }, 'secondary')))
+    verification.replaceChildren()
+    if (ended && frame.checks?.length) {
+      state.reviews ??= {}
+      const key = [index,...choices].join('/')
+      const review = state.reviews[key] ??= {answers:[]}
+      verification.append(checkRoute(frame,review,save))
+    }
+    if (ended && frame.conclusion) verification.append(el('p','stage-end',frame.conclusion))
     side.update(frame.log.length
       ? frame.log.map((text, step) => ({label: '第 ' + (step + 1) + ' 步', value: '', detail: text}))
       : [{label: '还没做选择', value: '–'}])

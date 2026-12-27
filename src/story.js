@@ -7,10 +7,11 @@ import {money} from './widgets.js'
  * @typedef {import('./practice.js').Result} Result
  * @typedef {{question:string, scene:string, guess:Task, action:string,
  *   activity:Activity|'us'|'china'|'race'|'pnl'|'stock'|'listing'|'limit'|'depth'|'portfolio'|'averaging'|'compareAveraging'|'stop'|'reaction'|'discipline'|'rounds'
- *      |'scam'|'envelopes'|'runway'|'debt'|'car'|'sleep'|'negotiate'|'tape'|'offers'|'expectation'|'wholeCompany',
+ *      |'scam'|'envelopes'|'runway'|'debt'|'car'|'sleep'|'negotiate'|'tape'|'offers'|'expectation'|'wholeCompany'|'basket',
+ *   remember?:string, notice?:string, insight?:{title:string,text:string},
  *   why:string, terms?:Record<string,string>, exercise:Task, quiz:Variants,
  *   integratedGuess?:boolean, assumption?:string, review?:{id:string,part:number,label:string}}} Section
- * @typedef {{intro?:string, extraQuiz?:{topic:string,part:number,quiz:Variants}[], recall:Task, reflection:string, check:string, parts:Record<number,Section>}} Unit
+ * @typedef {{intro?:string, extraQuiz?:{topic:string,part:number,quiz:Variants}[], recall:Task, reflection:string, check:string, secondReflection?:{prompt:string,check:string}, parts:Record<number,Section>}} Unit
  */
 
 export function format(n, unit = '元') {

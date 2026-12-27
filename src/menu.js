@@ -1,6 +1,6 @@
 import {el, button, link, jump} from './dom.js'
 import {db, snapshot} from './store.js'
-import {blockName, catalog, chaptersIn, findChapter, readingOrder, studyPath} from './catalog.js'
+import {blockName, openChapters, catalog, chaptersIn, findChapter, readingOrder, studyPath} from './catalog.js'
 import {available} from './units.js'
 import {storyPath, validPlace} from './progress.js'
 import {accounts} from './accounts.js'
@@ -95,7 +95,7 @@ function courses(columns) {
   if (!zone) {
     const links = el('div','caption-links')
     links.append(link('map','课程地图'),link('compare','分岔口'))
-    caption('课程 · ' + catalog.length + ' 章，分三块',links)
+    caption('课程 · ' + catalog.length + ' 章，已开放 ' + openChapters.length + ' 章',links)
     return
   }
   const contents = chaptersIn(zone)

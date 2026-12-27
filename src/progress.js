@@ -4,7 +4,7 @@ import {readingOrder, sectionKey, studyPath, findChapter} from './catalog.js'
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
  * @typedef {{guess?:string, value?:number, draft?:string, message?:string, done?:boolean,
- *   turn?:number, recall?:string, note?:string, art?:Record<string,any>,
+ *   otherDrafts?:string[], turn?:number, recall?:string, note?:string, art?:Record<string,any>,
  *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number, story?:boolean}} Place
  */
@@ -41,7 +41,7 @@ export function validPlace(place) {
 
 /** 章末情景和末节共用一份存档，单独记住是否正在做情景。 */
 export function storyPath(id) {
-  return /^F[1-8]$/.test(id) ? 'story/' + id : ''
+  return /^F[1-9]$/.test(id) ? 'story/' + id : ''
 }
 
 export function readingPath(db, id, part) {

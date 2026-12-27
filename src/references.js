@@ -38,6 +38,29 @@ const comparison = [
 ]
 
 function sourceList(id,part) {
+  if (id === 'F9' && part === 5) return [
+    {label:'Investor.gov，资产分配',url:'https://www.investor.gov/introduction-investing/getting-started/asset-allocation'},
+    {label:'债券问答',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds'}
+  ]
+  if (id === 'F9' && part === 4) return [
+    {label:'FINRA，集中风险',url:'https://www.finra.org/investors/insights/concentration-risk'},
+    {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'},
+    {label:'AMD 桌面处理器',url:'https://www.amd.com/en/products/processors/desktops/ryzen.html'},
+    {label:'英特尔处理器',url:'https://www.intel.com/content/www/us/en/products/details/processors.html'},
+    {label:'闪迪 2025 年公告',url:'https://www.sandisk.com/company/newsroom/press-releases/2025/sandisk-celebrates-nasdaq-listing-after-completing-separation'}
+  ]
+  if (id === 'F9' && part === 3) return [
+    {label:'Investor.gov，指数基金',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-4'},
+    {label:'Investor.gov，ETF',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-2'}
+  ]
+  if (id === 'F9' && part === 2) return [
+    {label:'标普道琼斯指数治理',url:'https://www.spglobal.com/spdji/en/governance/'},
+    {label:'Investor.gov，指数基金',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-4'}
+  ]
+  if (id === 'F9' && part === 1) return [
+    {label:'FINRA，集中风险',url:'https://www.finra.org/investors/insights/concentration-risk'},
+    {label:'Bessembinder，2018 摘要',url:'https://econpapers.repec.org/RePEc:eee:jfinec:v:129:y:2018:i:3:p:440-457'}
+  ]
   if (id === 'F1' && part === 1) return [
     {label:'深圳证监局 · 私发下载链接与查询办法',url:'https://www.csrc.gov.cn/shenzhen/c105615/c7638512/content.shtml'},
     {label:'浙江证监局 · 假平台上的数字',url:'https://www.csrc.gov.cn/zhejiang/c105670/c7633555/content.shtml'},
@@ -63,7 +86,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (id === 'F1' ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
+  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (['F1','F9','F10'].includes(id) ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url

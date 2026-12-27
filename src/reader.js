@@ -11,6 +11,7 @@ import {exam, predict, independent} from './assessment.js'
 import {feedback} from './tasks.js'
 import {endings} from './ending.js'
 import {vignette} from './story-end.js'
+import {basketArt} from './basket-art.js'
 import {usArt} from './us-art.js'
 import {chinaArt} from './china-art.js'
 import {pnlArt} from './pnl-art.js'
@@ -79,6 +80,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'offers') return offersArt(record.art ??= {},save)
   if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
   if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
+  if (spec === 'basket') return basketArt(part,record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
   if (spec === 'china') return chinaArt(part,record.art ??= {},save)
   if (spec === 'pnl') return pnlArt(part,record.art ??= {},save)
@@ -103,7 +105,8 @@ function readSection(chapter, part) {
   const lesson = unit.parts[part]
   const record = progress(db,id,part)
   const answers = answerRecord(db,id,part,record)
-  db.lastRead = {id,part}
+  const trip = db.reviewTrip
+  if (!trip) db.lastRead = {id,part}
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
@@ -116,7 +119,22 @@ function readSection(chapter, part) {
     if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
     else intro.append(recall)
   }
-  intro.append(el('small','note',id === 'F2' && part === 6 ? '资料实例' : '模拟数据'),
+  if (lesson.remember) {
+    const bridge = el('p','bridge',lesson.remember)
+    if (lesson.review) {
+      const review = lesson.review
+      const target = studyPath(review.id,review.part)
+      const go = link(target,review.label + ' →')
+      go.addEventListener('click',event => {
+        if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
+        db.reviewTrip = {from:studyPath(id,part),target,label:'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'}
+        save()
+      })
+      bridge.append(' ',go)
+    }
+    intro.append(bridge)
+  }
+  intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
     el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
   const instruction = el('p','instruction',lesson.action)
   const lab = el('div','lab')
@@ -124,7 +142,7 @@ function readSection(chapter, part) {
   const reason = el('details','reason')
   const verdict = el('strong')
   const explanation = el('p')
-  reason.append(el('summary','','看原因'),verdict,explanation,el('p','why',lesson.why))
+  reason.append(el('summary','',lesson.remember ? '看完，核对刚才的猜想' : '看原因'),verdict,explanation,el('p','why',lesson.why))
   let finalCase
   function updateReason() {
     // 先猜，再展示算式和账户结果。四个自带猜题的控件自行分步揭晓。
@@ -132,6 +150,9 @@ function readSection(chapter, part) {
     instruction.hidden = lab.hidden = outcome.hidden = waiting
     if (finalCase) finalCase.hidden = waiting
     if (waiting) return
+    if (lesson.remember) {
+      reason.hidden = outcome.hidden = !record.tried
+    }
     if (lesson.activity === 'listing') {
       outcome.hidden = Object.keys(record.art?.listing ?? {}).length < works.length
     } else if (id === 'F2' && part === 4) {
@@ -164,8 +185,9 @@ function readSection(chapter, part) {
   lab.append(activity(lesson,record,part,id))
   function tried() {
     if (document.querySelector('.trade[open]')) return
-    record.tried = true
     refreshBar()
+    if (lesson.remember && !record.art?.tried) return
+    record.tried = true
     updateReason()
     save()
   }
@@ -184,7 +206,12 @@ function readSection(chapter, part) {
     }
     outcome.append(words)
   }
-  if (lesson.review) {
+  if (lesson.insight) {
+    const more = el('details','terms')
+    more.append(el('summary','',lesson.insight.title),el('p','',lesson.insight.text))
+    outcome.append(more)
+  }
+  if (lesson.review && !lesson.remember) {
     const {id,part,label} = lesson.review
     outcome.append(link(studyPath(id,part),label + ' →','text-link'))
   }
@@ -258,6 +285,10 @@ function destination() {
 function render() {
   remember()
   const path = destination()
+  if (db.reviewTrip && db.reviewTrip.target !== path) {
+    delete db.reviewTrip
+    save()
+  }
   const [route, sub, number] = path.split('/')
   const id = route === 'compare' ? 'compare' : sub
   const chapter = available(id) ? findChapter(id) : null

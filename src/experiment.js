@@ -1,0 +1,128 @@
+import {el,button} from './dom.js'
+import {feedback} from './tasks.js'
+import {numericInput} from './widgets.js'
+import {artAction,artChoices,live} from './stock-art.js'
+
+/** @typedef {import('./tasks.js').Task} Task */
+/** @typedef {{items:HTMLElement[], result:string, formula?:string}} Drawing */
+/** @typedef {{sample?:Record<string,any>, past?:Record<string,any>[], filling?:boolean,
+ *    draft?:string, reply?:string, tried?:boolean}} Experiment */
+
+/** 价格、日历和格子用稳定的按键名，重画后键盘焦点留在同一项。 */
+export function action(name, label, perform, main = false) {
+  const item = artAction(label,perform,main ? 'main' : 'secondary')
+  item.dataset.focus = name
+  return item
+}
+
+export function row(...items) {
+  const group = el('div','bench-actions')
+  group.append(...items)
+  return group
+}
+
+/** @template T
+ * @param {string} label @param {T[]} values @param {T} selected
+ * @param {(value:T)=>void} change @param {(value:T)=>string} [display] */
+export function switches(label,values,selected,change,display=String) {
+  const group = row(...values.map((value,i)=>{
+    const item = action(label+i,display(value),()=>change(value))
+    item.setAttribute('aria-pressed',String(value === selected))
+    return item
+  }))
+  group.setAttribute('role','group')
+  group.setAttribute('aria-label',label)
+  return group
+}
+
+/** 在动手区切到第二个例子，草稿与第一例的操作分别保留。 */
+function missingNumber(task, state, save) {
+  const form = el('form','fill-one')
+  const {node,input} = numericInput('补上这格',task.unit,'gap')
+  input.value = state.draft ?? ''
+  input.setAttribute('aria-label',task.prompt + ' 单位' + task.unit)
+  const send = el('button','button-secondary','核对')
+  send.type = 'submit'
+  const reply = live(el('p','feedback',state.reply ?? ''))
+  input.oninput = () => {
+    state.draft = input.value
+    state.reply = reply.textContent = ''
+    save()
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    const mark = feedback(task,input.value)
+    state.reply = reply.textContent = mark.text
+    if (mark.missing) input.focus()
+    save()
+  }
+  form.append(el('strong','',task.prompt),el('p','note',task.hint),node,send,reply)
+  return form
+}
+
+/** 存操作前的选择，不把推导值写进档案。两种例子共用一块课文窗。
+ * @template {Record<string,any>} T
+ * @param {Experiment} state @param {()=>void} save @param {T} initial @param {Task} gap
+ * @param {(sample:T,change:(patch:Partial<T>,focus?:string)=>void)=>Drawing} draw
+ * @param {(sample:T)=>boolean} [ready] 看到关键结果，再揭晓先猜和练习。 */
+export function experiment(state,save,initial,gap,draw,ready = () => true) {
+  const shell = el('section','widget-card art-card bench')
+  const example = el('div','bench-example')
+  const surface = el('div','bench-surface')
+  const tabs = artChoices('选择例子',['动手试试','补一格'],index=>{
+    state.filling = index === 1
+    show()
+    save()
+  },true)
+  const formula = el('p','bench-formula')
+  const sentence = live(el('p','bench-result'))
+  const fill = missingNumber(gap,state,save)
+  const past = state.past ??= []
+  const back = button('退一步',()=>{
+    if (!past.length) return
+    state.sample = past.pop()
+    render()
+    save()
+  },'practice-reset')
+  const reset = button('重新试',()=>change(initial),'practice-reset')
+  const actions = el('div','bench-history')
+  actions.append(back,reset)
+  example.append(surface,formula,sentence,actions)
+  shell.append(tabs.node,example,fill)
+
+  function show() {
+    example.hidden = !!state.filling
+    fill.hidden = !state.filling
+    tabs.sync(state.filling ? 1 : 0)
+  }
+  function change(patch,focus = '') {
+    const previous = state.sample ?? initial
+    const next = {...previous,...patch}
+    if (JSON.stringify(previous)!==JSON.stringify(next)) {
+      past.push(structuredClone(previous))
+      if (past.length>60) past.shift()
+    }
+    state.sample = next
+    if (ready(/** @type {T} */ (next))) state.tried = true
+    render(focus)
+    save()
+  }
+  function render(target = '') {
+    const active = document.activeElement
+    const key = target || (active instanceof HTMLElement && surface.contains(active) ? active.dataset.focus : '')
+    const {items,result,formula:sum} = draw(/** @type {T} */ (state.sample ?? initial),change)
+    surface.replaceChildren(...items)
+    formula.hidden = !sum
+    formula.textContent = sum ?? ''
+    sentence.textContent = result
+    back.setAttribute('aria-disabled',String(!past.length))
+    if (key) {
+      const all = Array.from(surface.querySelectorAll('button,input'))
+      const picked = all.find(n => n.getAttribute('data-focus')===key) ?? all[0]
+      if (picked instanceof HTMLElement) picked.focus({preventScroll:true})
+    }
+  }
+  show()
+  render()
+  return shell
+}

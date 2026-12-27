@@ -56,9 +56,9 @@ export const catalog = [
     sections:['看到下跌，先想到什么', '多买几股，回本价怎么变', '准备在什么情况下卖', '留下自己的买卖计划', '再跌一次，两边差多少']
   },
   {
-    id:'F9', group:'S3', title:'一次买一篮子', level:'基础', count:4,
-    goal:'把钱分给多家公司', sections:[],
-    planned:['只买一家和买一百家', '指数是什么，谁来选', '指数基金和 ETF', '买了很多只，为什么一起跌']
+    id:'F9', group:'S3', title:'一次买一篮子', level:'基础', count:5,
+    goal:'比较一家店和一个行业出事的损失，留够到期要用的钱',
+    sections:['一家店关了，还剩多少', '新闻说涨了 5 点', '30 元能买几“点”', '四个名字，几件麻烦', '明天要交的钱放哪儿']
   },
   {
     id:'F10', group:'S3', title:'时间和费率', level:'基础', count:4,
@@ -213,6 +213,10 @@ export const catalog = [
     planned:['走 10 个交易日', '中间有一次财报', '写计划、下单、复盘']
   }
 ]
+
+// 分岔口单列。只有每一节都能进入课文的章才计入已开放。
+export const openChapters = catalog.filter(chapter => chapter.count>0 && chapter.sections.length===chapter.count)
+export const openSections = openChapters.reduce((n,chapter) => n+chapter.count,0)
 
 export const chaptersIn = prefix => catalog.filter(chapter => chapter.id.startsWith(prefix))
 
