@@ -1,5 +1,6 @@
 import {amount, choice} from './tasks.js'
 import {bar, format, row, scenarios} from './story.js'
+import {exposure} from './fee-math.js'
 import {riskBudget} from './simulation.js'
 
 const lossHint = '已有股数 ×（现在每股的价格 − 假设跌到的价格）。'
@@ -23,12 +24,38 @@ export function additionalRisk(held, extra) {
 
 /** @type {import('./story.js').Unit} */
 export const risk = {
-  intro:'晴天茶铺跌到 120 元。手里已经有 6 股，再买 3 股，跌下去会怎样？',
+  intro:'买一只股票时，你会用光手里的钱吗？先试两种买法，看看同样的涨跌会怎样影响你。',
   recall:choice('一笔买 3 股，每股 120 元，另付 3 元手续费，花了多少？',
     ['360 元','363 元','369 元'],1,'一笔买完只付一次费用。120 × 3 ＋ 3 ＝ 363 元。'),
   reflection:'写下你能接受的损失和担心会跌到的价格。如果已经持有的股票就可能亏这么多，还能多买吗？',
   check:'从能承受的损失中扣除已有股票可能少的钱和新买费用。没有余量，就不再买。再想想跌得更多或卖不出去会怎样。',
   parts:{
+    1:{
+      question:'1,000 元都拿去买吗？',
+      scene:'晴天茶铺每股 100 元。小林买 10 股，用完 1,000 元。小陈只买 4 股，另外 600 元留在手里。先不算费用。',
+      guess:choice('如果一股跌到 80 元，谁手里的钱和股票加起来更多？',['小林','小陈','一样多'],1,
+        '小林的 10 股值 800 元。小陈有 4 股值 320 元，另有现金 600 元，共 920 元。'),
+      action:'先看跌到 80 元，再看涨到 120 元。留着的 600 元跟着变了吗？',
+      activity:scenarios('后来一股值多少',['跌到 80 元','仍是 100 元','涨到 120 元'],index => {
+        const price = [80,100,120][index]
+        const {all,part} = exposure(price)
+        return {
+          heading:'两人相差',value:Math.abs(all-part),unit:'元',
+          visual:{kind:'compare',bars:[bar('小林 · 全买',all),bar('小陈 · 留现金',part)]},
+          detail:all === part ? '两人现在一样多。' : (all > part ? '涨的时候，小林多赚了钱。' : '跌的时候，小陈少亏了钱。') + '小陈留的 600 元没变。',
+          rows:[row('小林　10 × ' + price,format(all)),row('小陈　4 × ' + price + ' ＋ 600',format(part)),row('相差',format(Math.abs(all-part)),true)]
+        }
+      },1),
+      why:'每股少 20 元，买 10 股少 200 元，买 4 股只少 80 元。涨的时候也一样，买得少就少赚一些。',
+      exercise:amount('有 600 元，每股 100 元，买 2 股。跌到 70 元，现金加股票共值多少？不计费。','元',540,
+        '剩余现金 ＋ 股数 × 现在每股的价格。','600 − 200 ＋ 2 × 70 ＝ 540 元。别漏了没花的 400 元。'),
+      quiz:{
+        first:amount('有 800 元，每股 100 元，买了 3 股。每股再跌 10 元，一共少多少钱？不计费。','元',30,
+          '股数 × 每股少的钱。填损失金额。','3 × 10 ＝ 30 元。剩下的 500 元现金没有跟着跌。'),
+        again:amount('有 700 元，每股 100 元，买了 4 股。涨到 120 元，现金和股票共值多少？不计费。','元',780,
+          '剩余现金 ＋ 股数 × 现在每股的价格。','300 ＋ 4 × 120 ＝ 780 元。只有股票的部分涨了。')
+      }
+    },
     2:{
       question:'这只股票占你多少钱？',
       scene:'你拿出 1,000 元，一部分买晴天茶铺的股票，剩下留成现金。手里的股票按现在的价钱算值多少，叫市值。这里先不计费用。',

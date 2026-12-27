@@ -3,8 +3,9 @@ import {db, save, snapshot} from './store.js'
 import {chapterPage, contents, historyPage} from './outline.js'
 import {forkPage} from './fork.js'
 import {mapPage} from './atlas.js'
-import {findChapter, numberFor, studyPath} from './catalog.js'
+import {findChapter, ordinal, numberFor, studyPath} from './catalog.js'
 import {progress, oldPath, restoreTools, validPlace} from './progress.js'
+import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
 import {units, available, partsOf} from './units.js'
 import {exam, predict, independent} from './assessment.js'
 import {feedback} from './tasks.js'
@@ -19,7 +20,9 @@ import {works} from './tea.js'
 import {references} from './references.js'
 import {practice} from './practice.js'
 import {radioOptions} from './widgets.js'
-import {portfolio, averaging} from './portfolio.js'
+import {portfolio, averaging, compareAveraging} from './portfolio.js'
+import {reactionArt, disciplineArt} from './discipline-art.js'
+import {tripsArt} from './fee-art.js'
 import {limitOrder} from './limit.js'
 import {depth, stopDemo} from './execution.js'
 import {toolbox} from './workshop.js'
@@ -59,6 +62,10 @@ function activity(lesson, record, part) {
   if (spec === 'listing') return listingArt(record.art ??= {},save,works)
   if (spec === 'portfolio') return portfolio(db['position-base'] ??= {}, save)
   if (spec === 'averaging') return averaging(db['position-base'] ??= {}, save)
+  if (spec === 'compareAveraging') return compareAveraging(db['position-base'] ??= {}, save)
+  if (spec === 'reaction') return reactionArt(record.art ??= {},save)
+  if (spec === 'discipline') return disciplineArt(record.art ??= {},save)
+  if (spec === 'rounds') return tripsArt(record.art ??= {},save)
   if (spec === 'limit') return limitOrder(db['chart-base'] ??= {}, save)
   if (spec === 'depth') return depth()
   if (spec === 'stop') return stopDemo()
@@ -71,6 +78,7 @@ function readSection(chapter, part) {
   const unit = units[id]
   const lesson = unit.parts[part]
   const record = progress(db,id,part)
+  const answers = answerRecord(db,id,part,record)
   db.lastRead = {id,part}
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part)
@@ -78,7 +86,8 @@ function readSection(chapter, part) {
   const intro = el('header','measure')
   const first = partsOf(id)[0] === part
   const headline = el('h1','',chapter.title)
-  const label = '第 ' + part + ' 节，共 ' + count + ' 节'
+  const number = ordinal(chapter,part)
+  const label = '第 ' + number + ' 节，共 ' + count + ' 节'
   if (first) {
     intro.append(headline, el('p','lead',unit.intro ?? chapter.goal + '。'))
     const recall = el('details','recall')
@@ -91,7 +100,7 @@ function readSection(chapter, part) {
   const progressLine = el('div','section-meter')
   const track = el('span','section-track')
   const fill = el('i')
-  fill.style.width = 100 * part / count + '%'
+  fill.style.width = 100 * number / count + '%'
   track.append(fill)
   progressLine.append(track,el('small','',(id === 'F2' && part === 6 ? '资料实例' : '模拟数据') + ' · ' + label))
   intro.append(progressLine,el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
@@ -101,15 +110,15 @@ function readSection(chapter, part) {
   const explanation = el('p')
   reason.append(el('summary','','看原因'),verdict,explanation,el('p','why',lesson.why))
   function updateReason() {
-    if (!lesson.integratedGuess && record.guess != null) {
-      const mark = feedback(lesson.guess,record.guess)
+    if (!lesson.integratedGuess && answers.guess != null) {
+      const mark = feedback(lesson.guess,answers.guess)
       verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
       explanation.textContent = lesson.guess.why
     }
     if (record.tried) reason.open = true
   }
   if (!lesson.integratedGuess) {
-    const guess = predict(lesson.guess,'guess',record)
+    const guess = predict(lesson.guess,'guess',answers)
     guess.addEventListener('change',updateReason)
     intro.append(guess)
   }
@@ -144,10 +153,11 @@ function readSection(chapter, part) {
   }
   const sources = references(id,part)
   if (sources) outcome.append(sources)
-  outcome.append(independent(lesson.exercise,record))
+  outcome.append(independent(lesson.exercise,answers,record))
   const parts = partsOf(id)
-  const next = parts.find(n => n > part)
-  const previous = parts.filter(n => n < part).at(-1)
+  const index = parts.indexOf(part)
+  const next = parts[index+1]
+  const previous = parts[index-1]
   if (!next && endings[id]) {
     page.append(outcome)
     const finalCase = el('section','vignette')
@@ -249,6 +259,7 @@ document.querySelector('.skip-link').addEventListener('click', event => {
   event.preventDefault()
   jump(main)
 })
+upgradeFoundation(db,partsOf)
 restoreTools(db)
 window.addEventListener('hashchange',render)
 render()

@@ -1,3 +1,4 @@
+import {findChapter, readingOrder} from './catalog.js'
 import {orders} from './orders.js'
 import {costs, falling} from './holdings.js'
 import {returns} from './returns.js'
@@ -13,5 +14,5 @@ export const units = {F2:tea, F4:returns, F5:orders, F6:costs, F7:risk, F8:falli
 export const available = id => Object.hasOwn(units, id)
 
 export function partsOf(id) {
-  return Object.keys(units[id]?.parts ?? {}).map(Number)
+  return available(id) ? readingOrder(findChapter(id)).filter(part => units[id].parts[part]) : []
 }

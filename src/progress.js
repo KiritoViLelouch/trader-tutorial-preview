@@ -1,4 +1,4 @@
-import {sectionKey, studyPath, findChapter} from './catalog.js'
+import {readingOrder, sectionKey, studyPath, findChapter} from './catalog.js'
 
 /**
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
@@ -42,6 +42,6 @@ export function validPlace(place) {
 export function resume(db, id) {
   if (db.lastRead?.id === id && validPlace(db.lastRead)) return db.lastRead.part
   const chapter = findChapter(id)
-  const next = chapter.sections.findIndex((_, i) => !db.study?.[sectionKey(id, i + 1)]?.done)
-  return next < 0 ? 1 : next + 1
+  const order = readingOrder(chapter)
+  return order.find(part => !db.study?.[sectionKey(id, part)]?.done) ?? order[0]
 }

@@ -57,7 +57,7 @@ export function predict(task, name, record, key = 'guess') {
 
 /** @param {import('./tasks.js').Task} task
  * @param {import('./progress.js').SectionProgress} record */
-export function independent(task, record) {
+export function independent(task, record, section = record) {
   const form = el('form', 'independent short-options')
   const result = el('p','feedback')
   result.setAttribute('role','status')
@@ -72,7 +72,7 @@ export function independent(task, record) {
     event.preventDefault()
     const mark = feedback(task, record.draft ?? '')
     if (mark.ok) {
-      record.done = true
+      section.done = record.done = true
       for (const label of document.querySelectorAll('.contents a[aria-current="step"] small')) {
         label.textContent = '已完成'
       }

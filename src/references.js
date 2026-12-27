@@ -37,6 +37,9 @@ const comparison = [
 ]
 
 function sourceList(id,part) {
+  if (id === 'F6' && part === 4) return [
+    {label:'Barber、Odean（2000）· 论文摘要',url:'https://ideas.repec.org/a/bla/jfinan/v55y2000i2p773-806.html'}
+  ]
   if (id === 'U3') {
     if (part === 1) return [hours,...volatility,...archives]
     if (part === 4) return [hours,{label:'美国金融业监管局 · 常规时段以外的买卖',url:'https://www.finra.org/investors/insights/extended-hours-trading'}]

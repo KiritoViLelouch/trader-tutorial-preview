@@ -1,7 +1,7 @@
 /**
  * 路由和存档用固定 id。未开放的章只展示学习目标与节数。
  * @typedef {{id:string, title:string, group:string, level:string, count:number,
- *   goal:string, sections:string[], planned?:string[]}} Chapter
+ *   goal:string, sections:string[], planned?:string[], order?:number[]}} Chapter
  */
 export const stages = [
   {id:'S1', title:'从零开始', level:'入门'},
@@ -45,8 +45,10 @@ export const catalog = [
     goal:'先给损失定上限，再决定数量', sections:['全买还是留点钱', '一只股票占多少', '从能亏的钱倒推股数', '原来那几股也会跌', '多买一股，重新验算']
   },
   {
-    id:'F8', group:'S2', title:'跌了怎么办', level:'基础', count:4,
-    goal:'多买一些、卖出或等一等，该怎么选', sections:['跌了以后先停一下', '再买一些会怎样', '准备在什么情况下卖', '留下自己的买卖计划']
+    id:'F8', group:'S2', title:'跌了怎么办', level:'基础', count:5,
+    // 地址保持为第一次开放时的编号。新节 5 插在原来的 2 和 3 之间。
+    order:[1,2,5,3,4], goal:'把跌价时的打算写下来，再看不同结果',
+    sections:['看到下跌，先想到什么', '多买几股，回本价怎么变', '准备在什么情况下卖', '留下自己的买卖计划', '再跌一次，两边差多少']
   },
   {
     id:'F9', group:'S3', title:'一次买一篮子', level:'基础', count:4,
@@ -223,6 +225,16 @@ export function blockName(id) {
   if (id.startsWith('A')) return 'A 股'
   if (id.startsWith('U')) return '美股'
   return '共同基础'
+}
+
+/** 阅读顺序只影响展示。网址、存档和标题均使用稳定的小节编号。
+ * @param {Chapter} chapter @returns {number[]} */
+export function readingOrder(chapter) {
+  return chapter.order ?? Array.from({length:chapter.count}, (_,i) => i + 1)
+}
+
+export function ordinal(chapter, part) {
+  return readingOrder(chapter).indexOf(part) + 1
 }
 
 export const sectionKey = (id, part) => id + '/' + part

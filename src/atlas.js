@@ -1,7 +1,7 @@
 import {el, link} from './dom.js'
 import {svg} from './widgets.js'
 import {db} from './store.js'
-import {catalog, stages, sectionKey, studyPath} from './catalog.js'
+import {catalog, stages, readingOrder, sectionKey, studyPath} from './catalog.js'
 import {completed, validPlace} from './progress.js'
 import {available, partsOf, units} from './units.js'
 import {nextPart} from './outline.js'
@@ -58,8 +58,8 @@ function entry(chapter) {
   copy.append(el('span','entry-name',title), el('small','',count + ' 节，' + status(chapter)))
   summary.append(el('span','entry-id',id.replace(/^F/,'')),copy,difficulty(level))
   const children = el('ol','entry-parts')
-  for (const [index,text] of (planned ?? sections).entries()) {
-    const n = index + 1
+  for (const n of readingOrder(chapter)) {
+    const text = (planned ?? sections)[n-1]
     const item = el('li')
     const done = db.study?.[sectionKey(id,n)]?.done
     item.append(units[id]?.parts[n] ? link(studyPath(id,n),text + (done ? ' ✓' : ' →')) :

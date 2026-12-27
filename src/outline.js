@@ -1,6 +1,6 @@
 import {el, link} from './dom.js'
 import {db} from './store.js'
-import {catalog, numberFor, sectionKey, studyPath, blockName, fork} from './catalog.js'
+import {catalog, numberFor, readingOrder, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
 import {completed, resume} from './progress.js'
 import {available, partsOf, units} from './units.js'
 
@@ -14,13 +14,13 @@ export function contents(chapter, current = 0) {
   const nav = el('nav','contents')
   nav.setAttribute('aria-label','小节目录')
   const {id} = chapter
-  chapter.sections.forEach((title,index) => {
-    const part = index + 1
+  readingOrder(chapter).forEach((part,index) => {
+    const title = chapter.sections[part-1]
     const active = !!units[id]?.parts[part]
     const done = db.study?.[sectionKey(id,part)]?.done
     const item = active ? link(studyPath(id,part),'') : el('div')
     if (part === current) item.setAttribute('aria-current','step')
-    item.append(el('span','', String(part).padStart(2,'0')),el('span','',title),
+    item.append(el('span','', String(index + 1).padStart(2,'0')),el('span','',title),
       el('small','',!active ? '准备中' : done ? '已完成' : part === current ? '在读' : '→'))
     nav.append(item)
   })
@@ -33,7 +33,7 @@ export function chapterPage(chapter) {
   const {id,title,level,count,goal} = chapter
   page.append(el('p','eyebrow',blockName(id) + ' · ' + numberFor(id) + '　' + level + ' · ' + count + ' 节'),
     el('h1','',title),el('p','lead',goal + '。'),contents(chapter),
-    link(studyPath(id,nextPart(id)), '从第 ' + nextPart(id) + ' 节开始 →', 'button-primary full'))
+    link(studyPath(id,nextPart(id)), '从第 ' + ordinal(chapter,nextPart(id)) + ' 节开始 →', 'button-primary full'))
   return page
 }
 
@@ -76,6 +76,33 @@ export function historyPage() {
       card.append(el('p','note',new Date(attempt.at).toLocaleString('zh-CN') + '　小考 ' + attempt.score + ' 分'))
     }
     root.append(card)
+  }
+  const plan = db.study?.['F8/4']?.art?.plan
+  if (plan) {
+    root.append(el('h2','','我的模拟计划'),
+      el('p','','晴天茶铺，每股 100 元买 5 股。跌到 ' + plan.trigger + ' 元或更低时尝试卖出。'),
+      el('blockquote','',plan.reason),
+      link(studyPath('F8',4),'打开计划和四种走势 →','text-link'))
+  }
+  if (db.beforeSplit) {
+    const saved = el('details')
+    saved.append(el('summary','','补齐章节前的作答'))
+    const old = db.beforeSplit.section
+    if (old?.guess != null) {
+      saved.append(el('p','','补仓前的 6 股再加 5 股，股价每跌 1 元少多少？当时猜了 ' +
+        ['5','6','11'][Number(old.guess)] + ' 元。'))
+    }
+    if (old?.draft != null) saved.append(el('p','','原有 4 股再加 3 股，每股跌 2 元。上次填写「' + old.draft + '」。' + (old.message ?? '')))
+    for (const id of ['F6','F7','F8']) {
+      const paper = db.beforeSplit[id]
+      if (!paper) continue
+      saved.append(el('p','','第 ' + id.slice(1) + ' 章原卷（按当时顺序）'))
+      paper.marks.forEach((mark,index) => {
+        if (mark.draft !== '') saved.append(el('p','note','第 ' + (index+1) + ' 题　' + mark.draft + (mark.ok ? '　已答对' : '')))
+      })
+      if (paper.reflection) saved.append(el('blockquote','',paper.reflection))
+    }
+    root.append(saved)
   }
   root.append(archive())
   return root
