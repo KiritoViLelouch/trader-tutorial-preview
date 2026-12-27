@@ -22,6 +22,7 @@ const dailyLimits = [
 const volatility = [
   {label:'美国金融业监管局 · 个股暂停与全市场熔断',url:'https://www.finra.org/investors/insights/guardrails-market-volatility'}
 ]
+const luld = {label:'美国限价计划 · 触线、退出与暂停（12 月 28 日核实）',url:'https://www.luldplan.com/'}
 const archives = [
   {label:'英特尔 · 2024 年 8 月 2 日（路透，经雅虎转述）',url:'https://sg.finance.yahoo.com/news/intel-shares-set-record-28-170652330.html'},
   {label:'英伟达 · 2025 年 1 月 27 日（路透，经 Dawn 转述）',url:'https://www.dawn.com/news/1888233'},
@@ -29,7 +30,7 @@ const archives = [
 ]
 const hours = {label:'纽约证券交易所 · 交易时段（转述）',url:'https://www.nyse.com/markets/hours-calendars'}
 const comparison = [
-  ...mainland,...volatility,
+  ...mainland,...volatility,luld,
   {label:'新华网 · 卖出时的印花税（转述）',url:'https://www.news.cn/2023-08/28/c_1212260850.htm'},
   hours,
   {label:'美国金融业监管局 · 日内买卖通知（转述）',url:'https://www.finra.org/rules-guidance/notices/26-10'},
@@ -49,6 +50,7 @@ function sourceList(id,part) {
   if (id === 'U3') {
     if (part === 1) return [hours,...volatility,...archives]
     if (part === 4) return [hours,{label:'美国金融业监管局 · 常规时段以外的买卖',url:'https://www.finra.org/investors/insights/extended-hours-trading'}]
+    if (part === 2) return [luld,...volatility]
     return volatility
   }
   if (id === 'A4') return part === 1 ? dailyLimits : mainland
@@ -61,7 +63,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (id === 'F1' ? '28' : '27') + ' 日核实'))
+  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (id === 'F1' ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url

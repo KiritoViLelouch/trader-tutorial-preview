@@ -61,7 +61,7 @@ export const costs = {
         return {
           heading:'平均每股要分担',value:each,digits:2,unit:'元',
           visual:{kind:'compare',bars:[bar('一共付费',expense),bar('每股回本价',breakEven)]},
-          detail:'每股按 10 元买，卖时要多收 ' + format(each) + ' 才能回本。',
+          detail:'每股按 10 元买，卖时要多收 ' + format(each) + '才能回本。',
           rows:[row('买入加卖出','3 ＋ 3 ＝ 6 元'),row('6 元 ÷ ' + shares + ' 股',format(each)),row('10 元加上每股费用',format(breakEven),true)]
         }
       },1),

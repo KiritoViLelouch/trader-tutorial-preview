@@ -31,7 +31,8 @@ export function iconRail(rail,select,quick = false) {
   })
 }
 
-// 右上角沿用第四章的价格序列，只画已经看过的那几天。
+// 尚未跨过一天时，沿用定稿的虚构日内曲线，不预告第四章的走势。
+const sampleLine = '0 34 22 30 44 36 66 24 88 27 110 14 132 20 154 12 176 26 198 22 226 28'
 export function marketWindow() {
   const panel = document.querySelector('.ticker')
   const saved = db.study?.['F4/3']?.art?.day
@@ -39,9 +40,9 @@ export function marketWindow() {
   const head = el('div')
   head.append(el('span','u',dayPrices[last].toFixed(2)),el('span','','晴天茶铺 · 模拟数据'))
   const chart = svg('svg',{viewBox:'0 0 226 56','aria-hidden':'true'})
-  const line = dayPrices.slice(0,last+1).map((p,i) => (4+i*43)+' '+(46-6*(p-9)))
+  const line = last ? dayPrices.slice(0,last+1).map((p,i) => (4+i*43)+' '+(46-6*(p-9))).join(' ') : sampleLine
   chart.append(svg('path',{d:'M0 2H226M0 28H226M0 54H226',stroke:'var(--rule)'}),
-    svg('polyline',{points:line.join(' '),fill:'none',stroke:'currentColor','stroke-width':2}),
-    svg('circle',{cx:last*43+4,cy:46-6*(dayPrices[last]-9),r:3,fill:'var(--quote)'}))
+    svg('polyline',{points:line,fill:'none',stroke:'currentColor','stroke-width':2}))
+  if (last) chart.append(svg('circle',{cx:last*43+4,cy:46-6*(dayPrices[last]-9),r:3,fill:'var(--quote)'}))
   panel.replaceChildren(head,chart)
 }

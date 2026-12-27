@@ -40,6 +40,9 @@ function ruler(state, save) {
       render()
       save()
     }, true)
+  const growth = switches.node.children[1]
+  growth.replaceChildren(el('span','','创业板、'),el('span','','科创板'))
+  growth.classList.add('board-names')
   const instructions = live(el('div', 'art-measure-row art-ruler-reading'))
   const hint = el('strong')
   const movement = el('strong', 'art-subnumber')

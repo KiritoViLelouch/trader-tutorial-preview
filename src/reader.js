@@ -214,9 +214,14 @@ function readSection(chapter, part) {
   const tail = el('div','measure outcome')
   const footer = el('nav','section-nav')
   if (previous) footer.append(link(studyPath(id,previous),'上一节','button-secondary'))
-  footer.append(next ? link(studyPath(id,next),'下一节　' + chapter.sections[next-1] + ' →','button-primary') :
-    ending ? link(ending,'章末小情景　串起来试试 →','button-primary') :
+  if (next) {
+    const forward = link(studyPath(id,next),'','button-primary next-section')
+    forward.append(el('small','','下一节'),el('span','',chapter.sections[next-1] + ' →'))
+    footer.append(forward)
+  } else {
+    footer.append(ending ? link(ending,'章末小情景　串起来试试 →','button-primary') :
       link('exam/' + id,'做小考 →','button-primary'))
+  }
   tail.append(footer)
   const links = el('nav','shortcuts')
   links.append(link('chapter/' + id,'小节目录'),link('exam/' + id,'直接做题'),link('map','课程地图'))

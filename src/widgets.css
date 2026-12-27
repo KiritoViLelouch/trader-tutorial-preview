@@ -458,7 +458,7 @@ button.scenario-row:hover:not([aria-pressed="true"]) { background: var(--control
   max-width: 300px;
   grid-template-columns: repeat(10, minmax(0, 1fr));
   gap: var(--micro);
-  margin: var(--tight) auto 18px;
+  margin: var(--tight) 0 18px;
 }
 .practice-share-sheet span {
   aspect-ratio: 1;

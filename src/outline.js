@@ -87,6 +87,17 @@ export function historyPage() {
       el('blockquote','',plan.reason),
       link(studyPath('F8',4),'打开计划和四种走势 →','text-link'))
   }
+  if (db.beforeSellQueue) {
+    const old = db.beforeSellQueue
+    const saved = el('details')
+    saved.append(el('summary','','美股第 3 章 · 更新卖单演示前的作答'),
+      el('p','note','第 2 节已改为看全国最低卖价和线上的卖单。小考题的选项与原来的得分都保留了。'))
+    if (old.guess != null) saved.append(el('p','','原先猜的是「' +
+      ['一直卖到收盘','这只股票暂停 5 分钟','全市场停一天'][Number(old.guess)] + '」。'))
+    if (old.draft != null) saved.append(el('p','','原练习选了「' +
+      ['会，今天跌得多','不会，及时回来了'][Number(old.draft)] + '」。'))
+    root.append(saved)
+  }
   if (db.beforeSplit) {
     const saved = el('details')
     saved.append(el('summary','','补齐章节前的作答'))

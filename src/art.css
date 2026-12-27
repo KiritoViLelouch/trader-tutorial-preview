@@ -113,6 +113,8 @@
 .art-small-heading { margin-block: var(--art-figure-gap) var(--tight); padding-block-start: var(--art-figure-gap); border-block-start: var(--art-outline) solid var(--line); }
 .art-chart-snapshot { text-align: end; }
 .art-fixed-chart {
+  box-sizing: border-box;
+  padding-inline: 8px;
   display: block;
   width: 100%;
   height: auto;
@@ -462,3 +464,28 @@ button.art-square-dark:focus-visible { outline-color: var(--surface); }
   --gain: var(--chart-up);
   --loss: var(--chart-down);
 }
+
+.art-tabs .board-names { align-content: center; padding-inline: 1px; }
+.board-names span { white-space: nowrap; }
+@container (max-width: 300px) {
+  .art-tabs:has(.board-names) .art-choice { font-size: var(--label); padding-inline: 1px; }
+}
+
+.sell-queue {
+  list-style: none;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: var(--micro);
+  margin-block: var(--tight);
+}
+.sell-queue li {
+  display: grid;
+  border: 1px solid var(--edge);
+  text-align: center;
+  background: var(--control);
+  font-size: var(--nav);
+  padding-block: var(--tight);
+}
+.sell-queue .removed { border-style: dashed; color: var(--muted); background: transparent; }
+.sell-queue .removed span { text-decoration: line-through; }

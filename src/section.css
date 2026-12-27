@@ -72,6 +72,20 @@
   margin-block-start: var(--reader-end);
 }
 .section-nav .button-primary { flex: 1; }
+.section-nav .next-section {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 6px var(--tight);
+  line-height: 1.45;
+  gap: 0;
+  text-wrap: balance;
+}
+.next-section small { color: inherit; font-size: var(--label); line-height: 1.3; font-weight: 400; }
+@media (max-width: 480px) {
+  .section-nav:has(.next-section) { flex-wrap: wrap; }
+  .section-nav .next-section { flex: 1 1 max-content; font-size: var(--nav); }
+}
 .section-nav .button-secondary { flex: none; white-space: nowrap; }
 .outcome .shortcuts { justify-content: space-between; gap: 0 var(--tight); padding-block-start: var(--micro); }
 

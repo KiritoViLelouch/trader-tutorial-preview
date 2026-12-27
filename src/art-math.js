@@ -77,9 +77,9 @@ export function circuitEvent(drop, late) {
 }
 
 /** 一次模拟按 5 秒或 1 分钟推进。停止交易后，时间单位变为分钟。 */
-export function quoteClock(seconds, returned, pausedMinutes) {
+export function quoteClock(seconds, returned, pausedMinutes, extended = false) {
   if (seconds < 15) return returned ? '接着交易' : (15 - seconds) + ' 秒'
-  return pausedMinutes >= 5 ? '重新开始' : '暂停'
+  return pausedMinutes >= (extended ? 10 : 5) ? '重新开始' : '暂停'
 }
 
 /** 跌幅从昨收重算，增加一个百分点等于昨收的百分之一。 */
@@ -96,3 +96,12 @@ export const sessions = [
 ]
 export const intradayPrices = [[50, 49, 47.5, 45.8, 43.6, 42, 41], [50, 38, 27, 22, 20, 19.4, 19]]
 export const overnightPrices = {bought:52,previous:50,open:41}
+
+/** 只跟踪刚好排在下边线上的三张卖单。移走一部分不能重置时钟。 */
+export function sellQueue(filled = 0, cancelled = 0, seconds = 0, minutes = 0, extended = false) {
+  const waiting = 3 - filled - cancelled
+  const cleared = waiting === 0 && seconds < 15
+  const paused = seconds >= 15
+  const clock = quoteClock(seconds,cleared,minutes,extended)
+  return {waiting,cleared,paused,clock,reopened:paused && minutes >= (extended ? 10 : 5)}
+}

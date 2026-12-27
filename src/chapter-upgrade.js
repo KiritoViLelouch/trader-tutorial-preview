@@ -29,6 +29,16 @@ export function alignPaper(paper, id, order) {
 /** 已打开过 F8/2 的人保留原进度键、旧答案和所有互动设置。
  * 旧题和新题不同，只有答新题才在原键下写入新版答案。 */
 export function upgradeFoundation(db, partsOf) {
+  // U3 的小考只补足触线的条件，原题的选项、正确序号和历次答卷均不变。
+  // 旧的买家报价演示不能折算成卖单张数。单独保存旧练习，不抹去完成标记。
+  if (!db.sellQueueVersion) {
+    const section = db.study?.['U3/2']
+    if (section) {
+      db.beforeSellQueue = section
+      db.study['U3/2'] = {done:!!section.done,art:{band:section.art?.band}}
+    }
+    db.sellQueueVersion = 1
+  }
   if (db.splitVersion === 1) return
   const old = db.study?.['F8/2']
   if (old && (old.guess != null || old.draft != null || old.message)) {

@@ -1,11 +1,11 @@
 import {overnightPrices, intradayPrices} from './art-math.js'
 import {el} from './dom.js'
 import {chart, largeNumber, money, priceTag, setNumber, svg, tone} from './widgets.js'
-import {circuitEvent, quoteClock, indexAt, luldBand, recoveryPercent, tradeDelta} from './art-math.js'
+import {circuitEvent, sellQueue, indexAt, luldBand, recoveryPercent, tradeDelta} from './art-math.js'
 import {artAction, artChoices, artFrame, artStepper, bounded, live, signedWhole, whole} from './stock-art.js'
 import {verticalDrag} from './china-art.js'
 
-/** @typedef {{scenario?:number, hour?:number, band?:number, sec?:number, status?:'stop'|'back'|null, minutes?:number, drop?:number, late?:boolean, resumed?:boolean, trigger?:number, slept?:boolean}} UsState */
+/** @typedef {{scenario?:number, hour?:number, band?:number, sec?:number, filled?:number, cancelled?:number, minutes?:number, extended?:boolean, drop?:number, late?:boolean, resumed?:boolean, trigger?:number, slept?:boolean}} UsState */
 
 function chartOf(height) {
   const node = chart('', 'art-fixed-chart art-market-chart')
@@ -135,89 +135,92 @@ function intraday(state, save) {
 
 /** @param {UsState} state @param {()=>void} save */
 function stockPause(state, save) {
-  const {node, card, main, side} = artFrame('这一只股票', '教学模拟')
+  const {node, card, main, side} = artFrame('这一只股票', '模拟数据 · 美元')
   const choices = artChoices('选择价格范围', ['示例一，上下 5%', '示例二，上下 10%'], index => {
     state.band = index
     clear()
-    render()
-    save()
   }, true)
-  const header = live(el('div', 'art-measure-row art-result-band'))
+  const header = el('div', 'art-measure-row')
   const countdown = el('strong', 'art-large-text')
-  const value = el('strong', 'art-subnumber')
-  header.append(countdown, value)
-  const graphic = chartOf(190)
+  const value = el('strong')
+  header.append(value,countdown)
+  const orders = el('ol','sell-queue')
+  orders.setAttribute('aria-label','碰到下边那条线的三张卖单')
   const timer = el('div', 'art-timer')
   timer.setAttribute('aria-hidden', 'true')
-  const message = el('p', 'art-explain')
+  const message = live(el('p', 'art-explain'))
   const controls = el('div', 'art-actions')
   const advance = artAction('', () => {
-    const pause = state.status === 'stop'
-    if (state.status === 'back' || (pause && (state.minutes ?? 0) >= 5)) clear()
-    else if (pause) state.minutes = (state.minutes ?? 0) + 1
-    else {
-      state.sec = Math.min(15, (state.sec ?? 0) + 5)
-      if (state.sec === 15) state.status = 'stop'
-    }
-    render()
-    save()
+    if (result().cleared || result().reopened) return clear()
+    if (result().paused) state.minutes = (state.minutes ?? 0) + 1
+    else state.sec = (state.sec ?? 0) + 5
+    update()
   })
-  const inject = artAction('有买家提高报价', () => {
-    state.status = 'back'
+  const more = artAction('模拟再延长 5 分钟', () => {
+    state.extended = true
+    update()
+    advance.focus({preventScroll:true})
+  }, 'secondary')
+  const reset = artAction('从头再来',clear,'secondary')
+  const remove = el('div','art-actions')
+  function take(kind) {
+    const {waiting,paused} = result()
+    if (!waiting || paused) return
+    if (kind === 'cancel') state.cancelled = waiting
+    else state.filled = (state.filled ?? 0) + (kind === 'one' ? 1 : waiting)
+    update()
+    if (result().cleared) advance.focus({preventScroll:true})
+  }
+  remove.append(artAction('买走一张',() => take('one'),'secondary'),
+    artAction('全部买走',() => take('all'),'secondary'),artAction('全部撤掉',() => take('cancel'),'secondary'))
+  controls.append(advance,more,reset)
+  card.append(choices.node,header,orders,timer,message,remove,controls)
+  main.append(el('p','widget-note','图里只看股价高于 3 美元的股票。标普 500 和罗素 1000 是两份股票名单。在其中任一份名单里的，上下各 5%。其余上下各 10%。'))
+  function clear() {
+    Object.assign(state,{sec:0,minutes:0,filled:0,cancelled:0,extended:false})
+    update()
+  }
+  function result() {
+    return sellQueue(state.filled,state.cancelled,state.sec,state.minutes,state.extended)
+  }
+  function update() {
     render()
     save()
-  }, 'secondary')
-  controls.append(advance, inject)
-  card.append(choices.node, header, graphic, timer, message, controls)
-  main.append(el('p', 'widget-note', '美国市场有两份常用的股票名单，叫标普 500 和罗素 1000。这里只看股价高于 3 美元的股票。在其中任一份名单里的，上下各 5%。其余上下各 10%。图里前 5 分钟的平均价固定为 50 美元。'))
-
-  function clear() {
-    state.sec = 0
-    state.minutes = 0
-    state.status = null
   }
-
   function render() {
     const band = state.band === 1 ? 1 : 0
     const width = band ? 10 : 5
-    const {high, low} = luldBand(50, width)
-    const paused = state.status === 'stop'
-    const back = state.status === 'back'
-    const seconds = bounded(state.sec, 0, 0, 15)
-    const minutes = bounded(state.minutes, 0, 0, 5)
-    const reopened = paused && minutes === 5
-    const point = back ? low + 1.4 : low
-    const screenY = price => 78 - (price - 50) * 10.5
-    const chartPoints = [[0, 50], [26, 50.7], [49, 49.6], [73, 50.3], [120, low], [120 + seconds * 8, low]]
-    if (back) chartPoints.push([146 + seconds * 8, point])
+    const {high,low} = luldBand(50,width)
+    const {waiting,cleared,paused,clock,reopened} = result()
+    const {sec = 0,minutes = 0,filled = 0,cancelled = 0,extended = false} = state
     choices.sync(band)
-    countdown.textContent = quoteClock(seconds,back,minutes)
-    value.textContent = money(point) + ' 美元'
-    graphic.replaceChildren(
-      svg('rect', {x: 0, width: 320, y: screenY(high), height: screenY(low) - screenY(high), class: 'art-chart-band'}),
-      svg('line', {x1: 0, x2: 320, y1: screenY(high), y2: screenY(high), class: 'art-emphasis-line'}),
-      svg('line', {x1: 0, x2: 320, y1: screenY(low), y2: screenY(low), class: 'art-emphasis-line'}),
-      svg('text', {x: 0, y: screenY(high) - 8}, '上边 ' + money(high)),
-      svg('text', {x: 0, y: screenY(low) + 18}, '下边 ' + money(low)),
-      svg('path', {d: pathOf(chartPoints, x => x, screenY), class: 'chart-curve', 'data-tone': 'loss'}),
-      svg('circle', {cx: chartPoints.at(-1)[0], cy: screenY(point), r: 7, class: 'chart-dot', 'data-tone': 'loss'})
-    )
-    graphic.setAttribute('aria-label', '模拟价格范围 ' + money(low) + ' 到 ' + money(high) +
-      ' 美元。当前 ' + money(point) + ' 美元。' + countdown.textContent)
-    const cells = paused ? 5 : 15
-    timer.style.setProperty('--art-timer-cells', String(cells))
-    timer.replaceChildren(...Array.from({length: cells}, (_, index) =>
-      el('span', index < (paused ? minutes : seconds) ? 'art-timer-used' : '')))
-    message.textContent = reopened ? '过了 5 分钟，模拟进入重新报价。'
-      : paused ? '过了 ' + minutes + ' 分钟。暂停期间，这只股票暂时买卖不了。'
-      : back ? '报价在 15 秒内回到范围里，这次没有触发暂停。'
-      : '报价到了下边。还有 ' + (15 - seconds) + ' 秒可以回到范围里。'
-    advance.textContent = back || reopened ? '从头再来' : paused ? '过 1 分钟' : '过 5 秒'
-    inject.hidden = paused || back
+    value.textContent = '下边 ' + money(low) + ' 美元'
+    countdown.textContent = clock
+    orders.replaceChildren(...Array.from({length:3},(_,i) => {
+      const status = i < filled ? '已成交' : cleared ? '已撤掉' : paused ? '到时未清' : '排队中'
+      const slip = el('li', i < filled + cancelled ? 'removed' : '')
+      slip.append(el('span','','卖单 ' + (i+1)),el('strong','',status))
+      return slip
+    }))
+    const cells = paused ? (extended ? 10 : 5) : 15
+    timer.style.setProperty('--art-timer-cells',String(cells))
+    timer.replaceChildren(...Array.from({length:cells},(_,i) =>
+      el('span',i < (paused ? minutes : sec) ? 'art-timer-used' : '')))
+    message.textContent = reopened ? '本次模拟暂停了 ' + minutes + ' 分钟，现在重新开始交易。'
+      : paused ? '第 15 秒还有 ' + waiting + ' 张卖单。暂停期间不能成交。已过 ' + minutes +
+        ' 分钟，' + (extended ? '本次模拟延长到 10 分钟。' : '先停 5 分钟，还可能再延长 5 分钟。')
+      : cleared ? '第 ' + sec + ' 秒，成交 ' + filled + ' 张，撤掉 ' + cancelled + ' 张。线上已清空，恢复正常，接着交易。'
+      : '第 ' + sec + ' 秒，全国最低卖价 ' + money(low) + ' 美元。线上还有 ' + waiting +
+        ' 张卖单，剩 ' + (15-sec) + ' 秒。'
+    advance.textContent = cleared || reopened ? '从头再来' : paused ? '过 1 分钟' : '过 5 秒'
+    remove.hidden = paused || cleared
+    more.hidden = !paused || reopened || extended
+    reset.hidden = cleared || reopened || !more.hidden
     side.update([
-      {label: '参考价', value: '50.00 美元', detail: '前 5 分钟的平均价'},
-      {label: '允许的价格区间', value: money(low) + ' 至 ' + money(high), detail: '50 ×（1 ± ' + width + '%）'},
-      {label: '现在怎样', value: countdown.textContent, total: true}
+      {label:'前 5 分钟均价',value:'50.00 美元'},
+      {label:'上边看最高买价',value:money(high),detail:'50 ×（1 ＋ ' + width + '%）'},
+      {label:'下边看最低卖价',value:money(low),detail:'50 ×（1 − ' + width + '%）'},
+      {label:paused ? '第 15 秒还排着' : '还排在线上',value:waiting + ' 张',total:true}
     ])
   }
   render()
