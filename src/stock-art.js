@@ -191,7 +191,7 @@ function ownership(state, save) {
 /** @param {StockState} state @param {()=>void} save */
 function raiseMoney(state, save) {
   const {node, card, side} = artFrame('两种办法，钱怎么走', '单位为元')
-  const top = artChoices('开分店的钱从哪里来', ['去借', '卖掉 40 份'], index => {
+  const top = artChoices('开店的钱从哪里来', ['去借', '卖掉 40 份'], index => {
     state.how = index
     update()
     save()

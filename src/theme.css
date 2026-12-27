@@ -111,6 +111,7 @@
   --art-figure-gap: var(--inset);
   --art-ruler-size: 300px;
   --art-recovery-size: 64px;
+  --art-recover-thumb: 28px;
   --art-progress-size: 20px;
   --art-chart-stroke: 2.5px;
   --art-reading-size: clamp(2rem, 6.4vw, 2.8rem);

@@ -135,7 +135,7 @@ function intraday(state, save) {
 
 /** @param {UsState} state @param {()=>void} save */
 function stockPause(state, save) {
-  const {node, card, main, side} = artFrame('暂停的是这只股票', '教学模拟')
+  const {node, card, main, side} = artFrame('这一只股票', '教学模拟')
   const choices = artChoices('选择价格范围', ['示例一，上下 5%', '示例二，上下 10%'], index => {
     state.band = index
     clear()

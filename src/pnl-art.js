@@ -285,13 +285,24 @@ function climbBack(state, save) {
     render()
     save()
   }, 'secondary')
-  card.append(el('div', 'widget-label', '先跌多少'), choices.node, summary, visual, ticks, same)
+  const back = artAction('涨回 100 元', () => {
+    state.recovered = 100
+    render()
+    save()
+  }, 'secondary')
+  const shortcuts = el('div','art-actions')
+  shortcuts.append(same,back)
+  card.append(el('div', 'widget-label', '先跌多少'), choices.node, summary, visual, ticks, shortcuts)
   const revealList = el('div', 'art-reveal-list')
   revealList.append(el('strong', '', '点每一行，看涨多少才能回来。'))
   const headers = el('div', 'art-reveal-tabs widget-note')
   headers.append(el('span', '', '跌了'), el('span', '', '要涨'))
   revealList.append(headers)
-  const rows = [...levels, 90].map(fall => {
+  // 左右两列共用长度比例。最大的一条是跌去 90% 后要涨的 900%。
+  const falls = [...levels,90]
+  const longest = recoveryPercent(100 - Math.max(...falls),100)
+  const length = percent => percent / longest * 43 + 'cqi'
+  const rows = falls.map(fall => {
     const value = recoveryPercent(100 - fall, 100)
     const row = artAction('', () => {
       const open = new Set(state.open ?? [])
@@ -305,13 +316,13 @@ function climbBack(state, save) {
     const compare = el('span', 'art-reveal-loss')
     const leftLabel = el('strong', '', fall + '%')
     const lossBar = el('span', 'art-loss-bar')
-    lossBar.style.width = fall / 2 + '%'
+    lossBar.style.width = length(fall)
     compare.append(leftLabel, lossBar)
     const rise = el('span', 'art-reveal-rise')
     const riseBar = el('span', 'art-rise-bar')
-    riseBar.style.width = Math.min(value, 400) / 400 * 100 + '%'
+    riseBar.style.width = length(value)
     const reveal = el('strong')
-    rise.append(riseBar, reveal)
+    rise.append(reveal, riseBar)
     row.append(compare, rise)
     revealList.append(row)
     return {fall, value, row, reveal, riseBar}
@@ -344,7 +355,7 @@ function climbBack(state, save) {
       const result = money(value, Number.isInteger(value) ? 0 : 1) + '%'
       row.setAttribute('aria-expanded', String(open))
       row.setAttribute('aria-label', '跌 ' + loss + '%，' + (open ? '要涨 ' + result : '查看要涨多少'))
-      reveal.textContent = open ? result + (value > 400 ? ' ›' : '') : '点开'
+      reveal.textContent = open ? result : '点开'
       riseBar.hidden = !open
     }
     side.update([
