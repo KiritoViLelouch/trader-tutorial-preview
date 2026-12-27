@@ -1,0 +1,443 @@
+<!doctype html><html lang="zh-CN"><meta charset="utf-8"><meta name="robots" content="noindex"><meta name="viewport" content="width=device-width,initial-scale=1"><title>留白投资课</title><style>*{box-sizing:border-box}body{margin:0;background:#faf8f0;color:#183933;font:17px/1.85 system-ui,sans-serif}header{border-bottom:1px solid #ced6cb}nav,main,footer{width:min(100% - 32px,740px);margin:auto}nav,.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}nav{padding:16px 0;font-size:15px}.brand{margin-right:auto;font:bold 20px serif;text-decoration:none}a,summary{color:#075f53;text-underline-offset:5px;cursor:pointer}main{padding:38px 0;outline:none}footer{border-top:1px solid #cad5ce;padding:22px 0 64px}small,footer,.meta{font-size:15px;color:#475e55}.meta{letter-spacing:.08em;font-weight:700;color:#975020}h1,h2,h3{font-family:serif;line-height:1.4;text-wrap:balance}h1{font-size:clamp(31px,6vw,48px);margin:14px 0}h2{margin-top:42px;font-size:26px}article,section,details{padding:clamp(15px,4vw,28px);margin:18px 0;border:1px solid #ccd7ce;background:#fffef9;border-radius:14px}article{background:#123f39;color:#fffdf2}article small,article .meta{color:#f6d394}article h2,section h2{margin-top:0}output{display:block;font-weight:650}input,textarea,select,button,.btn{max-width:100%;padding:10px 14px;border-radius:8px;font:inherit;background:white;border:1px solid #768c85;color:#143f38}input[type=range]{width:100%;accent-color:#efb865;padding:0;height:38px;margin:0}button,.btn{cursor:pointer;background:#14594f;color:white;border:none;text-decoration:none;display:inline-block;margin:5px 0}article button{background:#ffdc95;color:#173f39}button:hover,.btn:hover{filter:brightness(1.15)}:focus-visible{outline:3px solid #e47b21;outline-offset:3px}.bar{height:20px;border-radius:5px;background:#587772;overflow:hidden;margin:12px 0}.bar i{display:block;height:100%;background:#f6c36e}strong{color:#904118}article strong{color:#ffdc95}.choice{display:block;width:100%;text-align:left}p{margin:14px 0}textarea{width:100%}pre{white-space:pre-wrap;overflow-wrap:anywhere}@media(max-width:420px){nav{gap:10px;font-size:14px}.brand{font-size:17px}}
+#reserve{padding:12px 15px;background:#103630;border-radius:10px;margin:14px 0;border:1px solid #74958a}
+.allocation{display:grid;grid-template-columns:1fr auto;gap:5px 8px;font:15px/1.5 system-ui;margin:8px 0}
+.track{display:flex;grid-column:1/-1;height:8px;border-radius:4px;overflow:hidden;background:#406761}
+.gap{background:repeating-linear-gradient(135deg,#f6c36e 0 2px,#406761 2px 5px)}
+.steps button{font-size:14px;background:transparent;border:1px solid #abcbbe;color:white;padding:7px 10px;min-height:44px}
+.steps [aria-disabled=true]{border-style:dashed;color:#c2d4ce}
+.fields{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(195px,100%),1fr));gap:12px;margin-bottom:20px}.fields input,.fields select{display:block;width:100%}output{overflow-wrap:anywhere}nav{gap:10px;justify-content:space-between}@media(max-width:365px){nav{font-size:13px;gap:6px}.brand{font-size:15px}}</style>
+<header><nav><a href="#0" class="brand">◒ 留白投资课</a><a href="#map">课程地图</a><a href="#tools">工具箱</a><a href="#desk">学习档案</a></nav></header>
+<main></main>
+<footer><a href="#progress">建设进度</a> · 全站仅供教学，不构成投资建议。学完也可能亏损。<br>所有案例及图表均为模拟数据。只做指数投资、放弃主动交易，也可以是终点。</footer>
+<script>const stages=['家庭准备','市场基础','稳健投资','看懂公司','估值','图表与交易','风险管理','交易系统','心理与纪律','模拟实战']
+const lessons=[
+[0,'有多少钱能拿去投资？','存款有三万元，下个月要交六千元学费。如果今天把钱全投进去，交费那天恰好跌了，你能等吗？','分开近期账单和应急金，算出可投上限','先把已经有去处的钱圈出来。学费是确定的开销。应急金是收入突然中断时，仍能付房租、吃饭和看病的备用钱。两笔钱各有用途，不能让同一千元同时顶两份账。','每月必要支出四千元，假设重新找到工作要四个月，就留 4,000 × 4＝16,000 元。再扣学费，30,000 − 6,000 − 16,000＝8,000 元。这只是上限。若还有到期债务，先从存款里扣掉。','如果找工作多花两个月，还能投多少？','预留月数','月',1,9,1,4,'可投上限＝存款 − 账单 − 每月必要支出 × 月数，负数按零算。填整数元。',['有 21,000 元，账单 2,000 元，每月用 3,000 元。留四个月，已算出要留 12,000 元。还剩多少？',7000,'先扣账单剩 19,000，再减 12,000。'],['存款 26,000 元，账单 5,000 元，每月 3,000 元，留五个月。最多能投多少？',6000,'26,000 − 5,000 − 15,000＝6,000。'],['存款 18,000 元，账单 4,000 元，每月 4,000 元，留四个月。上限多少？',0,'还缺 2,000 元，不能借钱凑投资款。'],['两个月后要付的钱怎么办？','单独留足，到时能取','先投入，付钱前卖','付款日期固定，卖出价格却无法预先确定。'],['合同即将到期，找工作可能更久，怎么办？','重估备用月数再算上限','按原上限立即投满','收入空窗变长会增加备用需求。'],'应急金','为收入中断等意外留的、随时能取用的钱。']
+]
+const labs=[x=>{const n=24000-4000*x;return [Math.max(0,n)/30000,'可投上限 '+Math.max(0,n)+' 元','30,000 − 6,000 − 4,000 × '+x+' ＝ '+n+' 元。'+(n<0?'还缺 '+(-n)+' 元，先补缺口。':'每多留一个月，就要多备四千元。')]}]
+
+lessons.push([
+  0,
+  "亏到多少会影响生活？",
+  "手头还有八千元。朋友请你借一万元一起投，发来一张盈利截图，还说名额只留十分钟。先算哪笔账？",
+  "把能接受的损失换成投入限额，识别危险邀约",
+  "假设借一万元，一年后一次还本付息，约定利息 800 元，相当于每百元付 8 元，即年利率 8%。投资即使没赚，利息照付。若亏两千，连利息共少 2,800 元。把到期本金和利息列入账单，别重复扣。遇到催转私人账户、让你共享屏幕或先交解冻费的邀约，停止付款，保存证据，自己找正规渠道核验。截图可以挑选，无法证明资金安全。",
+  "再问两次。亏多少会打乱生活？亏多少会让你睡不着？分别是 1,500 元和 1,000 元就用较小的 1,000。假设每 100 元跌掉 25 元，1,000 ÷ 0.25＝4,000 元。和闲钱 8,000 比取小值。假设可能过于乐观，若可能全部损失，只能按全损重算，或不参与。",
+  "若跌幅从四分之一变一半，限额变多少？",
+  "假设跌幅",
+  "%",
+  5,
+  100,
+  5,
+  25,
+  "限额＝闲钱和（可承受损失 ÷ 跌幅）中较小的数。25% 写作 0.25。填整数元，向下取整。",
+  [
+    "闲钱 6,000，能亏 600，假设跌 20%。已知 600 ÷ 0.2＝3,000，限额多少？",
+    3000,
+    "与 6,000 比较，取 3,000。"
+  ],
+  [
+    "闲钱 5,000，能亏 800，假设跌 40%，限额多少？",
+    2000,
+    "800 ÷ 0.4＝2,000，低于闲钱。"
+  ],
+  [
+    "闲钱 900，能亏 300，假设跌 25%，限额多少？",
+    900,
+    "按损失算得 1,200，但手里只有 900。"
+  ],
+  [
+    "对方让你再交钱才能提取余额，先做什么？",
+    "暂停并独立核验",
+    "先小额补交测试",
+    "追加转账本身就可能扩大损失。"
+  ],
+  [
+    "预算允许亏两千，亏五百就失眠，用哪个数做上限？",
+    "五百",
+    "两千",
+    "生活约束和心理承受力要同时满足。"
+  ],
+  "风险承受力",
+  "财务和心理两方面都能接受的损失程度。"
+])
+labs.push(x=>{const n=Math.min(8000,Math.floor(100000/x));return [n/8000,'限额 '+n+' 元','能亏 1000 元 ÷ '+x+'%，再与闲钱 8000 元取较小值。条长表示占闲钱的比例。实际跌幅可能更大。']})
+
+
+lessons.push([
+  0,
+  "账户涨了，买得更多了吗？",
+  "一年前一千元能买十篮菜。今年账户里有一千零五十元，一篮却涨到一百一十元。日子更宽裕了吗？",
+  "把连续几年的增长换算成今天的购买力",
+  "通胀指整体价格水平上涨。用一篮固定商品来模拟，单件涨价不能代表全部。每年赚的钱也留在里面继续参与下一年计算，叫复利。每年固定增长只是为了看清算法，现实可能忽涨忽跌。第一年涨 20%，第二年跌 20%，一百元会变成 120 × 0.8＝96 元，涨跌不能直接抵消。",
+  "一千元每年增 10%，一年后 1,100，第二年多 110，合计 1,210。若一篮也每年涨 10%，两年后每篮 121，仍只够十篮。开头的例子则只能买 1,050 ÷ 110≈9.55 篮，账户增长慢于物价。",
+  "每年增长一成，第三年还只多一百元吗？",
+  "持有时间",
+  "年",
+  1,
+  10,
+  1,
+  2,
+  "期末金额＝起点金额 ×（1＋年增长率），每年重复一次。若问篮数，再除以期末每篮价格。按题填整数，不计税费。",
+  [
+    "本金 200 元，每年增 10%，一年后已有 220 元。第二年末多少元？",
+    242,
+    "220 × 1.1＝242，第二年增加 22 元。"
+  ],
+  [
+    "本金 500 元，每年增 20%，两年末多少元？",
+    720,
+    "先得 600，再乘 1.2 得 720。"
+  ],
+  [
+    "本金 800 元，一年增 5%，届时一篮 120 元。能买几篮？",
+    7,
+    "840 ÷ 120＝7 篮。"
+  ],
+  [
+    "钱增 3%，同一篮商品涨 5%，购买力如何变化？",
+    "下降",
+    "提高",
+    "分母涨得更快，同样的账户能换到更少商品。"
+  ],
+  [
+    "第二年收益能照搬第一年的金额吗？",
+    "不能，计算起点变了",
+    "可以，只要增长率相同",
+    "复利每年都以上年末余额为起点。"
+  ],
+  "复利",
+  "把上一期的盈亏也算进下一期的起点。"
+])
+labs.push(x=>{const n=1000*1.1**x;return [n/2600,'期末 '+n.toFixed(2)+' 元','1000 元连续乘 '+x+' 次 1.1。最后一年增加 '+(n/11).toFixed(2)+' 元。条长以 2600 元为满格。']})
+
+
+lessons.push([
+  1,
+  "买下的是一小块公司，还是一张借条？",
+  "小店要扩张，你可以持有十分之一的店，也可以借钱给店主。年底店里没赚到钱，两张凭证会给你一样的权利吗？",
+  "区分股东、债权人和基金持有人，算出每份净值",
+  "股票表示一份公司所有权，分红是公司决定分给股东的钱，不能预先当作到手收入。债券约定怎样还本付息，借款方仍可能违约，也就是没按约定付钱。基金把多人资金合在一起，按约定买资产，持有人分摊结果。ETF 是能在交易所买卖的基金。交易所提供撮合场所，券商接收你的委托并传递订单。",
+  "假想基金持有市值 8,000 元的股票、3,000 元的债券，还欠 1,000 元。全部卖出按标价计算，扣债后剩 10,000。分成 2,000 份，每份净值 5 元。若股票都来自同一家店，即使装进基金也没消除这家店倒闭的风险。交易时对手愿意出的价还可能偏离净值。",
+  "只让股票变便宜，债券不动，每份还值多少？",
+  "股票合计市值",
+  "元",
+  0,
+  12000,
+  1000,
+  8000,
+  "每份净值＝（股票市值＋债券市值 − 负债）÷ 总份数。金额均为元，填元每份，保留精确值。",
+  [
+    "扣掉欠款后净资产 9,000 元，共 3,000 份。每份多少？",
+    3,
+    "净资产已经扣债，9,000 ÷ 3,000＝3。"
+  ],
+  [
+    "股票 6,000，债券 4,000，欠 2,000，共 4,000 份。每份多少？",
+    2,
+    "先算 8,000 元净资产，再除以份数。"
+  ],
+  [
+    "股票 3,000，债券 2,000，欠 500，共 1,000 份。每份多少？",
+    4.5,
+    "4,500 ÷ 1,000＝4.5。"
+  ],
+  [
+    "谁有按合同索要到期本金的权利？",
+    "债券持有人",
+    "普通股股东",
+    "持有公司股份没有固定的还本日期。"
+  ],
+  [
+    "一只基金只持有同一家店的股票和债券，分散了吗？",
+    "仍集中在一家店",
+    "有两种凭证就够了",
+    "同一家公司出问题，两种凭证都可能受损。"
+  ],
+  "净值",
+  "全部资产按当前价值合计，扣掉欠款后的余额。再除以份数就是每份净值。"
+])
+labs.push(x=>{const n=(x+2000)/2000;return [n/7,'每份净值 '+n+' 元','（'+x+'＋3000 − 1000）÷ 2000。条长按每份 7 元为满格，股价变化会传到基金。']})
+
+
+lessons.push([
+  1,
+  "限价十元，为什么只买到一半？",
+  "屏幕刚显示成交价十元。你想花不超过十元的单价买一百份，卖家却只肯按这个价卖四十份。剩下的怎么办？",
+  "读取盘口并选择能守住价格边界的买单",
+  "盘口是一张还在排队的买卖清单。卖一是目前最低卖价，买一是最高买价。两者之差叫价差。市价单在本例按当前可用报价依次成交，最终价格不确定。限价买单规定最高买价，限价卖单规定最低卖价，都可能只成交一部分。这里模拟一次撮合，不处理余单。真实下单前核对方向、代码、数量单位、价格、有效期和撤单状态，避免重复提交。",
+  "卖一 10 元有 40 份，卖二 11 元有 80 份。限价 10 买 100 份只成交 40 份，花 400 元。若接受两档，先花 400 元，再花 60 × 11＝660 元。总共 1,060 元，平均每份 10.6 元。最后成交价不能当成整笔的成本。",
+  "限价从十元改成十一元，会全部按十一元买吗？",
+  "买入限价",
+  "元",
+  9,
+  12,
+  1,
+  10,
+  "买 100 份。先吃最低卖价，成交量不超过剩余需求。总金额＝各档成交价 × 各档成交份数后相加。忽略费用，填整数元。",
+  [
+    "最低卖价 8 元有 30 份，下一档 9 元。限价 8，已知只成交 30 份，花多少？",
+    240,
+    "8 × 30＝240，未成交部分不算。"
+  ],
+  [
+    "最低 5 元有 60 份，下一档 6 元有 80 份。限价 6，花多少？",
+    540,
+    "先买 60 份花 300，再买 40 份花 240。"
+  ],
+  [
+    "最低卖价 7 元有 200 份，限价 6 元，花多少？",
+    0,
+    "没有报价满足上限，成交额为零。"
+  ],
+  [
+    "不能接受高于十元的买价，怎么下？",
+    "限价十元并接受买不到",
+    "市价买入",
+    "市价可能吃到更贵的报价。"
+  ],
+  [
+    "卖出必须至少收到每份九元，选什么？",
+    "限价九元卖出",
+    "看见最新价九元就发市价单",
+    "最新成交价不能锁定下一笔卖价。"
+  ],
+  "限价单",
+  "指定买入最高价或卖出最低价的委托。"
+])
+labs.push(x=>{let n=x<10?0:x<11?40:100;return [n/100,'成交 '+n+' 份','卖一 10 元 × 40 份，卖二 11 元 × 80 份。买 100 份，花费 '+(n===100?1060:n*10)+' 元，未成交 '+(100-n)+' 份。']})
+
+
+lessons.push([
+  1,
+  "卖得比买得贵，怎么还亏钱？",
+  "买一百份，每份十元。后来十元零五分卖掉。多出来的五元，够付这一来一回的费用吗？",
+  "从成交回报算出扣掉全部给定成本后的净盈亏",
+  "佣金是付给券商的服务费。示范按每单成交额的一定比例算，若低于最低收费就按最低收费。税按题设的计税金额另算。还要查有没有平台费、换汇成本等。报价和实际成交价的差异叫滑点。用真实成交价计算时，已经反映在价里的差异别再扣一次。报价货币不同先换成同一单位。",
+  "按每单最低 3 元、费率 0.1% 算，买入金额 1,000 元，比例收费只要 1 元，实际收 3 元。卖出 1,005 元也收 3 元。假设没有其他费用和税，卖后到手 1,002，买时付出 1,003，净亏 1 元。若重复十次相同交易，就净亏 10 元。交易越多，越要证明多赚的钱足以覆盖这些支出。",
+  "毛利五元不变，每单费用涨到多少会开始亏？",
+  "每单固定费用",
+  "元",
+  0,
+  10,
+  1,
+  3,
+  "净盈亏＝（卖价 − 买价）× 份数 − 买费 − 卖费 − 税及其他成本。题内费用均为整笔，未列项为零。填整数元，亏损带负号。",
+  [
+    "毛利 20 元，买卖各收 4 元。净赚多少？",
+    12,
+    "20 − 4 − 4＝12。"
+  ],
+  [
+    "买价 8，卖价 8.1，50 份，两边各 3 元，另付税 1 元。净盈亏多少？",
+    -2,
+    "毛利 5，扣 7，净亏 2。"
+  ],
+  [
+    "买价 9，卖价 10，20 份，买费 2，卖费 3，税 2。净盈亏多少？",
+    13,
+    "20 − 2 − 3 − 2＝13。"
+  ],
+  [
+    "成交价已经包含滑点，还需再减一次吗？",
+    "不用",
+    "要减",
+    "成交金额里已有这段价差，重复扣会低估结果。"
+  ],
+  [
+    "把一单拆成多单，每单有最低费，结果一定一样吗？",
+    "可能多付",
+    "一定一样",
+    "每单都可能触发最低收费。"
+  ],
+  "佣金",
+  "按约定为交易服务付的费用。"
+])
+labs.push(x=>[2*x/20,'净盈亏 '+(5-2*x)+' 元','毛利 5 − 2 × '+x+' 元。条长显示两单费用合计 '+2*x+' 元，满格 20 元。'])
+
+
+lessons.push([
+  2,
+  "买了很多只，就分散了吗？",
+  "两只基金的名字不同，里面却各有一半的钱投给同一家公司。这家公司跌一半，你会少多少钱？",
+  "穿过基金名称看实际持有比例，用压力情景决定配置",
+  "指数是按一套规则记录一组资产表现的数字。指数基金尝试照着规则持有，仍有费用和跟不上指数的偏差。别只数基金只数，要看里面各自占几成。资产配置就是把可投资金分给不同用途和风险来源。分散能减少单一公司带来的影响，遇到共同冲击，许多资产仍可能一起跌。",
+  "一万元平均放两只基金，每只一半买同一家公司，合计仍有五千元押在它身上。它跌一半、其他不变，损失 2,500。换个角度，若能承受 1,200 元损失，假设一篮股票跌 30%、剩余现金不变，股票最多放 1,200 ÷ 0.3＝4,000 元。若改成跌 50%，上限就降到 2,400。比例由你的目标、期限和承受力决定。",
+  "一万元里多放一成股票，跌三成时会多亏多少？",
+  "股票占比",
+  "%",
+  0,
+  100,
+  10,
+  40,
+  "损失＝可投资金 × 风险资产占比 × 假设跌幅。其余资产不变，百分数除以 100，填损失的正数金额，整数元。",
+  [
+    "总额 8,000 元，股票占一半即 4,000 元，股票跌 20%。损失多少？",
+    800,
+    "只对四千计算，4,000 × 0.2＝800。"
+  ],
+  [
+    "总额 20,000 元，股票占 30%，股票跌 25%。损失多少？",
+    1500,
+    "6,000 × 0.25＝1,500。"
+  ],
+  [
+    "两只基金各 4,000 元，均有四分之一买甲公司。只有甲跌 40%，损失多少？",
+    800,
+    "两笔合计 2,000 元在甲，损失 800。"
+  ],
+  [
+    "两只基金照着同一个指数买，能靠改名字分散吗？",
+    "要看底层持有是否重合",
+    "两只就足够",
+    "共同持有的公司仍会同时影响两只基金。"
+  ],
+  [
+    "一年内要用的钱该放进长期配置吗？",
+    "先从预算扣掉",
+    "只要分散就行",
+    "共同下跌时付款日期不会自动延后。"
+  ],
+  "资产配置",
+  "决定总资金中每类资产各放多少。"
+])
+labs.push(x=>[x/100,'情景损失 '+30*x+' 元','股票 '+100*x+' 元 × 30%，余下现金 '+(10000-100*x)+' 元不变。'+(30*x>1200?'超过 1200 元预算。':'本情景未超预算。')])
+
+const toolsList=[]
+function workshop(){
+ return '<h1>练习工具箱</h1><p>模拟数据 · 修改一个条件，先猜再看。只在本机演算，不会发出真实订单。</p>'+toolsList.map(([title,hint,fields],j)=>'<section id="tool'+j+'"><h2>'+title+'</h2><p>'+hint+'</p><form onsubmit="return false" oninput="compute('+j+',this)"><div class="fields">'+fields.map(([name,value,min=0,max=100000000,step='any',opts],i)=>{
+ const v=db['tool'+j]?.[i]??value
+ return '<label>'+name+(opts?'<select>'+opts.map((opt,k)=>'<option value="'+k+'" '+(+v===k?'selected':'')+'>'+opt+'</option>').join('')+'</select>':'<input required type="number" value="'+Number(v)+'" min="'+min+'" max="'+max+'" step="'+step+'">')+'</label>'
+ }).join('')+'</div><output aria-live="polite"></output></form><button onclick="resetTool('+j+')">还原示范</button></section>').join('')
+}
+function resetTool(j){delete db['tool'+j];save();render();main.querySelector('#tool'+j).scrollIntoView()}
+function compute(j,f){
+ const o=f.querySelector('output')
+ if(!f.checkValidity()){o.textContent='请按输入框范围填全数字，检查小数位。';return}
+ const values=[...f.querySelectorAll('input,select')].map(el=>Number(el.value))
+ db['tool'+j]=values;save()
+ o.innerHTML=toolsList[j][3](...values)
+}
+function compound(p,r,n,inflow){let total=p;for(let i=0;i<n;i++)total=total*(1+r/100)+inflow;return total}
+toolsList.push(['复利计算器','年末追加，下一年才开始产生收益。固定增长仅用于比较，忽略税费。',[['初始本金（元）',1000],['年增长率（%）',10,-100,100],['年数',2,1,60,1],['每年末追加（元）',0]],(p,r,n,a)=>{
+ const end=compound(p,r,n,a)
+ return '期末 '+end.toFixed(2)+' 元 · 累计投入 '+(p+a*n).toFixed(2)+' 元 · 盈亏 '+(end-p-a*n).toFixed(2)+' 元。<details><summary>逐年查看</summary>'+Array.from({length:n},(_,i)=>'<p>第 '+(i+1)+' 年末　'+compound(p,r,i+1,a).toFixed(2)+' 元</p>').join('')+'</details>'
+}])
+
+function match(side,type,limit,qty){
+ let left=qty,sum=0,lines=[]
+ for(const [price,size] of side?[[9,50],[8,100]]:[[10,40],[11,80]]){
+ if(!type&&(side?price<limit:price>limit))break
+ const fill=Math.min(left,size)
+ if(!fill)break
+ left-=fill;sum+=price*fill;lines.push(price+' 元 × '+fill+' 份')
+ }
+ return {left,sum,lines}
+}
+toolsList.push(['盘口与模拟下单','一次撮合，不计费用，未成交部分取消。假定钱和持有份数充足。市价忽略限价栏。<div class="fields"><p>卖一　10 元 × 40 份<br>卖二　11 元 × 80 份</p><p>买一　9 元 × 50 份<br>买二　8 元 × 100 份</p></div>',[['方向',0,0,1,1,['买入','卖出']],['订单',0,0,1,1,['限价','市价']],['限价（元）',10,0.01],['数量（份）',100,1,1000000,1]],(s,t,p,q)=>{
+ const {left,sum,lines}=match(s,t,p,q)
+ return (s?'卖出':'买入')+' '+q+' 份 · '+(t?'市价':'限价 '+p+' 元')+'<p>'+ (lines.join(' ＋ ')||'没有符合条件的报价')+'</p>成交 '+(q-left)+' 份，取消 '+left+' 份。'+(s?'收到':'支出')+sum+' 元。'+(left===q?'':'均价 '+(sum/(q-left)).toFixed(2)+' 元。')
+}])
+
+toolsList.push(['交易成本计算器','同币种往返各一单。只对卖出额计模拟税，其他成本合并输入。每项四舍五入到分，参数不代表任何市场。',[['买入成交价（元）',10,0.01,100000,0.01],['卖出成交价（元）',10.05,0.01,100000,0.01],['份数',100,1,1000000,1],['单边佣金率（%）',0.1,0,100,0.001],['每单最低费（元）',3,0,100000,0.01],['卖出税率（%）',0,0,100,0.001],['其他合计（元）',0,0,100000,0.01]],(buy,sell,n,rate,min,tax,extra)=>{
+ const b=Math.round(buy*100)*n,s=Math.round(sell*100)*n
+ const fee=(v,r)=>Number((BigInt(v)*BigInt(Math.round(r*1000))+50000n)/100000n)
+ const cb=Math.max(fee(b,rate),Math.round(min*100)),cs=Math.max(fee(s,rate),Math.round(min*100)),t=fee(s,tax)
+ const total=cb+cs+t+Math.round(extra*100)
+ return '买费 '+cb/100+' 元 ＋ 卖费 '+cs/100+' 元 ＋ 税 '+t/100+' 元 ＋ 其他 '+extra+' 元<p>毛盈亏 '+(s-b)/100+' 元 − 成本 '+total/100+' 元 ＝ 净盈亏 '+(s-b-total)/100+' 元</p>'
+}])
+
+const missions=[["写一份家庭资金底线","存款 32,000 元，近期到期本息 4,000 元，月支出 3,000，预留六个月。最多能亏 1,500，假设投资跌 30%。有人催你汇入私人账户抢名额。","先算闲钱，再与可承受损失 ÷ 跌幅取小值。填可投上限，整数元。",5000,"先扣 4,000 和 18,000，再比较 1,500 ÷ 0.3。","方案写明账单、备用月数理由、亏损上限和拒绝可疑转账的处理步骤。"]]
+missions.push(["从下单到结账","在工具箱用限价 11 元买 100 份，卖一 10 元有 40 份，卖二 11 元有 80 份。随后假设以 12 元全部卖出。两单各收 5 元，另付税 2 元。","填卖出金额减实际买入金额再减全部费用后的净盈亏，整数元。",128,"先买 40 份再买 60 份，合计 1060 元。两次收费加税共 12 元。","写了方向、数量、限价、分档金额、税费和未成交时怎么办。"])
+function cleared(s){return lessons.every((l,i)=>l[0]!==s||passed(i))&&db['gate'+s]?.ok}
+
+function mission(s){
+ const g=missions[s],k='gate'+s,d=db[k]??={text:''}
+ if(!g)return ''
+ const [title,body,criterion,answer,reason,check]=g
+ return '<section><div class="meta">阶段验收 · 模拟数据</div><h2>'+title+'</h2><p>'+body+'</p><p>'+criterion+'</p><label>你的方案（至少 20 字，不写真实身份）<textarea rows="5" oninput="note('+s+',this.value)">'+escapeText(d.text)+'</textarea></label><p><label><input type="checkbox" id="agree" '+(d.ok?'checked':'')+'> 自查通过 · '+check+'</label></p><form onsubmit="event.preventDefault();gradeGate('+s+',this)"><label>验算结果 <input type="number" step="any" required></label> <button>验收方案</button><output role="status">'+(d.ok?'✓ 已通过':'本阶段每课通过，提交方案、自查并算对后标记通过。可以随时浏览其他课。')+'</output></form></section>'
+}
+function escapeText(t){return t.replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;')}
+function note(s,t){db['gate'+s].text=t;save()}
+function gradeGate(s,f){
+ const g=missions[s],d=db['gate'+s],o=f.querySelector('output')
+ if(!lessons.every((l,i)=>l[0]!==s||passed(i)))o.textContent='请先完成本阶段全部课内题。'
+ else if(d.text.trim().length<20||!main.querySelector('#agree').checked)o.textContent='请写满 20 字并逐项自查。'
+ else if(f.querySelector('input').valueAsNumber!==g[3])o.textContent='验算有误。'+g[4]
+ else{d.ok=true;save();o.innerHTML='✓ 验算通过，方案由你自评。<a href="#map">查看课程地图</a>'}
+}
+
+const main=document.querySelector('main'), key='liubai-1'
+let db={history:[]},id=0
+try{db=JSON.parse(localStorage.getItem(key))||db}catch{}
+function save(){try{localStorage.setItem(key,JSON.stringify(db))}catch{document.querySelector('footer').textContent='无法保存，离开前请备份。仅供教学。'}}
+const state=i=>db[i]??={done:[],retry:[]}
+const passed=i=>[1,2,3].every(k=>state(i).done.includes(k))
+const link=i=>`<p><a href="#${i}">${passed(i)?'✓ ':''}${lessons[i][1]}</a></p>`
+function render(){
+ const route=location.hash.slice(1)||'0'
+ id=Number(route)
+ if(route==='tools'){main.innerHTML=workshop();main.querySelectorAll('form').forEach((f,j)=>compute(j,f))}
+ else if(route==='words')main.innerHTML='<h1>词汇表</h1><label>查词或释义 <input type="search" oninput="main.querySelectorAll(\'section\').forEach(el=>el.hidden=!el.textContent.includes(this.value.trim()))"></label>'+lessons.map((l,i)=>'<section><b>'+l[19]+'</b><p>'+l[20]+'</p>'+link(i)+'</section>').join('')
+ else if(route==='desk')main.innerHTML='<h1>学习档案</h1>仅保存在本机浏览器。'+db.history.map(([i,k,ok])=>'<p>'+lessons[i][1]+' · 第 '+k+' 题 · '+(ok?'通过':'需复习')+'</p>').reverse().join('')
+ else if(!lessons[id])main.innerHTML='<h1>'+(route==='progress'?'建设进度':'课程地图')+'</h1>'+stages.map((s,j)=>'<section><b>0'+j+'　'+s+'</b>'+(lessons.map((l,i)=>l[0]===j?(route==='progress'?' <p>✓ 已完成 · '+l[1]+'</p>':link(i)):'').join('')||'　待编写')+'</section>').join('')
+
+ else{
+ const [s,t,q,goal,why,example,guess,label,u,min,max,step,x]=lessons[id]
+ main.innerHTML=`<div class="row"><a href="#progress">建设进度</a><a href="#words">查词</a></div><div class="meta">第 ${id+1} 课　／　${stages[s]}　 ·　约 10 分钟</div><h1>${t}</h1><p>${q}</p><p><b>学会</b>　${goal}。 <a href="#quiz" onclick="event.preventDefault();document.querySelector('form').focus()">直接做题 ↓</a></p>
+ ${id?recall(id):""}<article><div class="meta">动手试试　／　模拟数据</div><h2>${guess}</h2><label>${label}　<b id="val"></b><input type="range" min="${min}" max="${max}" step="${step}" value="${state(id).x??x}" oninput="move(this.valueAsNumber)"></label>${id?'<div class="bar"><i></i></div>':steps()+'<div id="reserve"></div>'}<output aria-live="polite"></output><button onclick="move(${x})">还原示范</button></article>
+ <h2>先想清楚</h2><p>${why}</p><h2>一起算一遍</h2><p>${example}</p>
+ <h2>轮到你了</h2><small>三题都答对即过关。答对的保留，答错后换题。</small>${[1,2,3].map(k=>'<section><form tabindex="-1" id="q'+k+'"></form></section>').join('')}<div id="next"></div>${lessons[id+1]?.[0]!==s?mission(s):""}`
+ move(state(id).x??x);[1,2,3].forEach(card);next()
+ }
+ scrollTo(0,0)
+}
+function move(x){
+ if(!Number.isFinite(x))x=lessons[id][12]
+ state(id).x=x;save()
+ const [ratio,title,desc]=labs[id](x)
+ main.querySelector('input').value=x
+ main.querySelector('#val').textContent=x+' '+lessons[id][8]
+ if(!id){
+ main.querySelector('#reserve').innerHTML=reserve(x)
+ for(const b of main.querySelectorAll('[data-delta]'))b.setAttribute('aria-disabled',String(x+Number(b.dataset.delta)<1||x+Number(b.dataset.delta)>9))
+ }else main.querySelector('i').style.width=Math.min(100,Math.max(0,100*ratio))+'%'
+ main.querySelector('output').innerHTML=title+'<p>'+desc+'</p>'
+}
+function next(){document.querySelector('#next').innerHTML=passed(id)?'✓ 本课通过 '+(lessons[id+1]?.[0]===lessons[id][0]?link(id+1):missions[lessons[id][0]]?'请完成下方阶段验收。':'<a href="#map">回到地图</a>'):''}
+function card(k){
+ const f=document.querySelector('#q'+k),s=state(id),l=lessons[id],r=s.retry[k]||0
+ const a=l[k===3?17+r%2:14+(k-1+r)%3],done=s.done.includes(k)
+ f.innerHTML='<b>'+['','跟着做','独立算','做判断'][k]+'</b><p>'+a[0]+'</p>'+(done?'✓ '+a[1]+'　'+a.at(-1):k===3?[1,2].sort(()=>Math.random()-.5).map(j=>'<button class="choice" value="'+j+'">'+a[j]+'</button>').join(''):'<p>'+l[13]+'</p><input aria-label="填写数字" type="number" step="any" required> <button>核对答案</button>')+'<output role="status"></output>'
+ f.onsubmit=e=>{
+ e.preventDefault()
+ const ok=k===3?e.submitter.value==='1':f.querySelector('input').valueAsNumber===a[1]
+ db.history.push([id,k,ok,Date.now()])
+ if(ok)s.done.push(k);else s.retry[k]=r+1
+ save()
+ if(ok){card(k);next();f.focus()}else{
+ f.querySelectorAll('button,input').forEach(b=>b.disabled=true)
+ f.querySelector('output').innerHTML='<strong>'+(k===3?'判断依据':mistake(f.querySelector('input').valueAsNumber,a[1]))+'需要再看。</strong>'+a.at(-1)+'<br><button type="button" onclick="card('+k+');this.blur()">换题再试</button>'
+ }
+ }
+}
+function mistake(v,n){
+ if(v*n<0)return '方向相反，核对正负号，'
+ if(n&&[100,0.01,10000,0.0001].includes(Math.abs(v/n)))return '单位换算，'
+ if(!id&&[18000,21000,14000,12000,15000,16000].includes(v))return '数据没扣全，'
+ return '套公式时的顺序或取数'
+}
+function recall(i){
+ const old=lessons[i-1][18],extra=lessons[i-3]
+ return '<details><summary>热身 · '+old[0]+'</summary><p>'+old[1]+'。'+old[3]+'</p></details>'+(extra?'<details><summary>隔课回想 · '+extra[19]+'是什么意思？</summary>'+extra[20]+'</details>':'')
+}
+function steps(){
+ return '<div class="row steps">'+[-1,1].map(d=>`<button data-delta="${d}" onclick="if(this.getAttribute('aria-disabled')==='false')move(state(0).x+${d})">${d<0?'少':'多'}留 1 个月</button>`).join('')+'</div>'
+}
+function reserve(x){
+ const funded=Math.min(24000,x*4000),gap=x*4000-funded
+ const amount=n=>n.toLocaleString('zh-CN')+' 元'
+ const row=(label,n,color,missing=0)=>`<div class="allocation"><span>${label}</span><b>${amount(n)}</b><div class="track"><span style="background:${color};width:${n/360}%"></span><span class="gap" style="width:${missing/360}%"></span></div></div>`
+ return row('预留学费',6000,'#e7e2d3')+row('应急金已留'+(gap?' · 缺 '+amount(gap):''),funded,'#b1d7c4',gap)+row('可用于投资',24000-funded,'#f6c36e')
+}
+window.onhashchange=render
+render()</script></html>
