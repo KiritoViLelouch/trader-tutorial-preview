@@ -1,0 +1,135 @@
+import {amount, choice} from './tasks.js'
+import {bar, format, row, scenarios} from './story.js'
+import {riskBudget} from './simulation.js'
+
+const lossHint = '已有股数 ×（现在每股的价格 − 假设跌到的价格）。'
+const portionHint = '这只股票现在值的钱 ÷（现金 ＋ 股票现在值的钱）× 100%。填百分号前的数。'
+const sizeHint = '最多能亏的钱 ÷ 每股会少的钱。只买整股，有小数就舍去。'
+const roomHint = '上限先减原有股票的损失，再减一次新买费用。余款除以每股跌价，舍去小数。'
+const lossFromNow = '只算从现在到假设价格的变化，另计新买一次的费用。还没有卖出。实际可能跌得更多。'
+
+/** 从此刻起算的跌价损失。买入前已经付过的钱不重复扣。 */
+export function additionalRisk(held, extra) {
+  const plan = {held, current:120, stress:100, cash:650, budget:180, fee:3, lot:1}
+  const perShare = plan.current - plan.stress
+  const paid = extra > 0 ? plan.fee : 0
+  const original = held * perShare
+  return {
+    original, paid, capacity:riskBudget(plan),
+    loss:original + extra * perShare + paid,
+    remaining:plan.cash - extra * plan.current - paid
+  }
+}
+
+/** @type {import('./story.js').Unit} */
+export const risk = {
+  intro:'晴天茶铺跌到 120 元。手里已经有 6 股，再买 3 股，跌下去会怎样？',
+  recall:choice('一笔买 3 股，每股 120 元，另付 3 元手续费，花了多少？',
+    ['360 元','363 元','369 元'],1,'一笔买完只付一次费用。120 × 3 ＋ 3 ＝ 363 元。'),
+  reflection:'写下你能接受的损失和担心会跌到的价格。如果已经持有的股票就可能亏这么多，还能多买吗？',
+  check:'从能承受的损失中扣除已有股票可能少的钱和新买费用。没有余量，就不再买。再想想跌得更多或卖不出去会怎样。',
+  parts:{
+    2:{
+      question:'这只股票占你多少钱？',
+      scene:'你拿出 1,000 元，一部分买晴天茶铺的股票，剩下留成现金。手里的股票按现在的价钱算值多少，叫市值。这里先不计费用。',
+      guess:choice('股票值 600 元，另有现金 400 元。股票占了多少？',['40%','60%','150%'],1,
+        '总钱数是 600 ＋ 400 ＝ 1,000 元。600 ÷ 1,000 ＝ 60%。'),
+      action:'把 10 格钱分给股票和现金。每次多买 1 股，就少留 100 元。',
+      activity:{
+        label:'买多少股',unit:'股',min:0,max:10,start:2,step:1,ticks:[0,5,10],
+        evaluate:qty => ({
+          heading:'股票占全部钱的比例', value:qty*10, unit:'%',
+          visual:{kind:'shares',total:10,count:qty},
+          detail:'黑格是股票，剩下的格子是现金。每格 100 元。股票跌一半，这笔钱就少 ' + qty*50 + ' 元。',
+          rows:[row('股票市值',format(qty*100)),row('现金',format(1000-qty*100)),row('合计','1,000 元',true)]
+        })
+      },
+      why:'这只股票占账户总额的比例叫仓位。只放一半的钱进去，股票跌一半，全部钱就少四分之一。全买进去，全部钱也跟着少一半。',
+      terms:{'仓位':'这里指这只股票的市值占账户总额的百分比。'},
+      exercise:amount('股票值 300 元，现金 900 元，仓位是多少？','%',25,portionHint,'300 ÷ 1,200 ＝ 25%。分母包括现金和股票。'),
+      quiz:{
+        first:amount('现金 200 元，股票值 800 元。仓位是多少？','%',80,portionHint,'800 ÷ 1,000 ＝ 80%。20% 是现金占的比例。'),
+        again:amount('现金 600 元，股票值 400 元。仓位是多少？','%',40,portionHint,'400 ÷ 1,000 ＝ 40%。')
+      }
+    },
+    3:{
+      question:'能亏 50 元，能买几股？',
+      scene:'还没买。假设 120 元买进，随后跌到 100 元。你能承受这次少掉 50 元。现金足够，不计费用，只买整股。',
+      guess:choice('为了让损失不超过 50 元，最多买几股？',['2 股','3 股','5 股'],0,
+        '跌 20 元，2 股少 40 元，3 股就少 60 元了。'),
+      action:'保持 50 元不变。分别试试跌到 110、100 和 90 元。',
+      activity:scenarios('假设每股跌到',['110 元','100 元','90 元'],index => {
+        const drop = 10 * (index+1)
+        const qty = riskBudget({held:0,current:120,stress:120-drop,cash:1000,budget:50,fee:0,lot:1})
+        return {
+          heading:'这个假设下最多买', value:qty, unit:'股',
+          visual:{kind:'compare',bars:[bar('买 ' + qty + ' 股会少',drop*qty),bar('多 1 股会少',drop*(qty+1))]},
+          detail:'每股少 ' + drop + ' 元。再多买一股就超过 50 元。',
+          rows:[row('能承受的损失','50 元'),row('一股会少',format(drop)),row('整股数量',qty+' 股',true)]
+        }
+      }),
+      why:'50 ÷ 20 ＝ 2.5。买整股要舍去小数，不能四舍五入成 3 股。跌到 100 元只是一个假设，它没有保证损失最多 50 元。',
+      exercise:amount('最多承受 35 元，每股可能少 8 元。钱够，不计费，最多买几股？','股',4,sizeHint,'35 ÷ 8 ＝ 4 余 3，多买 1 股就要承受 40 元。'),
+      quiz:{
+        first:amount('最多承受 45 元，每股可能少 10 元。钱够，不计费，最多买几股？','股',4,sizeHint,'45 ÷ 10 ＝ 4.5。向下取整得 4 股。'),
+        again:amount('最多承受 64 元，每股可能少 12 元。钱够，不计费，最多买几股？','股',5,sizeHint,'5 股少 60 元，6 股少 72 元。')
+      }
+    },
+    4:{
+      question:'手里的 6 股还会少多少钱？',
+      scene:'你已经有 6 股，每股现价 120 元。如果跌到 100 元，打算让这次损失不超过 180 元。另有现金 650 元，新买一次收 3 元。先把原来的 6 股算进去。',
+      guess:choice('不再买，原来的 6 股也会少多少钱？',['0 元','20 元','120 元'],2,
+        '持有的股票会一起跌，6 ×（120 − 100）＝ 120 元。'),
+      action:'把已有股数从 0 拉到 6，再拉到 9。看看还剩多少余地。',
+      activity:{
+        label:'已经有几股',unit:'股',min:0,max:10,start:0,step:1,ticks:[0,3,6,10],
+        evaluate:held => {
+          const {original,capacity} = additionalRisk(held,0)
+          return {
+            heading:'原来的股票会少', value:original, unit:'元',
+            visual:{kind:'bars',bars:[bar('原有股票会少',original),bar('能承受的损失',180)]},
+            detail:(original>180 ? '原来的就超了。' : '还能承受 ' + (180-original) + ' 元。') +
+              '再考虑现金和一次买入费，最多加 ' + capacity + ' 股。',
+            rows:[row(held + ' 股 × 20 元',format(original)),row('剩下的损失额度',format(180-original)),row('最多再买',capacity + ' 股',true)]
+          }
+        }
+      },
+      why:'6 股先占去 120 元。剩下 60 元，扣掉新买的 3 元，还能承受 57 元跌价。57 ÷ 20 是 2 余 17，最多加 2 股。现金要付 243 元，也够。',
+      assumption:lossFromNow,
+      exercise:amount('原有 4 股。现在每股 90 元，假设再跌到 75 元，原来的股票会少多少？','元',60,lossHint,'90 − 75 ＝ 15 元。4 股一起少 60 元。'),
+      quiz:{
+        first:amount('已有 3 股，现价 50 元，担心跌到 40 元。能亏 55 元，另收一次新买费 2 元，现金充足。最多加几股？','股',2,roomHint,'（55 − 30 − 2）÷ 10，舍去小数得 2 股。'),
+        again:amount('已有 5 股，现价 70 元，担心跌到 62 元。能亏 70 元，另收一次新买费 3 元，现金充足。最多加几股？','股',3,roomHint,'（70 − 40 − 3）÷ 8，舍去小数得 3 股。')
+      }
+    },
+    5:{
+      question:'买得起，就承受得起吗？',
+      scene:'原来 6 股，现在每股 120 元，手上还有 650 元。新买收 3 元。你担心跌到 100 元，能接受从现在起少 180 元。',
+      guess:choice('再买 3 股，哪个条件过不了？',['现金不够','损失太大','两个都能过'],1,
+        '363 元买得起。可是 9 股一共会少 180 元，再加买入费就超了 3 元。'),
+      action:'分别试试加 2 股、3 股和 6 股。每次都查现金和损失。',
+      activity:scenarios('决定买多少',['不加','加 2 股','加 3 股','加 6 股'],index => {
+        const extra = [0,2,3,6][index]
+        const result = additionalRisk(6,extra)
+        const affordable = result.remaining >= 0
+        return {
+          heading:affordable ? '跌到 100 元会少' : '现金不够，还差',
+          value:affordable ? result.loss : -result.remaining, unit:'元',
+          detail:!affordable ? '买不成。不能把这笔当作已经买入。' :
+            result.loss > 180 ? '现金足够，损失超了 ' + (result.loss - 180) + ' 元。' : '两项都没有超过。仍要考虑跌得更多的情况。',
+          rows:[row('要付的钱',format(650-result.remaining)),row('假设每股少 20 元',format((6+extra)*20)),
+            row('一次买入费用',format(result.paid)),row('预计共少',format(result.loss),true)]
+        }
+      }),
+      why:'同一组条件下，加 2 股要付 243 元，若跌到 100 元会少 163 元。加 3 股会少 183 元。两条线取更紧的那一条，也可以完全不加。',
+      assumption:lossFromNow,
+      review:{id:'F8',part:2,label:'把加买前后放在一起比'},
+      exercise:amount('已有 4 股，又买 2 股。新买费 2 元，此后每股跌 10 元，共少多少？','元',62,
+        '（原有股数 ＋ 新增股数）× 每股跌价 ＋ 新买费。','6 × 10 ＋ 2 ＝ 62 元。'),
+      quiz:{
+        first:choice('剩 200 元，每股 50 元，新买费 3 元。按损失能加 4 股，现金最多够加几股？',['3 股','4 股','5 股'],0,'买 4 股要付 203 元。扣掉 3 元，用 197 元最多买 3 股。'),
+        again:choice('剩 125 元，每股 60 元，新买费 4 元。按损失可以加 3 股，现金最多够几股？',['1 股','2 股','3 股'],1,'2 股要付 124 元，3 股就要 184 元了。')
+      }
+    }
+  }
+}
