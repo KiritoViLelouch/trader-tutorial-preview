@@ -120,9 +120,41 @@ function sellInLine(index, choices) {
   }
 }
 
+/** @returns {Frame} */
+function night(index, choices) {
+  const open = index ? 27 : 41
+  const close = index ? 30 : 50
+  const count = choices[0] ? 20 : 5
+  const planned = close - (choices[1] ? 2 : 1)
+  const log = []
+  if (!choices.length) return {
+    story:'收盘前，你按每股 ' + format(close,'美元') + ' 买入，股价没再变。这次先不算税费。',
+    prompt:'带多少股过夜？',choices:['5 股','20 股'],log
+  }
+  log.push('买了 ' + count + ' 股，付出 ' + format(count*close,'美元') + '。')
+  if (choices.length === 1) return {
+    story:'你设好一个条件，明天只要到达或跌破指定价格，就开始卖出全部股票。',
+    prompt:'哪一个价格启动卖出？',choices:[format(close-1,'美元'),format(close-2,'美元')],log
+  }
+  const estimate = -tradeDelta(close,planned,count)
+  const actual = -tradeDelta(close,open,count)
+  log.push('你写了 ' + format(planned,'美元') + '。按这个价估算，会亏 ' + format(estimate,'美元') + '。')
+  const answers = [format(estimate,'美元'),format(actual,'美元')]
+  if (choices.length === 2) return {
+    story:'天亮了。第一笔直接到了 ' + format(open,'美元') + '，你的 ' + count + ' 股也全按这个价卖掉。',
+    prompt:'这次实际亏了多少？',choices:answers,log
+  }
+  log.push('实际每股亏了 ' + format(close-open,'美元') + '，共亏 ' + format(actual,'美元') + '。')
+  return {
+    story:(choices[2] ? '算对了。' : '别用启动时写的价格来算。') + '实际比原来估计的多亏 ' + format(actual-estimate,'美元') + '。',
+    prompt:'先只换启动价格，再只换股数。哪一种能改变这次实际亏掉的钱？',choices:[],log
+  }
+}
+
 /** @type {Record<string, StoryModel>} */
 export const endings = {
   F2:{title:'再开一次店',variants:['第一家店','换一家店'],steps:3,frame:shop},
   F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk},
-  A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine}
+  A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine},
+  U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

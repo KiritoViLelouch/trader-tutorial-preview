@@ -57,3 +57,14 @@ export function circuitEvent(drop, late) {
   if (drop === 7 || drop === 13) return late ? 'continue' : 'pause'
   return 'trade'
 }
+
+/** 一次模拟按 5 秒或 1 分钟推进。停止交易后，时间单位变为分钟。 */
+export function quoteClock(seconds, returned, pausedMinutes) {
+  if (seconds < 15) return returned ? '接着交易' : (15 - seconds) + ' 秒'
+  return pausedMinutes >= 5 ? '重新开始' : '暂停'
+}
+
+/** 跌幅从昨收重算，增加一个百分点等于昨收的百分之一。 */
+export function indexAt(drop) {
+  return 5000 - drop * 50
+}

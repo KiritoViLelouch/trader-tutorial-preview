@@ -10,6 +10,7 @@ import {exam, predict, independent} from './assessment.js'
 import {feedback} from './tasks.js'
 import {endings} from './ending.js'
 import {vignette} from './story-end.js'
+import {usArt} from './us-art.js'
 import {chinaArt} from './china-art.js'
 import {pnlArt} from './pnl-art.js'
 import {stockArt} from './stock-art.js'
@@ -51,6 +52,7 @@ function settings() {
 function activity(lesson, record, part) {
   const spec = lesson.activity
   if (spec === 'race') return forkPage(record)
+  if (spec === 'us') return usArt(part,record.art ??= {},save)
   if (spec === 'china') return chinaArt(part,record.art ??= {},save)
   if (spec === 'pnl') return pnlArt(part,record.art ??= {},save)
   if (spec === 'stock') return stockArt(part, record.art ??= {}, save)

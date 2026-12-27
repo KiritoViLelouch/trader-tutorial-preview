@@ -369,7 +369,7 @@ button.art-square-dark:focus-visible { outline-color: var(--surface); }
 .art-market-fill { fill: currentColor; }
 .art-chart-band { fill: var(--soft); }
 .art-historical { margin-block-start: 20px; border-block-start: var(--art-selected) solid var(--ink); padding-block-start: 8px; }
-.art-historical-marks { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-block-start: 6px; }
+.art-historical-marks { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; margin-block-start: 6px; }
 .art-historical-marks .art-meter { height: 10px; }
 .art-timer { display: grid; grid-template-columns: repeat(var(--art-timer-cells), minmax(0, 1fr)); gap: 4px; }
 .art-timer > span { height: var(--art-progress-size); background: var(--track); }

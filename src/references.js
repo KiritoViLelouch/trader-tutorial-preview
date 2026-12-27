@@ -22,16 +22,34 @@ const dailyLimits = [
 const volatility = [
   {label:'美国金融业监管局 · 个股暂停与全市场熔断',url:'https://www.finra.org/investors/insights/guardrails-market-volatility'}
 ]
+const archives = [
+  {label:'英特尔 · 2024 年 8 月 2 日（路透，经雅虎转述）',url:'https://sg.finance.yahoo.com/news/intel-shares-set-record-28-170652330.html'},
+  {label:'英伟达 · 2025 年 1 月 27 日（路透，经 Dawn 转述）',url:'https://www.dawn.com/news/1888233'},
+  {label:'英伟达 · 2025 年 1 月 27 日（彭博转述）',url:'https://www.bloomberg.com/news/articles/2025-01-27/asml-sinks-as-china-ai-startup-triggers-panic-in-tech-stocks'}
+]
+const hours = {label:'纽约证券交易所 · 交易时段（转述）',url:'https://www.nyse.com/markets/hours-calendars'}
 const comparison = [
   ...mainland,...volatility,
   {label:'新华网 · 卖出时的印花税（转述）',url:'https://www.news.cn/2023-08/28/c_1212260850.htm'},
-  {label:'纽约证券交易所 · 交易时段（转述）',url:'https://www.nyse.com/markets/hours-calendars'},
+  hours,
   {label:'美国金融业监管局 · 日内买卖通知（转述）',url:'https://www.finra.org/rules-guidance/notices/26-10'},
   {label:'美国证监会 · 监管费（转述）',url:'https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2'}
 ]
 
+function sourceList(id,part) {
+  if (id === 'U3') {
+    if (part === 1) return [hours,...volatility,...archives]
+    if (part === 4) return [hours,{label:'美国金融业监管局 · 常规时段以外的买卖',url:'https://www.finra.org/investors/insights/extended-hours-trading'}]
+    return volatility
+  }
+  if (id === 'A4') return part === 1 ? dailyLimits : mainland
+  if (id === 'compare') return comparison
+  if (id === 'F2' && part === 6) return listing
+  return []
+}
+
 export function references(id,part = 1) {
-  const items = id === 'A4' ? (part === 1 ? dailyLimits : mainland) : id === 'compare' ? comparison : id === 'F2' && part === 6 ? listing : []
+  const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
   notes.append(el('summary','','资料来源 · 2026 年 12 月 27 日核实'))
