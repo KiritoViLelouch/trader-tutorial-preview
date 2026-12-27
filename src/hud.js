@@ -1,6 +1,6 @@
 import {el, link} from './dom.js'
 import {svg, money} from './widgets.js'
-import {catalog, openChapters, findChapter, studyPath} from './catalog.js'
+import {catalog, openChapters, findChapter, studyPath, volumeFor} from './catalog.js'
 import {readingPath, validPlace} from './progress.js'
 import {barStyle, lessonBalance, storyBalance, summary} from './accounts.js'
 import {endings} from './ending.js'
@@ -9,7 +9,9 @@ import {db} from './store.js'
 export function home() {
   const resume = validPlace(db.lastRead)
   const {id,part,story} = resume ? db.lastRead : {id:'F1',part:1}
-  const title = story && endings[id] ? endings[id].title : findChapter(id).sections[part-1]
+  const book = volumeFor(id,part)
+  const title = story && endings[book.key] ? endings[book.key].title :
+    resume && db.lastRead.exam ? book.label+'小考' : findChapter(id).sections[part-1]
   const next = document.getElementById('continue')
   next.setAttribute('href','#' + (resume ? readingPath(db,id,part) : studyPath('F1',1)))
   next.querySelector('.d').textContent = badge(id)
@@ -28,7 +30,7 @@ export function refreshBar() {
   const current = chapter?.id ?? (route === 'compare' ? 'compare' : fallback)
   const label = current === 'compare' ? '分岔口' : '第 ' + badge(current) + ' 章'
   let account
-  if (chapter && route === 'story') account = storyBalance(db,id)
+  if (chapter && route === 'story') account = storyBalance(db,chapter.volumes ? id+'/'+index : id)
   if (chapter && route === 'learn' && document.querySelector('#page .lab:not([hidden])')) {
     const story = document.querySelector('#page .lesson > .vignette:not([hidden])')
     const pane = document.getElementById('page')

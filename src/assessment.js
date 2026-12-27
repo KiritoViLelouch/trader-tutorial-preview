@@ -5,7 +5,8 @@ import {db, save} from './store.js'
 import {radioOptions, numericInput, textInput} from './widgets.js'
 import {feedback, startPaper, extendPaper, submit, retry, variant, displayAnswer} from './tasks.js'
 import {findChapter,studyPath} from './catalog.js'
-import {units, partsOf} from './units.js'
+import {rememberPlace} from './progress.js'
+import {partsOf, bookUnit, paperQuestions} from './units.js'
 
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {string} value @param {(answer:string)=>void} change */
@@ -122,13 +123,18 @@ export function independent(task, record, section = record) {
 // 直接指向能打开的第一节，未开放的章不生成入口。
 /** @type {Record<string,string[]>} */
 const onward = {
-  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['compare'],
+  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['compare'],
   compare:['A4','U3'], A4:['compare'], U3:['compare']
 }
 
 function nextSteps(id) {
   const nav = el('nav','exam-next')
   nav.setAttribute('aria-label','接着学')
+  if (id==='F11/1') {
+    nav.append(partsOf('F11').includes(5) ? link(studyPath('F11',5),'接着学下篇 →','button-secondary') :
+      el('span','note','下篇准备中'),link('0','今天先到这里','button-secondary'))
+    return nav
+  }
   for (const target of onward[id] ?? []) {
     const chapter = findChapter(target)
     const first = partsOf(target)[0]
@@ -143,18 +149,16 @@ function nextSteps(id) {
 }
 
 /** @param {import('./catalog.js').Chapter} chapter */
-export function exam(chapter) {
-  const {id, title} = chapter
-  const unit = units[id]
-  const numbers = partsOf(id)
-  const questions = [
-    ...numbers.map(part => ({topic:chapter.sections[part - 1],part,quiz:unit.parts[part].quiz})),
-    ...(unit.extraQuiz ?? [])
-  ]
+export function exam(chapter,book) {
+  const {id} = chapter
+  const title = chapter.title + (book.label ? ' · '+book.label : '')
+  const unit = bookUnit(book)
+  if (book.label) rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
+  const questions = paperQuestions(chapter,book)
   const tasks = questions.map(item => item.quiz)
   db.papers ??= {}
   /** @type {import('./tasks.js').Paper} */
-  const paper = db.papers[id] ??= startPaper(tasks.length)
+  const paper = db.papers[book.key] ??= startPaper(tasks.length)
   extendPaper(paper,tasks.length)
   const page = el('article', 'narrow exam')
   const taskAt = i => variant(tasks[i], paper.marks[i].turn)
@@ -253,7 +257,7 @@ export function exam(chapter) {
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
       review.append(el('p','',feedback(task,mark.draft).text),
-        id==='F9' || id==='F10' ?
+        id==='F9' || id==='F10' || book.label ?
           revisit({id,part:questions[i].part,label:'回看这一节'},'第 '+id.slice(1)+' 章小考') :
           link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
       notes.append(review)
@@ -274,7 +278,7 @@ export function exam(chapter) {
       extra.append(reveal)
       page.append(extra)
     }
-    page.append(button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(id))
+    page.append(button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(book.key))
   }
 
   function refresh() {

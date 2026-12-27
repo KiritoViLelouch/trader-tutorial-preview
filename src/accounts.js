@@ -5,7 +5,7 @@ import {exposure, roundTrips} from './fee-math.js'
 import {planOutcome, reaction} from './discipline.js'
 import {averagingOrders, config, position, stopSale} from './simulation.js'
 import {additionalRisk} from './risk.js'
-import {catalog, findChapter, readingOrder, stages, studyPath} from './catalog.js'
+import {catalog, findChapter, readingOrder, volumeByKey, stages, studyPath} from './catalog.js'
 import {storyPath, completed} from './progress.js'
 import {endings} from './ending.js'
 import {currentFrame} from './story.js'
@@ -162,8 +162,8 @@ export function lessonBalance(db,id,part) {
 export function storyBalance(db,id) {
   const model = endings[id]
   if (!model) return null
-  const last = readingOrder(findChapter(id)).at(-1)
-  const state = db.study?.[id+'/'+last]?.ending
+  const book = volumeByKey(id)
+  const state = db.study?.[book.id+'/'+book.parts.at(-1)]?.ending
   return currentFrame(model,state ?? {}).frame.account ?? null
 }
 
@@ -178,12 +178,13 @@ export function accounts(db) {
       if (balance) list.push({path:studyPath(id,part), name:chapter.sections[part-1], id, balance})
     }
   }
-  for (const [id,model] of Object.entries(endings)) {
-    const last = readingOrder(findChapter(id)).at(-1)
+  for (const [key,model] of Object.entries(endings)) {
+    const {id,parts} = volumeByKey(key)
+    const last = parts.at(-1)
     if (!db.study?.[id+'/'+last]?.ending?.choices?.length) continue
-    const balance = storyBalance(db,id)
-    if (balance) list.push({path:storyPath(id) || studyPath(id,last), name:model.title,
-      id, balance, embedded:!storyPath(id)})
+    const balance = storyBalance(db,key)
+    if (balance) list.push({path:storyPath(key) || studyPath(id,last), name:model.title,
+      id, balance, embedded:!storyPath(key)})
   }
   return list
 }
@@ -211,7 +212,7 @@ export function summary(db) {
   // 每章只取上一次交卷的快照，重做不会重复算答对的题。
   for (const id of Object.keys(db.papers ?? {})) {
     const marks = db.papers[id].attempts?.at(-1)?.marks
-    if (findChapter(id) && Array.isArray(marks)) {
+    if (volumeByKey(id) && Array.isArray(marks)) {
       correct += marks.filter(mark => mark.ok).length
       questions += marks.length
     }

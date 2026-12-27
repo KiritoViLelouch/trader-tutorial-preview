@@ -13,7 +13,14 @@ export function el(tag, className = '', text = '') {
 }
 
 export function link(route, text, style = '') {
-  const anchor = el('a', style, text)
+  const anchor = el('a', style)
+  // 链接可以换行，但收尾的两个字和箭头总在一起。外层 span 让 flex 链接也能正常折行。
+  const end = text.match(/\S{2}\s→$/u)
+  if (end) {
+    const label = el('span', '', text.slice(0, end.index))
+    label.append(el('span', 'link-tail', end[0]))
+    anchor.append(label)
+  } else anchor.textContent = text
   anchor.href = '#' + route
   return anchor
 }

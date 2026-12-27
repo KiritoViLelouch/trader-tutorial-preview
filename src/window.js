@@ -12,7 +12,7 @@ const headings = {
   desk:['STATUS','学习档案'], settings:['SETTINGS','涨跌配色'], compare:['LESSON','同一笔买卖，走两个市场']
 }
 
-export function showWindow(page,chapter,part,route) {
+export function showWindow(page,chapter,part,route,book) {
   const id = chapter?.id
   const old = page.querySelector('h1:not(.score)')
   if (old) old.remove()
@@ -27,13 +27,13 @@ export function showWindow(page,chapter,part,route) {
       kind = 'LESSON'
       title = chapter.sections[part-1]
       right = el('span','tag','第 ' + ordinal(chapter,part) + ' 节，共 ' + chapter.count + ' 节')
-    } else if (route === 'story' && endings[id]) {
+    } else if (route === 'story' && book && endings[book.key]) {
       kind = 'STORY'
-      title = endings[id].title
-      right = link('exam/'+id,'做小考','tag')
-    } else if (route === 'exam') {
+      title = endings[book.key].title
+      right = link('exam/'+book.key,'做小考','tag')
+    } else if (route === 'exam' && book) {
       kind = 'QUIZ'
-      title = '小考 · ' + (id === 'compare' ? '分岔口' : chapter.title)
+      title = '小考 · ' + (id === 'compare' ? '分岔口' : chapter.title) + (book.label ? ' · '+book.label : '')
     } else if (route === 'compare') {
       right = link('exam/compare','做小考','tag')
     } else {

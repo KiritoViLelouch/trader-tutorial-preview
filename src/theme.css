@@ -127,6 +127,7 @@
 :where(#page) :where(.measure) { max-inline-size: var(--measure); }
 :where(#page) :where(.narrow) { max-inline-size: var(--measure); margin-inline: auto; }
 :where(#page) :where(.narrow.stack) { max-inline-size: 100%; }
+.link-tail { white-space: nowrap; }
 :where(#page) :where(.text-link, .shortcuts a, .depth button:not(.button-primary), .fields > button) {
   display: inline-flex;
   align-items: center;

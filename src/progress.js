@@ -1,4 +1,4 @@
-import {readingOrder, sectionKey, studyPath, findChapter} from './catalog.js'
+import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey} from './catalog.js'
 
 /**
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
@@ -6,7 +6,7 @@ import {readingOrder, sectionKey, studyPath, findChapter} from './catalog.js'
  * @typedef {{guess?:string, value?:number, draft?:string, message?:string, done?:boolean,
  *   otherDrafts?:string[], turn?:number, recall?:string, note?:string, art?:Record<string,any>,
  *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
- * @typedef {{id:string, part:number, story?:boolean}} Place
+ * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
  */
 
 /** @returns {SectionProgress} */
@@ -39,20 +39,36 @@ export function validPlace(place) {
   return Number.isInteger(place?.part) && !!findChapter(place.id)?.sections[place.part - 1]
 }
 
-/** 章末情景和末节共用一份存档，单独记住是否正在做情景。 */
-export function storyPath(id) {
-  return /^F(?:[1-9]|10)$/.test(id) ? 'story/' + id : ''
+/** 章末情景和末节共用一份存档。分篇时，篇号只用在情景、试卷和续读。 */
+export function storyPath(key) {
+  const book = volumeByKey(key)
+  return book && /^F(?:[1-9]|10|11)$/.test(book.id) ? 'story/' + key : ''
+}
+
+/** @param {Place} place */
+export function rememberPlace(db,place) {
+  db.lastRead = place
+  const book = volumeFor(place.id,place.part)
+  if (book?.label) {
+    db.volumePlaces ??= {}
+    db.volumePlaces[book.key] = place
+  }
 }
 
 export function readingPath(db, id, part) {
-  const saved = db.lastRead
-  if (saved?.story && saved.id === id && saved.part === part && storyPath(id)) return storyPath(id)
+  const book = volumeFor(id,part)
+  const saved = db.volumePlaces?.[book?.key] ?? db.lastRead
+  if (book && saved?.id === id && saved.part === part) {
+    if (saved.exam) return 'exam/'+book.key
+    if (saved.story && storyPath(book.key)) return storyPath(book.key)
+  }
   return studyPath(id,part)
 }
 
-export function resume(db, id) {
-  if (db.lastRead?.id === id && validPlace(db.lastRead)) return db.lastRead.part
+export function resume(db, id, book = null) {
+  const saved = book ? db.volumePlaces?.[book.key] : db.lastRead
+  if (saved?.id===id && validPlace(saved) && (!book || book.parts.includes(saved.part))) return saved.part
   const chapter = findChapter(id)
-  const order = readingOrder(chapter)
+  const order = book?.parts ?? readingOrder(chapter).filter(n=>chapter.sections[n-1])
   return order.find(part => !db.study?.[sectionKey(id, part)]?.done) ?? order[0]
 }

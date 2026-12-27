@@ -1,7 +1,7 @@
 /**
  * 路由和存档用固定 id。未开放的章只展示学习目标与节数。
  * @typedef {{id:string, title:string, group:string, level:string, count:number,
- *   goal:string, sections:string[], planned?:string[], order?:number[]}} Chapter
+ *   goal:string, sections:string[], planned?:string[], order?:number[], volumes?:{label:string, title:string, first:number, last:number}[]}} Chapter
  */
 export const stages = [
   {id:'S1', title:'从零开始', level:'入门'},
@@ -66,9 +66,14 @@ export const catalog = [
     sections:['第二年还是多拿 10 元吗', '二十年后差多少', '钱还在，够吃几顿', '每月拿出 20 元', '一年没动，股票占得更多']
   },
   {
-    id:'F11', group:'S4', title:'公司赚不赚钱', level:'进阶', count:5,
-    goal:'看收入、支出和手里真正留下的钱', sections:[],
-    planned:['收入不等于利润', '赚了钱，账上为什么没钱', '家底有多厚', '三张表连起来看', '哪些地方最容易做手脚']
+    id:'F11', group:'S4', title:'公司赚不赚钱', level:'进阶', count:9,
+    goal:'找出一家店主要靠什么收钱，算清赚了多少，再查钱去了哪里',
+    sections:['电脑里的生意','对面便宜一元','两次扣开销','纸厂的好年景'],
+    planned:['电脑里的生意','对面便宜一元','两次扣开销','纸厂的好年景','收银抽屉','月底的家底','同一张收据','谁用的家底少','年底多出来的钱'],
+    volumes:[
+      {label:'上篇',title:'店里最忙的柜台',first:1,last:4},
+      {label:'下篇',title:'三张表里的同一张收据',first:5,last:9}
+    ]
   },
   {
     id:'F12', group:'S4', title:'这个价格贵不贵', level:'进阶', count:5,
@@ -214,9 +219,9 @@ export const catalog = [
   }
 ]
 
-// 分岔口单列。只有每一节都能进入课文的章才计入已开放。
-export const openChapters = catalog.filter(chapter => chapter.count>0 && chapter.sections.length===chapter.count)
-export const openSections = openChapters.reduce((n,chapter) => n+chapter.count,0)
+// 分岔口单列。分篇开放的章只计一次，只累计真正能学的小节。
+export const openChapters = catalog.filter(chapter => chapter.sections.length>0)
+export const openSections = openChapters.reduce((n,chapter) => n+chapter.sections.length,0)
 
 export const chaptersIn = prefix => catalog.filter(chapter => chapter.id.startsWith(prefix))
 
@@ -249,3 +254,25 @@ export function ordinal(chapter, part) {
 
 export const sectionKey = (id, part) => id + '/' + part
 export const studyPath = (id, part) => id === fork.id ? 'compare' : 'learn/' + sectionKey(id, part)
+
+/** 章号只标识目录与进度。仅分篇的章给情景与试卷加篇号。
+ * @param {Chapter} chapter */
+export function volumes(chapter) {
+  const {id,sections} = chapter
+  const order = readingOrder(chapter)
+  if (!chapter.volumes) return [{id,key:id,label:'',title:chapter.title,parts:order}]
+  return chapter.volumes.map(({label,title,first,last},i)=>({
+    id,key:id+'/'+(i+1),label,title,
+    parts:order.filter(n=>n>=first && n<=last && sections[n-1])
+  }))
+}
+
+export function volumeFor(id, part) {
+  const chapter = findChapter(id)
+  return chapter && volumes(chapter).find(v=>v.parts.includes(part))
+}
+
+export function volumeByKey(key) {
+  const chapter = findChapter(key.split('/')[0])
+  return chapter && volumes(chapter).find(v=>v.key===key && v.parts.length)
+}

@@ -3,15 +3,16 @@ import {db, save, snapshot} from './store.js'
 import {chapterPage, historyPage} from './outline.js'
 import {forkPage} from './fork.js'
 import {mapPage} from './atlas.js'
-import {findChapter, studyPath} from './catalog.js'
-import {progress, oldPath, restoreTools, storyPath} from './progress.js'
+import {findChapter, studyPath, volumeFor, volumeByKey} from './catalog.js'
+import {progress, oldPath, restoreTools, storyPath, rememberPlace} from './progress.js'
 import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
-import {units, available, partsOf} from './units.js'
+import {units, available, bookUnit, partsOf} from './units.js'
 import {exam, predict, independent} from './assessment.js'
 import {feedback} from './tasks.js'
 import {endings} from './ending.js'
 import {decisionSheet} from './decision.js'
 import {vignette} from './story-end.js'
+import {companyArt} from './company-art.js'
 import {timingArt} from './timing-art.js'
 import {basketArt} from './basket-art.js'
 import {usArt} from './us-art.js'
@@ -83,6 +84,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'offers') return offersArt(record.art ??= {},save)
   if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
   if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
+  if (spec === 'company') return companyArt[part](record.art ??= {},save)
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
@@ -105,17 +107,18 @@ function activity(lesson, record, part, id) {
 /** @param {import('./catalog.js').Chapter} chapter @param {number} part */
 function readSection(chapter, part) {
   const {id} = chapter
-  const unit = units[id]
+  const book = volumeFor(id,part)
+  const unit = bookUnit(book)
   const lesson = unit.parts[part]
   const record = progress(db,id,part)
   const answers = answerRecord(db,id,part,record)
   const trip = db.reviewTrip
-  if (!trip) db.lastRead = {id,part}
+  if (!trip) rememberPlace(db,{id,part})
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
   const intro = el('header','measure')
-  const first = partsOf(id)[0] === part
+  const first = book.parts[0] === part
   if (first) {
     intro.append(el('p','lead',unit.intro ?? chapter.goal + '。'))
     const recall = el('details','recall')
@@ -229,11 +232,11 @@ function readSection(chapter, part) {
   const sources = references(id,part)
   if (sources) outcome.append(sources)
   outcome.append(independent(lesson.exercise,answers,record))
-  const parts = partsOf(id)
+  const parts = book.parts
   const index = parts.indexOf(part)
   const next = parts[index+1]
   const previous = parts[index-1]
-  const ending = storyPath(id)
+  const ending = storyPath(book.key)
   if (!next && endings[id] && !ending) {
     page.append(outcome)
     finalCase = el('section','vignette')
@@ -251,11 +254,11 @@ function readSection(chapter, part) {
     footer.append(forward)
   } else {
     footer.append(ending ? link(ending,'章末小情景　串起来试试 →','button-primary') :
-      link('exam/' + id,'做小考 →','button-primary'))
+      link('exam/' + book.key,'做小考 →','button-primary'))
   }
   tail.append(footer)
   const links = el('nav','shortcuts')
-  links.append(link('chapter/' + id,'小节目录'),link('exam/' + id,'直接做题'),link('map','课程地图'))
+  links.append(link('chapter/' + id,'小节目录'),link('exam/' + book.key,'直接做题'),link('map','课程地图'))
   tail.append(links)
   if (!outcome.parentElement) page.append(outcome)
   page.append(tail)
@@ -267,19 +270,19 @@ function readSection(chapter, part) {
 }
 
 /** @param {import('./catalog.js').Chapter} chapter */
-function readStory(chapter) {
+function readStory(chapter,book) {
   const {id,title} = chapter
-  const part = partsOf(id).at(-1)
+  const part = book.parts.at(-1)
   const record = progress(db,id,part)
-  db.lastRead = {id,part,story:true}
+  rememberPlace(db,{id,part,story:true})
   save()
   const page = el('article','vignette')
   const footer = el('nav','section-nav')
   footer.append(link(studyPath(id,part),'上一节','button-secondary'),
-    link('exam/' + id,'做小考 →','button-primary'))
-  page.append(el('p','eyebrow',title + (id==='F10' ? ' · 第 3 阶段综合任务' : ' · 章末小情景')),el('h1','','串起来试试'),
+    link('exam/' + book.key,'做小考 →','button-primary'))
+  page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + (id==='F10' ? ' · 第 3 阶段综合任务' : ' · 章末小情景')),el('h1','','串起来试试'),
     el('p','note','模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
-    vignette(record.ending ??= {}, save, endings[id]))
+    vignette(record.ending ??= {}, save, endings[book.key]))
   if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
   page.append(footer)
   return page
@@ -301,6 +304,8 @@ function render() {
   const chapter = available(id) ? findChapter(id) : null
   const part = route === 'compare' ? 1 : Number(number)
   const reading = route === 'learn' || route === 'compare'
+  const key = chapter?.volumes ? id+'/'+number : id
+  const book = chapter && volumeByKey(key)
   const start = route === '0'
   document.body.classList.toggle('start',start)
   cover.hidden = !start
@@ -313,15 +318,15 @@ function render() {
   } else {
     let page
     if (chapter && reading && Number.isInteger(part) && units[id].parts[part]) page = readSection(chapter,part)
-    else if (chapter && route === 'story' && storyPath(id) && endings[id]) page = readStory(chapter)
-    else if (chapter && route === 'exam') page = exam(chapter)
+    else if (chapter && route === 'story' && book && storyPath(key) && endings[key]) page = readStory(chapter,book)
+    else if (chapter && route === 'exam' && book) page = exam(chapter,book)
     else if (chapter) page = chapterPage(chapter)
     else if (route === 'tools') page = toolbox(sub)
     else if (route === 'desk') page = historyPage()
     else if (route === 'settings') page = settings()
     else page = mapPage(route === 'progress')
     main.replaceChildren(page)
-    showWindow(page,chapter,part,route)
+    showWindow(page,chapter,part,route,book)
     main.focus({preventScroll:true})
     restore(path)
     if (route === 'map' || route === 'progress') {

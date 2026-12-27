@@ -1,7 +1,7 @@
 import {el, link} from './dom.js'
 import {recordedDecision} from './decision.js'
 import {db} from './store.js'
-import {catalog, openChapters, openSections, numberFor, readingOrder, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
+import {catalog, openChapters, openSections, numberFor, volumes, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
 import {completed, resume, storyPath, readingPath} from './progress.js'
 import {available, partsOf, units} from './units.js'
 
@@ -11,33 +11,44 @@ export function nextPart(id) {
 }
 
 /** @param {import('./catalog.js').Chapter} chapter */
-export function contents(chapter, current = 0) {
+export function contents(chapter, current = 0, book = volumes(chapter)[0]) {
   const nav = el('nav','contents')
   nav.setAttribute('aria-label','小节目录')
   const {id} = chapter
-  readingOrder(chapter).forEach((part,index) => {
+  book.parts.forEach(part => {
     const title = chapter.sections[part-1]
     const active = !!units[id]?.parts[part]
     const done = db.study?.[sectionKey(id,part)]?.done
     const item = active ? link(studyPath(id,part),'') : el('div')
     if (part === current) item.setAttribute('aria-current','step')
-    item.append(el('span','', String(index + 1).padStart(2,'0')),el('span','',title),
+    item.append(el('span','', String(ordinal(chapter,part)).padStart(2,'0')),el('span','',title),
       el('small','',!active ? '准备中' : done ? '已完成' : part === current ? '在读' : '→'))
     nav.append(item)
   })
-  if (storyPath(id)) nav.append(link(storyPath(id),id==='F10'?'章末小情景 · 第 3 阶段综合任务 →':'章末小情景 →','text-link'))
-  nav.append(link('exam/' + id,'直接做题 →','text-link'))
+  if (storyPath(book.key)) nav.append(link(storyPath(book.key),id==='F10'?'章末小情景 · 第 3 阶段综合任务 →':'章末小情景 →','text-link'))
+  nav.append(link('exam/' + book.key,'直接做题 →','text-link'))
   return nav
 }
 
 export function chapterPage(chapter) {
   const page = el('section','narrow')
   const {id,title,level,count,goal} = chapter
-  const start = readingPath(db,id,nextPart(id))
-  const action = start === storyPath(id) ? '继续章末小情景 →' : '从第 ' + ordinal(chapter,nextPart(id)) + ' 节开始 →'
   page.append(el('p','eyebrow',blockName(id) + ' · ' + numberFor(id) + '　' + level + ' · ' + count + ' 节'),
-    el('h1','',title),el('p','lead',goal + '。'),contents(chapter),
-    link(start,action,'button-primary full'))
+    el('h1','',title),el('p','lead',goal + '。'))
+  for (const book of volumes(chapter)) {
+    if (book.label) page.append(el('h2','',book.label+' · '+book.title))
+    if (!book.parts.length) {
+      page.append(el('p','note','准备中'))
+      continue
+    }
+    const part = book.label ? resume(db,id,book) : nextPart(id)
+    const start = readingPath(db,id,part)
+    const action = start === storyPath(book.key) ? '继续章末小情景 →' :
+      start.startsWith('exam/') ? '继续小考 →' : '从第 ' + ordinal(chapter,part) + ' 节开始 →'
+    const cta = link(start,action,'button-primary full')
+    if (book.label) cta.setAttribute('aria-label',book.label+'，'+action)
+    page.append(contents(chapter,0,book),cta)
+  }
   return page
 }
 
@@ -76,14 +87,19 @@ export function historyPage() {
     const card = el('section')
     card.append(link(readingPath(db,id,nextPart(id)),title + ' →','text-link'),
       el('p','note','完成 ' + completed(db,chapter) + ' / ' + chapter.count + ' 节'))
-    for (const attempt of db.papers?.[id]?.attempts ?? []) {
-      card.append(el('p','note',new Date(attempt.at).toLocaleString('zh-CN') + '　小考 ' + attempt.score + ' 分'))
-    }
-    const ending = db.study?.[id + '/' + readingOrder(chapter).at(-1)]?.ending
-    if (id==='F10' && ending?.plan?.saved) card.append(recordedDecision(ending.plan.saved))
-    if (ending?.reviews) {
-      const passed = Object.values(ending.reviews).some(review=>review.passed)
-      card.append(link(storyPath(id),(id==='F10'?'第 3 阶段综合任务 · ':'章末情景 · ')+(passed?'已核对通过':'接着核对')+' →','text-link'))
+    for (const book of volumes(chapter)) {
+      if (!book.parts.length) continue
+      const key = book.key
+      if (book.label) card.append(link(readingPath(db,id,resume(db,id,book)),book.label+' · '+book.title+' →','text-link'))
+      for (const attempt of db.papers?.[key]?.attempts ?? []) {
+        card.append(el('p','note',new Date(attempt.at).toLocaleString('zh-CN') + '　'+book.label+'小考 ' + attempt.score + ' 分'))
+      }
+      const ending = db.study?.[id + '/' + book.parts.at(-1)]?.ending
+      if (id==='F10' && ending?.plan?.saved) card.append(recordedDecision(ending.plan.saved))
+      if (ending?.reviews) {
+        const passed = Object.values(ending.reviews).some(review=>review.passed)
+        card.append(link(storyPath(key),(id==='F10'?'第 3 阶段综合任务 · ':book.label+'章末情景 · ')+(passed?'已核对通过':'接着核对')+' →','text-link'))
+      }
     }
     root.append(card)
   }

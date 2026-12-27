@@ -253,8 +253,9 @@
   position: absolute;
   inset-block: 0;
   inset-inline-start: 50%;
-  inline-size: 0;
-  border-inline-start: 2px dashed var(--focus);
-  filter: drop-shadow(1px 0 var(--surface)) drop-shadow(-1px 0 var(--surface));
+  inline-size: 2px;
+  transform: translateX(-50%);
+  background: var(--focus);
+  box-shadow: 1px 0 var(--surface), -1px 0 var(--surface);
   pointer-events: none;
 }

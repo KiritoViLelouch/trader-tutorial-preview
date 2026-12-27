@@ -37,7 +37,26 @@ const comparison = [
   {label:'美国证监会 · 监管费（转述）',url:'https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2'}
 ]
 
+export const annualRelease = {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'}
+
 function sourceList(id,part) {
+  if (id === 'F11' && part === 4) return [
+    {label:'Damodaran，周期企业估值，第 2 至 4 页',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'}
+  ]
+  if (id === 'F11' && part === 3) return [
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'CFI，利润率',url:'https://corporatefinanceinstitute.com/resources/accounting/profit-margin/'}
+  ]
+  if (id === 'F11' && part === 2) return [
+    {label:'FINRA，如何了解一家企业',url:'https://www.finra.org/investors/investing/investment-products/stocks/evaluating-stocks'}
+  ]
+  if (id === 'F11' && part === 1) return [
+    annualRelease,
+    {label:'AMD',url:'https://www.amd.com/en/products/processors/desktops/ryzen.html'},
+    {label:'英特尔',url:'https://www.intel.com/content/www/us/en/products/details/processors.html'},
+    {label:'闪迪',url:'https://www.sandisk.com/products/ssd/internal-ssd'},
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'}
+  ]
   if (id === 'F10' && part === 5) return [
     {label:'Investor.gov，恢复分配比例',url:'https://www.investor.gov/introduction-investing/getting-started/asset-allocation'}
   ]
@@ -102,7 +121,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (['F1','F9','F10'].includes(id) ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
+  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (['F1','F9','F10','F11'].includes(id) ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url

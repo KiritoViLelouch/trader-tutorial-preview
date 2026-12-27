@@ -1,0 +1,64 @@
+.company-years {
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.company-years-list {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.company-years-item { min-inline-size: 0; text-align: center; }
+.company-years-heading {
+  display: grid;
+  gap: 1px;
+  justify-items: center;
+  padding-block: 3px;
+  border-block-end: 1px solid var(--edge);
+  background: var(--control);
+}
+.company-years-heading > * { white-space: nowrap; }
+.company-years-chart { position: relative; block-size: 93px; }
+.company-years-chart::before {
+  content: '';
+  position: absolute;
+  inset-block-start: 62px;
+  inset-inline: 0;
+  border-block-start: 1px solid var(--edge);
+}
+.company-years-bar,
+.company-years-reading,
+.company-years-unknown { position: absolute; }
+.company-years-bar {
+  inset-inline-start: 30%;
+  inline-size: 40%;
+  max-inline-size: 32px;
+  inset-inline-start: max(30%, calc(50% - 16px));
+  box-sizing: border-box;
+}
+.company-years-gain { border: 1px solid var(--ink); background: var(--selected); }
+.company-years-loss {
+  border: 1px solid var(--cancel);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 3px, var(--cancel) 3px 4px);
+}
+.company-years-zero { background: var(--ink); }
+.company-years-reading,
+.company-years-unknown {
+  inset-inline: 0;
+  line-height: 15px;
+  white-space: nowrap;
+}
+.company-years-unknown {
+  inset-block-start: 40px;
+  inset-inline: 32%;
+  min-inline-size: 16px;
+  padding-block: 1px;
+  border: 1px dashed var(--edge);
+  background: var(--control);
+}

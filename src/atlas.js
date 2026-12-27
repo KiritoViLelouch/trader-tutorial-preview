@@ -1,7 +1,8 @@
+import {paperQuestions} from './units.js'
 import {el, link} from './dom.js'
 import {svg} from './widgets.js'
 import {db} from './store.js'
-import {catalog, openChapters, openSections, chaptersIn, stages, readingOrder, sectionKey, studyPath} from './catalog.js'
+import {catalog, openChapters, openSections, chaptersIn, stages, volumes, readingOrder, sectionKey, studyPath} from './catalog.js'
 import {completed, validPlace, readingPath} from './progress.js'
 import {available, partsOf, units} from './units.js'
 import {nextPart} from './outline.js'
@@ -40,7 +41,8 @@ function status(chapter) {
   if (!available(id)) return '准备中'
   const size = partsOf(id).length
   const done = completed(db,chapter)
-  if (size === count && db.papers?.[id]?.attempts.some(attempt => attempt.marks.length === size && attempt.score === 100)) return '小考通过'
+  if (size === count && volumes(chapter).every(book=>db.papers?.[book.key]?.attempts.some(attempt =>
+    attempt.marks.length===paperQuestions(chapter,book).length && attempt.score===100))) return '小考通过'
   if (done === count) return '已学完'
   if (done) return '已学 ' + done + ' 节'
   if (db.lastRead?.id === id) return '在读'
@@ -59,11 +61,12 @@ function entry(chapter) {
   summary.append(el('span','entry-id',id.replace(/^F/,'')),copy,difficulty(level))
   const children = el('ol','entry-parts')
   for (const n of readingOrder(chapter)) {
-    const text = (planned ?? sections)[n-1]
+    const volume = chapter.volumes?.find(v=>v.first<=n && v.last>=n)
+    const text = (volume ? volume.label+' · ' : '')+(planned ?? sections)[n-1]
     const item = el('li')
     const done = db.study?.[sectionKey(id,n)]?.done
     item.append(units[id]?.parts[n] ? link(studyPath(id,n),text + (done ? ' ✓' : ' →')) :
-      el('span','',text + (planned ? '' : '（准备中）')))
+      el('span','',text + (planned && !volume ? '' : '（准备中）')))
     children.append(item)
   }
   row.append(summary)

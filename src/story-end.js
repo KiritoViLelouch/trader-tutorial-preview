@@ -7,7 +7,7 @@ import {el} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, prompt:string, choices:string[], log:string[],
- * checks?:import('./tasks.js').Task[], conclusion?:string,
+ * table?:{head:string[],rows:string[][]}, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean}} Review */
@@ -103,6 +103,17 @@ export function vignette(state, save, model) {
       else advance()
     }, 'secondary')))
     verification.replaceChildren()
+    if (frame.table) {
+      const table = el('table','grade')
+      const head = table.createTHead().insertRow()
+      for (const label of frame.table.head) head.append(el('th','',label))
+      const body = table.createTBody()
+      for (const data of frame.table.rows) {
+        const row = body.insertRow()
+        data.forEach((value,i)=>row.append(el(i===0?'th':'td','',value)))
+      }
+      verification.append(table)
+    }
     if (ended && frame.checks?.length) {
       state.reviews ??= {}
       const key = [index,...choices].join('/')

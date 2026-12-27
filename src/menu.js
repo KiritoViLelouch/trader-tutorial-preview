@@ -1,6 +1,6 @@
 import {el, button, link, jump} from './dom.js'
 import {db, snapshot} from './store.js'
-import {blockName, openChapters, catalog, chaptersIn, findChapter, readingOrder, studyPath} from './catalog.js'
+import {blockName, openChapters, catalog, chaptersIn, findChapter, volumes, studyPath} from './catalog.js'
 import {available} from './units.js'
 import {storyPath, validPlace} from './progress.js'
 import {accounts} from './accounts.js'
@@ -113,14 +113,21 @@ function courses(columns) {
     return
   }
   const entry = findChapter(chapter)
-  const order = readingOrder(entry)
-  const items = order.map((part,i) => {
-    const here = entry.id === last.id && part === last.part && !last.story
-    return row(String(i+1),entry.sections[part-1],studyPath(chapter,part),here)
-  })
-  const story = storyPath(chapter)
-  if (story) items.push(row('景','章末小情景',story,last.id === chapter && last.story))
-  items.push(row('考','小考','exam/' + chapter,location.hash === '#exam/'+chapter))
+  const items = []
+  let sectionNumber = 0
+  for (const book of volumes(entry)) {
+    if (!book.parts.length) {
+      items.push(row('…',book.label+'准备中',null))
+      continue
+    }
+    for (const part of book.parts) {
+      const here = entry.id===last.id && part===last.part && !last.story && !last.exam
+      items.push(row(String(++sectionNumber),entry.sections[part-1],studyPath(chapter,part),here))
+    }
+    const story = storyPath(book.key)
+    if (story) items.push(row('景',book.label+'章末小情景',story,last.id===chapter && last.story && book.parts.includes(last.part)))
+    items.push(row('考',book.label+'小考','exam/'+book.key,location.hash==='#exam/'+book.key))
+  }
   const selected = items.findIndex(item => item.classList.contains('on'))
   // 不是上次读的章时，第一节仍在视野内，下面多露出一节。
   columns.append(list('小节',items,selected < 0 ? 1 : selected))
