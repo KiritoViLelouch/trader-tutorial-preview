@@ -62,6 +62,11 @@
   --layout: var(--measure);
   --wide: 1240px;
   --chapter-type: 1rem;
+  --subtle-gap: 12px;
+  --between: 32px;
+  --reader-end: 48px;
+  --card-line: 1px;
+  --quiz-input: 1.625rem;
   --opening: 2.25rem;
   --route-gap: 24px;
   --step: 44px;
@@ -149,18 +154,11 @@ main { padding-block-start: var(--gap); min-height: 60vh; }
 .button-primary { background: var(--ink); color: var(--surface); }
 .button-secondary { border: 1px solid var(--edge); background: var(--surface); }
 .full { width: 100%; margin-block: var(--paragraph-gap) var(--tight); }
-.lesson-start > div, .lesson-start > nav { min-width: 0; }
-.lesson-start .eyebrow:first-child { margin-block-end: var(--tight); }
 .eyebrow a { color: var(--ink); padding-block: 10px; }
-.recall { margin-top: var(--tight); color: var(--muted); }
-.recall[open] { color: var(--ink); }
-.guess-label { margin-top: var(--gap); margin-bottom: 4px; }
-.predict .widget-options-legend { font-size: var(--body); }
-.feedback:not(:empty) { margin-block: var(--caption-gap); padding-left: var(--inset); border-left: 2px solid var(--ink); }
-.instruction, .why, .terms, .independent > button, .contents, .corrections { margin-top: var(--paragraph-gap); }
-.lab, .independent > h2, .exam-item h2 { margin-block: var(--gap); }
-.after > .note:first-child { margin-block-start: calc(var(--caption-gap) - var(--gap)); }
-.independent, .history h2 { margin-block-start: var(--section-gap); }
+.feedback:not(:empty) { margin-block: var(--caption-gap); }
+.contents, .corrections { margin-top: var(--paragraph-gap); }
+.exam-item h2 { margin-block: var(--gap); }
+.history h2 { margin-block-start: var(--section-gap); }
 .contents > :not(.text-link) {
   display: grid; grid-template-columns: 26px 1fr auto; gap: var(--tight); align-items: baseline;
   min-height: var(--target); border-top: 1px solid var(--line); padding-block: var(--caption-gap);
@@ -216,18 +214,12 @@ blockquote { white-space: pre-wrap; padding: var(--inset); background: var(--sof
 @media (max-width: 679px) {
   .site-nav .wide-nav { display: none; }
   .status { max-width: 5.5em; text-align: right; }
-  .lesson .eyebrow:first-child { margin-top: calc(-1 * var(--gap)); }
 }
 @media (min-width: 680px) {
   .lesson-grid { grid-template-columns: 1fr 1fr; }
 }
-@media (max-width: 1119px) {
-  .lesson-start > nav { display: none; }
-}
 @media (min-width: 1120px) {
   main { padding-block-start: 44px; }
-  .lesson-start { display: grid; grid-template-columns: var(--measure) var(--aside); gap: var(--gutter); }
-  .lesson-start .contents { margin-top: 48px; font-size: var(--nav); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

@@ -4,7 +4,7 @@ import {sectionKey, studyPath, findChapter} from './catalog.js'
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
  * @typedef {{guess?:string, value?:number, draft?:string, message?:string, done?:boolean,
- *   turn?:number, recall?:string, note?:string}} SectionProgress
+ *   turn?:number, recall?:string, note?:string, art?:Record<string,any>, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number}} Place
  */
 

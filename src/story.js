@@ -8,8 +8,8 @@ import {money} from './widgets.js'
  * @typedef {{question:string, scene:string, guess:Task, action:string,
  *   activity:Activity|'limit'|'depth'|'portfolio'|'averaging'|'stop',
  *   why:string, terms?:Record<string,string>, exercise:Task, quiz:Variants,
- *   assumption?:string, review?:{id:string,part:number,label:string}}} Section
- * @typedef {{recall:Task, reflection:string, check:string, parts:Record<number,Section>}} Unit
+ *   integratedGuess?:boolean, assumption?:string, review?:{id:string,part:number,label:string}}} Section
+ * @typedef {{intro?:string, recall:Task, reflection:string, check:string, parts:Record<number,Section>}} Unit
  */
 
 export function format(n, unit = '元') {

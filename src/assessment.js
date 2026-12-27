@@ -7,10 +7,10 @@ import {units, partsOf} from './units.js'
 
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {string} value @param {(answer:string)=>void} change */
-export function answerField(task, name, value, change) {
+export function answerField(task, name, value, change, compact = false) {
   if (task.options) {
     return radioOptions(name, task.options.map((label,i) => ({label, value:String(i)})), {
-      value, label:task.prompt, onChange:change
+      value, label:task.prompt, onChange:change, letters:!compact
     })
   }
   const field = el('div', 'number-task')
@@ -25,23 +25,25 @@ export function answerField(task, name, value, change) {
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key */
 export function predict(task, name, record, key = 'guess') {
-  const box = el('div', 'predict')
+  const box = el('div', key === 'guess' ? 'predict short-options' : 'predict')
   const message = el('p','feedback')
   message.setAttribute('role','status')
   const update = value => {
     record[key] = value
-    message.textContent = feedback(task, value).text
+    message.textContent = key === 'guess' ? '记下了。动手试试，看看猜得对不对。' : feedback(task,value).text
     save()
   }
-  box.append(answerField(task,name,record[key],update),message)
-  if (record[key] != null) message.textContent = feedback(task, record[key]).text
+  box.append(answerField(task,name,record[key],update,true),message)
+  if (record[key] != null) message.textContent = key === 'guess' ?
+    '已记下你的选择。' : feedback(task,record[key]).text
+  if (key === 'guess') message.className = 'sr-only'
   return box
 }
 
 /** @param {import('./tasks.js').Task} task
  * @param {import('./progress.js').SectionProgress} record */
 export function independent(task, record) {
-  const form = el('form', 'independent')
+  const form = el('form', 'independent short-options')
   const result = el('p','feedback')
   result.setAttribute('role','status')
   const check = el('button','button-secondary',record.done ? '再核对一次' : '核对答案')
@@ -50,22 +52,29 @@ export function independent(task, record) {
     record.draft = value
     result.textContent = record.message = ''
     save()
-  })
+  },true)
   form.onsubmit = event => {
     event.preventDefault()
     const mark = feedback(task, record.draft ?? '')
     if (mark.ok) {
       record.done = true
-      check.textContent = '再核对一次'
-      const link = document.querySelector('.contents a[aria-current="step"] small')
-      if (link) link.textContent = '已完成'
+      for (const label of document.querySelectorAll('.contents a[aria-current="step"] small')) {
+        label.textContent = '已完成'
+      }
     }
     record.message = mark.text + (mark.ok ? ' 本节已完成。' : '')
     result.textContent = record.message
     save()
   }
   result.textContent = record.message ?? ''
-  form.append(el('h2','','换个数字，自己试试'),field,check,result)
+  form.setAttribute('aria-label','换个数字，自己试试')
+  if (task.options) {
+    field.addEventListener('change', () => form.requestSubmit())
+    form.append(field, result)
+  } else {
+    check.textContent = '对一下'
+    form.append(field,check,result)
+  }
   return form
 }
 

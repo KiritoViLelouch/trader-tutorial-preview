@@ -1,4 +1,4 @@
-import {el, link, disclosure, jump} from './dom.js'
+import {el, link, jump} from './dom.js'
 import {db, save, snapshot} from './store.js'
 import {chapterPage, contents, historyPage} from './outline.js'
 import {mapPage} from './atlas.js'
@@ -6,6 +6,7 @@ import {findChapter, numberFor, studyPath} from './catalog.js'
 import {progress, oldPath, restoreTools, validPlace} from './progress.js'
 import {units, available, partsOf} from './units.js'
 import {exam, predict, independent} from './assessment.js'
+import {feedback} from './tasks.js'
 import {practice} from './practice.js'
 import {radioOptions} from './widgets.js'
 import {portfolio, averaging} from './portfolio.js'
@@ -57,53 +58,107 @@ function readSection(chapter, part) {
   db.lastRead = {id,part}
   save()
   const page = el('article','lesson')
-  const intro = el('div','lesson-start')
+  const intro = el('header','measure')
   const first = partsOf(id)[0] === part
-  const body = el('div')
-  const qualifier = count === 1 ? '模拟数据' : '第 ' + part + ' / ' + count + ' 节 · 模拟数据'
-  const meta = el('div','line-heading eyebrow')
-  meta.append(el('span','',qualifier),link('exam/' + id,'直接做题 →'))
-  body.append(meta,el('h1','',lesson.question),el('p','lead',lesson.scene))
+  const headline = el('h1','',chapter.title)
+  const label = '第 ' + part + ' 节，共 ' + count + ' 节'
   if (first) {
+    intro.append(headline, el('p','lead',unit.intro ?? chapter.goal + '。'))
     const recall = el('details','recall')
-    recall.append(el('summary','','先回想一下'),predict(unit.recall,'recall',record,'recall'))
-    body.append(recall)
+    recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
+    intro.append(recall)
+  } else {
+    headline.className = 'sr-only'
+    intro.append(headline)
   }
-  body.append(el('p','eyebrow guess-label','先猜一猜'), predict(lesson.guess,'guess',record),
-    el('p','instruction',lesson.action))
-  intro.append(body,contents(chapter,part))
+  const progressLine = el('div','section-meter')
+  const track = el('span','section-track')
+  const fill = el('i')
+  fill.style.width = 100 * part / count + '%'
+  track.append(fill)
+  progressLine.append(track,el('small','',(id === 'F2' && part === 6 ? '资料实例' : '模拟数据') + ' · ' + label))
+  intro.append(progressLine,el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  const outcome = el('div','measure outcome')
+  const reason = el('details','reason')
+  const verdict = el('strong')
+  const explanation = el('p')
+  reason.append(el('summary','','看原因'),verdict,explanation,el('p','why',lesson.why))
+  function updateReason() {
+    if (!lesson.integratedGuess && record.guess != null) {
+      const mark = feedback(lesson.guess,record.guess)
+      verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
+      explanation.textContent = lesson.guess.why
+    }
+    if (record.tried) reason.open = true
+  }
+  if (!lesson.integratedGuess) {
+    const guess = predict(lesson.guess,'guess',record)
+    guess.addEventListener('change',updateReason)
+    intro.append(guess)
+  }
+  intro.append(el('p','instruction',lesson.action))
   page.append(intro)
   const lab = el('div','lab')
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
-  lab.append(activity(lesson, record))
+  lab.append(activity(lesson,record))
+  function tried() {
+    record.tried = true
+    updateReason()
+    save()
+  }
+  for (const event of ['change','input','click','pointerup']) lab.addEventListener(event,tried)
+  updateReason()
   page.append(lab)
-  const text = el('div','measure after')
-  if (lesson.assumption) text.append(el('p','note',lesson.assumption))
-  text.append(el('p','why',lesson.why))
+  if (lesson.assumption) outcome.append(el('p','note',lesson.assumption))
+  outcome.append(reason)
   if (lesson.terms) {
     const words = el('details','terms')
     words.append(el('summary','','再看一眼这些词'))
     for (const [name,meaning] of Object.entries(lesson.terms)) {
       const line = el('p')
-      line.append(el('strong','',name + '　'), meaning)
+      line.append(el('strong','',name + '　'),meaning)
       words.append(line)
     }
-    text.append(words)
+    outcome.append(words)
   }
   if (lesson.review) {
     const {id,part,label} = lesson.review
-    text.append(link(studyPath(id,part),label + ' →','text-link'))
+    outcome.append(link(studyPath(id,part),label + ' →','text-link'))
   }
-  text.append(independent(lesson.exercise,record))
-  const next = partsOf(id).find(n => n > part)
-  text.append(next ? link(studyPath(id,next),'下一节 · ' + chapter.sections[next-1] + ' →','button-primary full') :
-    link('exam/' + id, '做小考 →','button-primary full'))
-  const footer = el('nav','shortcuts')
-  if (unit.parts[part-1]) footer.append(link(studyPath(id,part-1),'← 上一节'))
-  footer.append(link('chapter/' + id,'小节目录'),link('map','课程地图'))
-  text.append(footer)
-  page.append(text)
+  outcome.append(independent(lesson.exercise,record))
+  const parts = partsOf(id)
+  const next = parts.find(n => n > part)
+  const previous = parts.filter(n => n < part).at(-1)
+  const footer = el('nav','section-nav')
+  if (previous) footer.append(link(studyPath(id,previous),'上一节','button-secondary'))
+  footer.append(next ? link(studyPath(id,next),'下一节　' + chapter.sections[next-1] + ' →','button-primary') :
+    link('exam/' + id,'做小考 →','button-primary'))
+  outcome.append(footer)
+  const links = el('nav','shortcuts')
+  links.append(link('chapter/' + id,'小节目录'),link('exam/' + id,'直接做题'),link('map','课程地图'))
+  outcome.append(links)
+  page.append(outcome)
   return page
+}
+
+function navigation(chapter, part) {
+  const details = el('details','lesson-menu')
+  const caption = part > 1 ? chapter.title : '第 ' + part + ' 节，共 ' + chapter.count + ' 节'
+  const summary = el('summary','',caption)
+  summary.setAttribute('aria-label',caption + '，展开小节目录')
+  const list = contents(chapter,part)
+  list.addEventListener('click',() => { details.open = false })
+  details.addEventListener('keydown',event => {
+    if (event.key === 'Escape') {
+      details.open = false
+      summary.focus()
+    }
+  })
+  details.addEventListener('focusout', event => {
+    if (event.relatedTarget instanceof Node && !details.contains(event.relatedTarget)) details.open = false
+  })
+  details.append(summary,list)
+  return details
 }
 
 function destination() {
@@ -145,8 +200,13 @@ function render() {
   if (chapter && route !== 'chapter') right.append(link('map','课程地图'))
   else right.append(link('desk','学习档案'))
   right.append(link('tools','工具箱','wide-nav'),link('settings','设置','wide-nav'))
-  nav.replaceChildren(back,right)
-  document.title = page.querySelector('h1').textContent + ' · 留白投资课'
+  if (chapter && reading && units[id].parts[part]) {
+    nav.replaceChildren(link('map','全部课程','back'),navigation(chapter,part))
+    document.title = units[id].parts[part].question + ' · ' + chapter.title + ' · 留白投资课'
+  } else {
+    nav.replaceChildren(back,right)
+    document.title = page.querySelector('h1').textContent + ' · 留白投资课'
+  }
   main.focus({preventScroll:true})
   scrollTo(0,0)
   if (route === 'map' || route === 'progress') {

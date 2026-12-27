@@ -103,7 +103,7 @@
   .meeting-lines strong { width: 37.5%; border-left: var(--heavy) solid; border-bottom-width: var(--heavy); border-bottom-left-radius: var(--radius); }
   .meeting-lines span { flex: 1; justify-content: end; color: var(--muted); border-right: var(--rule) solid var(--ink); border-bottom-right-radius: var(--radius); }
   .meeting-lines::before, .meeting-lines::after { box-sizing: border-box; top: 100%; right: calc(62.5% - 2px); height: 70px; width: 42px; background: var(--canvas); border-radius: 0; }
-  .meeting-lines::after { margin-top: -4px; border-width: var(--heavy); border-top-right-radius: 32px; }
+  .meeting-lines::after { margin-top: -4px; outline: 2px solid var(--canvas); outline-offset: -1px; border-width: var(--heavy); border-top-right-radius: 32px; }
   .meeting-lines::before { margin-top: -2px; right: auto; left: calc(37.5% + 1px); border-top: var(--rule) solid; border-left: var(--rule) solid; border-top-left-radius: 32px; }
   .split-path { --rule: var(--heavy); height: 90px; }
   .branches { gap: var(--lane); }
