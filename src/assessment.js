@@ -96,7 +96,7 @@ export function independent(task, record, section = record) {
 // 直接指向能打开的第一节，未开放的章不生成入口。
 /** @type {Record<string,string[]>} */
 const onward = {
-  F2:['F4'], F4:['F5','compare'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['compare'],
+  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['compare'],
   compare:['A4','U3'], A4:['compare'], U3:['compare']
 }
 

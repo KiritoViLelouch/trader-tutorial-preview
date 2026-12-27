@@ -2,7 +2,7 @@ import {el, link} from './dom.js'
 import {svg} from './widgets.js'
 import {db} from './store.js'
 import {catalog, stages, readingOrder, sectionKey, studyPath} from './catalog.js'
-import {completed, validPlace} from './progress.js'
+import {completed, validPlace, readingPath} from './progress.js'
 import {available, partsOf, units} from './units.js'
 import {nextPart} from './outline.js'
 
@@ -145,10 +145,10 @@ function opening(progress) {
     lead.append(headline,el('p','lead','从什么都不懂开始。17 章基础两边都用得上，之后只学一边也行。'))
   }
   const resume = validPlace(db.lastRead) && units[db.lastRead.id]?.parts[db.lastRead.part]
-  const id = resume ? db.lastRead.id : 'F2'
+  const id = resume ? db.lastRead.id : 'F1'
   const legend = el('div','atlas-legend')
   for (const level of levels) legend.append(difficulty(level),level)
-  lead.append(diagram(),link(studyPath(id,nextPart(id)),resume ? '继续上次的学习' : '从“股票是什么”开始','button-primary'),legend)
+  lead.append(diagram(),link(readingPath(db,id,nextPart(id)),resume ? '继续上次的学习' : '从“这个群能信吗”开始','button-primary'),legend)
   return lead
 }
 

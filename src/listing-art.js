@@ -11,7 +11,7 @@ import {artAction, artChoices, live} from './stock-art.js'
  */
 export function listingArt(state, save, examples) {
   const node = el('div', 'art-listing')
-  const question = el('p', 'art-listing-question', '负责这部作品的公司，能在交易所买到它自己的股票吗？')
+  const question = el('p', 'art-listing-question', '在交易所能买到这家公司的股票吗？')
   const cases = el('div', 'art-listing-cards')
   for (const {work, company, listed, reason} of examples) {
     const key = company + ' | ' + work
@@ -46,7 +46,7 @@ export function listingArt(state, save, examples) {
       reveal.setAttribute('aria-expanded', String(shown))
       response.hidden = !shown
       verdict.textContent = shown ? (entry.guess === Number(!listed) ? '猜对了。' : '这次没猜中。') +
-        (listed ? '能买到这家公司的股票。' : '买不到这家公司的股票。') : ''
+        (listed ? '这家公司已上市。' : '这家公司没上市。') : ''
       explanation.textContent = shown ? reason : ''
     }
     render()

@@ -37,6 +37,12 @@ const comparison = [
 ]
 
 function sourceList(id,part) {
+  if (id === 'F1' && part === 1) return [
+    {label:'深圳证监局 · 私发下载链接与查询办法',url:'https://www.csrc.gov.cn/shenzhen/c105615/c7638512/content.shtml'},
+    {label:'浙江证监局 · 假平台上的数字',url:'https://www.csrc.gov.cn/zhejiang/c105670/c7633555/content.shtml'},
+    {label:'四川证监局 · 领课进群的真实案例',url:'https://www.csrc.gov.cn/sichuan/c106369/c7561746/content.shtml'},
+    {label:'重庆证监局 · 非法荐股',url:'https://www.csrc.gov.cn/chongqing/c106400/c7678018/content.shtml'}
+  ]
   if (id === 'F6' && part === 4) return [
     {label:'Barber、Odean（2000）· 论文摘要',url:'https://ideas.repec.org/a/bla/jfinan/v55y2000i2p773-806.html'}
   ]
@@ -55,7 +61,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  notes.append(el('summary','','资料来源 · 2026 年 12 月 27 日核实'))
+  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (id === 'F1' ? '28' : '27') + ' 日核实'))
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url

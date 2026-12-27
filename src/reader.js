@@ -4,7 +4,7 @@ import {chapterPage, contents, historyPage} from './outline.js'
 import {forkPage} from './fork.js'
 import {mapPage} from './atlas.js'
 import {findChapter, ordinal, numberFor, studyPath} from './catalog.js'
-import {progress, oldPath, restoreTools, validPlace} from './progress.js'
+import {progress, oldPath, restoreTools, validPlace, readingPath, storyPath} from './progress.js'
 import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
 import {units, available, partsOf} from './units.js'
 import {exam, predict, independent} from './assessment.js'
@@ -22,6 +22,12 @@ import {practice} from './practice.js'
 import {radioOptions} from './widgets.js'
 import {portfolio, averaging, compareAveraging} from './portfolio.js'
 import {reactionArt, disciplineArt} from './discipline-art.js'
+import {scamPanels, caseNote, verifyNote} from './money-basics.js'
+import {scamArt} from './scam-art.js'
+import {envelopesArt, runwayArt, debtArt, carArt, sleepArt, personalRisk} from './cash-art.js'
+import {negotiate, tapeArt, offersArt, wholeCompany} from './price-art.js'
+import {expectationArt} from './expectation-art.js'
+import {news} from './price.js'
 import {tripsArt} from './fee-art.js'
 import {limitOrder} from './limit.js'
 import {depth, stopDemo} from './execution.js'
@@ -52,9 +58,24 @@ function settings() {
 
 /** @param {import('./story.js').Section} lesson
  * @param {import('./progress.js').SectionProgress} record @param {number} part */
-function activity(lesson, record, part) {
+function activity(lesson, record, part, id) {
   const spec = lesson.activity
   if (spec === 'race') return forkPage(record)
+  if (spec === 'scam') return scamArt(record.art ??= {},save,scamPanels)
+  if (spec === 'envelopes') return envelopesArt(record.art ??= {},save)
+  if (spec === 'runway') return runwayArt(record.art ??= {},save)
+  if (spec === 'debt') return debtArt(record.art ??= {},save)
+  if (spec === 'car') return carArt(record.art ??= {},save)
+  if (spec === 'sleep') return sleepArt(record.art ??= {},save)
+  if (id === 'F7' && part === 3) {
+    const limit = db.study?.['F1/6']?.art?.limit
+    if (Number.isSafeInteger(limit) && limit >= 0) return personalRisk(record,limit,save)
+  }
+  if (spec === 'negotiate') return negotiate(record.art ??= {},save)
+  if (spec === 'tape') return tapeArt(record.art ??= {},save)
+  if (spec === 'offers') return offersArt(record.art ??= {},save)
+  if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
+  if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
   if (spec === 'china') return chinaArt(part,record.art ??= {},save)
   if (spec === 'pnl') return pnlArt(part,record.art ??= {},save)
@@ -81,7 +102,7 @@ function readSection(chapter, part) {
   const answers = answerRecord(db,id,part,record)
   db.lastRead = {id,part}
   save()
-  if (lesson.activity === 'race') return activity(lesson,record,part)
+  if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
   const intro = el('header','measure')
   const first = partsOf(id)[0] === part
@@ -92,7 +113,8 @@ function readSection(chapter, part) {
     intro.append(headline, el('p','lead',unit.intro ?? chapter.goal + '。'))
     const recall = el('details','recall')
     recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
-    intro.append(recall)
+    if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
+    else intro.append(recall)
   } else {
     headline.className = 'sr-only'
     intro.append(headline)
@@ -110,6 +132,13 @@ function readSection(chapter, part) {
   const explanation = el('p')
   reason.append(el('summary','','看原因'),verdict,explanation,el('p','why',lesson.why))
   function updateReason() {
+    if (lesson.activity === 'expectation') {
+      const art = record.art
+      outcome.hidden = !art?.expectationRevealed?.[art?.expectationVariant ?? 0]
+      // 先留出比较两个数的机会，由读者自己点开原因。
+      reason.open = false
+      return
+    }
     if (!lesson.integratedGuess && answers.guess != null) {
       const mark = feedback(lesson.guess,answers.guess)
       verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
@@ -126,7 +155,7 @@ function readSection(chapter, part) {
   page.append(intro)
   const lab = el('div','lab')
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
-  lab.append(activity(lesson,record,part))
+  lab.append(activity(lesson,record,part,id))
   function tried() {
     record.tried = true
     updateReason()
@@ -151,6 +180,13 @@ function readSection(chapter, part) {
     const {id,part,label} = lesson.review
     outcome.append(link(studyPath(id,part),label + ' →','text-link'))
   }
+  if (lesson.activity === 'scam') {
+    const real = el('details','terms')
+    real.append(el('summary','','真实案例 · 一分钱的课，后来发生了什么'),el('p','',caseNote))
+    const verify = el('details','terms')
+    verify.append(el('summary','','到哪里核实或举报'),el('p','',verifyNote))
+    outcome.append(real,verify)
+  }
   const sources = references(id,part)
   if (sources) outcome.append(sources)
   outcome.append(independent(lesson.exercise,answers,record))
@@ -158,7 +194,8 @@ function readSection(chapter, part) {
   const index = parts.indexOf(part)
   const next = parts[index+1]
   const previous = parts[index-1]
-  if (!next && endings[id]) {
+  const ending = storyPath(id)
+  if (!next && endings[id] && !ending) {
     page.append(outcome)
     const finalCase = el('section','vignette')
     finalCase.append(el('h2','','串起来试试'),el('p','note','模拟数据 · 做完可以换一组数字重来。'),
@@ -169,13 +206,31 @@ function readSection(chapter, part) {
   const footer = el('nav','section-nav')
   if (previous) footer.append(link(studyPath(id,previous),'上一节','button-secondary'))
   footer.append(next ? link(studyPath(id,next),'下一节　' + chapter.sections[next-1] + ' →','button-primary') :
-    link('exam/' + id,'做小考 →','button-primary'))
+    ending ? link(ending,'章末小情景　串起来试试 →','button-primary') :
+      link('exam/' + id,'做小考 →','button-primary'))
   tail.append(footer)
   const links = el('nav','shortcuts')
   links.append(link('chapter/' + id,'小节目录'),link('exam/' + id,'直接做题'),link('map','课程地图'))
   tail.append(links)
   if (!outcome.parentElement) page.append(outcome)
   page.append(tail)
+  return page
+}
+
+/** @param {import('./catalog.js').Chapter} chapter */
+function readStory(chapter) {
+  const {id,title} = chapter
+  const part = partsOf(id).at(-1)
+  const record = progress(db,id,part)
+  db.lastRead = {id,part,story:true}
+  save()
+  const page = el('article','vignette')
+  const footer = el('nav','section-nav')
+  footer.append(link(studyPath(id,part),'上一节','button-secondary'),
+    link('exam/' + id,'做小考 →','button-primary'))
+  page.append(el('p','eyebrow',title + ' · 章末小情景'),el('h1','','串起来试试'),
+    el('p','note','模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
+    vignette(record.ending ??= {}, save, endings[id]),footer)
   return page
 }
 
@@ -208,9 +263,9 @@ function destination() {
   }
   if (!route || route === '0') {
     if (validPlace(db.lastRead) && units[db.lastRead.id]?.parts[db.lastRead.part]) {
-      return studyPath(db.lastRead.id,db.lastRead.part)
+      return readingPath(db,db.lastRead.id,db.lastRead.part)
     }
-    return studyPath('F2',1)
+    return studyPath('F1',1)
   }
   return location.hash.slice(1)
 }
@@ -224,12 +279,16 @@ function render() {
   applyPalette(chapter?.id)
   let page
   if (chapter && reading && Number.isInteger(part) && units[id].parts[part]) page = readSection(chapter,part)
+  else if (chapter && route === 'story' && storyPath(id) && endings[id]) page = readStory(chapter)
   else if (chapter && route === 'exam') page = exam(chapter)
   else if (chapter) page = chapterPage(chapter)
   else if (route === 'tools') page = toolbox(sub)
   else if (route === 'desk') page = historyPage()
   else if (route === 'settings') page = settings()
   else page = mapPage(route === 'progress')
+  if ((!location.hash || location.hash === '#0') && !((id === 'F2' || id === 'F1') && part === 1)) {
+    page.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
+  }
   main.replaceChildren(page)
   const back = chapter && route !== 'chapter'
     ? link('chapter/' + id,(id === 'compare' ? '分岔口' : numberFor(id) + ' ' + chapter.title),'back')

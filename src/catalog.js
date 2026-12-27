@@ -15,9 +15,9 @@ export const stages = [
 /** @type {Chapter[]} */
 export const catalog = [
   {
-    id:'F1', group:'S1', title:'先看看自己的钱', level:'入门', count:5,
-    goal:'分清日常开销、应急的钱和能承受的损失', sections:[],
-    planned:['哪些钱不能拿来投资', '应急金留几个月', '有利息的债，先还还是先投', '往口袋里放钱的，和拿钱的', '亏多少你会睡不着']
+    id:'F1', group:'S1', title:'先看看自己的钱', level:'入门', count:6,
+    goal:'识别转钱陷阱，分清近期支出、应急的钱和能承受的损失',
+    sections:['这个群能信吗', '存款里哪些钱要留出来', '没有收入能撑几个月', '欠的钱先还还是先投', '同一辆车，钱往哪边走', '亏多少会睡不着']
   },
   {
     id:'F2', group:'S1', title:'股票是什么', level:'入门', count:6,
@@ -25,8 +25,7 @@ export const catalog = [
   },
   {
     id:'F3', group:'S1', title:'股价为什么会动', level:'入门', count:5,
-    goal:'看看两个人怎样谈成一个价格', sections:[],
-    planned:['一个想买，一个想卖', '屏幕上的价格，是上一笔', '想买的人多了', '好消息出来，为什么反而跌', '股价高，不等于公司大']
+    goal:'看看两个人怎样谈成一个价格', sections:['一个想买，一个想卖', '屏幕上该写哪个数', '又来了五个买家', '好消息来了以后', '哪家公司的股票总价更高']
   },
   {
     id:'F4', group:'S1', title:'赚了还是亏了', level:'入门', count:5,

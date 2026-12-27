@@ -6,7 +6,7 @@ import {readingOrder, sectionKey, studyPath, findChapter} from './catalog.js'
  * @typedef {{guess?:string, value?:number, draft?:string, message?:string, done?:boolean,
  *   turn?:number, recall?:string, note?:string, art?:Record<string,any>,
  *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
- * @typedef {{id:string, part:number}} Place
+ * @typedef {{id:string, part:number, story?:boolean}} Place
  */
 
 /** @returns {SectionProgress} */
@@ -37,6 +37,17 @@ export function restoreTools(db) {
 /** @param {Place} place */
 export function validPlace(place) {
   return Number.isInteger(place?.part) && !!findChapter(place.id)?.sections[place.part - 1]
+}
+
+/** 章末情景和末节共用一份存档，单独记住是否正在做情景。 */
+export function storyPath(id) {
+  return /^F[1-8]$/.test(id) ? 'story/' + id : ''
+}
+
+export function readingPath(db, id, part) {
+  const saved = db.lastRead
+  if (saved?.story && saved.id === id && saved.part === part && storyPath(id)) return storyPath(id)
+  return studyPath(id,part)
 }
 
 export function resume(db, id) {

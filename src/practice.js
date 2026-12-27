@@ -76,7 +76,7 @@ export function practice(spec, state, save) {
   figure.append(number)
   result.append(heading, figure)
   const {label, unit, min, max, step, start, choices, ticks} = spec
-  const choiceValues = choices?.map((choice, index) => ({value: String(index), label: choice}))
+  const choiceValues = choices?.map((choice, index) => ({value: String(min + index * step), label: choice}))
   const controls = choiceValues
     ? radioOptions('practice-' + ++nextGroup, choiceValues, {
         label, letters: false, onChange: value => select(Number(value))
@@ -93,7 +93,7 @@ export function practice(spec, state, save) {
 
   function normalize(value) {
     if (slider) return slider.set(value)
-    return Number.isInteger(value) && value >= 0 && value < choiceValues.length ? value : start
+    return choiceValues.some(item => Number(item.value) === value) ? value : start
   }
 
   function render(value) {

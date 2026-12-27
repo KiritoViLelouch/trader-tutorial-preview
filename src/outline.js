@@ -1,7 +1,7 @@
 import {el, link} from './dom.js'
 import {db} from './store.js'
 import {catalog, numberFor, readingOrder, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
-import {completed, resume} from './progress.js'
+import {completed, resume, storyPath, readingPath} from './progress.js'
 import {available, partsOf, units} from './units.js'
 
 export function nextPart(id) {
@@ -24,6 +24,7 @@ export function contents(chapter, current = 0) {
       el('small','',!active ? '准备中' : done ? '已完成' : part === current ? '在读' : '→'))
     nav.append(item)
   })
+  if (storyPath(id)) nav.append(link(storyPath(id),'章末小情景 →','text-link'))
   nav.append(link('exam/' + id,'直接做题 →','text-link'))
   return nav
 }
@@ -31,9 +32,11 @@ export function contents(chapter, current = 0) {
 export function chapterPage(chapter) {
   const page = el('section','narrow')
   const {id,title,level,count,goal} = chapter
+  const start = readingPath(db,id,nextPart(id))
+  const action = start === storyPath(id) ? '继续章末小情景 →' : '从第 ' + ordinal(chapter,nextPart(id)) + ' 节开始 →'
   page.append(el('p','eyebrow',blockName(id) + ' · ' + numberFor(id) + '　' + level + ' · ' + count + ' 节'),
     el('h1','',title),el('p','lead',goal + '。'),contents(chapter),
-    link(studyPath(id,nextPart(id)), '从第 ' + ordinal(chapter,nextPart(id)) + ' 节开始 →', 'button-primary full'))
+    link(start,action,'button-primary full'))
   return page
 }
 
@@ -70,7 +73,7 @@ export function historyPage() {
     const {id, title} = chapter
     if (!available(id)) continue
     const card = el('section')
-    card.append(link(studyPath(id,nextPart(id)),title + ' →','text-link'),
+    card.append(link(readingPath(db,id,nextPart(id)),title + ' →','text-link'),
       el('p','note','完成 ' + completed(db,chapter) + ' / ' + chapter.count + ' 节'))
     for (const attempt of db.papers?.[id]?.attempts ?? []) {
       card.append(el('p','note',new Date(attempt.at).toLocaleString('zh-CN') + '　小考 ' + attempt.score + ' 分'))

@@ -84,7 +84,7 @@ export const risk = {
       scene:'还没买。假设 120 元买进，随后跌到 100 元。你能承受这次少掉 50 元。现金足够，不计费用，只买整股。',
       guess:choice('为了让损失不超过 50 元，最多买几股？',['2 股','3 股','5 股'],0,
         '跌 20 元，2 股少 40 元，3 股就少 60 元了。'),
-      action:'保持 50 元不变。分别试试跌到 110、100 和 90 元。',
+      action:'先用 50 元试算跌到 110、100 和 90 元。在第 1 章留过金额的话，也可以换成自己的数。',
       activity:scenarios('假设每股跌到',['110 元','100 元','90 元'],index => {
         const drop = 10 * (index+1)
         const qty = riskBudget({held:0,current:120,stress:120-drop,cash:1000,budget:50,fee:0,lot:1})

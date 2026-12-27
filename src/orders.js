@@ -40,7 +40,7 @@ export const orders = {
         '你是买家，需要找到愿意卖给你的人。'),
       action:'让卖家把 11 元改成 12 元，看看两边还差多少。',
       activity:{
-        label:'卖家最低要价',unit:'元',min:11,max:15,step:1,start:11,ticks:[11,13,15],
+        label:'卖家最低要价',unit:'元',min:11,max:15,step:1,start:11,choices:['11 元','12 元','13 元','14 元','15 元'],
         evaluate:ask => ({
           heading:'两边差了', value:ask - 10, unit:'元',
           visual:{kind:'compare',bars:[bar('买家最多出',10),bar('卖家最少要',ask)]},

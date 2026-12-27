@@ -1,4 +1,6 @@
 import {findChapter, readingOrder} from './catalog.js'
+import {basics} from './money-basics.js'
+import {price} from './price.js'
 import {orders} from './orders.js'
 import {costs, falling} from './holdings.js'
 import {returns} from './returns.js'
@@ -9,7 +11,7 @@ import {tea} from './tea.js'
 import {risk} from './risk.js'
 
 /** @type {Record<string, import('./story.js').Unit>} */
-export const units = {F2:tea, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, compare, A4:china, U3:us}
+export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, compare, A4:china, U3:us}
 
 export const available = id => Object.hasOwn(units, id)
 
