@@ -1,6 +1,7 @@
 import {el, link, disclosure, jump} from './dom.js'
 import {db, save, snapshot} from './store.js'
-import {chapterPage, contents, historyPage, mapPage} from './outline.js'
+import {chapterPage, contents, historyPage} from './outline.js'
+import {mapPage} from './atlas.js'
 import {findChapter, numberFor, studyPath} from './catalog.js'
 import {progress, oldPath, restoreTools, validPlace} from './progress.js'
 import {units, available, partsOf} from './units.js'
@@ -139,7 +140,7 @@ function render() {
   main.replaceChildren(page)
   const back = chapter && route !== 'chapter'
     ? link('chapter/' + id,(id === 'compare' ? '分岔口' : numberFor(id) + ' ' + chapter.title),'back')
-    : route === 'map' || route === 'progress' ? link('0','返回学习','back') : link('map','课程地图','back')
+    : route === 'map' || route === 'progress' ? link('0','留白投资课','brand') : link('map','课程地图','back')
   const right = el('div','nav-links')
   if (chapter && route !== 'chapter') right.append(link('map','课程地图'))
   else right.append(link('desk','学习档案'))

@@ -60,6 +60,13 @@
   --paragraph-gap: 22px;
   --section-gap: 60px;
   --layout: var(--measure);
+  --wide: 1240px;
+  --chapter-type: 1rem;
+  --opening: 2.25rem;
+  --route-gap: 24px;
+  --step: 44px;
+  --rule: 2px;
+  --heavy: 4px;
   --font: 'Barlow Num', 'PingFang SC', 'HarmonyOS Sans SC', MiSans, 'Microsoft YaHei UI',
     'Microsoft YaHei', 'Noto Sans CJK SC', sans-serif;
   font-family: var(--font);
@@ -76,6 +83,7 @@
   :root {
     --layout: calc(var(--measure) + var(--gutter) + var(--aside));
     --bleed: 0px;
+    --opening: 3.5rem;
     --title: 3.75rem;
     --heading: 1.875rem;
     --lead: 1.125rem;
@@ -181,24 +189,6 @@ main { padding-block-start: var(--gap); min-height: 60vh; }
 blockquote { white-space: pre-wrap; padding: var(--inset); background: var(--soft); margin-block: var(--inset); }
 .exam h2 + p, .history .lead, .chapter .lead { margin-block-end: var(--gap); }
 
-.map { margin-inline: calc(0px - var(--bleed)); }
-.map .shortcuts { gap: 0 var(--inset); margin-block: var(--inset); }
-.block-title { margin-block: 48px var(--gap); scroll-margin: var(--gap); }
-.block-title h2 { font-size: var(--heading); }
-.block-title p { margin-top: var(--tight); font-size: var(--label); }
-.stage { margin-block: 32px; }
-.stage h3 { margin-bottom: 14px; }
-.course-list { list-style: none; padding: 0; }
-.course-list li { border-block-start: 1px solid var(--line); }
-.course-row { display: grid; grid-template-columns: 30px 1fr auto; gap: var(--caption-gap); padding-block: var(--inset); line-height: 1.4; }
-.course-copy { display: grid; gap: 4px; }
-.goal { font-size: var(--label); color: var(--muted); line-height: 1.55; }
-.course-row small { font-size: var(--small); }
-.course-list .current { border-top: 2px solid var(--ink); padding-block-end: var(--gap); }
-.current .chapter-no { font-size: 2.5rem; line-height: 1; font-weight: 600; }
-.current .course-row { grid-template-columns: auto 1fr; gap: var(--inset); padding-bottom: 0; }
-.current strong { font-size: var(--heading); }
-.current .status { display: none; }
 .stack, .fields, .lesson-grid, .depth, .stop { display: grid; gap: var(--gap); }
 .fields label { display: grid; gap: 4px; }
 .fields input, select {
@@ -229,7 +219,6 @@ blockquote { white-space: pre-wrap; padding: var(--inset); background: var(--sof
   .lesson .eyebrow:first-child { margin-top: calc(-1 * var(--gap)); }
 }
 @media (min-width: 680px) {
-  .map { margin-inline: auto; }
   .lesson-grid { grid-template-columns: 1fr 1fr; }
 }
 @media (max-width: 1119px) {
@@ -239,7 +228,6 @@ blockquote { white-space: pre-wrap; padding: var(--inset); background: var(--sof
   main { padding-block-start: 44px; }
   .lesson-start { display: grid; grid-template-columns: var(--measure) var(--aside); gap: var(--gutter); }
   .lesson-start .contents { margin-top: 48px; font-size: var(--nav); }
-  .block-title { margin-block-start: var(--section-gap); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }

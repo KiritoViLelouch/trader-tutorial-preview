@@ -1,83 +1,12 @@
 import {el, link} from './dom.js'
 import {db} from './store.js'
-import {catalog, numberFor, sectionKey, stages, studyPath, blockName, fork} from './catalog.js'
-import {completed, resume, validPlace} from './progress.js'
+import {catalog, numberFor, sectionKey, studyPath, blockName, fork} from './catalog.js'
+import {completed, resume} from './progress.js'
 import {available, partsOf, units} from './units.js'
 
 export function nextPart(id) {
   const part = resume(db,id)
   return units[id]?.parts[part] ? part : partsOf(id)[0]
-}
-
-function result(chapter) {
-  const full = partsOf(chapter.id).length === chapter.count
-  const passed = db.papers?.[chapter.id]?.attempts.some(attempt => attempt.score === 100)
-  const n = completed(db,chapter)
-  if (full && passed) return '✓ 小考通过'
-  if (n) return n + ' / ' + chapter.count + ' 节'
-  if (full) return '查看章节'
-  return '已开 ' + partsOf(chapter.id).length + ' 节'
-}
-
-function row(chapter, current) {
-  const {id,title,level,count,goal} = chapter
-  const entry = el('li',current ? 'current' : '')
-  const open = available(id)
-  const box = open ? link('chapter/' + id,'','course-row') : el('div','course-row')
-  const copy = el('div','course-copy')
-  copy.append(el('strong','',title),el('span','goal',goal),
-    el('small','',level + ' · ' + count + ' 节'))
-  box.append(el('span','chapter-no',numberFor(id)),copy,
-    el('small','status',open ? result(chapter) : '准备中'))
-  entry.append(box)
-  if (current && open) {
-    entry.append(link(studyPath(id,nextPart(id)),db.lastRead?.id === id ? '继续学习 →' : '开始学习 →','button-primary full'))
-  }
-  return entry
-}
-
-function list(group, current) {
-  const list = el('ol','course-list')
-  for (const chapter of catalog.filter(c => c.group === group)) {
-    list.append(row(chapter, chapter.id === current))
-  }
-  return list
-}
-
-function heading(id, title, caption) {
-  const box = el('section','block-title')
-  box.id = 'block-' + id
-  box.append(el('h2','',title),el('p','note',caption))
-  return box
-}
-
-export function mapPage(progress = false) {
-  const root = el('section','narrow map')
-  const focus = validPlace(db.lastRead) ? db.lastRead.id : 'F2'
-  const ready = catalog.filter(c => available(c.id))
-  const full = ready.filter(c => c.count === partsOf(c.id).length)
-  const count = ready.reduce((n,c) => n + completed(db,c), 0)
-  root.append(el('h1','',progress ? '建设进度' : '课程'),
-    el('p','lead', '共 40 章，另有一页市场对照。' + (progress ?
-      '已完成 ' + full.length + ' 章，部分开放 ' + (ready.length - full.length) + ' 章。' :
-      '你已学完 ' + count + ' 节。')))
-  const nav = el('nav','shortcuts')
-  nav.setAttribute('aria-label','跳到课程板块')
-  for (const [id, label] of Object.entries({F:'共同基础',compare:'分岔口',A:'A 股',U:'美股'})) {
-    nav.append(link((progress ? 'progress/' : 'map/') + id,label))
-  }
-  root.append(nav,heading('F','共同基础','17 章 · 前两个阶段学完，就可以任选一个市场。其余阶段随时回来学。'))
-  stages.forEach((stage,i) => {
-    const section = el('section','stage')
-    section.append(el('h3','','第 ' + (i + 1) + ' 阶段 · ' + stage.title),
-      list(stage.id,focus))
-    root.append(section)
-  })
-  const branch = heading('compare','分岔口',fork.goal)
-  branch.append(available('compare') ? link('compare',fork.title + ' →','text-link') : el('p','note','准备中'))
-  root.append(branch,heading('A','A 股','11 章 · 以沪深主板为起点，金额用人民币。'),
-    list('A',focus),heading('U','美股','12 章 · 可独立学习，金额用美元。'),list('U',focus))
-  return root
 }
 
 /** @param {import('./catalog.js').Chapter} chapter */
