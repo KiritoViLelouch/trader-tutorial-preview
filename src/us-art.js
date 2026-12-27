@@ -1,3 +1,4 @@
+import {overnightPrices, intradayPrices} from './art-math.js'
 import {el} from './dom.js'
 import {chart, largeNumber, money, priceTag, setNumber, svg, tone} from './widgets.js'
 import {circuitEvent, quoteClock, indexAt, luldBand, recoveryPercent, tradeDelta} from './art-math.js'
@@ -63,7 +64,6 @@ function historicMarks() {
 /** @param {UsState} state @param {()=>void} save */
 function intraday(state, save) {
   const {node, card, main, side} = artFrame('同一批股票值多少', '模拟持有 20 股')
-  const markets = [[50, 49, 47.5, 45.8, 43.6, 42, 41], [50, 38, 27, 22, 20, 19.4, 19]]
   const clock = ['9:30', '10:30', '11:30', '12:30', '13:30', '14:30', '16:00']
   const choices = artChoices('选择模拟公司的消息', ['东西卖得不好', '新药没通过'], index => {
     state.scenario = index
@@ -95,7 +95,7 @@ function intraday(state, save) {
   function update() {
     const scene = bounded(state.scenario, 1, 0, 1)
     const hour = bounded(state.hour, 0, 0, clock.length - 1)
-    const prices = markets[scene]
+    const prices = intradayPrices[scene]
     const price = prices[hour]
     const change = Math.round(recoveryPercent(prices[0], price) * 10) / 10
     const x = index => 8 + index * (240 / 6)
@@ -319,9 +319,7 @@ function marketPause(state, save) {
 /** @param {UsState} state @param {()=>void} save */
 function overnight(state, save) {
   const {node, card, main, side} = artFrame('计划价和实际卖价', '模拟持有 10 股')
-  const bought = 52
-  const previous = 50
-  const open = 41
+  const {bought, previous, open} = overnightPrices
   const before = [[0, 51.5], [24, 52.2], [50, 51.2], [78, 50.6], [104, 50.9], [130, previous]]
   const after = [[177, open], [200, 41.8], [226, 40.2], [256, 40.6]]
   const height = 260

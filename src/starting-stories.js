@@ -72,6 +72,7 @@ function town(index, choices) {
   if (choices.length === 1) return {
     story:'现在换你扮演新来的买家。最低的要价是 ' + format(ask) + '。茶铺去年赚了 ' + previous +
       ' 万元，大家原先以为今年能赚 ' + guess + ' 万元。',
+    order:picked => picked ? {side:'buy',quantity:1,price:ask} : null,
     prompt:'在公布消息前，你打算怎么办？', choices:['等一等','按 ' + format(ask) + ' 买 1 股'],log
   }
   const latest = choices[1] ? ask : price

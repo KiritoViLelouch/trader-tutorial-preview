@@ -1,7 +1,7 @@
 import {el, link} from './dom.js'
 import {svg} from './widgets.js'
 import {db} from './store.js'
-import {catalog, stages, readingOrder, sectionKey, studyPath} from './catalog.js'
+import {catalog, chaptersIn, stages, readingOrder, sectionKey, studyPath} from './catalog.js'
 import {completed, validPlace, readingPath} from './progress.js'
 import {available, partsOf, units} from './units.js'
 import {nextPart} from './outline.js'
@@ -19,7 +19,7 @@ function difficulty(level) {
 
 function diagram() {
   const path = svg('svg',{class:'atlas-diagram', viewBox:'0 0 350 132',role:'group',
-    'aria-label':'17 章共同基础之后，可任选 A 股或美股。点文字跳到对应板块。'})
+    'aria-label':'' + chaptersIn('F').length + ' 章共同基础之后，可任选 A 股或美股。点文字跳到对应板块。'})
   path.append(svg('path',{fill:'none',stroke:'currentColor','stroke-width':3,
     d:'M2 108H32V98H62V88H92V78H122V68H152V58H204Q222 58 222 42V36Q222 20 240 20H262M204 58Q222 58 222 74V80Q222 96 240 96H262'}),
   svg('text',{x:2,y:128,class:'caption'},'从零开始'))
@@ -29,9 +29,9 @@ function diagram() {
       svg('text',{x,y,class:'name'},title),svg('text',{x,y:y+18,class:'caption'},count + ' 章'))
     path.append(item)
   }
-  label('F',42,42,'共同基础',17)
-  label('A',272,20,'A 股',11)
-  label('U',272,96,'美股',12)
+  label('F',42,42,'共同基础',chaptersIn('F').length)
+  label('A',272,20,'A 股',chaptersIn('A').length)
+  label('U',272,96,'美股',chaptersIn('U').length)
   return path
 }
 
@@ -55,7 +55,7 @@ function entry(chapter) {
   row.id = 'entry-' + id
   const summary = el('summary')
   const copy = el('span','entry-copy')
-  copy.append(el('span','entry-name',title), el('small','',count + ' 节，' + status(chapter)))
+  copy.append(el('span','entry-name',title), el('small','',(count ? count + ' 节，' : '') + status(chapter)))
   summary.append(el('span','entry-id',id.replace(/^F/,'')),copy,difficulty(level))
   const children = el('ol','entry-parts')
   for (const n of readingOrder(chapter)) {
@@ -66,7 +66,9 @@ function entry(chapter) {
       el('span','',text + (planned ? '' : '（准备中）')))
     children.append(item)
   }
-  row.append(summary,children)
+  row.append(summary)
+  if (count) row.append(children)
+  else row.append(el('p','note',chapter.goal + '。'))
   if (available(id)) row.append(link('chapter/' + id,'进入这一章 →','text-link'))
   return row
 }
@@ -136,13 +138,13 @@ function opening(progress) {
     const ready = catalog.filter(c => available(c.id))
     const full = ready.filter(c => c.count === partsOf(c.id).length)
     lead.append(el('h1','','建设进度'),el('p','lead',
-      '共 40 章。已完成 ' + full.length + ' 章，部分开放 ' + (ready.length - full.length) +
+      '共 ' + catalog.length + ' 章。已完成 ' + full.length + ' 章，部分开放 ' + (ready.length - full.length) +
       ' 章，准备中 ' + (catalog.length - ready.length) + ' 章。分岔口' +
       (available('compare') ? '已开放。' : '准备中。')))
   } else {
     const headline = el('h1')
     headline.append('先走一段共同的路，',el('br'),'再分成两条')
-    lead.append(headline,el('p','lead','从什么都不懂开始。17 章基础两边都用得上，之后只学一边也行。'))
+    lead.append(headline,el('p','lead','从什么都不懂开始。' + chaptersIn('F').length + ' 章基础两边都用得上，之后只学一边也行。'))
   }
   const resume = validPlace(db.lastRead) && units[db.lastRead.id]?.parts[db.lastRead.part]
   const id = resume ? db.lastRead.id : 'F1'
@@ -155,8 +157,8 @@ function opening(progress) {
 export function mapPage(progress = false) {
   const root = el('section','atlas')
   const branches = el('div','branches')
-  branches.append(market('A','A 股','11 章，人民币'),market('U','美股','12 章，美元'))
+  branches.append(market('A','A 股',chaptersIn('A').length + ' 章，人民币'),market('U','美股',chaptersIn('U').length + ' 章，美元'))
   root.append(opening(progress),foundation(),crossing(),branches,
-    el('p','atlas-caption note','点章名可以展开目录。黑色粗字的章已经开放，可以跳着学。只买指数基金、不做交易，也是一种选择。'))
+    el('p','atlas-caption note','点章名可以展开目录。标为可以学的章已经开放，可以跳着学。只买指数基金、不做交易，也是一种选择。'))
   return root
 }

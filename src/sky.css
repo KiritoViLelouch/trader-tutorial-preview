@@ -1,0 +1,31 @@
+.sky, .live { position: absolute; inset: 0; pointer-events: none; user-select: none; }
+.sky { container-type: size; isolation: isolate; overflow: hidden; }
+.cam {
+  position: absolute; top: 0; left: 0; aspect-ratio: 9 / 16;
+  height: max(106cqh, 177.8cqw, min(117cqh, 255.8cqw));
+  will-change: transform;
+}
+@media (min-aspect-ratio: 1 / 1) {
+  .cam { aspect-ratio: 3 / 2; height: max(120cqh, 66.7cqw); }
+}
+.bg { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: left center; }
+.bg.enter { animation: reveal .7s ease-in-out; }
+@keyframes reveal { from { opacity: 0; } }
+.live { z-index: 2; display: none; }
+.app:is(.start,.menu-open) .live { display: block; }
+.live svg { position: absolute; width: 26px; height: 26px; margin: -13px; opacity: 0; animation: twinkle ease-in-out infinite; }
+@keyframes twinkle {
+  0%, 100% { opacity: 0; transform: scale(.6); }
+  50% { opacity: .85; transform: scale(1); }
+}
+.live i {
+  position: absolute; width: 92px; height: 1.5px; opacity: 0;
+  background: linear-gradient(90deg, var(--white), var(--meteor) 25%, transparent);
+  transform-origin: 0 50%; animation: meteor 52s linear infinite;
+}
+@keyframes meteor {
+  0%, 97.4% { opacity: 0; transform: rotate(-33deg) translateX(0); }
+  97.8% { opacity: .9; }
+  99% { opacity: .75; }
+  99.7%, 100% { opacity: 0; transform: rotate(-33deg) translateX(-270px); }
+}

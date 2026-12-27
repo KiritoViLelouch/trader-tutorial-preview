@@ -1,4 +1,5 @@
 import {el, link, button, jump} from './dom.js'
+import {settlement} from './dialog.js'
 import {db, save} from './store.js'
 import {radioOptions, numericInput, textInput} from './widgets.js'
 import {feedback, startPaper, extendPaper, submit, retry, variant, displayAnswer} from './tasks.js'
@@ -134,12 +135,18 @@ export function exam(chapter) {
   const taskAt = i => variant(tasks[i], paper.marks[i].turn)
   const topic = i => questions[i].topic
 
+  function repeat() {
+    retry(paper)
+    refresh()
+  }
+
   function showForm() {
+    const opened = performance.now()
     const form = el('form','exam-form')
     const left = paper.marks.filter(mark => !mark.ok).length
     const outline = left < tasks.length ? '答对的题已保留，只重做 ' + left + ' 题。' :
       '共 ' + tasks.length + ' 题，分值相同。开放题用于自评，不计分。'
-    page.append(el('h1','',title),el('p','lead','小考 · ' + outline))
+    page.append(el('p','lead','小考 · ' + outline))
     const fields = new Map()
     paper.marks.forEach((mark, i) => {
       if (mark.ok) return
@@ -184,7 +191,10 @@ export function exam(chapter) {
         }
       }
       submit(paper,tasks)
+      const missed = questions.filter((_,i) => !paper.marks[i].ok).map(q => q.topic)
+      const seconds = Math.floor((performance.now()-opened)/1000)
       refresh()
+      settlement({total:tasks.length,missed,seconds,chapter:id},repeat)
     }
     page.append(form)
   }
@@ -192,7 +202,7 @@ export function exam(chapter) {
   function showReport() {
     const attempt = paper.attempts.at(-1)
     const fails = paper.marks.filter(mark => !mark.ok).length
-    const score = el('h1','score',String(attempt.score))
+    const score = el('div','score',String(attempt.score))
     score.append(el('small','',' / 100'))
     const table = el('table','grade')
     table.setAttribute('aria-label','逐题批改')
@@ -225,10 +235,7 @@ export function exam(chapter) {
       el('h2','','开放题自评'),el('p','',unit.reflection))
     if (paper.reflection.trim()) page.append(el('blockquote','',paper.reflection))
     page.append(el('p','',unit.check),
-      button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', () => {
-        retry(paper)
-        refresh()
-      },'button-primary full'),nextSteps(id))
+      button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(id))
   }
 
   function refresh() {

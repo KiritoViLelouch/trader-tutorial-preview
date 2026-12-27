@@ -1,3 +1,4 @@
+import {confirmTrade} from './dialog.js'
 import {el} from './dom.js'
 import {planOutcome, parseTrigger, reaction} from './discipline.js'
 import {artAction, artChoices, live, signedWhole, yuan} from './stock-art.js'
@@ -18,7 +19,7 @@ function pricePath(prices) {
   graphic.setAttribute('viewBox', '0 0 320 108')
   const low = Math.min(...prices)
   const spread = Math.max(...prices) - low || 1
-  const points = prices.map((price, index) => ({x: 28 + 88 * index, y: 72 - 49 * (price - low) / spread}))
+  const points = prices.map((price, index) => ({x: 32 + 85 * index, y: 74 - 44 * (price - low) / spread}))
   graphic.append(svg('polyline', {
     class: 'chart-curve', points: points.map(({x, y}) => x + ',' + y).join(' ')
   }))
@@ -54,7 +55,12 @@ export function disciplineArt(state, save) {
   const prompt = live(el('p', 'art-explain'))
   prompt.tabIndex = -1
   const buttons = el('div', 'art-actions')
-  buttons.append(artAction(choiceLabels.follow, () => choose('follow'), 'secondary'),
+  buttons.append(artAction(choiceLabels.follow, () => {
+    const plan = currentPlan()
+    if (!plan) return
+    confirmTrade({side:'sell',quantity:5,price:planOutcome(plan.trigger,routeIndex()).first,
+      description:'按眼下有人愿意出的价钱卖完。'},() => choose('follow'))
+  }, 'secondary'),
     artAction(choiceLabels.wait, () => choose('wait'), 'secondary'))
   const results = el('div')
   const scenarios = artChoices('选择走势', routes, index => {

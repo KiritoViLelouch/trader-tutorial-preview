@@ -34,5 +34,9 @@ export function disclosure(title, body) {
 export function jump(node) {
   node.tabIndex = -1
   node.focus({preventScroll: true})
-  node.scrollIntoView({block: 'start'})
+  const page = node.closest('#page')
+  if (page && page !== node) {
+    const offset = node.getBoundingClientRect().top - page.getBoundingClientRect().top
+    page.scrollTop += offset - (parseFloat(getComputedStyle(page).scrollPaddingTop) || 0)
+  }
 }

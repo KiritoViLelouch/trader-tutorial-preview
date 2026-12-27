@@ -12,6 +12,12 @@ export const stages = [
   {id:'S6', title:'管住自己，检验方法', level:'高阶'}
 ]
 
+// 新大纲只定了这些章的主题。没有确定小节时不猜节数，也不生成地址。
+/** @returns {Chapter} */
+function plannedA(number, title, level, goal) {
+  return {id:'A' + number, group:'A', title, level, goal, count:0, sections:[]}
+}
+
 /** @type {Chapter[]} */
 export const catalog = [
   {
@@ -75,14 +81,14 @@ export const catalog = [
     planned:['利率变化会怎样', '物价涨，谁受得了', '经济的冷和热']
   },
   {
-    id:'F14', group:'S5', title:'K 线和成交量', level:'进阶', count:5,
+    id:'F14', group:'S5', title:'K 线和成交量', level:'进阶', count:4,
     goal:'把每天的价格和交易数量画出来', sections:[],
-    planned:['一天的价格，压成一根', '实体、上影、下影', '为什么收盘高过开盘却还跌了', '放量是和谁比', '价和量放在一起看']
+    planned:['一天的价格，压成一根', '实体、上影、下影怎么量', '今天是阳线，为什么还是跌了', '成交量：放量是和谁比']
   },
   {
-    id:'F15', group:'S5', title:'均线、支撑和压力', level:'进阶', count:5,
+    id:'F15', group:'S5', title:'均线、支撑和压力', level:'进阶', count:4,
     goal:'看一段时间的平均价格和变化', sections:[],
-    planned:['均线是怎么算的', '碰到、站上、站稳', '支撑和压力', '布林线', '这些到底有没有用']
+    planned:['均线是怎么算出来的', '碰到线、站上线、站稳，是三件事', '支撑和压力', '指标到底有没有用：看证据']
   },
   {
     id:'F16', group:'S6', title:'管住自己', level:'高阶', count:4,
@@ -114,40 +120,39 @@ export const catalog = [
     goal:'算出价格边界，看看排队后能否卖出', sections:['今天最高、最低多少钱', '排在最高价上的队伍', '到了最低价却卖不掉', '新上市的前五个交易日']
   },
   {
-    id:'A5', group:'A', title:'100 股起买，费用怎么算', level:'基础', count:4,
+    id:'A5', group:'A', title:'100 股起买', level:'基础', count:4,
     goal:'先算一笔买卖要准备多少钱', sections:[],
     planned:['一手要多少钱', '佣金、过户费、印花税', '小额买卖为什么不划算', '零股怎么卖']
   },
-  {
-    id:'A6', group:'A', title:'看盘软件怎么看', level:'进阶', count:5,
-    goal:'从报价和数量看买卖双方在做什么', sections:[],
-    planned:['五档盘口', '分时图和均价线', '换手率', '量比', '内盘外盘']
-  },
-  {
-    id:'A7', group:'A', title:'A 股公司怎么看', level:'进阶', count:4,
-    goal:'读懂公司定期公开的经营信息', sections:[],
-    planned:['财报什么时候出', '归母净利润', '分红和持股时间的税', 'ST 和退市']
-  },
-  {
-    id:'A8', group:'A', title:'大盘、主线、龙头', level:'高阶', count:5,
-    goal:'把看得见的交易和自己的猜测分开', sections:[],
-    planned:['几个指数各代表谁', '从大盘到个股', '涨停板', '龙虎榜', '什么时候失灵']
-  },
-  {
-    id:'A9', group:'A', title:'做 T 和网格', level:'高阶', count:3,
-    goal:'用已有股票反复买卖，会遇到什么风险', sections:[],
-    planned:['为什么要先有底仓', '省了多少，错了亏多少', '网格怎么设']
-  },
-  {
-    id:'A10', group:'A', title:'借钱、借股和期权', level:'高阶', count:4,
-    goal:'借钱交易怎样影响损失', sections:[],
-    planned:['融资怎么放大亏损', '强制平仓', '融券现在的限制', '交易所里的期权']
-  },
-  {
-    id:'A11', group:'A', title:'A 股模拟账户', level:'综合', count:3,
-    goal:'用十个交易日练习执行和回顾', sections:[],
-    planned:['走 10 个交易日', '写计划、下单', '复盘']
-  },
+  plannedA(6, '屏幕上都是什么', '基础', '大盘和个股、五档盘口、排名表'),
+  plannedA(7, '分时图', '基础', '两条线、回调、角度、波长、价格区间'),
+  plannedA(8, '每天看盘看什么', '基础', '竞价、开盘、盘中、尾盘各看什么'),
+  plannedA(9, '一根 K 线', '进阶', '日线、周线、月线，同一根出现在高位和低位有什么不同'),
+  plannedA(10, '几根 K 线和缺口', '进阶', '组合怎么读，缺口有哪几种'),
+  plannedA(11, '成交量和价格', '进阶', '量增、量缩配上涨、跌、平，突然放出巨量'),
+  plannedA(12, '均线', '进阶', '几条均线怎么排列、葛兰碧八条法则'),
+  plannedA(13, '常见指标', '进阶', '布林线、MACD、KDJ、RSI、EXPMA、CCI、BBI'),
+  plannedA(14, '趋势和整理', '进阶', '通道、旗形、三角形、楔形、矩形'),
+  plannedA(15, '顶和底', '进阶', '头肩、双底、圆底、V 形、岛形，中继和反转'),
+  plannedA(16, '止损和止盈', '进阶', '止损位置怎么挑、怎么止盈，当天卖不掉和跌停卖不出时怎么办'),
+  plannedA(17, '套牢以后', '进阶', '等、拔档子、调仓、换股、割肉；补仓只留一道回想题'),
+  plannedA(18, '先避开有问题的公司', '进阶', '财报、ST、大股东减持、限售股解禁'),
+  plannedA(19, '大盘在什么环境', '进阶', '牛市、熊市、猴市、牛皮市'),
+  plannedA(20, '市场情绪', '进阶', '涨跌家数、涨幅榜、连板股、前排和后排'),
+  plannedA(21, '大盘、主线和龙头', '高阶', '主线怎么形成，和短热点差在哪'),
+  plannedA(22, '热点和板块轮动', '高阶', '热点的五个阶段，龙头卡位和异动'),
+  plannedA(23, '龙头股怎么冒出来', '高阶', '辨识度、题材、流通盘、涨停'),
+  plannedA(24, '龙头股的四个阶段', '高阶', '启动、拉升、分歧、退潮'),
+  plannedA(25, '主力留下的痕迹', '高阶', '建仓、洗盘、试盘、拉升的说法从哪来'),
+  plannedA(26, '骗线和出货', '高阶', '上下影线骗线、出货征兆、除权和填权'),
+  plannedA(27, '龙虎榜', '高阶', '榜上有什么，游资和资金流怎么看'),
+  plannedA(28, '涨停板', '高阶', '一字板、T 字板、打开和回封、逆势涨停'),
+  plannedA(29, '短线选股', '高阶', '开盘半小时、黑马、新股和次新股'),
+  plannedA(30, '龙头战法', '高阶', '打板、首阴、反包、切换、接力、二次启动'),
+  plannedA(31, '做 T 和网格', '高阶', '为什么要先有底仓，网格怎么设'),
+  plannedA(32, '不同行情，不同做法', '高阶', '四种市场各自的打法，短线口诀'),
+  plannedA(33, '借钱、借股和期权', '高阶', '融资怎么放大亏损，什么时候会被强制卖出'),
+  plannedA(34, '十天模拟账户', '综合', '把前面学的连起来用'),
   {
     id:'U1', group:'U', title:'进场之前', level:'基础', count:4,
     goal:'了解居住地、投资渠道与换钱成本', sections:[],
@@ -208,6 +213,8 @@ export const catalog = [
     planned:['走 10 个交易日', '中间有一次财报', '写计划、下单、复盘']
   }
 ]
+
+export const chaptersIn = prefix => catalog.filter(chapter => chapter.id.startsWith(prefix))
 
 export const fork = {
   id:'compare', title:'A 股和美股，哪里不一样？', group:'compare', level:'基础',

@@ -1,3 +1,4 @@
+import {confirmTrade} from './dialog.js'
 import {el} from './dom.js'
 import {artAction,artFrame,artStepper,live,whole,yuan} from './stock-art.js'
 import {handshake,latest,messages,walkOffers,totalValue} from './price-math.js'
@@ -16,9 +17,14 @@ export function negotiate(state,save) {
     save()
   })
   const confirm = artAction('问卖家愿不愿意',()=>{
-    state.asked=true
-    render()
-    save()
+    function askSeller() {
+      state.asked=true
+      render()
+      save()
+    }
+    const {price} = handshake(state.offer ?? 8)
+    if (price) confirmTrade({side:'buy',price,quantity:1,name:'茶铺股票'},askSeller)
+    else askSeller()
   })
   const response = live(el('p','art-explain'))
   card.append(ask,bid.node,confirm,response)

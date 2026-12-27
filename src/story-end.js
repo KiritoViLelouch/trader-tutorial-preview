@@ -1,7 +1,10 @@
+import {currentFrame} from './story.js'
+import {confirmTrade} from './dialog.js'
 import {el} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
-/** @typedef {{story:string, prompt:string, choices:string[], log:string[]}} StoryFrame */
+/** @typedef {{story:string, prompt:string, choices:string[], log:string[],
+ * order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
 /** @typedef {{variantIndex?:number, choices?:number[]}} StoryState */
 
@@ -34,20 +37,7 @@ export function vignette(state, save, model) {
   focus.append(status, narrative, prompt)
   card.append(title, focus, steps, back, restart, variants.node)
 
-  function current() {
-    const index = Number.isInteger(state.variantIndex) && state.variantIndex >= 0 &&
-      state.variantIndex < model.variants.length ? state.variantIndex : 0
-    const choices = []
-    let frame = model.frame(index, choices)
-    if (Array.isArray(state.choices)) {
-      for (const decision of state.choices.slice(0, model.steps)) {
-        if (!Number.isInteger(decision) || decision < 0 || decision >= frame.choices.length) break
-        choices.push(decision)
-        frame = model.frame(index, choices)
-      }
-    }
-    return {index, choices, frame}
-  }
+  const current = () => currentFrame(model,state)
 
   function render(moveFocus = false) {
     const {index, choices, frame} = current()
@@ -56,9 +46,14 @@ export function vignette(state, save, model) {
     narrative.textContent = frame.story
     prompt.textContent = frame.prompt
     steps.replaceChildren(...frame.choices.map((text, picked) => artAction(text, () => {
-      state.choices = [...choices, picked]
-      render(true)
-      save()
+      function advance() {
+        state.choices = [...choices, picked]
+        render(true)
+        save()
+      }
+      const order = frame.order?.(picked)
+      if (order) confirmTrade(order,advance,'story')
+      else advance()
     }, 'secondary')))
     side.update(frame.log.length
       ? frame.log.map((text, step) => ({label: '第 ' + (step + 1) + ' 步', value: '', detail: text}))

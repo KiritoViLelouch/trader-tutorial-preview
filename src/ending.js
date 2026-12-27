@@ -18,6 +18,7 @@ function shop(index, choices) {
   const cost = 1000
   if (!choices.length) return {
     story:'一家新茶铺想凑齐开店的钱。它把公司分成 100 股，每股 1,000 元。这笔钱可以全部亏掉。这里先不算税和买卖费用。',
+    order:picked => ({side:'buy',quantity:picked ? 5 : 2,price:cost,name:'茶铺股票'}),
     prompt:'你拿多少份？',choices:['买 2 股','买 5 股'],log
   }
   const count = choices[0] ? 5 : 2
@@ -25,12 +26,15 @@ function shop(index, choices) {
   const dividend = count * perShare
   log.push('付出 ' + format(invested) + '，拥有茶铺的 ' + count + '%。')
   if (choices.length === 1) return {
+    account:{start:invested,now:invested,note:'分红前'},
     story:'第一年结束。店里决定拿 ' + format(perShare * 100) + ' 分给全部 100 股。你有 ' + count + ' 股。',
     prompt:'你能分到多少钱？',choices:[format(perShare),format(dividend)],log
   }
   log.push((choices[1] ? '算对了。' : '别只算一股。') + '每股 ' + format(perShare) + '，你共领到 ' + format(dividend) + '。')
   if (choices.length === 2) return {
+    account:{start:invested,now:dividend+offer*count,note:'含分红，按出价算'},
     story:'分完钱后，有人愿意每股出 ' + format(offer) + ' 买走你的股票。茶铺接下来可能赚，也可能赔。',
+    order:picked => picked === 2 ? null : {side:'sell',quantity:picked ? 1 : count,price:offer,name:'茶铺股票'},
     prompt:'现在怎么做？',choices:['全部卖掉','只卖 1 股','都留着'],log
   }
   const sold = choices[2] === 0 ? count : choices[2] === 1 ? 1 : 0
@@ -42,6 +46,7 @@ function shop(index, choices) {
   const net = behind + sold*offer + dividend - invested
   log.push('关店分回 ' + format(behind) + '。合计收到 ' + format(behind+sold*offer+dividend) + '，减去买时花的 ' + format(invested) + '。')
   return {
+    account:{start:invested,now:invested+net,note:'含分红和关店分回的钱'},
     story:'第二年店主决定关店。卖掉东西一共得到 ' + format(proceeds) +
       '，付完 5 万元欠款，每股还能分回 ' + format(pool/100) + '。你余下的 ' + held + ' 股分到 ' + format(behind) + '。',
     prompt:'算上分红和转卖，你' + (net > 0 ? '赚了 ' : net < 0 ? '亏了 ' : '不赚不亏') +
@@ -58,16 +63,21 @@ function priceWalk(index, choices) {
   const log = []
   if (!choices.length) return {
     story:'晴天茶铺每股 10 元。这一次，先定股数再决定哪天卖。没有额外收支。',
+    order:picked => ({side:'buy',quantity:picked ? 6 : 1,price:10}),
     prompt:'第一天买多少？',choices:['买 1 股','买 6 股'],log
   }
   log.push('买入 ' + units + '，花了 ' + format(10*qty) + '。')
   const today = tradeDelta(10,dayTwo,qty)
   if (choices.length === 1) return {
+    account:{start:10*qty,now:dayTwo*qty,day:2},
     story:'第二天，有人想出每股 ' + format(dayTwo) + '。你手里的 ' + units + ' 现在值 ' + format(dayTwo*qty) + '。',
+    order:picked => picked ? {side:'sell',quantity:qty,pending:true,description:'明天再卖，价钱还不知道。'} :
+      {side:'sell',quantity:qty,price:dayTwo},
     prompt:'你接受这个价格，还是留到明天再卖？', choices:['今天全卖','明天全卖'], log
   }
   const late = choices[1] === 1
   const exit = late ? dayThree : dayTwo
+  const balance = {start:10*qty,now:exit*qty,day:3,note:'已卖出'}
   const profit = tradeDelta(10,exit,qty)
   const rate = returnPercent(profit,10*qty)
   const answer = rate + '%'
@@ -75,12 +85,14 @@ function priceWalk(index, choices) {
   const options = late ? [distraction,answer] : [answer,distraction]
   log.push('第二天' + (late ? '没卖，当天的账面盈亏是 ' : '卖完，盈亏确定为 ') + format(today) + '。')
   if (choices.length === 2) return {
+    account:balance,
     story:'第三天，股价到了 ' + format(dayThree) + '。' +
       (late ? '你按这个价格卖完了。' : '你昨天已经卖完。'),
     prompt:'按自己卖出的价钱算，收益率是多少？',choices:options,log
   }
   log.push('你选了 ' + options[choices[2]] + '。卖价 ' + format(exit) + '，每股盈亏 ' + format(exit-10) + '。')
   return {
+    account:balance,
     story:(options[choices[2]] === answer ? '算对了。' : '用卖掉那天的价格来算。') + '收到 ' + format(exit*qty) +
       '，减去 ' + format(10*qty) + '，盈亏是 ' + format(profit) + '。除以买入时花的钱，收益率是 ' + answer + '。',
     prompt:profit < 0 ? '把收回的钱变回原来的金额，还得涨 ' + recoveryPercent(exit,10) + '%。' :
@@ -101,14 +113,19 @@ function sellInLine(index, choices) {
   }
   log.push((choices[0] ? '要从昨天收盘算。' : '算对了。') + format(paid) + ' × 0.9 ＝ ' + format(first) + '。')
   if (choices.length === 1) return {
+    account:{start:paid*100,now:first*100,day:1},
     story:'已有 200 股等着卖。上午没有买家，又有 400 股加入。下午才有人来买，一共只接下 400 股。按加入顺序成交，没人退出。',
+    order:picked => ({side:'sell',quantity:100,price:first,pending:true,
+      description:picked ? '中午前挂单，排到 600 股后面。' : '开盘挂单，排到 200 股后面。'}),
     prompt:'回到早上，选一个挂单时间。',choices:['紧跟开盘的 200 股','中午前排到 600 股后面'],log
   }
   const filled = choices[1] === 0
   log.push(filled ? '前面 200 股卖完，轮到你的 100 股，成交。' : '还剩 200 股排在你前面，今天没卖掉。')
   const exit = filled ? first : second
+  const balance = {start:paid*100,now:exit*100,day:2}
   const loss = -tradeDelta(paid,exit,100)
   if (choices.length === 2) return {
+    account:balance,
     story:'当天收在 ' + format(first) + '。第二天又跌停，价钱是 ' + format(second) + '。' +
       (filled ? '你的股票昨天已经卖掉了。' : '你重新挂单，这次有人买走了全部 100 股。'),
     prompt:'按真正卖掉的价格，你一共亏了多少？',
@@ -116,6 +133,7 @@ function sellInLine(index, choices) {
   }
   log.push('按 ' + format(exit) + ' 卖掉，收回 ' + format(exit * 100) + '。')
   return {
+    account:balance,
     story:(choices[2] === choices[1] ? '算对了。' : '先找成交的那一天。') +
       '原来花了 ' + format(100 * paid) + '，收回 ' + format(exit * 100) + '，实际亏了 ' + format(loss) + '。',
     prompt:'回去换一次挂单时间。两天的价格都没变，为什么亏的钱变了？',choices:[],log
@@ -131,23 +149,28 @@ function night(index, choices) {
   const log = []
   if (!choices.length) return {
     story:'收盘前，你按每股 ' + format(close,'美元') + ' 买入，股价没再变。这次先不算税费。',
+    order:picked => ({side:'buy',quantity:picked ? 20 : 5,price:close,unit:'美元'}),
     prompt:'带多少股过夜？',choices:['5 股','20 股'],log
   }
   log.push('买了 ' + count + ' 股，付出 ' + format(count*close,'美元') + '。')
   if (choices.length === 1) return {
+    account:{start:count*close,now:count*close,day:1,unit:'美元'},
     story:'你设好一个条件，明天只要到达或跌破指定价格，就开始卖出全部股票。',
     prompt:'哪一个价格启动卖出？',choices:[format(close-1,'美元'),format(close-2,'美元')],log
   }
+  const balance = {start:count*close,now:count*open,day:2,unit:'美元'}
   const estimate = -tradeDelta(close,planned,count)
   const actual = -tradeDelta(close,open,count)
   log.push('你写了 ' + format(planned,'美元') + '。按这个价估算，会亏 ' + format(estimate,'美元') + '。')
   const answers = [format(estimate,'美元'),format(actual,'美元')]
   if (choices.length === 2) return {
+    account:balance,
     story:'天亮了。第一笔直接到了 ' + format(open,'美元') + '，你的 ' + count + ' 股也全按这个价卖掉。',
     prompt:'这次实际亏了多少？',choices:answers,log
   }
   log.push('实际每股亏了 ' + format(close-open,'美元') + '，共亏 ' + format(actual,'美元') + '。')
   return {
+    account:balance,
     story:(choices[2] ? '算对了。' : '别用启动时写的价格来算。') + '实际比原来估计的多亏 ' + format(actual-estimate,'美元') + '。',
     prompt:'先只换启动价格，再只换股数。哪一种能改变这次实际亏掉的钱？',choices:[],log
   }

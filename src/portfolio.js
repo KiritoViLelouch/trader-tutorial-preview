@@ -1,5 +1,5 @@
 import {button, el} from './dom.js'
-import {config, position} from './simulation.js'
+import {averagingOrders, config, position} from './simulation.js'
 import {chart, largeNumber, ledger, money, range, setNumber, svg, tone} from './widgets.js'
 
 /** @typedef {{spot?:number, firstLots?:number, secondLots?:number, firstPrice?:number, secondPrice?:number, future?:number, useExample?:boolean}} PortfolioState */
@@ -203,9 +203,9 @@ function purchaseStacks() {
   const figure = chart('', 'averaging-stack-plot')
   axis.setAttribute('aria-hidden', 'true')
   axis.append(
-    svg('line', {x1: 0, x2: '100%', y1: 101, y2: 101, class: 'chart-zero'}),
-    svg('text', {x: 0, y: 154, class: 'chart-tick'}, '70'),
-    svg('text', {x: '100%', y: 154, class: 'chart-tick', 'text-anchor': 'end'}, '160')
+    svg('line', {x1: 0, x2: '100%', y1: 121, y2: 121, class: 'chart-zero'}),
+    svg('text', {x: 0, y: 141, class: 'chart-tick'}, '70'),
+    svg('text', {x: '100%', y: 141, class: 'chart-tick', 'text-anchor': 'end'}, '160')
   )
   node.append(axis, figure)
   const oldBreakEven = position('base', 100).breakeven
@@ -218,38 +218,40 @@ function purchaseStacks() {
       if (qty) quantities.set(price, qty + (quantities.get(price) ?? 0))
     }
     const stacks = [...quantities].sort(([first], [second]) => first - second)
-    const pitch = Math.min(9, 61 / Math.max(...quantities.values()))
+    const pitch = Math.min(9, 52 / Math.max(...quantities.values()))
     const fields = stacks.flatMap(([price, qty], index) => {
-      const lastNear = stacks[index - 1] && price - stacks[index - 1][0] < 13
-      const nextNear = stacks[index + 1] && stacks[index + 1][0] - price < 13
+      const lastNear = stacks[index - 1] && price - stacks[index - 1][0] < 18
+      const nextNear = stacks[index + 1] && stacks[index + 1][0] - price < 18
       const minimumDistance = Math.min(
         price - (stacks[index - 1]?.[0] ?? (price - 5)),
         (stacks[index + 1]?.[0] ?? (price + 5)) - price
       )
       const width = pct(Math.min(5, 0.84 * minimumDistance / 90 * 100))
-      const top = 100 - qty * pitch
+      const top = 120 - qty * pitch
       const anchor = price < 76 ? 'start' : price > 154 ? 'end' : 'middle'
-      const labelOffset = lastNear || nextNear ? (index % 2 ? -20 : -5) : -5
+      // 买价接近时三摞股数各占一行，避免后画的一摞压住前面的数字。
+      const labelOffset = lastNear || nextNear ? 63 - 22 * index - top : -6
       const leader = svg('line', {x1: x(price), x2: x(price), y1: top - 1, y2: top + labelOffset + 2, class: 'chart-reference'})
       const label = svg('text', {
         x: x(price), y: top, dy: labelOffset, 'text-anchor': anchor, class: 'chart-tick chart-label'
       }, sharesText(qty))
       const bars = Array.from({length: qty}, (_, bar) => svg('rect', {
-        x: x(price), y: 99 - (bar + 1) * pitch, width, height: pitch - 2,
+        x: x(price), y: 119 - (bar + 1) * pitch, width, height: pitch - 2,
         class: 'averaging-share'
       }))
       return [...bars, leader, label]
     })
-    const moved = Math.abs(breakEven - oldBreakEven) >= 0.005
-    if (moved) {
+    // 两个回本价可能只差几分钱，保留各自在价格轴上的位置，分行标值。
+    if (Math.abs(breakEven - oldBreakEven) >= 0.005) {
       fields.push(
-        svg('text', {x: x(oldBreakEven), y: 117, 'text-anchor': 'middle', class: 'chart-tick'}, '△'),
-        svg('text', {x: x(oldBreakEven), y: 117, dx: 10, class: 'chart-tick chart-label'}, '原来 ' + money(oldBreakEven))
+        svg('text', {x: x(oldBreakEven), y: 141, 'text-anchor': 'middle', class: 'chart-tick'}, '△'),
+        svg('text', {x: x(oldBreakEven), y: 141, dx: -10, 'text-anchor': 'end', class: 'chart-tick chart-label'}, '原来 ' + money(oldBreakEven))
       )
     }
+    const left = breakEven >= 115
     fields.push(
-      svg('text', {x: x(breakEven), y: 117, 'text-anchor': 'middle'}, '▲'),
-      svg('text', {x: x(breakEven), y: 136, 'text-anchor': 'middle', class: 'chart-label'}, '回本约 ' + money(breakEven))
+      svg('text', {x: x(breakEven), y: 165, 'text-anchor': 'middle'}, '▲'),
+      svg('text', {x: x(breakEven), y: 165, dx: left ? -10 : 10, 'text-anchor': left ? 'end' : 'start', class: 'chart-label'}, '回本约 ' + money(breakEven))
     )
     figure.replaceChildren(...fields)
     figure.setAttribute('aria-label',
@@ -286,14 +288,12 @@ function scenarioChart(choose) {
   /** @param {import('./simulation.js').Purchase[]} buys @param {ReturnType<typeof position>} sample @param {number} current */
   function update(buys, sample, current) {
     const values = scenarios.map(price => position('base', price, buys).net)
-    const high = Math.max(1, ...values)
-    const low = Math.max(1, high * 0.18, ...values.map(value => -value))
-    const axis = low / (low + high)
-    node.style.setProperty('--scenario-zero', pct(axis * 100))
+    // 两侧用同一比例尺，让零点固定在中间。
+    const scale = Math.max(1, ...values.map(Math.abs))
     rows.forEach(({row, bar, amount, price}, index) => {
       const value = values[index]
-      const length = Math.abs(value) / (low + high)
-      bar.style.setProperty('--scenario-start', pct((value < 0 ? axis - length : axis) * 100))
+      const length = Math.abs(value) / (2 * scale)
+      bar.style.setProperty('--scenario-start', pct((value < 0 ? 0.5 - length : 0.5) * 100))
       bar.style.setProperty('--scenario-length', pct(length * 100))
       amount.textContent = signed(value)
       bar.dataset.tone = amount.dataset.tone = tone(value)
@@ -416,14 +416,7 @@ export function compareAveraging(state, save) {
     value:state.future ?? 150, format:priceText, showValue:false, onInput:choose
   })
   const prices = scenarioChart(choose)
-  const standard = [{price:120,qty:2},{price:110,qty:3}]
-  const earlier = [
-    {price:state.firstPrice ?? 120,qty:state.firstLots ?? 2},
-    {price:state.secondPrice ?? 110,qty:state.secondLots ?? 3}
-  ]
-  const prior = position('base',100,earlier)
-  const valid = prior.shortfall === 0 && prior.qty > account.shares
-  const custom = valid && JSON.stringify(standard) !== JSON.stringify(earlier)
+  const {valid, custom} = averagingOrders(state)
   const toggle = button('',() => {
     state.useExample = !state.useExample
     update()
@@ -440,7 +433,7 @@ export function compareAveraging(state, save) {
   }
   function update() {
     const future = slider.input.valueAsNumber
-    const buys = custom && !state.useExample ? earlier : standard
+    const {buys} = averagingOrders(state)
     const before = position('base',future)
     const after = position('base',future,buys)
     const delta = Math.round((after.net-before.net)*100)/100

@@ -7,6 +7,24 @@ export function financing(soldShares, profit) {
   return {shares, cost, kept: profit - cost, outstanding: soldShares ? 0 : 40000}
 }
 
+// 茶铺只收到买一份的出价，不能把这个价当成其余四份都能卖出的价格。
+export const shareCost = 1000
+export const offers = [900, 1200, 1050]
+
+export function ownedLots(lots) {
+  return new Set(Array.isArray(lots) ? lots.filter(i => Number.isInteger(i) && i >= 0 && i < 100) : [])
+}
+
+export function shopLedger(state) {
+  const paid = state.paid === true
+  const sold = paid && Number.isInteger(state.sold) && offers[state.sold] != null ? state.sold : null
+  const remaining = sold === null ? 5 : 4
+  const proceeds = sold === null ? 0 : offers[sold]
+  const dividend = paid ? 5 * 100 : 0
+  return {paid,sold,remaining,proceeds,dividend,start:5*shareCost,
+    now:remaining*shareCost + dividend + proceeds}
+}
+
 export const closingClaims = [8000, 2000, 40000]
 
 /** 应付项目按演示顺序计算，债务清偿后才分给持股者。 */
@@ -68,3 +86,13 @@ export function quoteClock(seconds, returned, pausedMinutes) {
 export function indexAt(drop) {
   return 5000 - drop * 50
 }
+
+// 课内图和左上角账户条共享同一段模拟报价。
+export const dayPrices = [10, 12, 15, 13, 9, 11]
+export const sessions = [
+  {price: 9, backlog: [180, 426, 0, 610], completed: [0, 9, 16, 23, 31]},
+  {price: 8.1, backlog: [240], completed: [0, 12, 20, 27, 38]},
+  {price: 7.5, backlog: [0], completed: [0, 0, 0, 0, 0]}
+]
+export const intradayPrices = [[50, 49, 47.5, 45.8, 43.6, 42, 41], [50, 38, 27, 22, 20, 19.4, 19]]
+export const overnightPrices = {bought:52,previous:50,open:41}

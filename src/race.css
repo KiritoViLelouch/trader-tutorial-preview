@@ -3,7 +3,7 @@
   display: grid;
   grid-template-columns: repeat(7, minmax(0, 1fr));
   gap: var(--race-step-gap);
-  margin-block-start: -9px;
+  margin-block-start: 0;
 }
 .race-marker {
   display: grid;
@@ -22,6 +22,7 @@
   background: var(--border);
 }
 .race-marker-reached::after { background: var(--ink); }
+.race-marker[aria-current]::after { background: var(--selected); outline: 1px solid var(--edge); }
 .race-marker:focus-visible { outline-offset: 0; }
 .race-toolbar {
   display: flex;
@@ -35,8 +36,7 @@
   min-height: var(--target);
   padding: 5px 14px;
   border: 1px solid var(--edge);
-  border-radius: var(--control-radius);
-  background: var(--surface);
+  background: var(--control);
   color: var(--ink);
   font: inherit;
   line-height: 1.35;
@@ -46,10 +46,10 @@
 .race-advance {
   min-height: var(--action-height);
   min-width: min(46%, 150px);
-  border-color: var(--ink);
-  background: var(--ink);
-  color: var(--surface);
-  font-weight: 600;
+  border-color: var(--btn);
+  background: var(--btn);
+  color: var(--onb);
+  font-weight: 700;
 }
 .race-comparison {
   display: grid;
@@ -67,22 +67,23 @@
 .race-panel-title h3 { margin: 0; font-size: var(--minor); }
 .race-price {
   margin-block-start: 13px;
-  font-size: clamp(2.1rem, 12.6cqi, var(--result));
-  font-weight: 600;
-  line-height: 1.08;
-  white-space: nowrap;
+  font: clamp(1.875rem, 10cqi, var(--result)) / 1.08 var(--num);
 }
 .race-change { display: block; margin-block-start: 1px; font-size: var(--body); }
 .race-plot { height: var(--race-chart-size); margin-block: 11px var(--caption-gap); }
 .race-limit-line { stroke: var(--ink); stroke-width: 1.5px; }
 .race-sale-mark {
   transform: translate(-5px, -5px);
-  stroke: var(--ink);
+  stroke: var(--chart-mark);
   stroke-width: 1.5px;
   fill: var(--surface);
 }
 .race-sell { width: 100%; }
-.race-sell[aria-disabled='true'] { cursor: default; }
+.race-sell[aria-disabled='true'] { color: var(--note); cursor: default; }
+#page [data-palette="cn"] .race-plot { --gain: var(--chart-down); --loss: var(--chart-up); }
+#page [data-palette="us"] .race-plot { --gain: var(--chart-up); --loss: var(--chart-down); }
+#page .race-plot .chart-dot[data-tone="gain"] { fill: var(--gain); }
+#page .race-plot .chart-dot[data-tone="loss"] { fill: var(--loss); }
 .race-feedback { min-height: 2.6em; margin-block-start: var(--tight); }
 @container (min-width: 420px) {
   .race-plot { height: var(--race-chart-size-wide); }

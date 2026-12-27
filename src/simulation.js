@@ -120,3 +120,16 @@ export function stopSale(market, scenario) {
   const received = filled ? (cents(gross) - cents(fee) - cents(tax)) / 100 : 0
   return {qty, blocked, price, bid, filled, gross, tax, received}
 }
+
+/** 对比页只在上节方案可成交时才沿用，账户与课内对照表共用同一选择。 */
+export function averagingOrders(state) {
+  const standard = [{price:120,qty:2},{price:110,qty:3}]
+  const earlier = [
+    {price:state.firstPrice ?? 120,qty:state.firstLots ?? 2},
+    {price:state.secondPrice ?? 110,qty:state.secondLots ?? 3}
+  ]
+  const prior = position('base',100,earlier)
+  const valid = prior.shortfall === 0 && prior.qty > config('base').shares
+  const custom = valid && JSON.stringify(standard) !== JSON.stringify(earlier)
+  return {valid, custom, earlier, buys:custom && !state.useExample ? earlier : standard}
+}

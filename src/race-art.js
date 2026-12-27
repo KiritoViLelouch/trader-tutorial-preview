@@ -1,7 +1,8 @@
+import {confirmTrade} from './dialog.js'
 import {button, el} from './dom.js'
 import {chart, money, svg, tone} from './widgets.js'
 import {db} from './store.js'
-import {move, raceFrame, sell} from './race.js'
+import {move, raceFrame, receipt, sell} from './race.js'
 
 /** @typedef {ReturnType<typeof raceFrame>['A']} RaceQuote */
 
@@ -15,12 +16,12 @@ function marketLine(plot, market, quote, step) {
   /** @type {SVGElement[]} */
   const graph = [
     svg('line', {x1: 0, x2: '100%', y1: level(20), y2: level(20), class: 'chart-reference'}),
-    svg('text', {x: '100%', y: level(20), dy: -7, class: 'chart-tick chart-label', 'text-anchor': 'end'}, '买入价 20')
+    svg('text', {x: '100%', dx: -6, y: level(20), dy: -7, class: 'chart-tick chart-label', 'text-anchor': 'end'}, '买入价 20')
   ]
   if (market === 'A' && step >= 4) {
     graph.push(
       svg('line', {x1: 0, x2: '70%', y1: level(18), y2: level(18), class: 'race-limit-line'}),
-      svg('text', {x: 0, y: level(18), dy: 22, class: 'chart-label'}, '首日最低 18')
+      svg('text', {x: 6, y: level(18), dy: 22, class: 'chart-label'}, '首日最低 18')
     )
   }
   for (let index = 1; index < path.length; index++) {
@@ -72,8 +73,13 @@ export function raceArt(state, save, update) {
   stamp.setAttribute('aria-live', 'polite')
   const next = button('', () => {
     const {step} = raceFrame(state)
-    move(state, step >= 6 ? 0 : step + 1)
-    changed()
+    function advance() {
+      move(state, step >= 6 ? 0 : step + 1)
+      changed()
+    }
+    if (step !== 1) return advance()
+    confirmTrade({side:'buy',quantity:100,price:raceFrame(state).A.price,name:'A 股和美股',
+      fee:state.fee ?? 5,both:true,description:'两边各买 100 股。A 股用元，美股用美元。'},advance)
   }, 'race-advance')
   timeframe.append(stamp, next)
   const comparison = el('div', 'race-comparison')
@@ -81,6 +87,7 @@ export function raceArt(state, save, update) {
   /** @param {'A'|'U'} market @param {string} title @param {string} unit */
   function panel(market, title, unit) {
     const node = el('section', 'race-panel')
+    node.dataset.market = market === 'A' ? 'cn' : 'us'
     node.dataset.palette = db.palette === 'cn' || db.palette === 'us'
       ? db.palette : market === 'A' ? 'cn' : 'us'
     node.setAttribute('aria-label', title)
@@ -91,8 +98,21 @@ export function raceArt(state, save, update) {
     const plot = chart('', 'race-plot')
     const sellButton = button('卖掉' + title, () => {
       if (sellButton.getAttribute('aria-disabled') === 'true') return
-      sell(state, market)
-      changed()
+      function attempt() {
+        sell(state, market)
+        changed()
+      }
+      const moment = raceFrame(state)
+      if (moment.step < (market === 'A' ? 5 : 2)) {
+        attempt()
+        return
+      }
+      const {price} = moment[market]
+      const costs = receipt(market,price,state.fee)
+      const pending = market === 'A' && moment.step < 6
+      confirmTrade({side:'sell',quantity:100,price,name:title,unit:market === 'A' ? '元' : '美元',
+        fee:costs.fee+costs.tax,pending,description:pending ? '按成交估算。未成交不收费用。' :
+          costs.tax ? '本次费用含印花税 ' + money(costs.tax) + ' 元。' : '本次费用为卖出手续费。'},attempt)
     }, 'race-sell')
     const feedback = el('p', 'widget-note race-feedback')
     feedback.setAttribute('aria-live', 'polite')

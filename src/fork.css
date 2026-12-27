@@ -1,7 +1,6 @@
-.fork-intro h1 span { display: inline-block; }
 .fork-page .lead { color: var(--muted); }
 .fork-intro .note { margin-block: var(--tight) var(--route-gap); }
-.fork-stage { display: grid; gap: var(--route-gap); }
+.fork-stage { display: grid; gap: var(--route-gap); margin-block: var(--inset); }
 .fork-setup, .fork-history, .fork-receipt { min-width: 0; }
 .fork-history h2, .fork-receipt h2 { font-size: var(--body); margin-block-end: var(--subtle-gap); }
 .fork-setup .instruction, .race-verdict:not(:empty) { margin-top: var(--tight); }
@@ -35,19 +34,16 @@
 .fork-table td:last-child { padding-inline-end: 0; }
 .fork-page .independent { margin-block: var(--gap); }
 @media (max-width: 400px) {
-  .fork-page h1 { font-size: min(10vw,var(--title)); }
   .race-record strong, .fork-table td { font-size: var(--nav); }
   .fork-receipt .widget-ledger-row { font-size: var(--small); }
   .fork-receipt .widget-ledger-total { font-size: var(--body); }
 }
-@media (max-width: 650px) { .fork-intro h1 span { display: block; } }
-@media (min-width: 1120px) {
-  body:has(.fork-page) { --layout: 1120px; }
+@media (min-width: 960px) {
   .fork-stage { grid-template-columns: minmax(0,1.58fr) minmax(0,1fr); gap: var(--between) var(--gutter); }
   .fork-history { grid-column: 2; grid-row: 1 / 3; }
   .fork-setup .predict { max-width: 30rem; }
   .fork-setup .instruction { margin-block-end: var(--between); }
   .fork-receipt { grid-column: 1; }
-  .fork-tables { grid-template-columns: 1fr 1.55fr; gap: var(--gutter); margin-block-start: var(--section-gap); }
+  .fork-tables { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: var(--gutter); margin-block-start: var(--section-gap); }
   .fork-intro .note { margin-bottom: var(--between); }
 }

@@ -67,7 +67,7 @@ export const risk = {
         evaluate:qty => ({
           heading:'股票占全部钱的比例', value:qty*10, unit:'%',
           visual:{kind:'shares',total:10,count:qty},
-          detail:'黑格是股票，剩下的格子是现金。每格 100 元。股票跌一半，这笔钱就少 ' + qty*50 + ' 元。',
+          detail:'实心格是股票，剩下的格子是现金。每格 100 元。股票跌一半，这笔钱就少 ' + qty*50 + ' 元。',
           rows:[row('股票市值',format(qty*100)),row('现金',format(1000-qty*100)),row('合计','1,000 元',true)]
         })
       },

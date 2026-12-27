@@ -1,10 +1,10 @@
 import {el, link, jump} from './dom.js'
 import {db, save, snapshot} from './store.js'
-import {chapterPage, contents, historyPage} from './outline.js'
+import {chapterPage, historyPage} from './outline.js'
 import {forkPage} from './fork.js'
 import {mapPage} from './atlas.js'
-import {findChapter, ordinal, numberFor, studyPath} from './catalog.js'
-import {progress, oldPath, restoreTools, validPlace, readingPath, storyPath} from './progress.js'
+import {findChapter, studyPath} from './catalog.js'
+import {progress, oldPath, restoreTools, storyPath} from './progress.js'
 import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
 import {units, available, partsOf} from './units.js'
 import {exam, predict, independent} from './assessment.js'
@@ -33,13 +33,16 @@ import {limitOrder} from './limit.js'
 import {depth, stopDemo} from './execution.js'
 import {toolbox} from './workshop.js'
 
-const main = document.querySelector('main')
-const nav = document.querySelector('.site-nav')
+import {applyPalette, bindMenu, openMenu} from './menu.js'
+import {home, refreshBar} from './hud.js'
+import {startSky, sceneChanged} from './sky.js'
+import {showWindow, remember, restore} from './window.js'
 
-function applyPalette(id = '') {
-  document.body.dataset.palette = /^[AU]/.test(id)
-    ? db.palette || (id.startsWith('A') ? 'cn' : 'us') : 'base'
-}
+const main = document.getElementById('page')
+const cover = document.getElementById('home')
+const win = document.querySelector('.win')
+const rail = document.querySelector('.shortcuts-rail')
+const skip = document.querySelector('.skip-link')
 
 function settings() {
   const page = el('section','narrow')
@@ -95,7 +98,7 @@ function activity(lesson, record, part, id) {
 
 /** @param {import('./catalog.js').Chapter} chapter @param {number} part */
 function readSection(chapter, part) {
-  const {id, count} = chapter
+  const {id} = chapter
   const unit = units[id]
   const lesson = unit.parts[part]
   const record = progress(db,id,part)
@@ -106,32 +109,36 @@ function readSection(chapter, part) {
   const page = el('article','lesson')
   const intro = el('header','measure')
   const first = partsOf(id)[0] === part
-  const headline = el('h1','',chapter.title)
-  const number = ordinal(chapter,part)
-  const label = '第 ' + number + ' 节，共 ' + count + ' 节'
   if (first) {
-    intro.append(headline, el('p','lead',unit.intro ?? chapter.goal + '。'))
+    intro.append(el('p','lead',unit.intro ?? chapter.goal + '。'))
     const recall = el('details','recall')
     recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
     if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
     else intro.append(recall)
-  } else {
-    headline.className = 'sr-only'
-    intro.append(headline)
   }
-  const progressLine = el('div','section-meter')
-  const track = el('span','section-track')
-  const fill = el('i')
-  fill.style.width = 100 * number / count + '%'
-  track.append(fill)
-  progressLine.append(track,el('small','',(id === 'F2' && part === 6 ? '资料实例' : '模拟数据') + ' · ' + label))
-  intro.append(progressLine,el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  intro.append(el('small','note',id === 'F2' && part === 6 ? '资料实例' : '模拟数据'),
+    el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  const instruction = el('p','instruction',lesson.action)
+  const lab = el('div','lab')
   const outcome = el('div','measure outcome')
   const reason = el('details','reason')
   const verdict = el('strong')
   const explanation = el('p')
   reason.append(el('summary','','看原因'),verdict,explanation,el('p','why',lesson.why))
+  let finalCase
   function updateReason() {
+    // 先猜，再展示算式和账户结果。四个自带猜题的控件自行分步揭晓。
+    const waiting = !lesson.integratedGuess && answers.guess == null
+    instruction.hidden = lab.hidden = outcome.hidden = waiting
+    if (finalCase) finalCase.hidden = waiting
+    if (waiting) return
+    if (lesson.activity === 'listing') {
+      outcome.hidden = Object.keys(record.art?.listing ?? {}).length < works.length
+    } else if (id === 'F2' && part === 4) {
+      outcome.hidden = Object.keys(record.art?.can ?? {}).length < 5
+    } else if (lesson.activity === 'reaction') {
+      outcome.hidden = record.art?.later == null
+    }
     if (lesson.activity === 'expectation') {
       const art = record.art
       outcome.hidden = !art?.expectationRevealed?.[art?.expectationVariant ?? 0]
@@ -144,24 +151,25 @@ function readSection(chapter, part) {
       verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
       explanation.textContent = lesson.guess.why
     }
-    if (record.tried) reason.open = true
+    if (record.tried && !lesson.integratedGuess) reason.open = true
   }
   if (!lesson.integratedGuess) {
     const guess = predict(lesson.guess,'guess',answers)
-    guess.addEventListener('change',updateReason)
+    guess.addEventListener('change',() => { updateReason(); refreshBar() })
     intro.append(guess)
   }
-  intro.append(el('p','instruction',lesson.action))
+  intro.append(instruction)
   page.append(intro)
-  const lab = el('div','lab')
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
   lab.append(activity(lesson,record,part,id))
   function tried() {
+    if (document.querySelector('.trade[open]')) return
     record.tried = true
+    refreshBar()
     updateReason()
     save()
   }
-  for (const event of ['change','input','click','pointerup']) lab.addEventListener(event,tried)
+  for (const event of ['change','input','click','tradeconfirmed']) lab.addEventListener(event,tried)
   updateReason()
   page.append(lab)
   if (lesson.assumption) outcome.append(el('p','note',lesson.assumption))
@@ -197,7 +205,8 @@ function readSection(chapter, part) {
   const ending = storyPath(id)
   if (!next && endings[id] && !ending) {
     page.append(outcome)
-    const finalCase = el('section','vignette')
+    finalCase = el('section','vignette')
+    finalCase.hidden = lab.hidden
     finalCase.append(el('h2','','串起来试试'),el('p','note','模拟数据 · 做完可以换一组数字重来。'),
       vignette(record.ending ??= {},save,endings[id]))
     page.append(finalCase)
@@ -234,91 +243,64 @@ function readStory(chapter) {
   return page
 }
 
-function navigation(chapter, part) {
-  const details = el('details','lesson-menu')
-  const caption = part > 1 ? chapter.title : '第 ' + part + ' 节，共 ' + chapter.count + ' 节'
-  const summary = el('summary','',caption)
-  summary.setAttribute('aria-label',caption + '，展开小节目录')
-  const list = contents(chapter,part)
-  list.addEventListener('click',() => { details.open = false })
-  details.addEventListener('keydown',event => {
-    if (event.key === 'Escape') {
-      details.open = false
-      summary.focus()
-    }
-  })
-  details.addEventListener('focusout', event => {
-    if (event.relatedTarget instanceof Node && !details.contains(event.relatedTarget)) details.open = false
-  })
-  details.append(summary,list)
-  return details
-}
-
 function destination() {
   const [route,sub] = location.hash.slice(1).split('/')
   const old = oldPath(route,sub)
-  if (old) {
-    history.replaceState(null,'','#' + old)
-    return old
-  }
-  if (!route || route === '0') {
-    if (validPlace(db.lastRead) && units[db.lastRead.id]?.parts[db.lastRead.part]) {
-      return readingPath(db,db.lastRead.id,db.lastRead.part)
-    }
-    return studyPath('F1',1)
-  }
-  return location.hash.slice(1)
+  if (old) history.replaceState(null,'','#' + old)
+  return old || location.hash.slice(1) || '0'
 }
 
 function render() {
-  const [route, sub, number] = destination().split('/')
+  remember()
+  const path = destination()
+  const [route, sub, number] = path.split('/')
   const id = route === 'compare' ? 'compare' : sub
   const chapter = available(id) ? findChapter(id) : null
   const part = route === 'compare' ? 1 : Number(number)
   const reading = route === 'learn' || route === 'compare'
-  applyPalette(chapter?.id)
-  let page
-  if (chapter && reading && Number.isInteger(part) && units[id].parts[part]) page = readSection(chapter,part)
-  else if (chapter && route === 'story' && storyPath(id) && endings[id]) page = readStory(chapter)
-  else if (chapter && route === 'exam') page = exam(chapter)
-  else if (chapter) page = chapterPage(chapter)
-  else if (route === 'tools') page = toolbox(sub)
-  else if (route === 'desk') page = historyPage()
-  else if (route === 'settings') page = settings()
-  else page = mapPage(route === 'progress')
-  if ((!location.hash || location.hash === '#0') && !((id === 'F2' || id === 'F1') && part === 1)) {
-    page.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
-  }
-  main.replaceChildren(page)
-  const back = chapter && route !== 'chapter'
-    ? link('chapter/' + id,(id === 'compare' ? '分岔口' : numberFor(id) + ' ' + chapter.title),'back')
-    : route === 'map' || route === 'progress' ? link('0','留白投资课','brand') : link('map','课程地图','back')
-  const right = el('div','nav-links')
-  if (chapter && route !== 'chapter') right.append(link('map','课程地图'))
-  else right.append(link('desk','学习档案'))
-  right.append(link('tools','工具箱','wide-nav'),link('settings','设置','wide-nav'))
-  if (chapter && reading && units[id].parts[part]) {
-    nav.replaceChildren(link('map','全部课程','back'),navigation(chapter,part))
-    document.title = units[id].parts[part].question + ' · ' + chapter.title + ' · 留白投资课'
+  const start = route === '0'
+  document.body.classList.toggle('start',start)
+  cover.hidden = !start
+  for (const node of [win,rail,skip]) node.toggleAttribute('hidden',start)
+  applyPalette()
+  if (start) {
+    document.title = 'Kirito投资小课堂'
+    main.replaceChildren()
+    home()
   } else {
-    nav.replaceChildren(back,right)
-    document.title = page.querySelector('h1').textContent + ' · 留白投资课'
+    let page
+    if (chapter && reading && Number.isInteger(part) && units[id].parts[part]) page = readSection(chapter,part)
+    else if (chapter && route === 'story' && storyPath(id) && endings[id]) page = readStory(chapter)
+    else if (chapter && route === 'exam') page = exam(chapter)
+    else if (chapter) page = chapterPage(chapter)
+    else if (route === 'tools') page = toolbox(sub)
+    else if (route === 'desk') page = historyPage()
+    else if (route === 'settings') page = settings()
+    else page = mapPage(route === 'progress')
+    main.replaceChildren(page)
+    showWindow(page,chapter,part,route)
+    main.focus({preventScroll:true})
+    restore(path)
+    if (route === 'map' || route === 'progress') {
+      const entry = document.getElementById('entry-' + sub)
+      if (entry instanceof HTMLDetailsElement) entry.open = true
+      const target = entry ?? document.getElementById('block-' + sub)
+      if (target) jump(target)
+    }
   }
-  main.focus({preventScroll:true})
-  scrollTo(0,0)
-  if (route === 'map' || route === 'progress') {
-    const entry = document.getElementById('entry-' + sub)
-    if (entry instanceof HTMLDetailsElement) entry.open = true
-    const target = entry ?? document.getElementById('block-' + sub)
-    if (target) jump(target)
-  }
+  refreshBar()
+  sceneChanged()
 }
 
-document.querySelector('.skip-link').addEventListener('click', event => {
-  event.preventDefault()
-  jump(main)
-})
+skip.addEventListener('click',event => { event.preventDefault(); jump(main) })
 upgradeFoundation(db,partsOf)
 restoreTools(db)
+bindMenu()
+startSky(openMenu)
 window.addEventListener('hashchange',render)
+window.addEventListener('pagehide',event => { if (!event.persisted) remember() })
+document.addEventListener('balancechange',refreshBar)
+main.addEventListener('scroll',() => {
+  if (main.querySelector('.lesson > .vignette')) refreshBar()
+},{passive:true})
 render()

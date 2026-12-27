@@ -1,6 +1,7 @@
+import {confirmTrade} from './dialog.js'
 import {button, el} from './dom.js'
 import {chart, largeNumber, ledger, money, setNumber, svg} from './widgets.js'
-import {closingClaims, closingPayout, financing} from './art-math.js'
+import {closingClaims, closingPayout, financing, offers, ownedLots, shareCost, shopLedger} from './art-math.js'
 
 /** @typedef {{own?:number[], how?:number, yr?:number, paid?:boolean, sold?:number|null, can?:Record<number,number>, sale?:number, step?:number}} StockState */
 
@@ -106,7 +107,7 @@ function ownership(state, save) {
   const grid = artSquares(100, 10, true)
   grid.node.setAttribute('role', 'group')
   grid.node.setAttribute('aria-label', '奶茶店的 100 份。可以用方向键切换格子。')
-  const active = new Set(Array.isArray(state.own) ? state.own.filter(index => Number.isInteger(index) && index >= 0 && index < 100) : [])
+  const active = ownedLots(state.own)
   let focusIndex = 0
   let pointer = null
   let paint = false
@@ -125,7 +126,7 @@ function ownership(state, save) {
     const count = active.size
     status.textContent = count ? '这家店，' + count + '% 是你的' : '点一格，就是买下 1 份'
     step.sync(count + ' 份', count === 0, count === 100)
-    paid.textContent = yuan(count * 1000)
+    paid.textContent = yuan(count * shareCost)
     for (const [index, cell] of grid.cells.entries()) {
       cell.classList.toggle('art-square-dark', active.has(index))
       cell.setAttribute('aria-pressed', String(active.has(index)))
@@ -134,7 +135,7 @@ function ownership(state, save) {
     side.update([
       {label: '买下的份数', value: count + ' 份'},
       {label: '占整家店的比例', value: count + ' ÷ 100 = ' + count + '%'},
-      {label: '一共付出', value: yuan(count * 1000), total: true}
+      {label: '一共付出', value: yuan(count * shareCost), total: true}
     ])
   }
 
@@ -249,7 +250,6 @@ function raiseMoney(state, save) {
 /** @param {StockState} state @param {()=>void} save */
 function payouts(state, save) {
   const {node, card, side} = artFrame('你的账', '单位为元')
-  const offers = [900, 1200, 1050]
   const group = artSquares(100, 20)
   const dividend = artAction('年底了，店里拿 10,000 元来分', () => {
     state.paid = true
@@ -267,9 +267,14 @@ function payouts(state, save) {
       el('strong', '', '出 ' + yuan(offer)))
     const accept = artAction('卖给他', () => {
       if (!state.paid) return
-      state.sold = state.sold === index ? null : index
-      update()
-      save()
+      function select(sold) {
+        state.sold = sold
+        update()
+        save()
+      }
+      if (state.sold === index) select(null)
+      else confirmTrade({side:'sell',quantity:1,price:offer,piece:'份',
+        description:'只卖给这一个人，卖掉后还剩 4 份。'},() => select(index))
     }, 'secondary')
     accept.setAttribute('aria-label', '选择第 ' + (index + 1) + ' 个买家，出价 ' + yuan(offer))
     row.append(label, accept)
@@ -280,10 +285,7 @@ function payouts(state, save) {
   card.append(group.node, dividend, divided, el('h4', 'art-small-heading', '有三个人想买你的 1 份'), offerGroup, hold)
 
   function update() {
-    const paid = state.paid === true
-    const sold = paid && offers[state.sold] !== undefined ? state.sold : null
-    const remaining = sold === null ? 5 : 4
-    const proceeds = sold === null ? 0 : offers[sold]
+    const {paid, sold, remaining, proceeds, dividend:received, start} = shopLedger(state)
     group.cells.forEach((cell, index) => {
       cell.classList.toggle('art-square-dark', index < remaining)
       cell.classList.toggle('art-square-paid', paid)
@@ -295,13 +297,13 @@ function payouts(state, save) {
       control.setAttribute('aria-pressed', String(sold === index))
       control.setAttribute('aria-disabled', String(!paid))
     })
-    hold.textContent = !paid ? '先分一次钱，再试着卖 1 份。' : '手里还有 ' + remaining + ' 份'
+    hold.textContent = !paid ? '先分一次钱，再试着卖 1 份。' : '手里还有 ' + remaining + ' 份。左上角把收到的钱和剩下几份的买价相加。实际能卖多少还不知道。'
     side.update([
-      {label: '买 5 份', value: '−5,000'},
-      {label: '店里分的钱', value: paid ? '+500' : '–', detail: paid ? '5 份 × 100 元' : ''},
+      {label: '买 5 份', value: signedWhole(-start)},
+      {label: '店里分的钱', value: paid ? signedWhole(received) : '–', detail: paid ? '5 份 × 100 元' : ''},
       {label: '卖掉 1 份', value: sold === null ? '–' : signedWhole(proceeds)},
       {label: '手里还有', value: remaining + ' 份', total: true,
-        detail: sold === null ? '' : '这一份的买卖差价 ' + signedWhole(proceeds - 1000) + ' 元'}
+        detail: sold === null ? '' : '这一份的买卖差价 ' + signedWhole(proceeds - shareCost) + ' 元'}
     ])
   }
   update()
@@ -352,6 +354,7 @@ function rights(state, save) {
       if (value === answer) right++
       feedback.textContent = (value === answer ? '对。' : '再想想。') + explanation
     }
+    side.node.hidden = answered < claims.length
     total.textContent = answered ? '答对 ' + right + ' 件，已判断 ' + answered + ' / 5 件' : ''
   }
   render()

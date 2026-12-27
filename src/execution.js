@@ -1,3 +1,4 @@
+import {confirmTrade} from './dialog.js'
 import {el, button} from './dom.js'
 import {replay, stopSale} from './simulation.js'
 import {db, snapshot} from './store.js'
@@ -34,8 +35,13 @@ export function depth() {
   const label = el('label', '', '最高买价　')
   label.append(selector)
   const next = button('成交下一档', () => {
-    order.index++
-    update()
+    const fill = replay('base',order.limit).fills[order.index]
+    if (!fill) return
+    confirmTrade({side:'buy',price:fill.price,quantity:fill.size,
+      description:'只买这一档，不计费用。'},() => {
+      order.index++
+      update()
+    })
   }, 'button-primary')
   const back = button('上一步', () => {
     order.index--

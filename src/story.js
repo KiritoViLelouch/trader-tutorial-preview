@@ -31,3 +31,21 @@ export function row(label, value, total = false) {
 export function scenarios(label, choices, evaluate, start = 0) {
   return {label, choices, min:0, max:choices.length - 1, start, unit:'', step:1, evaluate}
 }
+
+/** 只重放仍有效的选择，菜单、账户条和情景正文停在同一步。
+ * @param {import('./story-end.js').StoryModel} model
+ * @param {import('./story-end.js').StoryState} state */
+export function currentFrame(model, state = {}) {
+  const index = Number.isInteger(state.variantIndex) && state.variantIndex >= 0 &&
+    state.variantIndex < model.variants.length ? state.variantIndex : 0
+  const choices = []
+  let frame = model.frame(index, choices)
+  if (Array.isArray(state.choices)) {
+    for (const decision of state.choices.slice(0, model.steps)) {
+      if (!Number.isInteger(decision) || decision < 0 || decision >= frame.choices.length) break
+      choices.push(decision)
+      frame = model.frame(index, choices)
+    }
+  }
+  return {index, choices, frame}
+}

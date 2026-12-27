@@ -1,3 +1,5 @@
+import {confirmTrade} from './dialog.js'
+import {sessions} from './art-math.js'
 import {el} from './dom.js'
 import {chart, largeNumber, money, priceTag, setNumber, svg, tone} from './widgets.js'
 import {priceBounds, queueFront, recoveryPercent, tradeDelta} from './art-math.js'
@@ -163,10 +165,13 @@ function buyQueue(state, save) {
     save()
   })
   const mine = artAction('我也排队', () => {
-    state.mine = buys() - 4
-    state.buys = buys() + 1
-    update()
-    save()
+    confirmTrade({side:'buy',price:rungs[0],quantity:100,pending:true,
+      description:'同价按排队顺序买入。等到有人卖才会成交。'},() => {
+      state.mine = buys() - rungs.length
+      state.buys = buys() + 1
+      update()
+      save()
+    })
   }, 'secondary')
   const seller = artAction('来个卖家', () => {
     state.served = (state.served ?? 0) + 1
@@ -225,11 +230,6 @@ function buyQueue(state, save) {
 
 const clocks = ['9:30', '10:30', '11:30', '14:00', '15:00']
 const openingSlots = [0, 1, 3]
-const sessions = [
-  {price: 9, backlog: [180, 426, 0, 610], completed: [0, 9, 16, 23, 31]},
-  {price: 8.1, backlog: [240], completed: [0, 12, 20, 27, 38]},
-  {price: 7.5, backlog: [0], completed: [0, 0, 0, 0, 0]}
-]
 
 /** @param {ChinaState} state @param {()=>void} save */
 function sellQueue(state, save) {
@@ -260,8 +260,14 @@ function sellQueue(state, save) {
       state.slot = 0
     } else if (snapshot.placed !== null) state.slot = snapshot.slot + 1
     else {
-      state.placed = snapshot.slot
-      state.slot = snapshot.slot
+      confirmTrade({side:'sell',price:snapshot.session.price,quantity:500,pending:snapshot.day < 3,
+        description:'本例只在当天挂单，按报出的价格算，不计费用。'},() => {
+        state.placed = snapshot.slot
+        state.slot = snapshot.slot
+        update()
+        save()
+      })
+      return
     }
     update()
     save()
@@ -386,7 +392,7 @@ function newListing(state, save) {
         class: 'art-market-fill', 'data-tone': direction
       }))
       base.push(svg('text', {
-        x: x(index), y: bound ? y(bound.high) - 7 : delta < 0 ? foot + 14 : head - 7,
+        x: x(index), y: delta < 0 ? (bound ? y(bound.low) : foot) + 20 : (bound ? y(bound.high) : head) - 9,
         'text-anchor': 'middle', class: 'art-listing-note chart-label', 'data-tone': direction
       }, percent(delta, 0)))
     }

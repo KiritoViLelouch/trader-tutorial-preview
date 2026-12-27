@@ -1,3 +1,5 @@
+import {confirmTrade} from './dialog.js'
+import {dayPrices} from './art-math.js'
 import {el} from './dom.js'
 import {chart, largeNumber, money, setNumber, svg} from './widgets.js'
 import {recoveryPercent, returnPercent, tradeDelta} from './art-math.js'
@@ -6,7 +8,6 @@ import {artAction, artChoices, artFrame, artSquares, artStepper, bounded, live, 
 /** @typedef {{price?:number, qty?:number, day?:number, sold?:number|null, base?:number, fall?:number, recovered?:number, open?:number[]}} PnlState */
 
 const buyPrice = 10
-const dayPrices = [10, 12, 15, 13, 9, 11]
 
 function profitText(value) {
   return value > 0 ? '赚 ' + yuan(value) : value < 0 ? '亏 ' + yuan(-value) : '不赚不亏'
@@ -23,7 +24,7 @@ function figure(label, height) {
 function oneShare(state, save) {
   const {node, card, main, side} = artFrame('算这笔钱', '单位为元')
   const reading = live(el('strong', 'art-large-text'))
-  const graphic = figure('', 240)
+  const graphic = figure('', 246)
   const row = artStepper('卖出价', direction => set((state.price ?? 10) + direction))
   card.append(reading, graphic, row.node)
   main.append(el('p', 'widget-note', '一条是 1 元。点右边那一摞，或用加减按钮改卖出价。'))
@@ -90,7 +91,7 @@ function severalShares(state, save) {
   const quantity = artStepper('股数', direction => set('qty', (state.qty ?? 1) + direction))
   const priceStep = artStepper('卖出价', direction => set('price', (state.price ?? 12) + direction))
   card.append(result, graphic, quantity.node, priceStep.node)
-  main.append(el('p', 'widget-note', '一格是 1 元。黑格在基准线上方，表示赚。空格在下方，表示亏。'))
+  main.append(el('p', 'widget-note', '一格是 1 元。实心格在基准线上方，表示赚。空格在下方，表示亏。'))
 
   /** @param {'qty'|'price'} key @param {number} value */
   function set(key, value) {
@@ -162,11 +163,17 @@ function dailyHolding(state, save) {
     save()
   })
   const sell = artAction('现在就卖', () => {
-    if (state.sold == null) state.sold = state.day ?? 0
-    else {
-      state.sold = null
-      state.day = 0
+    if (state.sold == null) {
+      const day = state.day ?? 0
+      confirmTrade({side:'sell',price:dayPrices[day],quantity:6},() => {
+        state.sold = day
+        render()
+        save()
+      })
+      return
     }
+    state.sold = null
+    state.day = 0
     render()
     save()
   }, 'secondary')

@@ -86,7 +86,7 @@ const steps = [
 function logBook(frame) {
   const log = el('aside','race-log')
   log.append(el('h2','','每一步，两边怎么样了？'))
-  if (frame.step === 0) log.append(el('p','', '点黑色按钮推进时间。这里会一行一行记下来。'))
+  if (frame.step === 0) log.append(el('p','', '点报价上面的按钮推进时间。这里会一行一行记下来。'))
   const rows = steps.slice(0,frame.step)
   rows.forEach((step,index) => {
     const line = el('section','race-record')
@@ -117,7 +117,8 @@ function ticket(market,quote,fee) {
   const china = market === 'A'
   const account = receipt(market,quote.soldAt ?? quote.price,fee)
   const ticket = ledger(china ? 'A 股' : '美股',china ? '人民币' : '美元')
-  ticket.node.dataset.palette = db.palette || (china ? 'cn' : 'us')
+  ticket.node.dataset.market = china ? 'cn' : 'us'
+  ticket.node.dataset.palette = db.palette || ticket.node.dataset.market
   ticket.update([
     {label:quote.soldAt == null ? '假设卖出' : '卖出',value:money(account.gross)},
     {label:'卖出费',value:money(-fee)},
@@ -186,6 +187,16 @@ export function forkPage(record) {
   }
   after.append(why,references('compare'),independent(lesson.exercise,record),
     link('exam/compare','分岔口小考 →','text-link'),branches)
-  page.append(heading,race,tables(),after)
+  const table = tables()
+  function unlock() {
+    const waiting = record.guess == null
+    for (const child of [stage,log,table,after,settings,...main.querySelectorAll('.instruction,.note:not(.race-verdict)')]) {
+      if (child instanceof HTMLElement) child.hidden = waiting
+    }
+    receiptBox.hidden = waiting || raceFrame(state).step < 6
+  }
+  guess.addEventListener('change',unlock)
+  unlock()
+  page.append(heading,race,table,after)
   return page
 }

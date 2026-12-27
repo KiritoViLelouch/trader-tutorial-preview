@@ -69,7 +69,7 @@ export function limitOrder(state, save) {
   })
   const explanation = el('p', 'widget-note')
   card.append(result, diagram, limitControl.node)
-  main.append(card, el('p', 'widget-note', '模拟数据。上下拖动黑色价格牌，或用滑块和加减按钮调价。只在一个实际给出的报价上成交。'), quoteTable(firstBook))
+  main.append(card, el('p', 'widget-note', '模拟数据。上下拖动价格牌，或用滑块和加减按钮调价。只在一个实际给出的报价上成交。'), quoteTable(firstBook))
   receipt.node.append(explanation)
   outer.append(main, receipt.node)
 
@@ -93,15 +93,15 @@ export function limitOrder(state, save) {
       }))
     )
     labels.replaceChildren(
-      svg('text', {x: 0, y: '5%', class: 'chart-tick'}, '首个报价 ' + money(first)),
+      svg('text', {x: 0, y: 19, class: 'chart-tick'}, '首个报价 ' + money(first)),
       svg('text', {x: 0, y: '95%', class: 'chart-tick'}, '第 1 个报价'),
       svg('text', {x: '100%', dx: -70, y: '95%', 'text-anchor': 'end', class: 'chart-tick'}, '第 ' + book.prices.length + ' 个报价'),
-      ...lineLabels.filter(price => Math.abs(price - limit) >= 2.5).map(price => svg('text', {
+      ...lineLabels.filter(price => Math.abs(price - limit) >= 4).map(price => svg('text', {
         x: '100%', dx: -2, y: pct(y(price)), dy: 4, 'text-anchor': 'end', class: 'chart-tick'
       }, String(price)))
     )
     trend.replaceChildren(
-      svg('line', {x1: 0, x2: 0, y1: '8%', y2: pct(y(first)), class: 'chart-reference'}),
+      svg('line', {x1: 0, x2: 0, y1: 24, y2: pct(y(first)), class: 'chart-reference'}),
       ...book.prices.slice(1).map((price, index) => svg('line', {
         x1: x(index), x2: x(index + 1), y1: pct(y(book.prices[index])), y2: pct(y(price)),
         class: filled && index >= book.index ? 'trend-after' : 'trend-before'
@@ -110,13 +110,12 @@ export function limitOrder(state, save) {
     )
     const index = filled ? book.index : lowIndex
     const price = filled ? book.price : lowest
-    const anchor = index < 2 ? 'start' : 'end'
-    const nearFlag = Math.abs(y(price) - y(limit)) < 7
+    const anchor = index < 4 ? 'start' : 'end'
     trend.append(
       svg('circle', {cx: x(index), cy: pct(y(price)), r: 7, class: filled ? 'chart-dot' : 'chart-hollow'}),
       svg('text', {
         x: x(index), y: pct(y(price)), dx: anchor === 'start' ? 9 : -9,
-        dy: nearFlag ? 21 : -10, 'text-anchor': anchor, class: 'chart-label'
+        dy: 23, 'text-anchor': anchor, class: 'chart-label'
       }, (filled ? '成交 ' : '最低 ') + money(price))
     )
     receipt.update([

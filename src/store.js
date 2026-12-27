@@ -22,9 +22,25 @@ function read() {
 export const db = read()
 
 export function save() {
+  document.dispatchEvent(new Event('balancechange'))
   if (!canSave) return
   try {
     localStorage.setItem(key, JSON.stringify(db))
+  } catch {
+    warning.removeAttribute('hidden')
+  }
+}
+
+// 后台标签页也会收到滚动和隐藏事件。只更新这一页的位置，避免覆盖另一页刚交的试卷。
+export function saveWindow(path,position) {
+  if (!canSave) return
+  if (JSON.stringify(db.windows?.[path]) === JSON.stringify(position)) return
+  db.windows = {...db.windows,[path]:position}
+  const latest = read()
+  if (!canSave) return
+  latest.windows = {...latest.windows,[path]:position}
+  try {
+    localStorage.setItem(key, JSON.stringify(latest))
   } catch {
     warning.removeAttribute('hidden')
   }
