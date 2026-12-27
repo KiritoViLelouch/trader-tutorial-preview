@@ -1,4 +1,4 @@
-import {closingPayout, tradeDelta, returnPercent, recoveryPercent} from './art-math.js'
+import {priceBounds, closingPayout, tradeDelta, returnPercent, recoveryPercent} from './art-math.js'
 import {format} from './story.js'
 
 /** @typedef {import('./story-end.js').StoryModel} StoryModel */
@@ -86,8 +86,43 @@ function priceWalk(index, choices) {
   }
 }
 
+/** @returns {Frame} */
+function sellInLine(index, choices) {
+  const paid = index ? 20 : 10
+  const first = priceBounds(paid,10).low
+  const second = priceBounds(first,10).low
+  const log = []
+  if (!choices.length) return {
+    story:'你上周以每股 ' + format(paid) + ' 买了沪深主板的 100 股。昨天也收在 ' + format(paid) +
+      '。今天一开盘就跌停，限制 10%。不计手续费和税。',
+    prompt:'今天的最低卖价是多少？',choices:[format(first),format(second)],log
+  }
+  log.push((choices[0] ? '要从昨天收盘算。' : '算对了。') + format(paid) + ' × 0.9 ＝ ' + format(first) + '。')
+  if (choices.length === 1) return {
+    story:'已有 200 股等着卖。上午没有买家，又有 400 股加入。下午才有人来买，一共只接下 400 股。按加入顺序成交，没人退出。',
+    prompt:'回到早上，选一个挂单时间。',choices:['紧跟开盘的 200 股','中午前排到 600 股后面'],log
+  }
+  const filled = choices[1] === 0
+  log.push(filled ? '前面 200 股卖完，轮到你的 100 股，成交。' : '还剩 200 股排在你前面，今天没卖掉。')
+  const exit = filled ? first : second
+  const loss = -tradeDelta(paid,exit,100)
+  if (choices.length === 2) return {
+    story:'当天收在 ' + format(first) + '。第二天又跌停，价钱是 ' + format(second) + '。' +
+      (filled ? '你的股票昨天已经卖掉了。' : '你重新挂单，这次有人买走了全部 100 股。'),
+    prompt:'按真正卖掉的价格，你一共亏了多少？',
+    choices:[format(-tradeDelta(paid,first,100)),format(-tradeDelta(paid,second,100))],log
+  }
+  log.push('按 ' + format(exit) + ' 卖掉，收回 ' + format(exit * 100) + '。')
+  return {
+    story:(choices[2] === choices[1] ? '算对了。' : '先找成交的那一天。') +
+      '原来花了 ' + format(100 * paid) + '，收回 ' + format(exit * 100) + '，实际亏了 ' + format(loss) + '。',
+    prompt:'回去换一次挂单时间。两天的价格都没变，为什么亏的钱变了？',choices:[],log
+  }
+}
+
 /** @type {Record<string, StoryModel>} */
 export const endings = {
   F2:{title:'再开一次店',variants:['第一家店','换一家店'],steps:3,frame:shop},
-  F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk}
+  F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk},
+  A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine}
 }

@@ -14,6 +14,11 @@ const mainland = [
   {label:'上交所 · 交易规则第 2.4、3.1、3.3 节',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
   {label:'深交所 · 交易规则第 3.1、3.3 节',url:'https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf'}
 ]
+const dailyLimits = [
+  ...mainland,
+  {label:'上交所 · 主板 ST、*ST 新比例',url:'https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml'},
+  {label:'北交所涨跌幅 · 权限对照页（转述）',url:'https://stockinsky.com/trading-rules/permissions'}
+]
 const volatility = [
   {label:'美国金融业监管局 · 个股暂停与全市场熔断',url:'https://www.finra.org/investors/insights/guardrails-market-volatility'}
 ]
@@ -26,7 +31,7 @@ const comparison = [
 ]
 
 export function references(id,part = 1) {
-  const items = id === 'compare' ? comparison : id === 'F2' && part === 6 ? listing : []
+  const items = id === 'A4' ? (part === 1 ? dailyLimits : mainland) : id === 'compare' ? comparison : id === 'F2' && part === 6 ? listing : []
   if (!items.length) return null
   const notes = el('details','sources')
   notes.append(el('summary','','资料来源 · 2026 年 12 月 27 日核实'))
