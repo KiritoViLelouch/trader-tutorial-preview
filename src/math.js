@@ -24,7 +24,7 @@ export const levels = {
 }
 
 /** @param {Order} order */
-export function match({side, type, price, qty}) {
+export function match({side, type, price, qty}, depth = levels) {
   if (!['buy', 'sell'].includes(side) || !['market', 'limit'].includes(type)
     || !Number.isSafeInteger(qty) || qty < 1
     || (type === 'limit' && (!Number.isFinite(price) || price <= 0))) {
@@ -35,7 +35,7 @@ export function match({side, type, price, qty}) {
   let sum = 0
   /** @type {Fill[]} */
   const fills = []
-  for (const level of levels[side]) {
+  for (const level of depth[side]) {
     const tooFar = side === 'buy' ? level.price > price : level.price < price
     if (!left || (type === 'limit' && tooFar)) break
 
