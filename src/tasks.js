@@ -1,3 +1,5 @@
+import {answerNumber} from './numbers.js'
+
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
  * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string, also?:Task[]}} Task
@@ -102,5 +104,5 @@ export function retry(paper) {
 /** @param {Task} task @param {string} response */
 export function displayAnswer(task, response) {
   if (task.options) return String.fromCharCode(65 + Number(response))
-  return parseAnswer(task, response).toLocaleString('zh-CN', {maximumFractionDigits:4}) + ' ' + task.unit
+  return answerNumber(parseAnswer(task, response)) + ' ' + task.unit
 }

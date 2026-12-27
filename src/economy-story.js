@@ -89,7 +89,7 @@ export const operatingStory = {
       help:[{id:'F11',part:3,label:'回看扣开销'},{id:'F12',part:5,label:'回看假设价格'},
         raise?{id:'F13',part:2,label:'回看面包店'}:{id:'F13',part:1,label:'回看利息'}],
       passedText:gross+' − 10 − '+interest+' ＝ '+profit+' 元。每股赚 '+each+' 元，按 '+times+' 倍算得 '+price+' 元，'+
-        (price===quote?'刚好等于报价。':(covered?'高于':'低于')+quote+' 元报价。')+evidence(raise).why,
+        (price===quote?'刚好等于报价。':(covered?'高于 ':'低于 ')+quote+' 元报价。')+evidence(raise).why,
       conclusion:'这道题只按选定的倍数试算。现实中利率也可能影响愿付的倍数。判断够不够不会下单。'
     }
   }

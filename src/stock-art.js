@@ -1,3 +1,4 @@
+import {whole} from './numbers.js'
 import {confirmTrade} from './dialog.js'
 import {button, el} from './dom.js'
 import {chart, largeNumber, ledger, money, setNumber, svg} from './widgets.js'
@@ -5,7 +6,7 @@ import {closingClaims, closingPayout, financing, offers, ownedLots, shareCost, s
 
 /** @typedef {{own?:number[], how?:number, yr?:number, paid?:boolean, sold?:number|null, can?:Record<number,number>, sale?:number, step?:number}} StockState */
 
-export const whole = value => money(value, 0)
+export {whole}
 export const signedWhole = value => money(value, 0, true)
 export const yuan = value => whole(value) + ' 元'
 

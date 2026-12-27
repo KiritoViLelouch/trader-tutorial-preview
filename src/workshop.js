@@ -1,11 +1,10 @@
+import {money as formatMoney, answerNumber} from './numbers.js'
 import {compound, costs} from './math.js'
 import {depth} from './execution.js'
 import {button, el, link} from './dom.js'
 import {db, snapshot} from './store.js'
 
-const money = value => value.toLocaleString('zh-CN', {
-  minimumFractionDigits: 2, maximumFractionDigits: 2
-}) + ' 元'
+const money = value => formatMoney(value) + ' 元'
 
 function comparison(label, value, scale) {
   const row = el('div', 'comparison')
@@ -122,7 +121,7 @@ export function toolbox(selected = 'book') {
     result.replaceChildren()
     if (bad >= 0) {
       const {label, min, max, step} = spec.fields[bad]
-      result.textContent = label + '须在 ' + min + ' 至 ' + max + ' 之间，步长 ' + step + '。'
+      result.textContent = label + '须在 ' + answerNumber(min) + ' 至 ' + max + ' 之间，步长 ' + step + '。'
       return
     }
     const values = inputs.map(input => input.valueAsNumber)

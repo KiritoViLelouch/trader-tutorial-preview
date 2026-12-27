@@ -1,4 +1,6 @@
 import {button, el} from './dom.js'
+import {money} from './numbers.js'
+export {money}
 
 /** @typedef {'gain' | 'loss' | ''} Tone */
 /** @typedef {{unit?:string, signed?:boolean, digits?:number}} NumberOptions */
@@ -6,22 +8,9 @@ import {button, el} from './dom.js'
 /** @typedef {{label:string, min:number, max:number, step:number, value:number, ticks?:number[], format?:(value:number)=>string, stepper?:boolean, showValue?:boolean, onInput?:(value:number)=>void}} RangeOptions */
 /** @typedef {{value?:string, label?:string, letters?:boolean, onChange?:(value:string)=>void}} RadioOptions */
 
-const numberFormats = Array.from({length: 5}, (_, digits) =>
-  new Intl.NumberFormat('en-US', {minimumFractionDigits: digits, maximumFractionDigits: digits}))
-
 /** @returns {Tone} */
 export function tone(value) {
   return value > 0 ? 'gain' : value < 0 ? 'loss' : ''
-}
-
-export function money(value, digits = 2, signed = false) {
-  const format = numberFormats[digits] ?? new Intl.NumberFormat('en-US', {
-    minimumFractionDigits: digits, maximumFractionDigits: digits
-  })
-  const magnitude = format.format(Math.abs(value))
-  const sign = Number(magnitude.replaceAll(',', '')) === 0 ? '' :
-    value < 0 ? '−' : signed ? '+' : ''
-  return sign + magnitude
 }
 
 /** @param {HTMLSpanElement} node @param {number} value @param {NumberOptions} [options] */
@@ -174,7 +163,7 @@ export function radioOptions(name, choices, {value, label, letters = true, onCha
 export function signedEntry(node,input) {
   const sign = button('±', () => {
     const n = input.value.trim()
-    input.value = /^[-−]/.test(n) ? n.slice(1) : '-' + n.replace(/^\+/,'')
+    input.value = /^[-−]/.test(n) ? n.slice(1) : '−' + n.replace(/^\+/,'')
     input.dispatchEvent(new Event('input',{bubbles:true}))
     input.focus()
   },'change-sign')

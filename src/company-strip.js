@@ -49,6 +49,12 @@ export function profitStrip({stage, revenue, cost, expense, gross, net}) {
     edge.style.insetInlineStart = position(total) + '%'
     track.append(edge)
     line.append(labels, track)
+    if (prior === undefined) {
+      const axis = el('div', 'company-strip-axis')
+      axis.setAttribute('aria-hidden', 'true')
+      axis.append(el('span', '', '亏'), el('span', '', '0'))
+      line.append(axis)
+    }
     return line
   }
 

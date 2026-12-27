@@ -1,3 +1,4 @@
+import {whole} from './numbers.js'
 import {choice,amount} from './tasks.js'
 
 const shops = [
@@ -32,18 +33,18 @@ export const rivalStory = {
       prompt:'再花 6 元做上门服务吗？',choices:['做','不做'],log
     }
     const {sales,profit,fee,nextCount,next} = shopOrder(index,discount,1-service,drop??0)
-    log.push((fee?'上门服务，':'不做服务，')+sales+' × '+kept+' − '+fixed+' − '+fee+' ＝ '+profit+' 元。')
+    log.push((fee?'上门服务，':'不做服务，')+sales+' × '+kept+' − '+fixed+' − '+fee+' ＝ '+whole(profit)+' 元。')
     if (choices.length===2) return {
-      story:'本月卖了 '+sales+' 件，净利润 '+profit+' 元。下月照原来的选择，价格和服务都不变，费用照付。',
+      story:'本月卖了 '+sales+' 件，净利润 '+whole(profit)+' 元。下月照原来的选择，价格和服务都不变，费用照付。',
       prompt:'下个月接到多少订单？',choices:['件数不变','比这月少 4 件'],log
     }
-    log.push((drop?'少 4 件，':'件数不变，')+nextCount+' × '+kept+' − '+fixed+' − '+fee+' ＝ '+next+' 元。')
+    log.push((drop?'少 4 件，':'件数不变，')+nextCount+' × '+kept+' − '+fixed+' − '+fee+' ＝ '+whole(next)+' 元。')
     const rows = ['原价不服务','原价做服务','降价不服务','降价做服务'].map((label,i)=>{
       const bill = shopOrder(index,Math.floor(i/2),i%2,0)
-      return [label,bill.sales+' 件',bill.profit+' 元']
+      return [label,bill.sales+' 件',whole(bill.profit)+' 元']
     })
     return {
-      story:'这个月卖了 '+sales+' 件，利润 '+profit+' 元。下月按新订单算，利润 '+next+' 元。',
+      story:'这个月卖了 '+sales+' 件，利润 '+whole(profit)+' 元。下月按新订单算，利润 '+whole(next)+' 元。',
       prompt:'把同一家店本月的四种做法并排看。哪次忙得多，却没多赚钱？',choices:[],log,
       table:{head:['本月做法','件数','利润'],rows},
       checks:[
@@ -101,23 +102,23 @@ export const closingStory = {
       prompt:'新单这笔收入该放在哪一年？',choices:['今年','明年'],log
     }
     const {profit,cash,due,equity} = correct
-    log.push('选了'+(entered?'明年':'今年')+'。今年利润 '+reported.profit+' 元，应收 '+reported.due+' 元，净资产 '+reported.equity+' 元。')
+    log.push('选了'+(entered?'明年':'今年')+'。今年利润 '+whole(reported.profit)+' 元，应收 '+reported.due+' 元，净资产 '+reported.equity+' 元。')
     if (difference) return {
       story:'这笔服务'+(difference>0?'记早了。今年多报':'记晚了。今年少报')+' '+Math.abs(difference)+' 元。更正时三项一起改，现金不动。',
       prompt:'回到上一步，按签收日改对年份，再来对账。',choices:[],log,
       table:{head:['今年（元）','原先','更正后'],rows:[
-        ['利润',String(reported.profit),String(profit)],['应收',String(reported.due),String(due)],
+        ['利润',whole(reported.profit),whole(profit)],['应收',String(reported.due),String(due)],
         ['净资产',String(reported.equity),String(equity)],['现金',String(cash),String(cash)]
       ]}
     }
     return {
-      story:'年份对上了。年末现金 '+cash+' 元，应收 '+due+' 元。年初只有现金 '+opening+' 元，今年利润 '+profit+' 元，没有分红或新投入。',
+      story:'年份对上了。年末现金 '+cash+' 元，应收 '+due+' 元。年初只有现金 '+opening+' 元，今年利润 '+whole(profit)+' 元，没有分红或新投入。',
       prompt:'用两种办法核对今年底的净资产。',choices:[],log,
       checks:[
         amount('从年末手里的东西算，净资产多少？','元',equity,'年末现金 ＋ 应收。填整数。',cash+' ＋ '+due+' ＝ '+equity+' 元。'),
-        amount('从年初的家底算，年末净资产多少？','元',equity,'年初净资产 ＋ 本年利润。亏损要扣，填整数。',opening+' ＋（'+profit+'）＝ '+equity+' 元。')
+        amount('从年初的家底算，年末净资产多少？','元',equity,'年初净资产 ＋ 本年利润。亏损要扣，填整数。',opening+' ＋（'+whole(profit)+'）＝ '+equity+' 元。')
       ],
-      passedText:'按签收日重算，今年利润是 '+profit+' 元。现金 '+cash+' 元加上未收的 '+due+' 元，和账上的净资产 '+equity+' 元对上了。',
+      passedText:'按签收日重算，今年利润是 '+whole(profit)+' 元。现金 '+cash+' 元加上未收的 '+due+' 元，和账上的净资产 '+equity+' 元对上了。',
       help:[{id:'F11',part:6,label:'回看月底的账'},{id:'F11',part:7,label:'回看三页账'}]
     }
   }

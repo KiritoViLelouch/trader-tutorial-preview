@@ -24,6 +24,22 @@
   background: linear-gradient(to right, var(--control) 25%, transparent 25%);
 }
 .company-strip-track > span { position: absolute; }
+.company-strip-axis {
+  position: relative;
+  margin-inline: 2px;
+  line-height: 1.1;
+}
+.company-strip-axis span:first-child {
+  display: block;
+  inline-size: 25%;
+  text-align: center;
+}
+.company-strip-axis span:last-child {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 25%;
+  transform: translateX(-50%);
+}
 .company-strip-kept,
 .company-strip-loss,
 .company-strip-cut {

@@ -4,7 +4,7 @@ import {revisit} from './revisit.js'
 import {equipmentSheet} from './pricing-cover.js'
 import {priceTiles} from './pricing-tiles.js'
 import {el} from './dom.js'
-import {signedWhole} from './stock-art.js'
+import {signedWhole,whole} from './stock-art.js'
 import {amount} from './tasks.js'
 import {action,experiment,row,switches} from './experiment.js'
 import {earningsPerShare,profitMultiple,bookMultiple,salesBill,scenarioPrice,presentValue} from './pricing-math.js'
@@ -74,7 +74,7 @@ function equipmentLab(state,save) {
     if (!checked) return {items:[card,action('open','翻开设备检查单',()=>change({checked:true},'资产假设0'),true)],
       result:'检查设备后，账面家底还够不够？乙店市值 120 元，净资产 100 元，拿来做对照。'}
     const items = [card,switches('资产假设',[150,100,50,40],assets,n=>change({assets:n}),n=>n+' 元')]
-    const net = '净资产 '+assets+' − 50 ＝ '+equity+' 元。'
+    const net = '净资产 '+assets+' − 50 ＝ '+whole(equity)+' 元。'
     if (multiple===null) return {items,formula:net,
       result:'扣掉欠款，甲店账面上没有正的净资产可比。'+(equity<0
         ? '还缺 '+Math.abs(equity)+' 元，负数不排高低。'
@@ -84,11 +84,30 @@ function equipmentLab(state,save) {
   },s=>s.checked)
 }
 
+/** 两张单用同一把尺。销售额不变时，换费用不会让尺子变长或变短。
+ * @param {number} profit @param {number} extent */
+function profitBar(profit, extent) {
+  const scale = el('div','sales-profit')
+  scale.setAttribute('aria-hidden','true')
+  const axis = el('div','sales-profit-labels')
+  axis.append(el('span','','亏'),el('span','','0'),el('span','','赚'))
+  const track = el('div','sales-profit-track')
+  if (profit !== 0) {
+    const ink = el('i',profit<0?'below':'')
+    ink.style.inlineSize = Math.abs(profit) / extent * 50 + '%'
+    track.append(ink)
+  }
+  scale.append(axis,track)
+  return scale
+}
+
 function takeoutLab(state,save) {
   const gap = amount('乙店市值 50 元，全年卖了 100 元，花掉 110 元。市销率是多少？','倍',0.5,
     '市值 ÷ 全年收入。保留一位小数。','50 ÷ 100 ＝ 0.5 倍。花了多少会改变利润，不改变这个分母。')
   return experiment(state,save,{show:false,cost:110,sales:100},gap,({show,cost,sales},change)=>{
+    const costs = [110,100,80]
     const left = salesBill(100,90)
+    const extent = Math.max(Math.abs(left.profit), ...costs.map(n=>Math.abs(salesBill(sales,n).profit)))
     const right = salesBill(sales,cost)
     const receipts = el('div','paired-bills')
     const profitText = n=>n===0?'不赚不亏':(n>0?'赚了 ':'亏了 ')+Math.abs(n)+' 元'
@@ -97,10 +116,7 @@ function takeoutLab(state,save) {
       slip.append(el('b','',(i?'乙':'甲')+'　市值 50 元'),el('span','','卖 '+bill.revenue+' 元'),
         el('strong','',bill.multiple===null?'无销售':bill.multiple+' 倍'))
       if (show) {
-        const scale = el('div','sales-profit')
-        const ink = el('i',bill.profit<0?'below':'')
-        ink.style.inlineSize = Math.abs(bill.profit)/220*100+'%'
-        scale.append(ink)
+        const scale = profitBar(bill.profit,extent)
         slip.append(el('span','','花 '+bill.expense+' 元'),scale,el('b','',bill.profit?'利润 '+signedWhole(bill.profit)+' 元':'不赚不亏'))
       }
       receipts.append(slip)
@@ -108,7 +124,7 @@ function takeoutLab(state,save) {
     if (!show) return {items:[receipts,action('reveal','把费用也摊开',()=>change({show:true},'乙店花费0'),true)],
       result:'两张单都是 50 ÷ 100 ＝ 0.5 倍。光看这两行，还不知道谁亏钱。'}
     /** @type {HTMLElement[]} */
-    const items = [receipts,switches('乙店花费',[110,100,80],cost,n=>change({cost:n}),n=>'花 '+n+' 元')]
+    const items = [receipts,switches('乙店花费',costs,cost,n=>change({cost:n}),n=>'花 '+n+' 元')]
     if (cost===80 || sales!==100) items.push(switches('乙店销售',[100,50,0],sales,n=>change({sales:n}),n=>n?'卖 '+n+' 元':'没卖出'))
     const formula = sales?'市值除以全年收入，叫市销率（PS）。乙 50 ÷ '+sales+' ＝ '+right.multiple+' 倍。':'收入为 0，不能除以 0。'
     return {items,formula,result:sales?'乙店每卖 1 元对应 '+right.multiple.toFixed(2)+' 元市值，全年'+profitText(right.profit)+'。':'乙店全年没卖出东西，算不了市销率。'}

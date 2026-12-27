@@ -1,3 +1,4 @@
+import {whole} from './numbers.js'
 import {equityFold} from './company-fold.js'
 import {feedback} from './tasks.js'
 import {numericInput,signedEntry} from './widgets.js'
@@ -108,7 +109,7 @@ function breadLab(state,save) {
     const formula = stage===2 ? '40 − 30 ＝ 10 元。再扣完其他费用、利息和税，最后留下的叫净利润。' :
       stage===3 ? '毛利占收入的比例叫毛利率。40 ÷ 100 × 100% ＝ 40%。' :
       closed ? '没开张也要付 30 元。收入为 0，两种比例都不算。' :
-      '毛利率 '+grossRate+'%。净利润占收入的比例叫净利率。'+net+' ÷ 100 × 100% ＝ '+netRate+'%。'
+      '毛利率 '+grossRate+'%。净利润占收入的比例叫净利率。'+whole(net)+' ÷ 100 × 100% ＝ '+whole(netRate)+'%。'
     return {items,formula,result}
   },s=>s.stage===4)
 }
@@ -155,7 +156,7 @@ function drawerLab(state,save) {
     const turn = action('month',next?'回到本月':'下月收清欠款',()=>change({next:!next,again:false}),true)
     const more = action('again','再收 1 元',()=>change({again:true}))
     const items = next ? [pair,row(turn,more)] : [pair,payments,turn]
-    const formula = !next ? '实际进出的钱叫现金流。收的减付的，就是净流入，'+received+' − 90 ＝ '+flow+' 元。' :
+    const formula = !next ? '实际进出的钱叫现金流。收的减付的，就是净流入，'+received+' − 90 ＝ '+whole(flow)+' 元。' :
       (again?'还欠 0 元，不能再收。':'')+'顾客拿货后还欠的钱叫应收账款。下月收回 '+received+' 元，新收入 0 元。'
     return {items,formula,result:'这笔生意赚了 10 元。顾客还有 '+receivable+' 元没给，店里现在有现金 '+cash+' 元。'}
   },s=>s.paid>=0)
@@ -178,7 +179,7 @@ function monthEndLab(state,save) {
     const stores = switches('换一家店看',[30,110,120],debt,n=>change({debt:n}),n=>'店欠 '+n+' 元')
     const formula = '70 ＋ 40 ＝ '+assets+' 元。减掉负债，账面上归股东的部分叫净资产，也叫股东权益。'
     return {items:[photo,row(who),stores],formula,
-      result:'店里的资产共 110 元，减掉欠别人的 '+debt+' 元，净资产是 '+equity+' 元。'+(equity<0?'账面还差 '+(-equity)+' 元。':'')}
+      result:'店里的资产共 110 元，减掉欠别人的 '+debt+' 元，净资产是 '+whole(equity)+' 元。'+(equity<0?'账面还差 '+(-equity)+' 元。':'')}
   },s=>s.shot && s.arrows)
 }
 
@@ -198,7 +199,7 @@ function sameSaleLab(state,save) {
     const tabs = switches('查看同一张单',[0,1,2],page,n=>change({page:n}),n=>names[n])
     const line = el('div','receipt-line',[
       '本月赚亏　100 − 90 ＝ '+(step===2&&!checked?'？':profit)+' 元',
-      '现金变动　'+received+' − 90 ＝ '+(!step&&!checked?'？':flow)+' 元',
+      '现金变动　'+received+' − 90 ＝ '+(!step&&!checked?'？':whole(flow))+' 元',
       '月底　现金 '+(checked?cash:'？')+' 元，待收 '+(checked?receivable:'？')+' 元'
     ][page])
     /** @type {HTMLElement[]} */
@@ -225,7 +226,7 @@ function sameSaleLab(state,save) {
     }
     if (step<2) items.push(action('collect',step===0?'收到 60 元':'收清余下 40 元',
       ()=>change({step:step+1,page:step===0?2:0,checked:false,entry:'',error:''},'receipt'),true))
-    return {items,formula:'现金 '+cash+' ＋ 应收 '+receivable+' ＝ 净资产 '+equity+' 元。'+(step===2?'已收齐。':''),
+    return {items,formula:'现金 '+cash+' ＋ 应收 '+receivable+' ＝ 净资产 '+whole(equity)+' 元。'+(step===2?'已收齐。':''),
       result:'店里有现金 '+cash+' 元，还有 '+receivable+' 元没收回。合计 110 元，正好比月初多了赚到的 10 元。'}
   },s=>s.checked && s.step===2)
 }
