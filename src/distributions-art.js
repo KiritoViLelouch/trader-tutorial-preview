@@ -11,7 +11,7 @@ import {distributionsGaps} from './distributions.js'
 
 const note=text=>el('p','note',text)
 const usd=n=>money(n,Number.isInteger(n)?0:2)+' 美元'
-const difference=n=>n?(n>0?'多了':'少了')+' '+usd(Math.abs(n))+'（'+money(n,Number.isInteger(n)?0:2,true)+'）':'相同，差额 0 美元'
+const against=(before,n)=>n?'比'+before+(n>0?'多了':'少了')+' '+usd(Math.abs(n))+'（'+money(n,Number.isInteger(n)?0:2,true)+'）':'和'+before+'一样多'
 const integer=(label,unit,answer,hint)=>amount(label,unit,answer,hint+'填整数。',hint)
 const dayList=[{key:'0',label:'周二',detail:'买 1 股'},{key:'1',label:'周三',detail:'除息'},{key:'2',label:'周五',detail:'发钱'}]
 const recordDay=()=>more('公司哪天确认名单？','这次公司在周三确认登记名单，这天叫登记日（Record Date）。核对买入是否赶上，直接看公告上的除息日。这里的普通现金股息公告及时，低于证券价值的 25%，登记日是营业日。不套用到大额、股票或其他特别分配。本章不涉及借股、代付和自动再投资。')
@@ -59,7 +59,7 @@ const dates=(state,save)=>{
     if(!quote)return {items,judgment:entry.judgment,formula:'20 − 1 ＝ 19 美元，只作对照。',result:status+'选一个实际成交价。'}
     if(s.day===2)return {items,formula:'这里只看分红栏，周三的股价不当成周五的报价。',result:status+'原来那一笔已经移入现金。'}
     return {items,movement:book.change,formula:'对照价 19 美元。按周三成交，'+quote+' ＋ 1 ＝ '+usd(book.total)+'。',
-      result:status+'股票和待收合计 '+usd(book.total)+'，比买入时'+difference(book.change)+'。点周五看到账。'}
+      result:status+'股票和待收合计 '+usd(book.total)+'，'+against('买入时',book.change)+'。点周五看到账。'}
   },s=>s.day===2||s.late)
 }
 
@@ -81,8 +81,8 @@ const taxes=(state,save)=>experiment(state,save,
     if(rate==null)return {items:[...items,withholdingNote()],result:'税前 10 美元。比例、扣款金额都没给，净额待查。'}
     if(!s.copy)items.push(action('double','到账又算了第二次',()=>change({copy:true})))
     else {
-      const lines=el('p','note','已到账 '+usd(net)+'  ')
-      lines.append(el(s.keep===0?'s':'span','','又记待收 '+usd(net)))
+      const lines=el('p','note','已到账 '+usd(net)+'，')
+      lines.append(el(s.keep===0?'s':'span','','又记了一笔待收 '+usd(net)))
       items.push(lines,switches('重复一笔',[0,1],s.keep,keep=>change.answer({keep}),i=>i?'两笔都算':'划去待收'))
     }
     items.push(withholdingNote())
@@ -142,7 +142,7 @@ const splitStock=(state,save)=>experiment(state,save,
     }
     const formula='旧单也换成拆后的单位，100 ÷ '+factor+' ＝ '+usd(r.reference)+'。'
     return {items,formula,movement:r.delta,judgment:quote?undefined:field.judgment,
-      result:quote?'实际合计 '+usd(r.actual)+'，比原来'+difference(r.delta)+'。':
+      result:quote?'实际合计 '+usd(r.actual)+'，'+against('原来',r.delta)+'。':
         '拆成 '+r.shares+' 股，总值仍是 200 美元。'+(factor===10?'再选实际成交价。':'改成每股拆 10 份，再试一次。')}
   },s=>s.quote>0)
 
@@ -182,7 +182,7 @@ const spinOff=(state,save)=>experiment(state,save,
       row(action('split','如果只是每股拆成 2 股',()=>change({split:true})),action('event','翻闪迪公告',()=>change({document:true})))],
       judgment:quote?undefined:fields.judgment,movement:r.delta,
       formula:'6 × 25 ＋ 2 × '+(quote||'新报价')+(quote?' ＝ '+usd(r.total):'。'),
-      result:quote?'白湾 150 美元，新公司 '+usd(r.newValue)+'，合计 '+usd(r.total)+'。跟原来比，'+difference(r.delta)+'。':
+      result:quote?'白湾 150 美元，新公司 '+usd(r.newValue)+'，合计 '+usd(r.total)+'，'+against('原来',r.delta)+'。':
         '原公司 150 美元，另一家待报价。合计未知，空着的报价不能算作零。'}
   },s=>s.quote>0)
 

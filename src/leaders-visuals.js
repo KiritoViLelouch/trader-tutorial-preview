@@ -311,7 +311,7 @@ export function leadersHighs({days,selectedDay,onDay,companies,selectedCompany,o
     slot.classList.add('leaders-high-day')
     slot.dataset.day=String(day)
     slot.append(el('strong','',dayText(day)))
-    if (first!=null) slot.append(el('span','leaders-first',firstLabel+' · '+first))
+    if (first!=null) slot.append(el('span','leaders-label',firstLabel),el('strong','leaders-first',first))
     if (highs!=null) slot.append(el('span','leaders-label','创新高 '+whole(highs)+' 家'))
     interval.append(slot)
   }

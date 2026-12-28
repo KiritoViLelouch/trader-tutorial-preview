@@ -207,7 +207,7 @@ const reserve=(state,save)=>{
     inspect(items,s,change,'卖后 '+yuan(slip.cash)+'，明早买入支出 '+yuan(order.spent)+'。','还拿着原股 '+order.stock+' 股、备选股 '+order.alternative+' 股。',
       '今天起共成交 '+order.tickets+' 单，付 '+yuan(order.fees)+'。原买费已经付过。')
     const cash=shortfall==null?message:shortfall?'明天现金差 '+yuan(shortfall)+'。':'明天现金够。'
-    const history=s.open?'从当初 '+yuan(slip.principal)+' 算，'+signed(final.fromPurchase)+'。'+(s.oldPrice===52?'原本金也多算了 400 元。':''):''
+    const history=s.open?'比当初的 '+yuan(slip.principal)+relative(final.fromPurchase)+'。'+(s.oldPrice===52?'原本金也多算了 400 元。':''):''
     return {items,result:cash+'末日比今天 9,206 元'+relative(final.fromToday)+'。'+history,
       formula:'原股明开 '+money(stock[1].open)+' 元，末收 '+money(stock[2].close)+' 元。'+
         (s.plan===3?'备选股明开 40.00 元，末收 '+money(alternative[2].close)+' 元。':'')+

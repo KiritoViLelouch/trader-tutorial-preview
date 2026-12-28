@@ -52,7 +52,7 @@ const snapshots=(state,save)=>experiment(state,save,
       return {items,result:'只比今天 14 点设备三家公司各自的涨幅。',
         judgment:s.pick<0?undefined:judged(false,'','原来的截图只记了 10 点。看 14 点最长的那根。','14 点领涨'+s.pick)}
     }
-    if(question)return {items,result:outer?'14 点只露两个平均。点设备，翻开三家公司看看。':'14 点食品三家都涨 2%。返回后点设备，查当时领涨的是谁。'}
+    if(question)return {items,result:outer?'这里只看得到两组的平均。点设备，翻开三家公司看看。':'14 点食品三家都涨 2%。返回后点设备，查当时领涨的是谁。'}
     if(time===0)items.push(action('two','下午两点',()=>change({time:1,group:-1}),true))
     if(time===1)items.push(action('close','收盘',()=>change({time:2,group:-1}),true))
     if(time>1)items.push(action('alternate',time===2?'最后一小时另走一次':'回原来收盘',()=>change({time:time===2?3:2,group:-1})))
@@ -144,7 +144,7 @@ const nameOf=i=>i==null?'无股':teams[i]+' 1 号'
 const price=n=>money(n)+' 元'
 /** @param {Entry} entry @returns {import('./rotation-visuals.js').Ticket[]} */
 const ticketsOf=entry=>entry.tickets.map(t=>({label:t.side+nameOf(t.stock),state:t.quantity?'filled':'missed',
-  value:price(t.price)+' · '+t.quantity+' 股',detail:t.reason||'本笔扣 '+yuan(t.fee)}))
+  value:price(t.price)+' · '+t.quantity+' 股',detail:t.reason||undefined}))
 const rankTag=(index,score)=>stamp('第 '+index+' 天收盘',score.first==null?'并列，不换':teams[score.first]+'第一')
 const changes=info=>teams.map((name,i)=>name+' '+pct(info.scores[i])).join('、')
 function caption(account) {
@@ -246,7 +246,7 @@ const ledger=(state,save)=>experiment(state,save,
     const days=view.map(r=>({day:r.day,label:r.missed?'有未成':r.filled?r.filled+' 笔':'没换'}))
     const stock=onEnd(entry)
     const bars=s.chart?strip(s.pace,stock,s.day):undefined
-    const graph=rotationLedger({page:complete?page:undefined,days,selected:s.day,onDay:pick,detail:detailOf(entry),
+    const graph=rotationLedger({days,selected:s.day,onDay:pick,detail:detailOf(entry),
       bars,selectedBar:bars?.length-1,stock:nameOf(stock),filled:s.detail?pile([entry],true):undefined,missed:s.detail?pile([entry],false):undefined})
     /** @type {HTMLElement[]} */
     const items=[graph]
@@ -263,16 +263,18 @@ const ledger=(state,save)=>experiment(state,save,
     const paid=actual.fees-entry.before.fees
     const only=paid?'本日扣 '+yuan(paid)+'。':'本日没扣费。'
     if(s.detail)items.push(note(ticketNote(entry)))
-    if(complete)items.push(more('把这一页回单分成两叠',rotationLedger({days:[],selected:s.day,onDay:pick,
-      filled:pile(view,true),missed:pile(view,false)})))
     const gross=free[s.day-1].delta
     const safe=sameFills(free.slice(0,s.day),book.slice(0,s.day))
     const before=marks=>marks>0?'多 '+yuan(marks):marks<0?'少 '+yuan(-marks):'两边一样'
-    if(complete)items.push(more('逐笔核对差在哪儿','第 '+s.day+' 天，追榜市值 '+yuan(actual.value)+'，对照现金 '+yuan(ref.cash)+'，市值 '+yuan(ref.value)+'。'+
+    if(complete) {
+      const all=el('div','')
+      all.append(rotationLedger({days:[],selected:s.day,onDay:pick,filled:pile(view,true),missed:pile(view,false)}),note('第 '+s.day+' 天，追榜市值 '+yuan(actual.value)+'，对照现金 '+yuan(ref.cash)+'，市值 '+yuan(ref.value)+'。'+
       (safe?'两种费档的成交相同。先不计费，追榜'+before(gross)+'。再减去多付的 '+yuan(entry.extra)+'。':'成交已经不同，不能只减手续费。')))
+      items.push(more('把这一页的回单摊开，逐笔对',all))
+    }
     return {items,judgment:s.step===1?count.judgment:undefined,
       formula:'截至第 '+s.day+' 天，追榜成交 '+actual.trades+' 笔，扣 '+yuan(actual.fees)+'。对照 '+ref.trades+' 笔，扣 '+yuan(ref.fees)+'，总值 '+yuan(ref.total)+'。',
-      result:only+combine(entry.delta)+'。'+(entry.extra?'其中多付 '+yuan(entry.extra)+' 费用。':'费用两边一样。')}
+      result:only+combine(entry.delta)+'。'+(entry.extra?'其中 '+yuan(entry.extra)+'是多付的费用。':'费用两边一样。')}
   },s=>s.step===3)
 
 /** @type {Record<number,import('./story.js').Lab>} */

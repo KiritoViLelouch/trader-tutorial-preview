@@ -5657,9 +5657,9 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 }
 
 /* 一组由样线、名称和读数组成。组间留白明显大于组内留白。 */
-.series-name { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.series-name { display: inline-flex; align-items: baseline; gap: 4px; white-space: nowrap; }
 .series-sample {
-  display: inline-block; flex: 0 0 13px; box-sizing: border-box;
+  display: inline-block; flex: 0 0 13px; align-self: center; box-sizing: border-box;
   border-block-start: 2px solid currentColor;
 }
 .series-sample[data-style=dashed] { border-block-start-style: dashed; }
@@ -6964,7 +6964,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 }
 .leaders-day-tape, .leaders-high-interval {
   display: grid;
-  grid-template-columns: repeat(auto-fit,minmax(min(100%,5.6em),1fr));
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,7.5em),1fr));
   gap: 4px;
 }
 .leaders-day-tape { grid-template-columns: repeat(auto-fit,minmax(44px,1fr)); }
@@ -7138,7 +7138,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .rotation-stamp-current { border-inline-start: 2px solid var(--rotation-guide); }
 .rotation-zero {
   --rotation-zero-label: minmax(3.2em,1fr);
-  --rotation-zero-value: minmax(5.2em,1fr);
+  --rotation-zero-value: 7.2em;
   display: grid;
   min-inline-size: 0;
   gap: 1px;
@@ -7149,7 +7149,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 }
 .rotation-zero-head, .rotation-zero-row {
   display: grid;
-  grid-template-columns: var(--rotation-zero-label) minmax(42px,2.7fr) var(--rotation-zero-value);
+  grid-template-columns: var(--rotation-zero-label) minmax(42px,2.2fr) var(--rotation-zero-value);
   align-items: center;
   column-gap: 3px;
   min-inline-size: 0;
@@ -7161,6 +7161,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   grid-template-columns: 1fr min-content 1fr;
   color: var(--rotation-quiet);
   font-size: var(--label);
+  white-space: nowrap;
 }
 .rotation-zero-hints > :last-child, .rotation-zero-value { text-align: end; }
 .rotation-zero-row.rotation-button { padding-inline: 2px; }
@@ -7221,8 +7222,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .rotation-ledger-dates .rotation-date { align-content: center; text-align: center; text-wrap: balance; }
 .rotation-decision-desk {
   display: grid;
-  grid-template-columns: repeat(2,minmax(0,1fr));
-  gap: 3px 7px;
+  gap: 5px;
   min-inline-size: 0;
 }
 .rotation-slot {
@@ -7235,14 +7235,20 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   border-radius: 4px;
   background: var(--rotation-paper);
 }
-.rotation-slot[data-slot=prior] { border-inline-end: 2px dashed var(--rotation-guide); }
+.rotation-slot[data-slot=prior] {
+  grid-template-columns: auto minmax(0,1fr);
+  align-items: baseline;
+  column-gap: 8px;
+  border-block-end: 2px dashed var(--rotation-guide);
+}
 .rotation-slot[data-slot=session] { border-inline-start: 2px solid var(--rotation-guide); }
 .rotation-slot-title { min-inline-size: 0; }
-.rotation-slot > .rotation-stamp { padding: 1px 3px; border-inline-start-width: 1px; }
-.rotation-decision-desk [data-slot=close] { grid-column: 2; }
+.rotation-slot > .rotation-stamp { padding: 1px 3px; border: 0; }
 .rotation-ticket {
-  display: grid;
-  gap: 1px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 10px;
   min-inline-size: 0;
   padding: 2px 4px;
   border: 1px solid var(--rotation-rule);
@@ -7300,7 +7306,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   min-inline-size: 0;
 }
 .rotation-chart-tape .market-chart {
-  --market-plot-height: 90px;
+  --market-plot-height: 84px;
   --market-volume-height: 21px;
   --market-body-limit: 17px;
   --market-dates-height: 0px;
@@ -7308,7 +7314,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .rotation-chart-tape .market-caption { padding-block: 1px; }
 .rotation-chart-tape .market-dates { display: none; }
 .rotation-chart-tape .market-controls { min-block-size: 32px; }
-.rotation-chart-tape .market-reading { padding-block: 2px; }
+.rotation-chart-tape .market-reading { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 8px; padding-block: 2px; }
 .rotation-price-ends {
   display: flex;
   justify-content: space-between;
