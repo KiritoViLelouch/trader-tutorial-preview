@@ -3669,3 +3669,201 @@ button.minute-layers-volume-pick { cursor: pointer; }
 }
 .queue-strip .queue-filled { background: var(--btn); color: var(--onb); }
 .queue-strip .queue-crossed { border-style: dashed; }
+
+/* A12 的均线夹子和按正数、零、负数排列的回单。 */
+.average-clips, .average-receipts {
+  --average-paper: var(--surface);
+  --average-soft: var(--control);
+  --average-ink: var(--ink);
+  --average-line: var(--line);
+  --average-outline: var(--guide);
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--average-ink);
+  border: var(--card-line) solid var(--average-line);
+  background: var(--average-paper);
+  font-size: var(--label);
+  line-height: 1.25;
+  font-variant-numeric: tabular-nums;
+}
+.average-clips-caption {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px var(--tight);
+  padding: var(--micro) var(--tight);
+  border-block-end: var(--card-line) solid var(--average-line);
+  background: var(--average-soft);
+  font-weight: 700;
+}
+.average-clips[data-mode="cross"] .average-clips-caption > span { flex: 1 0 44%; text-align: center; }
+.average-clip-stage { position: relative; block-size: 140px; }
+.average-clip-stage[data-mode="cross"], .average-clip-stage[data-mode="spread"] { block-size: 140px; }
+.average-clip-graph {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.average-clip-graph :is(line,path) { vector-effect: non-scaling-stroke; }
+.average-clip-rope {
+  stroke: var(--average-outline);
+  stroke-width: 1.25px;
+  stroke-dasharray: 4 2;
+}
+.average-clip-anchor {
+  stroke: var(--average-ink);
+  stroke-width: 4px;
+  stroke-linecap: round;
+}
+.average-clip-leader {
+  stroke: var(--average-outline);
+  stroke-width: 1px;
+}
+.average-clip-strand-2, .average-clip-strand-4, .average-clip-measure {
+  stroke: var(--average-ink);
+  stroke-width: 1.5px;
+}
+.average-clip-strand-4 { stroke-dasharray: 5 3; }
+.average-clip {
+  position: absolute;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  transform: translate(-50%,-50%);
+  padding-inline: 1px;
+  box-sizing: border-box;
+  border: var(--card-line) solid var(--average-outline);
+  background: var(--average-paper);
+  color: var(--average-ink);
+  text-align: center;
+}
+.average-clip-pick {
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  inline-size: min(32%,6.7rem);
+  font: inherit;
+  cursor: pointer;
+}
+.average-clip-static {
+  inline-size: min(22%,5.7rem);
+  padding-block: 2px;
+}
+.average-clip-stage[data-mode="spread"] .average-clip-static { inline-size: min(27%,5.7rem); }
+.average-clip[data-period="4"] { border-style: dashed; }
+.average-clip-pick[aria-pressed="true"] {
+  border-color: var(--average-ink);
+  border-block-end: var(--rule) solid var(--average-ink);
+  background: var(--average-soft);
+}
+.average-clip-pick[aria-pressed="true"] .average-clip-label::after { content: ' ✓'; }
+.average-clip-value { font-family: var(--num); font-size: 1.06em; white-space: nowrap; }
+@media (max-width: 360px) {
+  .average-clip-static .average-clip-value { font-size: .94em; }
+}
+.average-clip-label { white-space: nowrap; }
+.average-clips-note {
+  padding: var(--micro) var(--tight);
+  border-block-start: var(--card-line) solid var(--average-line);
+  color: var(--average-ink);
+}
+
+.average-receipts {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(var(--target),1fr));
+  align-items: stretch;
+}
+.average-receipt-bin + .average-receipt-bin { border-inline-start: var(--card-line) solid var(--average-line); }
+.average-receipt-heading, .average-receipt-empty {
+  display: block;
+  text-align: center;
+  padding-block: var(--micro);
+}
+.average-receipt-heading {
+  border-block-end: var(--card-line) solid var(--average-line);
+  background: var(--average-soft);
+}
+.average-receipt-pile { display: grid; }
+.average-receipt-card {
+  position: relative;
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  inline-size: 100%;
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  padding: 1px var(--micro);
+  border: 0;
+  border-block-end: var(--card-line) dashed var(--average-line);
+  background: var(--average-paper);
+  color: var(--average-ink);
+  font: inherit;
+  cursor: pointer;
+}
+.average-receipt-card[aria-pressed="true"] {
+  background: var(--average-soft);
+  box-shadow: inset 0 -2px var(--average-ink);
+}
+.average-receipt-amount { font-family: var(--num); font-size: 1.16em; white-space: nowrap; }
+.average-receipt-amount[data-tone="gain"] { color: var(--gain); }
+.average-receipt-amount[data-tone="loss"] { color: var(--loss); }
+.average-clip-pick:focus-visible, .average-receipt-card:focus-visible {
+  z-index: 2;
+  outline: var(--rule) solid var(--average-ink);
+  outline-offset: calc(-1 * var(--rule));
+}
+@media (hover: hover) {
+  .average-clip-pick:hover, .average-receipt-card:hover { background-color: var(--average-soft); }
+}
+@media (forced-colors: active) {
+  .average-clips, .average-receipts {
+    --average-ink: CanvasText;
+    --average-outline: CanvasText;
+    --average-paper: Canvas;
+    --average-soft: Canvas;
+    --average-line: CanvasText;
+    --gain: CanvasText;
+    --loss: CanvasText;
+  }
+}
+
+/* 日线图用固定的实线、短划、点线。读数放到绘图区下方。 */
+.market-average-point, .market-average-halo {
+  stroke: var(--market-ink);
+  fill: none;
+  stroke-linecap: round;
+  stroke-width: 5px;
+}
+.market-average-halo { stroke: var(--market-paper); stroke-width: 7px; }
+.market-chart:has(.market-average) .market-line-label { white-space: nowrap; }
+.average-roster { display: grid; gap: var(--micro); font-size: var(--nav); }
+.average-roster > p { margin: 0; }
+.average-roster .art-action {
+  display: grid;
+  grid-template-columns: 2em minmax(0,1fr);
+  text-align: start;
+  align-items: center;
+  justify-content: start;
+  font-variant-numeric: tabular-nums;
+  gap: 0 var(--micro);
+  padding-inline: var(--tight);
+}
+.average-roster .art-action > * { grid-column: 2; color: inherit; font-size: var(--label); }
+.average-roster [aria-pressed=true] { background: var(--btn); color: var(--onb); }
+.average-roster .art-action > strong { font-weight: 700; }
+.average-roster .art-action > span { letter-spacing: .02em; }
+@media (min-width: 480px) {
+  .average-roster .art-action { grid-template-columns: 2em 1fr 1.2fr; }
+  .average-roster .art-action > small { grid-area: 1 / 3; }
+}
+@media (max-width: 375px) {
+  .average-receipt-card { padding-inline: 1px; }
+  .average-receipt-amount { font-size: 1em; }
+}
+
+.averages-pair { display: grid; gap: var(--tight); }
+.averages-pair .market-chart { min-inline-size: 0; }
+.averages-pair .market-chart[data-current] { border-color: var(--ink); }
+@media (max-width: 899px) { .averages-pair .market-chart:not([data-current]) { display: none; } }
+@media (min-width: 900px) { .averages-pair { grid-template-columns: repeat(2,minmax(0,1fr)); } }

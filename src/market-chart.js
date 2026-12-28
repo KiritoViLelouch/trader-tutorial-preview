@@ -8,7 +8,7 @@ import {bodyEdges} from './candle-math.js'
 /** @typedef {'upper'|'body'|'lower'|'volume'|'open'|'close'|'high'|'low'} Part */
 /** @typedef {'open'|'high'|'low'|'close'|'volume'|'change'} Reading */
 /** @typedef {{price:number,label?:string,from?:number,to?:number}} Baseline */
-/** @typedef {{label:string,values:readonly (number|null)[]}} Line */
+/** @typedef {{label:string,values:readonly (number|null)[],style?:number}} Line */
 /** @typedef {{
  * bars:readonly (Bar|null)[], selected?:number|null, unit?:Unit,title?:string,note?:string,
  * alt?:string, part?:Part, reads?:readonly Reading[], volume?:boolean, compareTo?:'previous'|'open',
@@ -21,7 +21,7 @@ import {bodyEdges} from './candle-math.js'
  * emphasis?:readonly number[], volumeThreshold?:{amount:number,label:string,ceiling?:number},
  * gap?:{left:number,right:number,lower:number,upper:number,label?:string,reverse?:boolean},
  * measure?:{index?:number,from:number,to:number,label?:string},
- * hideWicks?:readonly number[], showBars?:boolean, lines?:readonly Line[]
+ * hideWicks?:readonly number[], showBars?:boolean, lines?:readonly Line[], points?:readonly number[]
  * }} ChartView */
 /** @typedef {{bar:Bar|null,index:number,x:number,width:number,merged:boolean}} Column */
 /** @typedef {{columns:Column[],width:number,coverStart:number,coverWidth:number,main:number}} Layout */
@@ -311,6 +311,7 @@ function annotations(view,layout,selected,bottom,top,yOf) {
 function drawLines(view,layout,layer,yOf) {
   for (const [level,line] of (view.lines ?? []).entries()) {
     const segments = []
+    const points=[]
     let ink = false
     for (const column of layout.columns) {
       if (column.merged) continue
@@ -320,11 +321,16 @@ function drawLines(view,layout,layer,yOf) {
         continue
       }
       segments.push((ink ? 'L' : 'M')+column.x+' '+yOf(value))
+      if (view.points?.includes(column.index)) points.push('M'+column.x+' '+yOf(value)+'h.01')
       if (!ink) segments.push('l0.01 0')
       ink = true
     }
     if (segments.length)
-      layer.append(svg('path',{class:'market-average','data-series':level,d:segments.join(' ')}))
+      layer.append(svg('path',{class:'market-average','data-series':line.style??level,d:segments.join(' ')}))
+    if (points.length) {
+      layer.append(svg('path',{class:'market-average-halo',d:points.join(' ')}),
+        svg('path',{class:'market-average-point','data-series':line.style??level,d:points.join(' ')}))
+    }
   }
 }
 
@@ -517,7 +523,7 @@ function render(view,sketch,onPick) {
     for (const label of labels) labelsRow.append(el('span','market-annotation',label))
     for (const [index,line] of lines.entries()) {
       const legend = el('span','market-line-label',line.label)
-      legend.dataset.series = String(index)
+      legend.dataset.series = String(line.style??index)
       labelsRow.append(legend)
     }
     node.append(labelsRow)

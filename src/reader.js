@@ -1,3 +1,4 @@
+import {averagesLab} from './averages-art.js'
 import {tradesLab} from './trades-art.js'
 import {patternsLab} from './patterns-art.js'
 import {lookup} from './candle-book.js'
@@ -155,6 +156,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'week') return weekLab[part](record.art ??= {},save)
   if (spec === 'patterns') return patternsLab[part](record.art ??= {},save)
   if (spec === 'trades') return tradesLab[part](record.art ??= {},save)
+  if (spec === 'averages') return averagesLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
   if (spec === 'session') return sessionLab[part](record.art ??= {},save)

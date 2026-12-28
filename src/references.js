@@ -242,6 +242,21 @@ const tradesSources = {
   5:[{label:'章惠，2025 · 低位放量研究，3.2、4、5 节',url:'https://pdf.hanspub.org/orf_1702285.pdf'}],
 }
 
+const averagesSources = {
+  1:[{label:'StockCharts · 简单移动平均与交叉',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'}],
+  2:[{label:'StockCharts · 简单移动平均与交叉',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'}],
+  3:[{label:'OANDA 日文图解 · 经纪商有招揽交易利益，仅核位置名称，不推荐开户或操作',url:'https://www.oanda.jp/lab-education/technical_analysis/moving_average/granville/'},
+    {label:'上交所交易规则附件 1 · 3.1.4、3.1.5、3.3.8',url:shanghai.url}],
+  4:[{label:'OANDA 日文图解 · 经纪商有招揽交易利益，仅核位置名称，不推荐开户或操作',url:'https://www.oanda.jp/lab-education/technical_analysis/moving_average/granville/'},
+    {label:'上交所交易规则附件 1 · 3.1.4、3.1.5、3.3.8',url:shanghai.url}],
+  5:[{label:'上交所交易规则附件 1 · 3.1.4、3.1.5、3.3.8',url:shanghai.url},
+    {label:'Zhu 等，2015 · 综合指数，计入费用后的检验',url:'https://arxiv.org/pdf/1504.04254'},
+    {label:'Lam、Dong 与 Yu，2019 · 分组研究，表 4',url:'https://www.econstor.eu/bitstream/10419/257024/1/economies-07-00092-v2.pdf'}],
+  6:[{label:'StockCharts · 简单移动平均与交叉',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'},
+    {label:'Zhu 等，2015 · 综合指数，计入费用后的检验',url:'https://arxiv.org/pdf/1504.04254'},
+    {label:'Lam、Dong 与 Yu，2019 · 分组研究，表 4',url:'https://www.econstor.eu/bitstream/10419/257024/1/economies-07-00092-v2.pdf'}],
+}
+
 const watchSources = {
   1:[{label:'上交所 · 交易规则 5.2.1、11.5 第六至八项、4.1.1 至 2',url:shanghai.url}],
   2:[{label:'上交所 · 交易规则 3.2.9 至 10、3.3.1、3.5.5',url:shanghai.url}],
@@ -302,6 +317,7 @@ export function sourceList(id,part) {
   if (id === 'A9') return weekSources[part] ?? []
   if (id === 'A10') return patternsSources[part] ?? []
   if (id === 'A11') return tradesSources[part] ?? []
+  if (id === 'A12') return averagesSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [
