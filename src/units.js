@@ -1,3 +1,4 @@
+import {watch} from './watch.js'
 import {intraday} from './intraday.js'
 import {quotes} from './quotes.js'
 import {trigger} from './trigger.js'
@@ -30,7 +31,7 @@ import {tea} from './tea.js'
 import {risk} from './risk.js'
 
 /** @type {Record<string, import('./story.js').Unit>} */
-export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:{...upper,parts:{...upper.parts,...lower.parts}}, F12:pricing, F13:economy, F14:candleUnit, F15:linesUnit, F16:habitsUnit, F17:methodsUnit, compare, A1:entry, A2:session, A3:resale, A4:china, A5:charges, A6:quotes, A7:intraday, U1:access, U2:market, U3:us, U4:settle, U5:trigger}
+export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:{...upper,parts:{...upper.parts,...lower.parts}}, F12:pricing, F13:economy, F14:candleUnit, F15:linesUnit, F16:habitsUnit, F17:methodsUnit, compare, A1:entry, A2:session, A3:resale, A4:china, A5:charges, A6:quotes, A7:intraday, A8:watch, U1:access, U2:market, U3:us, U4:settle, U5:trigger}
 
 export const available = id => Object.hasOwn(units, id)
 

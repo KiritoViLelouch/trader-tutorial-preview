@@ -209,6 +209,13 @@ const intradaySources = {
   6:[{label:'上交所 · 交易规则 5.2.2',url:shanghai.url}]
 }
 
+const watchSources = {
+  1:[{label:'上交所 · 交易规则 5.2.1、11.5 第六至八项、4.1.1 至 2',url:shanghai.url}],
+  2:[{label:'上交所 · 交易规则 3.2.9 至 10、3.3.1、3.5.5',url:shanghai.url}],
+  3:[{label:'上交所 · 交易规则 2.4.2',url:shanghai.url}],
+  4:[{label:'上交所 · 交易规则 2.4.2、3.3.1、4.1.3、5.2.1',url:shanghai.url}]
+}
+
 const chargesSources = {
   1:tradeRules('3.3.8、6.7','3.3.8'),
   2:brokerFees,
@@ -258,6 +265,7 @@ export function sourceList(id,part) {
   if (id === 'U5') return triggerSources[part] ?? []
   if (id === 'A6') return quotesSources[part] ?? []
   if (id === 'A7') return intradaySources[part] ?? []
+  if (id === 'A8') return watchSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [

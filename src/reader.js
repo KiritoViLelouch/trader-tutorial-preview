@@ -1,3 +1,5 @@
+import {watchStory} from './watch-story.js'
+import {watchLab} from './watch-art.js'
 import {intradayLab} from './intraday-art.js'
 import {quotesLab} from './quotes-art.js'
 import {triggerLab} from './trigger-art.js'
@@ -141,6 +143,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'entry') return entryLab[part](record.art ??= {},save)
   if (spec === 'quotes') return quotesLab[part](record.art ??= {},save)
   if (spec === 'intraday') return intradayLab[part](record.art ??= {},save)
+  if (spec === 'watch') return watchLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
   if (spec === 'session') return sessionLab[part](record.art ??= {},save)
@@ -305,7 +308,7 @@ function readSection(chapter, part) {
   const index = parts.indexOf(part)
   const next = parts[index+1]
   const previous = parts[index-1]
-  const ending = storyPath(book.key)
+  const ending = id==='A8' ? '' : storyPath(book.key)
   if (!next && endings[id] && !ending) {
     page.append(outcome)
     finalCase = el('section','vignette')
@@ -395,6 +398,7 @@ function render() {
   } else {
     let page
     if (chapter && reading && Number.isInteger(part) && units[id].parts[part]) page = readSection(chapter,part)
+    else if (chapter && route === 'story' && id==='A8') page = watchStory(db,save)
     else if (chapter && route === 'story' && book && storyPath(key) && endings[key]) page = readStory(chapter,book)
     else if (chapter && route === 'exam' && book) page = exam(chapter,book)
     else if (chapter) page = chapterPage(chapter)

@@ -179,7 +179,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['compare']
+  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
@@ -206,7 +206,11 @@ function nextSteps(id) {
     return nav
   }
   const task = stageReview(db,id)
-  if (task && !task.passed) {
+  if (id==='A8') {
+    nav.append(el('p','','你有 3,000 元模拟资金，试着过三个交易日。每天最多看五眼，也可以不买不卖。'),
+      el('p','note','模拟数据 · 试算 · 约 3 至 5 分钟。换组、重来都不影响练习账户。'),
+      link(storyPath(id),task.passed?'回看三天演练 →':db.watchDrill?'继续三天演练 →':'开始三天演练 →','button-primary'))
+  } else if (task && !task.passed) {
     nav.append(link(storyPath(id),'接着核对'+task.label+' →','text-link'))
   }
   for (const target of onward[id] ?? []) {

@@ -1,3 +1,4 @@
+import {drillPassed} from './watch-drill.js'
 import {isUsTrial} from './us-trial.js'
 import {isTrial} from './entry-math.js'
 import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey} from './catalog.js'
@@ -41,7 +42,7 @@ export function validPlace(place) {
   return Number.isInteger(place?.part) && !!findChapter(place.id)?.sections[place.part - 1]
 }
 
-/** 章末情景和末节共用一份存档。分篇时，篇号只用在情景、试卷和续读。 */
+/** 通常章末情景和末节共用一份存档。A8 单独保存三天流水。分篇时，篇号只用在情景、试卷和续读。 */
 export function storyPath(key) {
   const book = volumeByKey(key)
   return book && (book.id.startsWith('F') || isTrial(book.id) || isUsTrial(book.id)) && findChapter(book.id)?.sections.length ? 'story/' + key : ''
@@ -79,6 +80,7 @@ export function resume(db, id, book = null) {
 export function stageReview(db,id) {
   const chapter = findChapter(id)
   if (!chapter?.task || !storyPath(id)) return null
+  if (id==='A8') return {label:chapter.task,passed:drillPassed(db.watchDrill)}
   const part = readingOrder(chapter).at(-1)
   if (!part || !chapter.sections[part-1]) return null
   /** @type {Record<string,import('./story-end.js').Review>} */

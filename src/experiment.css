@@ -2657,3 +2657,400 @@ button.entry-day-cell {
     --intraday-panel: Canvas;
   }
 }
+
+
+/* A8 的时刻贴纸、看盘时间带和演练。 */
+.watch-panel {
+  --watch-text: var(--chart-ink);
+  --watch-note: var(--chart-note);
+  --watch-grid: var(--chart-grid);
+  --watch-page: var(--navy);
+  --watch-paper: color-mix(in srgb, var(--chart-ink) 9%, var(--navy));
+  --watch-mark: var(--chart-mark);
+  --watch-gain: var(--watch-text);
+  --watch-loss: var(--watch-text);
+  margin: 0;
+  border: var(--card-line) solid var(--edge);
+  background: var(--watch-page);
+  color: var(--watch-text);
+  font-size: var(--label);
+  line-height: 1.35;
+  min-inline-size: 0;
+  font-variant-numeric: tabular-nums;
+}
+:where([data-palette="cn"]) .watch-panel,
+.watch-panel[data-palette="cn"] {
+  --watch-gain: var(--chart-down);
+  --watch-loss: var(--chart-up);
+}
+:where([data-palette="us"]) .watch-panel,
+.watch-panel[data-palette="us"] {
+  --watch-gain: var(--chart-up);
+  --watch-loss: var(--chart-down);
+}
+.watch-panel [data-tone="gain"] { color: var(--watch-gain); }
+.watch-panel [data-tone="loss"] { color: var(--watch-loss); }
+.watch-caption {
+  padding: var(--tight);
+  border-block-end: var(--card-line) solid var(--watch-grid);
+  background: var(--watch-paper);
+  color: var(--watch-text);
+  font-weight: 700;
+}
+.watch-control {
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.watch-control:focus-visible,
+.watch-drill-readout:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: var(--rule) solid var(--watch-mark);
+  outline-offset: calc(-1 * var(--rule));
+}
+.watch-control:disabled {
+  color: var(--watch-note);
+  cursor: default;
+}
+@media (hover: hover) {
+  .watch-control:enabled:hover { background-color: var(--watch-paper); }
+}
+
+.watch-time-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(var(--target), 1fr));
+}
+.watch-time-button {
+  position: relative;
+  padding: var(--micro);
+  border-block-end: var(--card-line) solid var(--watch-grid);
+  font-family: var(--num);
+  font-size: 1.18em;
+  white-space: nowrap;
+}
+.watch-time-button + .watch-time-button { border-inline-start: var(--card-line) solid var(--watch-grid); }
+.watch-time-button[aria-pressed="true"] {
+  background: var(--watch-paper);
+  box-shadow: inset 0 -2px var(--watch-mark);
+  font-weight: 700;
+}
+.watch-time-button[aria-pressed="true"]::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(50% - 3px);
+  inset-block-end: 0;
+  border: 3px solid transparent;
+  border-block-end-color: var(--watch-mark);
+}
+
+.watch-match-papers {
+  display: grid;
+  gap: var(--micro);
+  padding: var(--tight);
+}
+.watch-paper {
+  display: grid;
+  grid-template-columns: minmax(5em, .8fr) minmax(0, 2.3fr);
+  align-items: center;
+  gap: var(--micro);
+  min-block-size: 55px;
+  padding: var(--tight);
+  background: var(--watch-paper);
+  border: var(--card-line) solid var(--watch-grid);
+}
+.watch-match-papers[data-provisional] .watch-market-paper {
+  background: color-mix(in srgb, var(--watch-paper) 54%, var(--watch-page));
+  border-style: dashed;
+}
+.watch-match-papers[data-provisional] .watch-my-paper { background: var(--watch-page); }
+.watch-match-papers:not([data-provisional]) .watch-my-paper {
+  border-inline-start: var(--rule) solid var(--watch-mark);
+}
+.watch-paper-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--micro) var(--tight);
+}
+.watch-paper-field {
+  flex: 1 0 max-content;
+  min-inline-size: 0;
+  padding-inline-start: var(--tight);
+  border-inline-start: var(--card-line) solid var(--watch-grid);
+}
+.watch-paper-field > dt { color: var(--watch-note); }
+.watch-paper-field > dd { margin: 0; font-size: var(--nav); font-weight: 700; }
+
+.watch-ticket-list { padding: 0; list-style: none; }
+.watch-ticket {
+  display: grid;
+  grid-template-columns: 19px minmax(2.35em, .85fr) minmax(3.2em, 1fr) minmax(0, 2.2fr);
+  gap: var(--micro);
+  align-items: center;
+  padding-inline-end: var(--tight);
+  min-block-size: var(--target);
+  border-block-end: var(--card-line) dashed var(--watch-grid);
+}
+.watch-ticket:last-child { border-block-end: 0; }
+.watch-ticket[data-matched] { background-color: var(--watch-paper); }
+.watch-ticket-time, .watch-ticket-ref { font-family: var(--num); font-size: 1.16em; }
+.watch-ticket-time { color: var(--watch-note); white-space: nowrap; }
+.watch-ticket-ref {
+  justify-self: stretch;
+  padding-inline: 2px;
+  text-decoration: underline;
+  text-underline-offset: .16em;
+}
+.watch-ticket-ref[aria-pressed="true"] { box-shadow: inset 0 -2px var(--watch-mark); }
+.watch-ticket-marker {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-self: stretch;
+  isolation: isolate;
+  color: var(--watch-text);
+  text-align: center;
+}
+.watch-ticket-marker::before,
+.watch-ticket-marker::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset-inline-start: 50%;
+  border-inline-start: var(--rule) solid transparent;
+}
+.watch-ticket-marker::before { inset-block: -1px calc(50% + 8px); }
+.watch-ticket-marker::after { inset-block: calc(50% + 8px) -1px; }
+.watch-ticket[data-path-in] .watch-ticket-marker::before,
+.watch-ticket[data-path-out] .watch-ticket-marker::after { border-color: var(--watch-mark); }
+.watch-ticket:not([data-matched]) .watch-ticket-marker::before { inset-block-end: 50%; }
+.watch-ticket:not([data-matched]) .watch-ticket-marker::after { inset-block-start: 50%; }
+.watch-ticket-detail { padding-block: var(--micro); }
+.watch-visits, .watch-drill { container-type: inline-size; }
+.watch-visits .watch-time-button { box-shadow: inset 0 -1px var(--watch-grid); }
+.watch-visits .watch-time-button[aria-pressed="true"] { box-shadow: inset 0 -2px var(--watch-mark); }
+.watch-reminder {
+  display: grid;
+  grid-template-columns: minmax(4em, .65fr) minmax(0, 2fr);
+  align-items: stretch;
+}
+.watch-reminder + .watch-reminder { border-block-start: var(--card-line) solid var(--watch-grid); }
+.watch-reminder-label { align-self: center; padding-inline-start: var(--tight); }
+.watch-reminder .watch-time-strip { border-inline-start: var(--card-line) dashed var(--watch-grid); }
+.watch-reminder .watch-time-button { border-block-end: 0; }
+
+.watch-drill-toolbar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--tight);
+  padding-inline: var(--tight);
+  border-block-end: var(--card-line) solid var(--watch-grid);
+  background-color: var(--watch-paper);
+}
+.watch-drill-day { color: var(--watch-note); }
+.watch-drill-remaining { white-space: nowrap; }
+.watch-drill-tools, .watch-drill-finish {
+  padding-inline: var(--micro);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.watch-drill-timeline .watch-drill-question {
+  display: block;
+  inline-size: 100%;
+  min-inline-size: 0;
+  margin: 0;
+  padding: var(--tight);
+  text-align: start;
+  font-weight: 700;
+}
+.watch-drill-question.watch-control {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.watch-drill-times {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(var(--target), 1fr));
+  gap: 1px;
+  border-block: var(--card-line) solid var(--watch-grid);
+  background: var(--watch-grid);
+}
+.watch-slot {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  min-inline-size: var(--target);
+  padding-inline: 2px;
+  background: var(--watch-page);
+  line-height: 1.05;
+}
+.watch-slot-time { font-family: var(--num); font-size: 1.23em; }
+.watch-slot-state {
+  color: var(--watch-note);
+  font-size: var(--label);
+  white-space: nowrap;
+}
+.watch-slot[data-decision] .watch-slot-state { color: var(--watch-text); }
+.watch-slot[data-seen] .watch-slot-state { font-weight: 700; }
+.watch-slot[aria-current] {
+  background-color: var(--watch-paper);
+  box-shadow: inset 0 -2px var(--watch-mark);
+  font-weight: 700;
+}
+.watch-slot[data-missed] .watch-slot-time { text-decoration: line-through; }
+.watch-slot:disabled .watch-slot-state { color: var(--watch-note); }
+
+.watch-drill-next {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--micro) var(--tight);
+  padding-inline: var(--tight);
+}
+.watch-drill-guide {
+  margin: 0;
+  padding-block: var(--micro);
+  color: var(--watch-note);
+}
+.watch-drill-finish {
+  flex: 0 0 auto;
+  margin-inline-start: auto;
+  max-inline-size: 55%;
+}
+.watch-drill-finish:disabled { text-decoration: none; }
+.watch-drill-readout {
+  display: grid;
+  align-items: center;
+  min-block-size: 58px;
+  padding: var(--tight);
+  border-block: var(--card-line) solid var(--watch-grid);
+  background: var(--watch-page);
+}
+.watch-drill-empty { min-block-size: 34px; }
+.watch-drill-replace {
+  background: var(--surface);
+  color: var(--ink);
+}
+.watch-drill-receipt {
+  border-inline-start: var(--rule) solid var(--watch-mark);
+  font-size: var(--minor);
+  font-weight: 700;
+}
+.watch-drill-readings {
+  display: flex;
+  gap: var(--micro);
+  justify-content: space-between;
+}
+.watch-drill-field {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+.watch-drill-field + .watch-drill-field {
+  border-inline-start: var(--card-line) solid var(--watch-grid);
+  padding-inline-start: var(--tight);
+}
+.watch-drill-field > dt {
+  color: var(--watch-note);
+  line-height: 1.25;
+}
+.watch-drill-field > dd {
+  margin: 0;
+  font-size: var(--minor);
+  font-weight: 700;
+}
+.watch-drill-account {
+  display: grid;
+  grid-template-columns: max-content auto auto;
+  align-items: end;
+  justify-content: space-between;
+  gap: var(--micro);
+  padding: var(--tight);
+}
+.watch-account-item {
+  display: inline-flex;
+  gap: 2px;
+  align-items: baseline;
+  color: var(--watch-note);
+  white-space: nowrap;
+}
+@container (max-width: 395px) {
+  .watch-account-item { flex-direction: column; }
+  .watch-drill-toolbar { gap: var(--micro); }
+}
+.watch-account-item > strong { color: var(--watch-text); }
+.watch-drill-trades {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(var(--target), 1fr));
+  background: var(--watch-paper);
+  border-block-start: var(--card-line) solid var(--watch-grid);
+}
+.watch-drill-trade { padding: 0 var(--micro); font-weight: 700; }
+.watch-drill-trade + .watch-drill-trade { border-inline-start: var(--card-line) solid var(--watch-grid); }
+@container (min-width: 450px) {
+  .watch-drill-times { grid-template-columns: repeat(8, minmax(var(--target), 1fr)); }
+}
+@container (min-width: 540px) {
+  .watch-visits .watch-time-strip { grid-template-columns: repeat(9, minmax(var(--target), 1fr)); }
+}
+@media (forced-colors: active) {
+  .watch-panel {
+    --watch-text: CanvasText;
+    --watch-note: CanvasText;
+    --watch-grid: CanvasText;
+    --watch-page: Canvas;
+    --watch-paper: Canvas;
+    --watch-mark: Highlight;
+  }
+  .watch-time-button[aria-pressed="true"], .watch-slot[aria-current] {
+    outline: var(--rule) solid Highlight;
+    outline-offset: calc(-1 * var(--rule));
+  }
+}
+
+/* 行情中的账户只读三天账本。课外练习余额不与它并列。 */
+.app:not(.start):has(#page .watch-story) > .hp { visibility: hidden; }
+.watch-story {
+  max-inline-size: var(--measure);
+  margin-inline: auto;
+}
+.watch-review, .watch-slip, .watch-shelf, .watch-log {
+  display: grid;
+  gap: var(--tight);
+  min-inline-size: 0;
+}
+.watch-shelf, .watch-review {
+  font-size: var(--nav);
+  line-height: 1.5;
+}
+.watch-tools-row { display: flex; flex-wrap: wrap; gap: var(--tight); }
+.watch-tools-row > button { flex: 1 1 auto; }
+.watch-shelf .watch-choices { display: grid; gap: var(--micro); }
+.watch-shelf .watch-choices button { justify-content: start; text-align: start; }
+.watch-story [aria-pressed="true"] { box-shadow: inset 0 0 0 var(--rule) currentColor; }
+.watch-story summary { display: list-item; }
+.watch-story :where(.watch-log, .watch-slip) {
+  padding: var(--tight);
+  border-inline-start: var(--rule) solid var(--edge);
+}
+.watch-review > :where(h2, .watch-check) { margin-block-start: var(--tight); }
+.watch-review .watch-total { font-size: var(--minor); font-weight: 700; }
+.watch-review .watch-check { font-weight: 700; }
+.watch-pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr)); gap: var(--gap); }
+.watch-shelf .watch-log { font-size: var(--label); }
+.watch-story details > .watch-tools-row { margin-block-start: var(--tight); }
+.watch-review .watch-log + .watch-log, .watch-shelf .watch-log + .watch-log { margin-block-start: var(--inset); }
+.watch-story .watch-switch { border-top: var(--card-line) solid var(--edge); padding-block-start: var(--tight); }
+.watch-story .watch-tools-row > a { flex-grow: 1; }
+
+@media (max-height: 680px) {
+  #page:has(.watch-drill) { padding-block: var(--tight); }
+  .watch-drill { --tight: 4px; }
+  .watch-drill-readout { min-block-size: 48px; }
+  .watch-drill-field > dd { font-size: 1rem; }
+  .watch-drill-guide { padding-block: 2px; }
+}
