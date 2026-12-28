@@ -1,5 +1,5 @@
 import {isUsTrial,chapterNote} from './us-trial.js'
-import {trial,isTrial,isObservation} from './entry-math.js'
+import {trialNote,isTrial,isObservation} from './entry-math.js'
 import {revisit} from './revisit.js'
 import {el, link, button, jump, keepInView} from './dom.js'
 import {drawReply} from './response-art.js'
@@ -262,7 +262,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['A17','compare'], A17:['A18','compare'], A18:['A19','compare'], A19:['A20','compare'], A20:['A21','compare'], A21:['A22','compare'], A22:['A23','compare'], A23:['A24','compare'], A24:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['U8','compare'], U8:['compare']
+  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['A17','compare'], A17:['A18','compare'], A18:['A19','compare'], A19:['A20','compare'], A20:['A21','compare'], A21:['A22','compare'], A22:['A23','compare'], A23:['A24','compare'], A24:['A25','compare'], A25:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['U8','compare'], U8:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
@@ -500,7 +500,7 @@ export function exam(chapter,book) {
     save()
     page.replaceChildren()
     if (isUsTrial(id)) page.append(el('p','note',chapterNote(id)+'。只写题中人物的情况，不填真实资料。'))
-    if (isTrial(id)) page.append(el('p','note',trial+' · 只写题中人物的情况，不填真实资料。'))
+    if (isTrial(id)) page.append(el('p','note',trialNote(id)+' · 只写题中人物的情况，不填真实资料。'))
     if (paper.submitted) showReport()
     else showForm()
     if (page.isConnected) jump(page)

@@ -2,6 +2,7 @@ import {distributionsLab} from './distributions-art.js'
 import {candidateLab} from './candidate-art.js'
 import {phasesLab} from './phases-art.js'
 import {diariesReady} from './phases-math.js'
+import {tracesLab} from './traces-art.js'
 import {rotationLab} from './rotation-art.js'
 import {leadersLab} from './leaders-art.js'
 import {sentimentLab} from './sentiment-art.js'
@@ -36,7 +37,7 @@ import {chargesLab,roundingDetails} from './charges-art.js'
 import {resaleLab} from './resale-art.js'
 import {sessionLab} from './session-art.js'
 import {entryLab} from './entry-art.js'
-import {trial,initialAccount,isTrial,isObservation} from './entry-math.js'
+import {trial,trialNote,initialAccount,isTrial,isObservation} from './entry-math.js'
 import {responses} from './responses.js'
 import {addReceipts} from './drop-art.js'
 import {sortReceipts} from './net-art.js'
@@ -189,6 +190,7 @@ function activity(lesson, record, part, id) {
     if (part===4||part===5) return phasesLab[part](record.art ??= {},save,db.study?.['A24/3']?.art)
     return phasesLab[part](record.art ??= {},save)
   }
+  if (spec === 'traces') return tracesLab[part](record.art ??= {},save)
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
@@ -324,13 +326,20 @@ function readSection(chapter, part) {
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
   lab.append(activity(lesson,record,part,id))
+  // 同图换经过时，第四次搭配只开放练习。把收起猜题提前到“合上两种经过”，避免挪动报价。
+  const compareStories=lesson.activity==='traces' && part===3
+  function foldBeforeComparison() {
+    if (compareStories && record.art?.sample?.covered && !record.guessOpen) foldGuess?.()
+  }
+  foldBeforeComparison()
   if (held) lab.querySelector('.bench-result').after(held.anchor)
   function tried() {
     if (document.querySelector('.trade[open]')) return
     refreshBar()
     if (lesson.remember) {
+      foldBeforeComparison()
       if (!record.art?.tried) return
-      foldGuess?.()
+      if (!compareStories) foldGuess?.()
       held?.reveal()
       if (record.tried) {
         reason.hidden = !!record.art.filling
@@ -431,7 +440,7 @@ function readStory(chapter,book) {
     link('exam/' + book.key,'做小考 →','button-primary'))
   page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
     el('p','note',isUsTrial(id) ? chapterNote(id)+' · 约 3 至 5 分钟。只用题中人物的独立副本。' : id==='A1' ? trial+' · 约 3 至 5 分钟。只在纸上判断，不提交申请。' :
-      isTrial(id) ? trial+' · 约 3 至 5 分钟。换一组再试，不改变原账户。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
+      isTrial(id) ? trialNote(id)+' · 约 3 至 5 分钟。换一组再试，不改变原账户。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
     id==='F17' ? scoreSheet(record.ending ??= {},save) :
       vignette(record.ending ??= {}, save, endings[book.key]))
   if (id==='A5') page.querySelector('.art-vignette-content').before(roundingDetails())

@@ -9,7 +9,7 @@ import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, pin?:{key:string,line:string}, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
- * notePrompt?:string, alternative?:{label:string,text:string},
+ * response?:{ok:boolean,text:string}, notePrompt?:string, alternative?:{label:string,text:string},
  * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
  * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
@@ -247,6 +247,13 @@ export function vignette(state, save, model) {
     verification.replaceChildren()
     if (state.correction?.key===key) correctTicket(false)
     else if (state.correction) delete state.correction
+    // 有的判断可以当场订正，保留原选后继续查下一份资料。
+    if (frame.response && state.correction?.key!==key) {
+      const response=live(el('p','feedback',frame.response.text))
+      verdict(response,frame.response.ok,moveFocus)
+      verification.append(response)
+      if (moveFocus) keepInView(response)
+    }
     if (frame.highlight) verification.append(el('mark','story-reminder',frame.highlight))
     if (frame.comparison) verification.append(comparePrices(frame.comparison))
     if (frame.swap) {

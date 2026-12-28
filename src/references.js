@@ -530,6 +530,21 @@ const phasesSources={
   5:[phasesRefs.exchange]
 }
 
+const tracesRefs={
+  language:{label:'MBA 智库百科，洗盘的民间用法',url:'https://wiki.mbalib.com/wiki/洗盘'},
+  estimate:{label:'AKShare 1.18.88 发布包，筹码分布的估计方法',url:'https://pypi.org/project/akshare/1.18.88/'},
+  caseRecord:{label:'证监会 2023 年 3 月 24 日发布的典型案例，第十三项',url:'https://www.csrc.gov.cn/csrc/c100028/c7397653/content.shtml'},
+  law:{label:'证券法，第五十五、二百二十六条',url:'https://fgk.chinatax.gov.cn/zcfgk/c100009/c5212252/content.html'},
+  exchange:{label:'上交所交易规则及暂缓清单',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'}
+}
+const tracesSources={
+  1:[],
+  2:[tracesRefs.exchange],
+  3:[tracesRefs.language,tracesRefs.exchange],
+  4:[tracesRefs.estimate],
+  5:[tracesRefs.caseRecord,tracesRefs.law]
+}
+
 const distributionsRefs={
   dividend:{label:'美国证监会投教对除息日和登记日的说明',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and'},
   date:{label:'FINRA 11140(b)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11140'},
@@ -558,6 +573,7 @@ const distributionsSources={
 export function sourceList(id,part) {
   if (id === 'A23') return candidateSources[part] ?? []
   if (id === 'A24') return phasesSources[part] ?? []
+  if (id === 'A25') return tracesSources[part] ?? []
   if (id === 'U8') return distributionsSources[part] ?? []
   if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []
@@ -772,7 +788,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
