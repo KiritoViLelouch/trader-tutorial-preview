@@ -1,4 +1,5 @@
 import {distributionsStory} from './distributions-story.js'
+import {candidateStory} from './candidate-story.js'
 import {rotationStory} from './rotation-story.js'
 import {leadersStory} from './leaders-story.js'
 import {sentimentStory} from './sentiment-story.js'
@@ -243,6 +244,7 @@ export const endings = {
   A19:climateStory,
   A20:sentimentStory,
   A21:leadersStory,
+  A23:candidateStory,
   A22:rotationStory,
   A5:chargesStory,
   A6:quotesStory,

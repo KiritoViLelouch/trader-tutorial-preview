@@ -192,7 +192,7 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
     else sentence.removeAttribute('data-tone')
     back.setAttribute('aria-disabled',String(!past.length))
     if (key && (target || !surface.contains(active))) {
-      const all = Array.from(surface.querySelectorAll('button,input,select,[role=slider]'))
+      const all = Array.from(surface.querySelectorAll('button,input,textarea,select,[role=slider]'))
       const picked = all.find(n => n.getAttribute('data-focus')===key) ?? all[0]
       if (picked instanceof HTMLElement && picked!==active) picked.focus({preventScroll:true})
     }

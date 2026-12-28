@@ -1,4 +1,5 @@
 import {distributionsLab} from './distributions-art.js'
+import {candidateLab} from './candidate-art.js'
 import {rotationLab} from './rotation-art.js'
 import {leadersLab} from './leaders-art.js'
 import {sentimentLab} from './sentiment-art.js'
@@ -178,6 +179,10 @@ function activity(lesson, record, part, id) {
   if (spec === 'climate') return climateLab[part](record.art ??= {},save)
   if (spec === 'sentiment') return sentimentLab[part](record.art ??= {},save)
   if (spec === 'leaders') return leadersLab[part](record.art ??= {},save)
+  if (spec === 'candidate') {
+    if (part===6) return candidateLab[6](record.art ??= {},save,db.study?.['A23/1']?.art)
+    return candidateLab[part](record.art ??= {},save)
+  }
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)

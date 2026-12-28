@@ -504,6 +504,21 @@ const rotationSources={
   5:[rotationRefs.study]
 }
 
+const candidateRefs={
+  shares:{label:'交易所披露的股本结构表，第 6 页',url:'https://big5.sse.com.cn/site/cht/www.sse.com.cn/disclosure/listedinfo/announcement/c/new/2026-04-03/601133_20260403_5KCF.pdf'},
+  exchange:{label:'上交所交易规则，附件一、三',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  enforcement:{label:'中国证监会公布的 2022 年典型案例，第十四项',url:'https://www.csrc.gov.cn/csrc/c100028/c7397653/content.shtml'},
+  limits:{label:'Wan 等对沪深普通 A 股触限记录的研究，2015 年',url:'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120312'}
+}
+const candidateSources={
+  1:[candidateRefs.exchange],
+  2:[],
+  3:[candidateRefs.shares,candidateRefs.exchange],
+  4:[candidateRefs.exchange,candidateRefs.limits],
+  5:[candidateRefs.enforcement],
+  6:[candidateRefs.limits]
+}
+
 const distributionsRefs={
   dividend:{label:'美国证监会投教对除息日和登记日的说明',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and'},
   date:{label:'FINRA 11140(b)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11140'},
@@ -530,6 +545,7 @@ const distributionsSources={
 
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A23') return candidateSources[part] ?? []
   if (id === 'U8') return distributionsSources[part] ?? []
   if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []
