@@ -1,3 +1,4 @@
+import {leverageStory} from './leverage-story.js'
 import {distributionsStory} from './distributions-story.js'
 import {candidateStory} from './candidate-story.js'
 import {phasesStory} from './phases-story.js'
@@ -266,6 +267,7 @@ export const endings = {
   U5:triggerStory,
   U6:nightsStory,
   U7:fundsStory,
+  U9:leverageStory,
   U8:distributionsStory,
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

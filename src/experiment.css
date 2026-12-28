@@ -8448,3 +8448,129 @@ button.queueing-average { min-block-size: 44px; cursor: pointer; }
   .queueing-tape-strip [data-current] { animation: queueing-latest .18s ease-out; }
 }
 @keyframes queueing-latest { from { box-shadow: inset 0 -2px transparent; } }
+
+.leverage-paper {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.leverage-paper p { margin: 0; }
+.leverage-source, .leverage-key { color: var(--muted); }
+.leverage-title { overflow-wrap: anywhere; }
+.leverage-values {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-inline-size: 0;
+  gap: 4px 8px;
+  padding-block: 3px;
+  border-block-start: 1px solid var(--line);
+}
+.leverage-cell {
+  display: grid;
+  gap: 1px;
+  min-inline-size: 0;
+  align-content: start;
+  overflow-wrap: anywhere;
+}
+.leverage-cell[data-kind] { padding-inline-start: 4px; border-inline-start: 2px solid var(--guide); }
+.leverage-cell[data-kind=own] { border-inline-start-color: var(--ink); }
+.leverage-cell[data-kind=debt] { border-inline-start: 2px dashed var(--ink); }
+.leverage-cell[data-kind=requirement] { border-inline-start-style: dotted; }
+.leverage-timeline [data-tone=gain], .leverage-paper [data-tone=gain] > strong { color: var(--gain); }
+.leverage-timeline [data-tone=loss], .leverage-paper [data-tone=loss] > strong { color: var(--loss); }
+.leverage-positions { display: grid; gap: 3px; min-inline-size: 0; }
+.leverage-position {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  align-items: center;
+  min-inline-size: 0;
+  gap: 2px 5px;
+  padding: 4px 5px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+button.leverage-position { min-block-size: 44px; cursor: pointer; }
+.leverage-position:is([aria-pressed=true],:focus-visible) { outline: 2px solid var(--focus); outline-offset: -2px; }
+.leverage-position[data-pending] { border-style: dashed; }
+.leverage-position[data-sold] { background: var(--control); }
+.leverage-status { grid-column: 1/-1; color: var(--muted); }
+.leverage-position-details { display: grid; gap: 4px; }
+.leverage-split { display: flex; align-items: stretch; block-size: 8px; }
+.leverage-segment {
+  display: block;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 8px;
+  border: 1px solid var(--ink);
+}
+.leverage-segment[data-kind=own] { background: var(--ink); }
+.leverage-segment[data-kind=debt] { border-style: dashed; background: var(--surface); }
+.leverage-segment[data-kind=requirement] { border-style: dotted; background: var(--control); }
+.leverage-timeline { display: flex; flex-wrap: wrap; gap: 2px; min-inline-size: 0; }
+.leverage-timeline > span { padding: 2px 4px; border: 1px solid var(--line); }
+.leverage-timeline > [data-current] { background: var(--control); border-color: var(--guide); }
+.leverage-limit-check { display: grid; gap: 2px; }
+.leverage-limit-lane { display: grid; grid-template-columns: 4.7em minmax(0,1fr); align-items: center; }
+.leverage-owed-shares { display: grid; grid-template-columns: repeat(10,minmax(0,1fr)); gap: 3px; }
+.leverage-owed-slot {
+  box-sizing: border-box;
+  min-block-size: 18px;
+  border: 1px dashed var(--ink);
+  border-radius: 2px;
+  background: var(--surface);
+}
+.leverage-open-cost {
+  position: relative;
+  display: flex;
+  align-items: center;
+  min-block-size: 12px;
+  margin-inline-end: 5px;
+}
+.leverage-open-cost::before {
+  position: absolute;
+  inset-inline: 0;
+  content: '';
+  border-block-start: 1px dotted var(--guide);
+}
+.leverage-open-cost::after {
+  position: absolute;
+  inset-inline-end: -4px;
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  border-block-start: 1px solid var(--ink);
+  border-inline-end: 1px solid var(--ink);
+  transform: rotate(45deg);
+}
+.leverage-open-bill {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 9px;
+  border: 1px dashed var(--ink);
+  background: var(--surface);
+}
+.leverage-cost-continue { color: var(--muted); }
+.leverage-per-share { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.leverage-per-share .leverage-cell { padding-block: 3px; }
+.leverage-per-share [data-selected] { background: var(--control); outline: 1px solid var(--guide); }
+.leverage-note { border-inline-start: 2px solid var(--guide); padding-inline-start: 5px; }
+.leverage-now > .leverage-cell:first-child { color: var(--muted); text-decoration: line-through; }
+.leverage-now > .leverage-cell:last-child { border-block-end: 2px solid var(--focus); }
+.leverage-fund-rows { display: grid; border-block-start: 1px solid var(--line); }
+.leverage-fund-rows > .leverage-cell {
+  grid-template-columns: minmax(0,1fr) max-content;
+  gap: 4px;
+  min-inline-size: 0;
+  border-block-end: 1px solid var(--line);
+  padding: 3px 4px;
+}
+.leverage-fund-rows > .leverage-cell:last-child { background: var(--control); }
+.leverage-fund[data-page="2"] .leverage-fund-start { border-inline-start: 2px solid var(--focus); }

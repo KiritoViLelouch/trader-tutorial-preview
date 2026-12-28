@@ -1,3 +1,4 @@
+import {leverageLab} from './leverage-art.js'
 import {distributionsLab} from './distributions-art.js'
 import {candidateLab} from './candidate-art.js'
 import {phasesLab} from './phases-art.js'
@@ -206,6 +207,7 @@ function activity(lesson, record, part, id) {
     return queueingLab[part](record.art ??= {},save)
   }
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
+  if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
   if (spec === 'nights') return nightsLab[part](record.art ??= {},save)

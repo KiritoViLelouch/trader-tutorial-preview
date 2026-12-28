@@ -1,3 +1,4 @@
+import {leverageReplies} from './leverage-response.js'
 import {distributionsReplies} from './distributions-response.js'
 import {candidateReplies} from './candidate-response.js'
 import {phasesReplies} from './phases-response.js'
@@ -80,6 +81,7 @@ export const responses = {
   U5:triggerReplies,
   U6:nightsReplies,
   U7:fundsReplies,
+  U9:leverageReplies,
   U8:distributionsReplies,
   U3:usReplies,
   A1:entryReplies,

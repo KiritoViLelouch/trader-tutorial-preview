@@ -593,6 +593,32 @@ const queueingSources={
   5:[queueingRefs.sh]
 }
 
+const leverageRefs={
+  fed:{label:'美联储 Reg T 第 220.12 条，买入与卖空要求',url:'https://www.federalreserve.gov/frrs/regulations/section-22012-supplement-margin-requirements.htm'},
+  edition:{label:'美联储修订原文，第 56 页',url:'https://www.federalreserve.gov/boarddocs/press/boardacts/1997/199712232/R-0905.pdf'},
+  finra:{label:'美国金融业监管局 4210，开仓与维持的要求',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/4210'},
+  warning:{label:'美国金融业监管局 2264，借款交易的风险',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/2264'},
+  interpret:{label:'4210 现行解释，净值和例外',url:'https://www.finra.org/rules-guidance/guidance/interps-4210'},
+  notice:{label:'通知 21-24，全额付款、下跌和提款',url:'https://www.finra.org/rules-guidance/notices/21-24'},
+  start:{label:'通知 26-10，盘中要求',url:'https://www.finra.org/rules-guidance/notices/26-10'},
+  transition:{label:'通知 26-11，过渡安排',url:'https://www.finra.org/rules-guidance/notices/26-11'},
+  intraday:{label:'美国金融业监管局，过渡期问答',url:'https://www.finra.org/investors/insights/intraday-margin-requirements'},
+  borrow:{label:'美国证交会投教，借股、费用与分红',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-51'},
+  recall:{label:'券商业务示例，找替代券和提前买回',url:'https://www.interactivebrokers.com/support/faq/content/overview-short-stock-buy-ins-1169378013'},
+  shorts:{label:'Boehmer 等，纽约证券交易所卖空订单研究',url:'https://www.cis.upenn.edu/~mkearns/finread/informed_shorts.pdf'},
+  day:{label:'Garvey 和 Murphy，日内交易样本研究',url:'https://www.nuff.ox.ac.uk/Users/MurphyA/Active%20Traders.pdf'},
+  daily:{label:'美国金融业监管局，每日目标和多日回报',url:'https://www.finra.org/investors/insights/lowdown-leveraged-and-inverse-exchange-traded-products'},
+  model:{label:'Avellaneda 和 Zhang，2010 年基金研究',url:'https://math.nyu.edu/inmemoriam/avellaneda/SIAMLETFS.pdf'}
+}
+const leverageSources={
+  1:[leverageRefs.warning],
+  2:[leverageRefs.fed,leverageRefs.edition,leverageRefs.finra,leverageRefs.interpret,leverageRefs.notice,leverageRefs.start,leverageRefs.transition,leverageRefs.intraday,leverageRefs.day],
+  3:[leverageRefs.finra,leverageRefs.warning],
+  4:[leverageRefs.borrow,leverageRefs.recall,leverageRefs.shorts],
+  5:[leverageRefs.fed,leverageRefs.edition,leverageRefs.finra,leverageRefs.interpret,leverageRefs.notice,leverageRefs.warning],
+  6:[leverageRefs.daily,leverageRefs.model]
+}
+
 const distributionsRefs={
   dividend:{label:'美国证监会投教对除息日和登记日的说明',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and'},
   date:{label:'FINRA 11140(b)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11140'},
@@ -625,6 +651,7 @@ export function sourceList(id,part) {
   if (id === 'A26') return payoutSources[part] ?? []
   if (id === 'A27') return rankingsSources[part] ?? []
   if (id === 'A28') return queueingSources[part] ?? []
+  if (id === 'U9') return leverageSources[part] ?? []
   if (id === 'U8') return distributionsSources[part] ?? []
   if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []
@@ -853,6 +880,13 @@ export function references(id,part = 1) {
   if (id==='A28' && part===4) {
     notes.append(el('p','note','真实研究 · Wan 等用 2000 至 2011 年沪深普通 A 股高频记录，看碰到涨停那天的收盘和次日开盘。样本里继续向上的情形较多。讨论临收盘买、次日开盘卖时没有算交易成本，作者也指出封住时难买。统计方向的比例和你的平均净收益是两回事。'),
       el('p','note','Chen 等用 2012 至 2015 年深市普通股票和账户样本，选的是收盘触及上限的日子。大户倾向于当天买、次日卖，净买越多，后来长期反转越强。研究按特征相似的组合调整，最长跟踪六个月。这是样本中的关联，没有按你的队列和费用算卖款。'))
+  }
+  if (id==='U9') {
+    if (part===2||part===5) notes.append(el('p','note','这里用普通保证金账户，没有其他持仓和特殊豁免，不用组合保证金。美联储这版规定自 1998 年 4 月 1 日生效。4210 现页最近修订于 2026 年 10 月 22 日，例外见 2021 年 7 月 6 日的通知。券商可有更高要求。'))
+    if (part===2) notes.append(el('p','note','真实研究 · 2000 年 3 月 8 日至 6 月 13 日，一家机构的 1,386 户按日配对交易。作者估计扣佣后约一半盈利。1,360 户有逐笔佣金，另 26 户是自营账户，成本靠估计。样本期短，有机构账户和未配对的持仓，不能当作普通散户的长期成功率。'))
+    if (part===4) notes.append(el('p','note','召回流程取自一家有交易利益的券商，只作业务示例。借费和买回时点各有约定，不推荐开户。'),
+      el('p','note','真实研究 · 2000 年 1 月至 2004 年 4 月的纽交所普通股订单中，按个人卖空多少分组，之后的回报差异不显著。拿完全没有个人卖空的作对照，证据也较弱。个人单少，还有部分订单流向场外。研究没有逐笔扣去借费和佣金，无法从中读出个人净胜率。'))
+    if (part===6) notes.append(el('p','note','真实研究 · 2008 年 1 月 2 日至 2009 年 3 月 20 日，研究者用美国 44 只正向或反向两倍基金的日价查跨季度表现。另有 12 只三倍产品，样本更短。那段波动很大，多数落后于固定持仓对照。模型含融资利率和说明书费率，没单列借股成本。不能据此推断每段都会落后，也要另查产品目标的期限。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {
