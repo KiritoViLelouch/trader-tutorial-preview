@@ -1,3 +1,4 @@
+import {trendsStory} from './trends-story.js'
 import {indicatorsStory} from './indicators-story.js'
 import {averagesStory} from './averages-story.js'
 import {tradesStory} from './trades-story.js'
@@ -223,6 +224,7 @@ export const endings = {
   A11:tradesStory,
   A12:averagesStory,
   A13:indicatorsStory,
+  A14:trendsStory,
   A5:chargesStory,
   A6:quotesStory,
   A7:intradayStory,

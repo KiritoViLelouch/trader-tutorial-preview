@@ -9,7 +9,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
 /** @typedef {{story:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
  * alternative?:{label:string,text:string},
  * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
- * figure?:(compared:boolean)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
+ * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
  * swap?:{label:string,choices:number[],note:string,both?:boolean}, work?:import('./tasks.js').Task[], highlight?:string,
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
@@ -185,7 +185,7 @@ export function vignette(state, save, model) {
       figure.replaceChildren()
       figure.hidden = !frame.figure && !frame.plot
       if (frame.plot) figure.append(frame.plot(answers))
-      else if (frame.figure) figure.append(frame.figure(compared))
+      else if (frame.figure) figure.append(frame.figure(compared,i=>steps.querySelectorAll('button')[i]?.click()))
     }
     showFigure(false)
     prompt.textContent = frame.prompt

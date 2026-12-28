@@ -2,6 +2,7 @@
 // 没有 WebGL2，或系统要求减少动态时不启动，静态图照常显示。
 import {createCity} from './city.js'
 import {along, lens, pose} from './voyage.js'
+import {createVista} from './vista.js'
 
 const common = `#version 300 es
 precision highp float;
@@ -172,7 +173,7 @@ export function createScene(canvas, sheet) {
     }
     return out
   }
-  const noise = texture(clouds(),true), city = createCity(gl,program,noise,sheet,shroud)
+  const noise = texture(clouds(),true), city = createCity(gl,program,noise,sheet,shroud), vista = createVista(gl,program,noise,sheet,texture,flat)
   let set = null
 
   const drop = old => { if (old) for (const key of ['far','clear','open','castle','cloud','pillar','plate','between','closer']) if (old[key]) gl.deleteTexture(old[key]); old?.views?.forEach(id => gl.deleteTexture(id)) }
@@ -197,9 +198,11 @@ export function createScene(canvas, sheet) {
   }
 
   /** 画一帧。x、y、w、h 是整张天空图此刻在画面上的位置和大小，part 是往下滑的进度，力度 0 时静止。
-   * rest 是停着看风景的程度：停在菜单时最大，城浮得明显；一往下滑就收回去。drift 是云走过的时间。 */
-  function draw({x, y, w, h, width, height, part:scroll, time, power, rest = 0, drift = time}) {
+   * rest 是停着看风景的程度：停在菜单时最大，城浮得明显；一往下滑就收回去。drift 是云走过的时间。
+   * close 是刚穿出云时离城有多近：1 时城撑满画面，退到 0 就是首页原来的取景。 */
+  function draw({x, y, w, h, width, height, part:scroll, time, power, rest = 0, drift = time, close = 0}) {
     if (!set) return
+    if (close > 0) ({x, y, w, h} = nearer({x, y, w, h, width, height},close))
     const part = along(scroll)
     const {name,wide} = set, place = stage[wide ? 'desktop' : 'phone'], H = place[name], look = looks[name], ratio = place.ratio
     gl.viewport(0,0,canvas.width,canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT)
@@ -256,7 +259,7 @@ export function createScene(canvas, sheet) {
     const flock = early <= 0 ? [] : flocks[wide ? 'desktop' : 'phone'].map((c,i) => {
       const [ax,ay,bx,by] = sheet[c.s], high = c.w*(by-ay)/(bx-ax)*sheet.ratio*ratio
       const span = 1.25+c.w, home = ((c.x+c.w+.1+c.v*drift*power) % span + span) % span - c.w - .1, bob = power*hang*(c.near ? .0075 : .0030)*Math.sin(time*.52+i*2.3)
-      const spot = [home,c.y-high/2+bob,home+c.w,c.y+high/2+bob], on = onScreen(spot), k = c.near ? push**1.5 : push, down = fall*(c.near ? -1.6 : .2)*(1-early)
+      const spot = [home,c.y-high/2+bob,home+c.w,c.y+high/2+bob], on = onScreen(spot), k = c.near ? push**1.5*(1+1.5*close) : push*(1+.22*close), down = fall*(c.near ? -1.6 : .2)*(1-early)
       return {near:c.near, area:spot, box:on.map((v,n) => n%2 ? middle[1]+(v-middle0[1])*k-down : middle[0]+(v-middle0[0])*k), open:(1-(c.near ? first : early))*.92, alpha:(c.o || 1)*Math.min(1,(c.near ? first : early)*2.2), seed:i*.137+.05, src:[ax,ay,bx,by]}
     })
     const size = focus/portrait.focus, box = [middle[0]-portrait.x*size,middle[1]-portrait.y*size,middle[0]+(1-portrait.x)*size,middle[1]+(1-portrait.y)*size]
@@ -302,9 +305,24 @@ export function createScene(canvas, sheet) {
     if (deep && look.veil > 0) city.drawVeil({width, height, across:pan/height, y:shot.from[1], time, flat, look, amount:look.veil*ramp(.03,.12,part)*(1-.80*ramp(.70,.92,part))})
   }
   const deepened = () => Boolean(set?.views && city.ready())
+  // 以城为中心放大整张画，城放在画面正中偏上；退回去的时候湖和雪山从下面露出来
+  function nearer({x, y, w, h, width, height}, close) {
+    const place = stage[set.wide ? 'desktop' : 'phone'], [cx,cy,cw] = place.castle, mid = cy+cw*place.ratio*.5, big = 1+(set.wide ? 1.1 : .95)*close, px = x+cx*w, py = y+mid*h
+    return {x:px+(width*.5-px)*close-cx*w*big, y:py+(height*.45-py)*close-mid*h*big, w:w*big, h:h*big}
+  }
+  /** 开场的远眺，和它落到首页的这一段。
+   * @param {Parameters<typeof draw>[0] & {shot:ReturnType<typeof import('./vista.js').flight>, speed:number}} place */
+  function arrive(place) {
+    const {shot, speed, ...home} = place, {width, height, time, power} = home
+    gl.viewport(0,0,canvas.width,canvas.height)
+    if (shot.home) draw({...home, close:shot.close})
+    else vista.draw({width, height, time, power, shot, speed})
+    const spot = set && stage[set.wide ? 'desktop' : 'phone']
+    vista.cover({width, height, time, amount:shot.white, travel:time*.55, part:shot.home ? 1 : 0, tone:shot.tone, foam:looks[set?.name ?? 'day'].foam, middle:spot && shot.home ? [.5+((home.x+spot.castle[0]*home.w)/width-.5)*(1-shot.close),.45] : [.5,.45]})
+  }
   function resize(width, height, density) {
     const w = Math.round(width*density), h = Math.round(height*density)
     if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h }
   }
-  return {load, deepen, draw, resize, shaped:city.ready, deep:deepened, ready:() => Boolean(set)}
+  return {load, deepen, draw, arrive, vista, resize, shaped:city.ready, deep:deepened, ready:() => Boolean(set)}
 }

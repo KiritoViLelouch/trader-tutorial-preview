@@ -319,8 +319,29 @@ const indicatorsSources={
   5:[indicatorsRefs.macd,indicatorsRefs.code]
 }
 
+const trendsRefs={
+  line:{label:'StockCharts · 趋势线和第三点',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/trend-lines'},
+  flag:{label:'StockCharts · 旗杆、平行边和尖旗',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/flag-pennant'},
+  rise:{label:'上升三角形',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/ascending-triangle'},
+  fall:{label:'下降三角形',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/descending-triangle'},
+  sym:{label:'对称三角形',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/symmetrical-triangle'},
+  up:{label:'上升楔形',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/rising-wedge'},
+  down:{label:'下降楔形',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/falling-wedge'},
+  rect:{label:'矩形',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/rectangle'},
+  test:{label:'Zhu 等 · 扣除成本后再检验',url:'https://arxiv.org/pdf/1504.04254'},
+  template:{label:'Lobão 等 · 上证综指的旗形模板',url:'https://doi.org/10.1002/ise3.62'}
+}
+const trendsSources={
+  1:[trendsRefs.line],
+  2:[trendsRefs.line,trendsRefs.flag],
+  3:[trendsRefs.rise,trendsRefs.fall,trendsRefs.sym,trendsRefs.up,trendsRefs.down,trendsRefs.rect],
+  4:[trendsRefs.flag,trendsRefs.sym,trendsRefs.rect,trendsRefs.template],
+  5:[trendsRefs.rise,trendsRefs.test]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A14') return trendsSources[part] ?? []
   if (id === 'A13') return indicatorsSources[part] ?? []
   if (id === 'A1') return entrySources[part] ?? []
   if (id === 'A2') return sessionSources[part] ?? []
