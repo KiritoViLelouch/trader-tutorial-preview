@@ -11,7 +11,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, pin?:{key:string,line:string}, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
  * response?:{ok:boolean,text:string}, notePrompt?:string, alternative?:{label:string,text:string},
- * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
+ * gate?:{correct:number,also?:number[],message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
  * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
  * swap?:{label:string,choices:number[],note:string,both?:boolean}, work?:import('./tasks.js').Task[], highlight?:string,
@@ -230,7 +230,7 @@ export function vignette(state, save, model) {
     }
     steps.replaceChildren(...frame.choices.map((text, picked) => artAction(text, () => {
       function advance() {
-        if (frame.gate && frame.gate.correct!==picked) {
+        if (frame.gate && frame.gate.correct!==picked && !frame.gate.also?.includes(picked)) {
           state.correction = {key,choice:picked}
           correctTicket(true)
           save()

@@ -1,3 +1,4 @@
+import {screenLab} from './screen-art.js'
 import {leverageLab} from './leverage-art.js'
 import {distributionsLab} from './distributions-art.js'
 import {candidateLab} from './candidate-art.js'
@@ -207,6 +208,7 @@ function activity(lesson, record, part, id, example=false) {
     return queueingLab[part](record.art ??= {},save)
   }
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
+  if (spec === 'screen') return screenLab[part](record.art ??= {},save)
   if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)

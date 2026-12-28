@@ -643,8 +643,30 @@ const distributionsSources={
   6:[distributionsRefs.employee,distributionsRefs.basic]
 }
 
+const screenRefs={
+  issue:{label:'上海市场首次公开发行股票网上发行实施细则，2025 年 3 月修订及通知',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/issue/c/c_20250515_10778982.shtml'},
+  szIndex:{label:'深交所现行发行承销目录',url:'https://www.szse.cn/lawrules/rule/stock/issue/index.html'},
+  szIssue:{label:'深圳市场首次公开发行股票网上发行实施细则',url:'https://www.szse.cn/lawrules/rule/stock/issue/P020190228664910292959.pdf'},
+  access:{label:'深交所，创业板投资者适当性管理办法',url:'https://www.szse.cn/disclosure/notice/general/t20200427_576495.html'},
+  sh:{label:'上交所，交易规则和上市初期临时停牌',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  notice:{label:'深交所，2026 年交易规则实施通知',url:'https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'},
+  sz:{label:'深交所，交易规则正文',url:'https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf'},
+  ipo:{label:'东方财富，沪深新股的发行与首日价格',url:'https://data.eastmoney.com/xg/xg/default.html'},
+  data:{label:'按上市日查逐只价格的记录',url:'https://datacenter-web.eastmoney.com/api/data/v1/get?reportName=RPTA_APP_IPOAPPLY&columns=SECURITY_CODE%2CTRADE_MARKET%2CISSUE_PRICE%2CLISTING_DATE%2COPEN_PRICE%2CLD_CLOSE_CHANGE%2CCLOSE_PRICE&filter=%28LISTING_DATE%3E%3D%272023-01-01%27%29%28LISTING_DATE%3C%272026-01-01%27%29&pageNumber=1&pageSize=1000&sortColumns=LISTING_DATE&sortTypes=-1&source=WEB&client=WEB'},
+  paper:{label:'Bende Li，2026 年会议论文，新股早期表现与后续收益',url:'https://emcg.hbemdata.net/index.php/ojs/article/download/44/45'}
+}
+const screenSources={
+  1:[],
+  2:[screenRefs.sh,screenRefs.notice,screenRefs.sz],
+  3:[screenRefs.issue,screenRefs.szIndex,screenRefs.szIssue,screenRefs.access,screenRefs.sh],
+  4:[screenRefs.issue,screenRefs.szIndex,screenRefs.szIssue],
+  5:[screenRefs.issue,screenRefs.szIndex,screenRefs.szIssue,screenRefs.sh,screenRefs.notice,screenRefs.sz,screenRefs.ipo,screenRefs.data,screenRefs.paper],
+  6:[screenRefs.sh,screenRefs.notice,screenRefs.sz]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A29') return screenSources[part] ?? []
   if (id === 'A23') return candidateSources[part] ?? []
   if (id === 'A24') return phasesSources[part] ?? []
   if (id === 'A25') return tracesSources[part] ?? []
@@ -866,7 +888,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -887,6 +909,21 @@ export function references(id,part = 1) {
     if (part===4) notes.append(el('p','note','召回流程取自一家有交易利益的券商，只作业务示例。借费和买回时点各有约定，不推荐开户。'),
       el('p','note','真实研究 · 2000 年 1 月至 2004 年 4 月的纽交所普通股订单中，按个人卖空多少分组，之后的回报差异不显著。拿完全没有个人卖空的作对照，证据也较弱。个人单少，还有部分订单流向场外。研究没有逐笔扣去借费和佣金，无法从中读出个人净胜率。'))
     if (part===6) notes.append(el('p','note','真实研究 · 2008 年 1 月 2 日至 2009 年 3 月 20 日，研究者用美国 44 只正向或反向两倍基金的日价查跨季度表现。另有 12 只三倍产品，样本更短。那段波动很大，多数落后于固定持仓对照。模型含融资利率和说明书费率，没单列借股成本。不能据此推断每段都会落后，也要另查产品目标的期限。'))
+  }
+  if (id==='A29') {
+    if (part===2) notes.append(el('p','note','开盘半小时只看已成交的价量。两人的成交、每笔 4 元和抽签名单都是题设。用过的数据不能再当作第一次检验，单次对照也不能证明有稳定优势。'))
+    if (part===3) notes.append(el('p','note','把同一投资者在同一市场符合要求的账户合并。可自由卖出的 A 股和非限售存托凭证计入市值。后者是代表境外证券权益的凭证。这里仅持有股票，每天按股数乘收盘价汇总。'),
+      el('p','note','普通个人新开科创板、创业板，开通前 20 个交易日日均资产分别至少 50 万、10 万元，剔除借入部分。两者均要求有至少 24 个月证券交易经历，还要查风险评估、签署材料和权限回执。创业板办法自 2020 年 4 月 28 日施行。主板不套这两项专门门槛。'),
+      el('p','note','股数还受网上初始发行股数的千分之一、交易所上限和公告上限约束。沪市最多 99,999,500 股，深市最多 999,999,500 股。取各项里最小的，舍去不足 500 股的部分。'))
+    if (part===4) notes.append(el('p','note','沪市 9:30 至 11:30、13:00 至 15:00 申购。深市上午 9:15 开始，其他相同。按发行价、整单位申报。同一人对同一只只用一个合格账户一次，深市用有市值的账户，确认后不能撤。先核回执，别重复报。'),
+      el('p','note','只有申购量超过发行量才需要摇号。次日公布中签率并摇号，再过一个交易日公布结果并缴款。日终资金须足额，券商可能要求更早。下个交易日由结算参与人申报放弃情况和办理交收，个人不能等到那天再补。'),
+      el('p','note','同一人合并相关账户，连续 12 个月累计三次未足额缴款，从最近一次申报的次日起 180 个自然日不得网上申购新股、存托凭证、可转换公司债券和可交换公司债券。一次未缴足也要承担相应责任。'))
+    if (part===5) notes.append(el('p','note','真实统计 · 东方财富 2023 至 2025 年按上市年分组，保留沪深记录 402 只，不含北交所。按原价比较再算占比。各年市场和规则有差别。商业行情页有开户推广，只取价格，样本不能当作完整名册。'),
+      el('p','note','真实研究 · 论文看了 2019 年 1 月至 2025 年 10 月沪深主板和创业板的 1,174 只新股。早期跑赢沪深 300 较多，和以后相对收益较低有关。起点是发行价，按日差相加，未扣成本，第 30 天的窗口还有重叠。不能据此推断开盘买、次日卖的净额。'),
+      el('p','note','次新股指上市不久的股票。这里另取上市第 6 至 20 个交易日做观察组，不混入前五日，也不能把首日缺失的早盘记录补成零。'))
+    if (part===6) notes.append(el('p','note','只看价格触发。上、下各自的 30% 和 60% 第一次碰到或越过时分别计，下一交易日重新算。暂停时可以申报和撤单，暂不撮合。跨过 14:57 且当日须复牌，先在 14:57 集合竞价恢复，再进入收盘集合竞价。跨午间、一次越两档或另有监管措施时查公告。'))
+    if (part===3||part===4||part===5) notes.append(el('p','note','只算普通个人网上申购股票。沪市细则自 2025 年 3 月 28 日施行，深市细则自 2018 年 6 月 15 日施行。申购看发行公告，上市和能流通的日期另查上市公告。'))
+    if (part===5||part===6) notes.append(el('p','note','沪深交易规则自 2026 年 7 月 6 日施行。申购时一份 500 股和上市后的买卖单位分开查。沪深主板、科创板和创业板首发前五个交易日不设日涨跌幅限制。第六天起主板上下各 10%，另两板各 20%，按昨收算到分，四舍五入。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {

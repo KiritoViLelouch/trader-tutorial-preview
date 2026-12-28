@@ -2,7 +2,7 @@ import {answerNumber} from './numbers.js'
 
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
- * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], accepts?:(draft:string)=>boolean, unit?:string, hint?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
+ * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], accepts?:(draft:string)=>boolean, explainMiss?:(value:number)=>string, unit?:string, hint?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
  * @typedef {{first:Task, again:Task}} Variants
  * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean}} Mark
  * @typedef {{at:number, marks:Mark[], score:number, selfCheck?:boolean[]}} Attempt
@@ -62,7 +62,7 @@ export function feedback(task, draft) {
     : task.answer !== 0 && (Math.abs(n * 100 - task.answer) < 1e-8 ||
       Math.abs(n - task.answer * 100) < 1e-8) ? '检查单位'
     : '核对数字和算式'
-  return {ok, missing:false, text:label + '。' + task.why}
+  return {ok, missing:false, text:label + '。' + (!ok && task.explainMiss ? task.explainMiss(n) : task.why)}
 }
 
 /** 一道题可有几个读数。先找漏填项，全部填好后按一题批改、补考。
