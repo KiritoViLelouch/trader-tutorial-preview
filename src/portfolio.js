@@ -350,7 +350,7 @@ export function averaging(state, save) {
     const group = el('div', 'averaging-purchase')
     const edit = el('details','widget-note')
     const title = el('summary')
-    const refresh = () => { title.textContent = label + '按 ' + priceText(price.input.valueAsNumber) + ' 买（可改价）' }
+    const refresh = () => { title.textContent = label + '按 ' + priceText(price.input.valueAsNumber) + '买（可改价）' }
     edit.append(title,price.node)
     group.append(edit,lots.node)
     fields.append(group)

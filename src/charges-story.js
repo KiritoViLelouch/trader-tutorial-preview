@@ -31,7 +31,7 @@ export const chargesStory = {
     log.push(receipt+summary)
     if (path.length===2) return {account,log,story:receipt+summary+'下一个交易日每股 '+yuan(price)+'，有足够买家。按实际买到的股数卖。',
       prompt:'下一个交易日，全部一起卖，还是每手各卖一次？',choices:['全部一起卖','每手各卖一次']}
-    const sold = '按每股 '+yuan(price)+' 卖掉 '+held+' 股，'+sales.length+' 张卖单，实收 '+yuan(cash-afterBuying)+'，余股 0 股。'
+    const sold = '按每股 '+yuan(price)+'卖掉 '+held+' 股，'+sales.length+' 张卖单，实收 '+yuan(cash-afterBuying)+'，余股 0 股。'
     log.push(sold)
     const count = buys.length+sales.length
     const end = '买进 '+held+' 股，买卖合计扣了 '+yuan(commission)+'佣金、'+yuan(transfer)+'过户费、'+yuan(tax)+'印花税。最后有 '+yuan(cash)+'，净盈亏 '+money(profit/100,2,true)+' 元。'
@@ -49,7 +49,7 @@ export const chargesStory = {
           '今天新买的普通 A 股要等下一交易日才能报卖，有可卖数量也可能等不到买家。')
       ],
       findings:[end,taxLine],
-      passedText:'核对通过。先查钱够不够，再看实际成交了几张、每张扣了多少。',
+      passedText:'先查钱够不够，再看实际成交了几张、每张扣了多少。',
       help:[{id:'A5',part:2,label:'回看最低佣金'},{id:'A5',part:4,label:'回看卖方税'},
         {id:'A5',part:5,label:'回看买入实付'},{id:'A3',part:1,label:'回看可卖日'}]}
   }

@@ -1,3 +1,4 @@
+import {answerNumber,whole} from './numbers.js'
 // A 股第 1 章，规则及适用范围见 docs/plan/A01.md。这里只收纸面题给的数。
 export const checked = '模拟数据 · 人民币 · 规则核实于 2026-12-28'
 export const trial = checked+' · 试算'
@@ -14,7 +15,7 @@ export const initialAccount = Object.freeze({cash:3000,shares:0,orders:0})
 /** @param {PracticeAccount} [account] @returns {import('./accounts.js').Balance} */
 export function trialBalance(account=initialAccount) {
   const {cash,shares,orders} = account
-  return {start:cash,now:cash,note:'试算，现金 '+cash+' 元，持股 '+shares+' 股，委托 '+orders+' 笔'}
+  return {start:cash,now:cash,note:'试算，现金 '+answerNumber(cash)+' 元，持股 '+whole(shares)+' 股，委托 '+orders+' 笔'}
 }
 
 // 依次是证券账户、资金账户、已生效的委托协议。专门权限另查，不参加这三项计数。

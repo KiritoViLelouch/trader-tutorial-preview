@@ -1,3 +1,4 @@
+import {whole} from './numbers.js'
 import {experiment,action,row,switches} from './experiment.js'
 import {saleCalendar,holdingRows,orderEnvelope,fundCard} from './resale-visuals.js'
 import {days,calendarTicket,sharesNow,stockChange,orderStatus,types,verdicts,sameDay} from './resale-math.js'
@@ -25,13 +26,13 @@ function turnDay(state,save) {
       ()=>change({holiday:!holiday,index:Math.min(index,2),attempt:''}))
     items.push(row(flip,switchCalendar))
     const when = closed?'今天休市':allowed?'今天开市后可报卖 '+allowed+' 股':'今天刚买，今天不能卖'
-    const result = '手里有 '+held+' 股。'+when+'。股票和现金合起来值 '+total+' 元。'
+    const result = '手里有 '+held+' 股。'+when+'。股票和现金合起来值 '+whole(total)+' 元。'
     let reason = '周末休市。试着翻到下一个开市日。'
     if (attempt==='盘后') reason = '盘后仍是周五，不能提前卖这批股票。'
     else if (attempt) reason = '即使有买家，今天也不能卖。买到这天叫 T，下一个交易日叫 T+1。'
     if (closed) reason = '休市按前一收盘价 9 元计值。'+(holiday?'周一休市，周二正常开市。':'周一正常开市。')
     if (allowed) reason = '下一个交易日叫 T+1，跳过休市日才到'+day+'。沿用 9 元估值，能报卖还要等成交。'
-    const formula = '3,000 − 10 × 100 ＝ '+cash+' 元。股票 9 × 100 ＝ '+value+' 元。'+reason
+    const formula = '3,000 − 10 × 100 ＝ '+whole(cash)+' 元。股票 9 × 100 ＝ '+whole(value)+' 元。'+reason
     return {items,formula,result}
   },s=>s.bought && (!!s.attempt || s.index>0))
 }

@@ -245,7 +245,7 @@ function percentReturn(state, save) {
     const result = returnPercent(20, principal)
     choices.sync(principals.indexOf(principal))
     square.cells.forEach((cell, index) => cell.classList.toggle('art-square-dark', index < result))
-    note.textContent = yuan(principal) + ' 平分成 100 格，每格 ' + money(principal / 100, principal === 50 ? 1 : 0) + ' 元。'
+    note.textContent = yuan(principal) + '平分成 100 格，每格 ' + money(principal / 100, principal === 50 ? 1 : 0) + ' 元。'
     setNumber(reading, result, {digits: 0, unit: '%'})
     side.update([
       {label: '赚的钱', value: '20 元'},
@@ -356,7 +356,7 @@ function climbBack(state, save) {
     const now = bounded(state.recovered, rest, rest, 110)
     const change = recoveryPercent(rest, now)
     choices.sync(levels.indexOf(fall))
-    span.textContent = '从 ' + yuan(rest) + ' 涨到 ' + money(now, Number.isInteger(now) ? 0 : 1) + ' 元'
+    span.textContent = '从 ' + yuan(rest) + '涨到 ' + money(now, Number.isInteger(now) ? 0 : 1) + ' 元'
     feedback.textContent = now >= 100 ? (now === 100 ? '回到 100 元了' : '超过 100 元了') :
       '回到 100 元还差 ' + money(100 - now, Number.isInteger(now) ? 0 : 1) + ' 元'
     setNumber(reading, change, {unit: '%', digits: Number.isInteger(change) ? 0 : 1})

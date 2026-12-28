@@ -1,3 +1,4 @@
+import {whole} from './numbers.js'
 import {choice} from './tasks.js'
 import {trialBalance,initialAccount} from './entry-math.js'
 import {morning,afterClose} from './session-math.js'
@@ -24,7 +25,7 @@ export const sessionStory = {
     const high = low+1
     const log = []
     const account = trialBalance({...initialAccount,cash:index?4000:initialAccount.cash})
-    const start = '沪市主板昨收 10 元。试算现金 '+account.start+' 元，不计费。'
+    const start = '沪市主板昨收 10 元。试算现金 '+whole(account.start)+' 元，不计费。'
     if (!path.length) return {account,log,
       story:start+'其他买家出 '+high+' 元买 100 股、出 '+low+' 元买 200 股。卖家要 '+low+' 元和 '+high+' 元，各卖 200 股。你的单在同价买单里最早。',
       prompt:'你的 200 股买单，最高愿出哪个价？',choices:[low+' 元',high+' 元']}
@@ -37,7 +38,7 @@ export const sessionStory = {
     const {opened,late,total,shares,cash} = settleDay(index,path)
     const {price,paid,filled,rest} = opened
     const receipt = path[1]===0?'9:19 已确认撤回 200 股。':'9:22 没受理，原单仍参加开盘配对。'
-    const morningLine = '9:25 开在 '+price+' 元，你买到 '+filled+' 股，支付 '+paid+' 元。'
+    const morningLine = '9:25 开在 '+price+' 元，你买到 '+filled+' 股，支付 '+whole(paid)+' 元。'
     const queue = filled===100?'出价更高的买家先买走 100 股，同价中你排第一。':''
     const left = rest?'余下 '+rest+' 股到 10:00 确认撤销，期间没再成交。':''
     log.push(receipt+morningLine+left)
@@ -49,8 +50,8 @@ export const sessionStory = {
       '盘后买限 '+price+' 元，按收盘价 10 元又付 1,000 元。'
     log.push(closeLine)
     return {account,log,
-      story:'上午成交 '+filled+' 股，盘后又成交 '+(late?.filled ?? 0)+' 股，今天共付 '+total+' 元。',
-      prompt:closeLine+'试算剩 '+cash+' 元，持股 '+shares+' 股。',
+      story:'上午成交 '+filled+' 股，盘后又成交 '+(late?.filled ?? 0)+' 股，今天共付 '+whole(total)+' 元。',
+      prompt:closeLine+'试算剩 '+whole(cash)+' 元，持股 '+shares+' 股。',
       choices:[],
       checks:[
         choice('如果 9:19 确认撤销，撤的是哪一张？',['开盘前自己的 200 股买单','盘后另报的 100 股买单'],0,

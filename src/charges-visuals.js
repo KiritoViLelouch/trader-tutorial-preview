@@ -1,8 +1,9 @@
+import {money,whole} from './numbers.js'
 import {el, button} from './dom.js'
 
 /** @param {number} cents */
 function yuan(cents) {
-  return (cents / 100).toFixed(2) + ' 元'
+  return money(cents / 100) + ' 元'
 }
 
 /**
@@ -16,10 +17,10 @@ export function shareBundles(quantity, mode, fits, enough) {
   const figure = el('figure', 'charges-bundles')
   const stock = el('div', 'charges-stock')
   if (mode === '卖零股') {
-    stock.append(el('span', 'charges-share-bundle charges-loose-shares', '试报 ' + quantity + ' 股'),
+    stock.append(el('span', 'charges-share-bundle charges-loose-shares', '试报 ' + whole(quantity) + ' 股'),
       el('span', 'charges-share-note', '可卖零头 50 股'))
   } else if (mode === '科创板') {
-    stock.append(el('span', 'charges-share-bundle', '试报 ' + quantity + ' 股'),
+    stock.append(el('span', 'charges-share-bundle', '试报 ' + whole(quantity) + ' 股'),
       el('span', 'charges-share-note', '单笔最低 200 股'))
   } else {
     const bundles = Math.floor(quantity / 100)

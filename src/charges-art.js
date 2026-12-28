@@ -7,7 +7,7 @@ import {shareBundles,feeRulers,transferCopies,taxStub} from './charges-visuals.j
 import {fillSlip} from './charges-slip.js'
 
 const yuan = cents=>money(cents/100)+' 元'
-const shares = n=>n+' 股'
+const shares = n=>whole(n)+' 股'
 const modes = ['买入','卖零股','科创板']
 
 /** @type {import('./story.js').Lab} */
@@ -31,10 +31,10 @@ function bundles(state,save) {
     const {cost,maximum,remainder,fits,shortage} = byLots(cash*100,1000,buy)
     items.push(shareBundles(buy,mode,fits,!shortage),
       switches('试报股数',[100,150,200],buy,n=>change({buy:n}),shares),
-      switches('现金，单位元',[0,999,1500,2000],cash,n=>change({cash:n}),n=>n+' 元'))
+      switches('现金，单位元',[0,999,1500,2000],cash,n=>change({cash:n}),n=>whole(n)+' 元'))
     const formula = !fits?'主板买单要填整手。先把凑不满一手的股数去掉。':
-      shortage?'报 '+buy+' 股还差 '+whole(shortage/100)+' 元，不能向上凑。':'100 股叫一手。每手 10 × 100 ＝ 1,000 元，主板买入按整手报。'
-    const result = '每手股款 '+whole(cost/100)+' 元，只算股款最多能报 '+maximum+' 股，剩 '+whole(remainder/100)+' 元。'+
+      shortage?'报 '+whole(buy)+' 股还差 '+whole(shortage/100)+' 元，不能向上凑。':'100 股叫一手。每手 10 × 100 ＝ 1,000 元，主板买入按整手报。'
+    const result = '每手股款 '+whole(cost/100)+' 元，只算股款最多能报 '+whole(maximum)+' 股，剩 '+whole(remainder/100)+' 元。'+
       (!maximum?'不够一手，不下单。':'')
     return {items,formula,result}
   })
@@ -65,12 +65,12 @@ function onBothSides(state,save) {
     const {transfer,net} = bill(amount)
     const items = [
       transferCopies(amount,transfer,linked,only,()=>change({linked:!linked})),
-      switches('成交金额',[100000,200000,1000000,0],amount,n=>change({amount:n}),n=>n/100+' 元'),
+      switches('成交金额',[100000,200000,1000000,0],amount,n=>change({amount:n}),n=>whole(n/100)+' 元'),
       action('only',only?'对照两张联单':'只有买方的账',()=>change({only:!only}))
     ]
     const formula = '每方过户费＝成交额 × 0.01‰ ＝ 成交额 ÷ 100,000。0.01‰ 就是 0.001%。'
     let result = '买方付 '+yuan(transfer)+'过户费。点「过户费」再看卖方。'
-    if (only) result = '只算买方这一份。股款 '+amount/100+' 元，加佣金和过户费，实付 '+yuan(net)+'。'
+    if (only) result = '只算买方这一份。股款 '+whole(amount/100)+' 元，加佣金和过户费，实付 '+yuan(net)+'。'
     else if (linked) result = '成交 '+whole(amount/100)+' 元，买方付 '+yuan(transfer)+'过户费，卖方也付 '+yuan(transfer)+'。你这边只扣一次。'
     if (!amount) result = '没有成交，买卖双方都不收费。'
     return {items,formula,result}
@@ -84,7 +84,7 @@ function sellerTax(state,save) {
     const tax = bill(sale ?? 0,true).tax
     const items = [taxStub(sale,tax,hidden),
       switches('选一张票根',[null,90000,100000,110000],sale,n=>change({sale:n}),
-        n=>n==null?'买入':'卖 '+n/100+' 元'),
+        n=>n==null?'买入':'卖 '+whole(n/100)+' 元'),
       row(action('cover',hidden?'露出买价':'遮住买价',()=>change({hidden:!hidden})),
         action('remove','拿走卖出回执',()=>change({sale:0})))]
     const formula = '卖方印花税＝卖出额 × 1‰ × 一半，等于卖出额 ÷ 2,000。'

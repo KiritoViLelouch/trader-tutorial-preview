@@ -40,13 +40,13 @@ function shop(index, choices) {
   log.push('付出 ' + format(invested) + '，拥有茶铺的 ' + count + '%。')
   if (choices.length === 1) return {
     account:{start:invested,now:invested,note:'分红前'},
-    story:'第一年结束。店里决定拿 ' + format(perShare * 100) + ' 分给全部 100 股。你有 ' + count + ' 股。',
+    story:'第一年结束。店里决定拿 ' + format(perShare * 100) + '分给全部 100 股。你有 ' + count + ' 股。',
     prompt:'你能分到多少钱？',choices:[format(perShare),format(dividend)],log
   }
   log.push((choices[1] ? '算对了。' : '别只算一股。') + '每股 ' + format(perShare) + '，你共领到 ' + format(dividend) + '。')
   if (choices.length === 2) return {
     account:{start:invested,now:dividend+offer*count,note:'含分红，按出价算'},
-    story:'分完钱后，有人愿意每股出 ' + format(offer) + ' 买走你的股票。茶铺接下来可能赚，也可能赔。',
+    story:'分完钱后，有人愿意每股出 ' + format(offer) + '买走你的股票。茶铺接下来可能赚，也可能赔。',
     order:picked => picked === 2 ? null : {side:'sell',quantity:picked ? 1 : count,price:offer,name:'茶铺股票'},
     prompt:'现在怎么做？',choices:['全部卖掉','只卖 1 股','都留着'],log
   }
@@ -120,7 +120,7 @@ function sellInLine(index, choices) {
   const second = priceBounds(first,10).low
   const log = []
   if (!choices.length) return {
-    story:'你上周以每股 ' + format(paid) + ' 买了沪深主板的 100 股。昨天也收在 ' + format(paid) +
+    story:'你上周以每股 ' + format(paid) + '买了沪深主板的 100 股。昨天也收在 ' + format(paid) +
       '。今天一开盘就跌停，限制 10%。不计手续费和税。',
     prompt:'今天的最低卖价是多少？',choices:[format(first),format(second)],log
   }
@@ -144,7 +144,7 @@ function sellInLine(index, choices) {
     prompt:'按真正卖掉的价格，你一共亏了多少？',
     choices:[format(-tradeDelta(paid,first,100)),format(-tradeDelta(paid,second,100))],log
   }
-  log.push('按 ' + format(exit) + ' 卖掉，收回 ' + format(exit * 100) + '。')
+  log.push('按 ' + format(exit) + '卖掉，收回 ' + format(exit * 100) + '。')
   return {
     account:balance,
     story:(choices[2] === choices[1] ? '算对了。' : '先找成交的那一天。') +
@@ -161,7 +161,7 @@ function night(index, choices) {
   const planned = close - (choices[1] ? 2 : 1)
   const log = []
   if (!choices.length) return {
-    story:'收盘前，你按每股 ' + format(close,'美元') + ' 买入，股价没再变。这次先不算税费。',
+    story:'收盘前，你按每股 ' + format(close,'美元') + '买入，股价没再变。这次先不算税费。',
     order:picked => ({side:'buy',quantity:picked ? 20 : 5,price:close,unit:'美元'}),
     prompt:'带多少股过夜？',choices:['5 股','20 股'],log
   }

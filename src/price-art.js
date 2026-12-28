@@ -96,7 +96,7 @@ export function offersArt(state,save) {
     const end = ask==null || sequence.length===5
     price.textContent = yuan(last)
     const response = !sequence.length ? '' : sequence.at(-1)
-      ? '刚按 ' + yuan(last) + ' 卖掉 1 股。' : '又来了一个买家，但没有谈成。'
+      ? '刚按 ' + yuan(last) + '卖掉 1 股。' : '又来了一个买家，但没有谈成。'
     current.textContent = response + (end ? '来了 ' + sequence.length + ' 个买家，共卖掉 ' + sales.length + ' 股。'
       : '第 ' + (sequence.length+1) + ' 个买家来了。这位卖家只卖 1 股，要 ' + yuan(ask) + '。')
     actions.hidden=end

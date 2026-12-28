@@ -21,9 +21,9 @@ function moving(index, choices) {
   const months = choices[0]+2
   const reserve = months*monthly
   const spare = savings-rent-reserve
-  log.push('留出 ' + format(reserve) + ' 应急，扣掉这次房租，还剩 ' + format(spare) + '。')
+  log.push('留出 ' + format(reserve) + '应急，扣掉这次房租，还剩 ' + format(spare) + '。')
   if (choices.length === 1) return {
-    story:'你还有一笔借款，今天还只要 1,000 元，下个月还要 1,100 元。余下的 ' + format(spare) + ' 里得先扣出这笔钱。',
+    story:'你还有一笔借款，今天还只要 1,000 元，下个月还要 1,100 元。余下的 ' + format(spare) + '里得先扣出这笔钱。',
     prompt:'按哪一天还来安排？', choices:['今天还清','留好钱，下月还'],log
   }
   const bill = choices[1] ? 1100 : 1000
@@ -35,7 +35,7 @@ function moving(index, choices) {
   }
   const paid = choices[2] ? demand : 0
   const remaining = left-paid
-  log.push((paid ? '对方收了 ' + format(paid) + ' 就失联了。' : '没再付钱。') +
+  log.push((paid ? '对方收了 ' + format(paid) + '就失联了。' : '没再付钱。') +
     (remaining<0 ? '原先留的钱也少了 ' + format(-remaining) + '。' : '还剩 ' + format(remaining) + '。'))
   if (choices.length === 3) return {
     story:'查明那是假软件。另一件事是，朋友想合开小店。你估计开店可能亏 ' + format(loss) + '，自己最多能平静接受少 400 元。',
@@ -73,14 +73,14 @@ function town(index, choices) {
     story:'现在换你扮演新来的买家。最低的要价是 ' + format(ask) + '。茶铺去年赚了 ' + previous +
       ' 万元，大家原先以为今年能赚 ' + guess + ' 万元。',
     order:picked => picked ? {side:'buy',quantity:1,price:ask} : null,
-    prompt:'在公布消息前，你打算怎么办？', choices:['等一等','按 ' + format(ask) + ' 买 1 股'],log
+    prompt:'在公布消息前，你打算怎么办？', choices:['等一等','按 ' + format(ask) + '买 1 股'],log
   }
   const latest = choices[1] ? ask : price
   log.push((choices[1] ? '又成交了 1 股。' : '这一次没有成交。') + '最近一笔是 ' + format(latest) + '。')
   if (choices.length === 2) return {
     story:'茶铺实际赚了 ' + actual + ' 万元。和去年比多赚了 ' + (actual-previous) +
       ' 万元。消息出来后还没人成交。手里有 1 股的人问你愿付多少。',
-    prompt:'你可以改变出价。卖家只接受 ' + format(latest) + ' 或更高的价格，接受就按你的出价成交。',
+    prompt:'你可以改变出价。卖家只接受 ' + format(latest) + '或更高的价格，接受就按你的出价成交。',
     choices:[format(latest-1),format(latest+1)],log
   }
   const final = choices[2] ? latest+1 : latest

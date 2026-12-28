@@ -1,3 +1,4 @@
+import {whole} from './numbers.js'
 import {el} from './dom.js'
 import {experiment,action,row,switches} from './experiment.js'
 import {sessionGaps} from './session.js'
@@ -73,7 +74,7 @@ function tryPrices(state,save) {
         matchTiles(proposal.buy,proposal.sell,proposal.matched))
       if (correct) items.push(action('apart','卖家都要 11，买家最多给 10',()=>change({separate:true,price:10}),true))
       else items.push(action('retry-price','再选共同价',()=>change({decision:0})))
-      return {items,formula:correct?'第一笔竞价成交价叫开盘价。'+common.price+' × '+common.matched+' ＝ '+common.price*common.matched+' 元':'你选了 '+decision+' 元。这一档只配到 100 股。',
+      return {items,formula:correct?'第一笔竞价成交价叫开盘价。'+common.price+' × '+common.matched+' ＝ '+whole(common.price*common.matched)+' 元':'你选了 '+decision+' 元。这一档只配到 100 股。',
         result:correct?'这批成交全按 '+common.price+' 元算，出价高的也只付这个价。':'再比较三档，哪个价能多配 200 股？'}
     }
     function pick(i) {
@@ -151,9 +152,9 @@ function closePrice(state,save) {
     items.push(action('short',short?'换回原来的买票':'换成 900 元买 100 股',()=>change({short:!short})))
     const formula = short?'按已知收盘价验算，不模拟券商预留。10 × 100 − 900 ＝ 100 元。':
       '买限低于收盘价或卖限高于收盘价，那张单无效。报得高也不能插队。'
-    const result = shortage?'现金只有 900 元，还差 '+shortage/100+' 元，进不了队。':
+    const result = shortage?'现金只有 900 元，还差 '+whole(shortage/100)+' 元，进不了队。':
       '收盘价是 10 元。'+(!valid?'这张限价单无效。':!filled?'有效但还没等到卖家。':
-        '按收盘价成交 '+filled+' 股，花了 '+cost/100+' 元。')
+        '按收盘价成交 '+filled+' 股，花了 '+whole(cost/100)+' 元。')
     return {items,formula,result}
   })
 }
