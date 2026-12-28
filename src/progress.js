@@ -1,5 +1,6 @@
 import {distributionsPassed} from './distributions-math.js'
 import {candidatePassed} from './candidate-math.js'
+import {phasesPassed} from './phases-math.js'
 import {rotationPassed} from './rotation-math.js'
 import {leadersPassed} from './leaders-math.js'
 import {sentimentPassed} from './sentiment-math.js'
@@ -107,6 +108,7 @@ export function stageReview(db,id) {
   if (id==='A20') return {label:chapter.task,passed:sentimentPassed(routes)}
   if (id==='A21') return {label:chapter.task,passed:leadersPassed(routes)}
   if (id==='A23') return {label:chapter.task,passed:candidatePassed(routes,db.study?.[sectionKey(id,part)]?.ending?.originals ?? {})}
+  if (id==='A24') return {label:chapter.task,passed:phasesPassed(routes,db.study?.['A24/3']?.art?.diaries)}
   if (id==='A22') return {label:chapter.task,passed:rotationPassed(routes)}
   if (id==='U8') return {label:chapter.task,passed:distributionsPassed(routes)}
   if (id==='A16') return {label:chapter.task,passed:exitsPassed(routes)}

@@ -519,6 +519,17 @@ const candidateSources={
   6:[candidateRefs.limits]
 }
 
+const phasesRefs={
+  exchange:{label:'上交所交易规则，附件一、三',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'}
+}
+const phasesSources={
+  1:[],
+  2:[],
+  3:[phasesRefs.exchange],
+  4:[],
+  5:[phasesRefs.exchange]
+}
+
 const distributionsRefs={
   dividend:{label:'美国证监会投教对除息日和登记日的说明',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and'},
   date:{label:'FINRA 11140(b)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11140'},
@@ -546,6 +557,7 @@ const distributionsSources={
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
   if (id === 'A23') return candidateSources[part] ?? []
+  if (id === 'A24') return phasesSources[part] ?? []
   if (id === 'U8') return distributionsSources[part] ?? []
   if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []

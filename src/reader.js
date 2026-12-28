@@ -1,5 +1,7 @@
 import {distributionsLab} from './distributions-art.js'
 import {candidateLab} from './candidate-art.js'
+import {phasesLab} from './phases-art.js'
+import {diariesReady} from './phases-math.js'
 import {rotationLab} from './rotation-art.js'
 import {leadersLab} from './leaders-art.js'
 import {sentimentLab} from './sentiment-art.js'
@@ -183,6 +185,10 @@ function activity(lesson, record, part, id) {
     if (part===6) return candidateLab[6](record.art ??= {},save,db.study?.['A23/1']?.art)
     return candidateLab[part](record.art ??= {},save)
   }
+  if (spec === 'phases') {
+    if (part===4||part===5) return phasesLab[part](record.art ??= {},save,db.study?.['A24/3']?.art)
+    return phasesLab[part](record.art ??= {},save)
+  }
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
@@ -215,6 +221,14 @@ function readSection(chapter, part) {
   const book = volumeFor(id,part)
   const unit = bookUnit(book)
   const lesson = unit.parts[part]
+  // 日记是这两节要核对的材料。直达回看页也先保护尚未看到的收盘和分段。
+  if (id==='A24' && part>=4 && !diariesReady(db.study?.['A24/3']?.art?.diaries)) {
+    const gate=el('article','lesson measure')
+    gate.append(el('h2','section-title','先留下三份自己的判断'),
+      el('p','scene','第 3 节的三段记录，每段有八天。每天先写下当时的想法，走完再回来对照，免得提前看见后面的价格。'),
+      link(studyPath(id,3),'回到第 3 节写日记','button-primary'))
+    return gate
+  }
   const record = progress(db,id,part)
   const answers = answerRecord(db,id,part,record)
   // 旧版奶茶题在股东权利清单的第 0 行，原值 1 表示“能”。
