@@ -6,7 +6,7 @@ import {storyPath, validPlace} from './progress.js'
 import {accounts} from './accounts.js'
 import {badge, profile, amount, refreshBar} from './hud.js'
 import {iconRail, marketWindow} from './menu-icons.js'
-import {aim, currentSky, chooseSky, sceneChanged, selection} from './sky.js'
+import {aim, currentSky, chooseSky, sceneChanged, selection, homeTop} from './sky.js'
 import {skies} from './daylight.js'
 
 const menu = /** @type {HTMLDialogElement} */ (document.getElementById('menu'))
@@ -272,8 +272,15 @@ function visit(hash, embedded = false) {
   location.replace(hash)
 }
 
+// 回到首页就是回到最上面那一屏：人已经在首页，镜头飞回去；从别的页回来，直接从顶上开始。
+function goHome() {
+  if (location.hash && location.hash !== '#0') window.addEventListener('hashchange',() => homeTop(false),{once:true})
+  else homeTop(true)
+  visit('#0')
+}
+
 function select(index) {
-  if (index === 0) return visit('#0')
+  if (index === 0) return goHome()
   zone = chapter = ''
   settings = 'sky'
   section = index === section ? -1 : index

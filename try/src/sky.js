@@ -154,6 +154,11 @@ const smooth = t => t*t*(3-2*t)
 const mix = (a,b,t) => a + (b-a)*smooth(Math.min(1,Math.max(0,t)))
 let zoom = 1
 
+export function homeTop(fly) {
+  if (!fly) glide = 0
+  home.scrollTo({top:0,behavior:fly && !reduced.matches ? 'smooth' : 'instant'})
+}
+
 /** 首页的静态图怎么跟着滑动。活的画布另有自己的航线，画布在动时静态图停在第一屏的位置。 */
 function homeShot() {
   const vh = home.clientHeight || innerHeight, screens = home.scrollTop/vh
@@ -330,7 +335,7 @@ export function startSky(openMenu) {
   // 手机切到后台久了，系统会收走画布：先换回静态图，还回来再重新画
   canvas.addEventListener('webglcontextlost',event => { event.preventDefault(); scene = undefined; dressed = 'lost'; deeper = ''; wake() })
   canvas.addEventListener('webglcontextrestored',() => { dressed = ''; wake() })
-  toTop.addEventListener('click',() => home.scrollTo({top:0,behavior:reduced.matches ? 'auto' : 'smooth'}))
+  toTop.addEventListener('click',() => homeTop(true))
   let finger
   home.addEventListener('touchstart',event => { finger = home.scrollTop <= 0 ? event.touches[0].clientY : null },{passive:true})
   home.addEventListener('touchmove',event => {
