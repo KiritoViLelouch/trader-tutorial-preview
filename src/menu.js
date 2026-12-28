@@ -6,8 +6,9 @@ import {storyPath, validPlace} from './progress.js'
 import {accounts} from './accounts.js'
 import {badge, profile, amount, refreshBar} from './hud.js'
 import {iconRail, marketWindow} from './menu-icons.js'
-import {aim, currentSky, chooseSky, sceneChanged, selection} from './sky.js'
+import {aim, currentSky, chooseSky, sceneChanged, selection, homeTop} from './sky.js'
 import {skies} from './daylight.js'
+import {music, songs, levels, setMusic, chooseFile} from './music.js'
 
 const menu = /** @type {HTMLDialogElement} */ (document.getElementById('menu'))
 const frame = menu.querySelector('.menu-frame')
@@ -78,6 +79,7 @@ function caption(title,description,back = null) {
 function goBack() {
   if (chapter) chapter = ''
   else if (zone) zone = ''
+  else if (settings === 'song') settings = 'sound'
   else if (settings !== 'sky') settings = 'sky'
   else section = -1
   paint(true)
@@ -147,13 +149,36 @@ function preferences(columns) {
     caption('涨跌配色','共同基础用实心和空心区分赚亏。',goBack)
     return
   }
+  if (settings === 'sound') {
+    const {on,level,song,own} = music()
+    const names = Object.keys(levels)
+    const options = [row('关','关掉',() => setMusic({on:false}),!on),
+      ...names.map((name,i) => row(['小','中','大'][i],levels[name],() => setMusic({on:true,level:name}),on && name === level)),
+      row('曲','换一首',() => { settings = 'song'; paint(true) },false,song === 'own' ? own : songs[song])]
+    columns.append(list('背景音乐',options,on ? names.indexOf(level)+1 : 0))
+    caption('背景音乐','读课时自动放轻，切走就停',goBack)
+    return
+  }
+  if (settings === 'song') {
+    const {song,own,note} = music()
+    const names = Object.keys(songs)
+    const options = names.map((name,i) => row(['古','幻'][i],songs[name],() => setMusic({on:true,song:name}),song === name))
+    if (own) options.push(row('我',own,() => setMusic({on:true,song:'own'}),song === 'own'))
+    options.push(row('选',own ? '换成别的文件' : '用我自己的音乐',chooseFile))
+    columns.append(list('换一首',options,song === 'own' ? names.length : names.indexOf(song)))
+    caption('换一首',note || '自己的歌只存本机，不上传',goBack)
+    return
+  }
   const values = Object.keys(skies)
   const options = values.map((key,i) => row(['时','昼','昏','夜'][i],skies[key],() => {
     chooseSky(key)
     paint(true)
   },key === selection()))
+  // 音乐放在最上面。选中的天色对齐圆按钮时，它和配色都不会被挤出去。
+  const {on,level} = music()
+  options.unshift(row('音','背景音乐',() => { settings = 'sound'; paint(true) },false,on ? levels[level] : '关着'))
   options.push(row('色','涨跌配色',() => { settings = 'palette'; paint(true) },false,palette[db.palette || '']))
-  columns.append(list('天色',options,values.indexOf(selection())))
+  columns.append(list('天色',options,values.indexOf(selection())+1))
   const note = el('div')
   note.append(el('p','','6 点白天，17 点黄昏，20 点晚上'),el('p','','仅供教学，不构成投资建议'))
   caption('现在是' + skies[currentSky()],note)
@@ -273,8 +298,15 @@ function visit(hash, embedded = false) {
   location.replace(hash)
 }
 
+// 回到首页就是回到最上面那一屏：人已经在首页，镜头飞回去；从别的页回来，直接从顶上开始。
+function goHome() {
+  if (location.hash && location.hash !== '#0') window.addEventListener('hashchange',() => homeTop(false),{once:true})
+  else homeTop(true)
+  visit('#0')
+}
+
 function select(index) {
-  if (index === 0) return visit('#0')
+  if (index === 0) return goHome()
   zone = chapter = ''
   settings = 'sky'
   section = index === section ? -1 : index
@@ -341,6 +373,9 @@ export function bindMenu() {
   })
   if (history.state?.menu) history.replaceState(null,'',location.href)
   window.addEventListener('resize',() => { if (menu.open) centerColumns(false) })
+  document.addEventListener('musicchange',() => {
+    if (menu.open && section === 5) paint(panel.contains(document.activeElement))
+  })
   document.addEventListener('skychange',() => {
     const title = panel.querySelector('.caption-title')
     if (section === 5 && settings === 'sky' && title) title.textContent = '现在是' + skies[currentSky()]

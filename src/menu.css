@@ -143,13 +143,15 @@
   --anchor: calc(var(--rail-top) + 5 * var(--pitch) + var(--disc-size)/2);
 }
 [data-section="5"] .caption-detail { padding-block: 6px; }
+/* 矮屏手机的说明条贴着顶，给右上角的音乐开关让出位置。 */
+@media (max-height: 712px) and (max-width: 979px) { [data-section="5"] { --cap-size: calc(100% - 52px); } }
 [data-section="5"] .columns { --height: min(350px, var(--space)); }
 
 .parent-col { max-height: 250px; }
 .menu-profile {
   position: absolute; display: none; z-index: 11;
-  left: calc(var(--col-start) + 2px); right: 8px; top: min(104px, 13dvh);
-  max-height: calc(100% - min(104px, 13dvh) - 8px);
+  left: calc(var(--col-start) + 2px); right: 8px; top: 118px;
+  max-height: calc(100% - 126px);
   overflow-y: auto; scrollbar-width: none; filter: drop-shadow(0 3px 7px var(--shade));
 }
 [data-section="1"] .menu-profile { display: block; }

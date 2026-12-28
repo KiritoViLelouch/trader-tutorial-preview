@@ -59,6 +59,7 @@
 </head>
 <body class="app">
   <div class="sky" aria-hidden="true">
+    <canvas class="scene"></canvas>
     <div class="cam"><div class="live"></div></div>
   </div>
   <div id="storage-warning" class="warning" role="alert" hidden>无法读取或保存本机记录。仍可继续练习，关闭后可能丢失本次进度。</div>
@@ -95,20 +96,22 @@
       <path d="M3 5h14M3 10h14M3 15h14"/>
     </svg>
   </button>
+  <button type="button" class="mb sound" aria-label="背景音乐" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7.4h3.2L9.6 3.6v12.8L5.2 12.6H2z" fill="currentColor" stroke-linejoin="round" stroke-width="1.2"/><g class="waves" stroke-linecap="round"><path d="M12.6 7.2a4 4 0 0 1 0 5.6"/><path d="M15.2 4.7a7.6 7.6 0 0 1 0 10.6"/></g><path class="off" d="M13 7.5l5 5M18 7.5l-5 5" stroke-linecap="round"/></svg></button>
   <div id="home" hidden>
+   <div class="home-first">
     <div class="ttl">
       <h1><span>Kirito</span>投资小课堂</h1>
       <i></i>
       <p class="ht">从什么都不懂开始</p>
     </div>
-    <div class="hint" hidden>
+    <div class="hint" hidden><div class="wave">
       <svg aria-hidden="true" width="44" height="66" viewBox="0 0 44 66" fill="none" stroke="currentColor" stroke-width="4">
-        <path d="M6 6l16 13L38 6" opacity=".45"/>
-        <path d="M6 24l16 13 16-13" opacity=".7"/>
+        <path d="M6 6l16 13L38 6"/>
+        <path d="M6 24l16 13 16-13"/>
         <path d="M6 42l16 13 16-13"/>
       </svg>
       <p class="ht">按住往下划，打开菜单</p>
-    </div>
+    </div></div>
     <nav class="hb" aria-label="开始学习">
       <a href="#learn/F1/1" class="r on" id="continue"><span class="d" aria-hidden="true">1</span><span class="tx">从第 1 章开始</span></a>
       <button class="r" type="button" id="open-menu">
@@ -122,9 +125,13 @@
         <p>仅供教学，不构成投资建议</p>
       </div>
     </nav>
+    <svg class="down-cue" aria-hidden="true" width="26" height="22" viewBox="0 0 26 22" fill="none" stroke="currentColor" stroke-width="3"><path d="M4 3l9 7 9-7" opacity=".55"/><path d="M4 11l9 7 9-7"/></svg>
+   </div>
+   <div class="home-view"></div>
   </div>
+  <button type="button" class="to-top" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9.5L10 3l7 6.5M10 3.5V17"/></svg><span>回到顶部</span></button>
   <section class="win" hidden>
-    <div class="wt"><span class="en" aria-hidden="true"></span><h1 id="window-title"></h1></div>
+    <div class="wt"><span class="en" aria-hidden="true"></span><h1 id="window-title"></h1><button type="button" class="sound" aria-label="背景音乐" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7.4h3.2L9.6 3.6v12.8L5.2 12.6H2z" fill="currentColor" stroke-linejoin="round" stroke-width="1.2"/><g class="waves" stroke-linecap="round"><path d="M12.6 7.2a4 4 0 0 1 0 5.6"/><path d="M15.2 4.7a7.6 7.6 0 0 1 0 10.6"/></g><path class="off" d="M13 7.5l5 5M18 7.5l-5 5" stroke-linecap="round"/></svg></button></div>
     <main id="page" class="wb" tabindex="-1" aria-labelledby="window-title"></main>
     <div class="wf"></div>
   </section>
@@ -135,6 +142,7 @@
         <path d="M4 4l12 12M16 4L4 16"/>
       </svg>
     </button>
+    <button type="button" class="mb sound" aria-label="背景音乐" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7.4h3.2L9.6 3.6v12.8L5.2 12.6H2z" fill="currentColor" stroke-linejoin="round" stroke-width="1.2"/><g class="waves" stroke-linecap="round"><path d="M12.6 7.2a4 4 0 0 1 0 5.6"/><path d="M15.2 4.7a7.6 7.6 0 0 1 0 10.6"/></g><path class="off" d="M13 7.5l5 5M18 7.5l-5 5" stroke-linecap="round"/></svg></button>
     <div class="ttl" aria-hidden="true"><div><span>Kirito</span>投资小课堂</div><i></i></div>
     <div class="menu-frame">
       <nav class="ics" aria-label="菜单项目"></nav>

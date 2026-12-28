@@ -82,6 +82,7 @@ import {toolbox} from './workshop.js'
 import {applyPalette, bindMenu, openMenu} from './menu.js'
 import {home, refreshBar} from './hud.js'
 import {startSky, sceneChanged} from './sky.js'
+import {startMusic} from './music.js'
 import {showWindow, remember, restore} from './window.js'
 
 const main = document.getElementById('page')
@@ -454,6 +455,7 @@ upgradeFoundation(db,partsOf)
 restoreTools(db)
 bindMenu()
 startSky(openMenu)
+startMusic()
 window.addEventListener('hashchange',render)
 window.addEventListener('pagehide',event => { if (!event.persisted) remember() })
 document.addEventListener('balancechange',refreshBar)
