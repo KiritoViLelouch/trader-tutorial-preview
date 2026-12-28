@@ -3,6 +3,7 @@ import {candidateLab} from './candidate-art.js'
 import {phasesLab} from './phases-art.js'
 import {diariesReady} from './phases-math.js'
 import {tracesLab} from './traces-art.js'
+import {payoutLab} from './payout-art.js'
 import {rotationLab} from './rotation-art.js'
 import {leadersLab} from './leaders-art.js'
 import {sentimentLab} from './sentiment-art.js'
@@ -191,6 +192,9 @@ function activity(lesson, record, part, id) {
     return phasesLab[part](record.art ??= {},save)
   }
   if (spec === 'traces') return tracesLab[part](record.art ??= {},save)
+  if (spec === 'payout') return payoutLab[part](record.art ??= {},save,{
+    cash:!!db.study?.['U8/1']?.done,shares:!!db.study?.['U8/3']?.done
+  })
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)

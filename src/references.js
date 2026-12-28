@@ -545,6 +545,20 @@ const tracesSources={
   5:[tracesRefs.caseRecord,tracesRefs.law]
 }
 
+const payoutRefs={
+  adjust:{label:'上交所交易规则附件一、三，除权息与成交次序',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  tax:{label:'财税〔2015〕101 号，个人股息红利差别化计税',url:'https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/201509/t418999.html'},
+  period:{label:'财税〔2012〕85 号，持有期限与扣缴操作',url:'https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/201211/t400938.html'},
+  face:{label:'国税发〔1994〕89 号，第十一项红股票面金额',url:'https://shanghai.chinatax.gov.cn/zcfw/zcfgk/grsds/200402/t288592.html'}
+}
+const payoutSources={
+  1:[payoutRefs.adjust,payoutRefs.tax],
+  2:[payoutRefs.tax,payoutRefs.period,payoutRefs.face],
+  3:[payoutRefs.adjust,payoutRefs.tax,payoutRefs.period,payoutRefs.face],
+  4:[],
+  5:[payoutRefs.adjust]
+}
+
 const distributionsRefs={
   dividend:{label:'美国证监会投教对除息日和登记日的说明',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and'},
   date:{label:'FINRA 11140(b)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11140'},
@@ -574,6 +588,7 @@ export function sourceList(id,part) {
   if (id === 'A23') return candidateSources[part] ?? []
   if (id === 'A24') return phasesSources[part] ?? []
   if (id === 'A25') return tracesSources[part] ?? []
+  if (id === 'A26') return payoutSources[part] ?? []
   if (id === 'U8') return distributionsSources[part] ?? []
   if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []
