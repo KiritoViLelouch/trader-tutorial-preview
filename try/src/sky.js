@@ -1,6 +1,8 @@
 import {el} from './dom.js'
 import {svg} from './widgets.js'
-import {createScene, flight} from './scene.js'
+import {createScene, leaving} from './scene.js'
+import {shots, unpack} from './city.js'
+import {tones} from './city-tones.js'
 import {applySky, background, cameraX, skies, timeOfDay, travel} from './daylight.js'
 
 const body = document.body
@@ -149,16 +151,12 @@ const smooth = t => t*t*(3-2*t)
 const mix = (a,b,t) => a + (b-a)*smooth(Math.min(1,Math.max(0,t)))
 let zoom = 1
 
-/** 首页背后的天空：城由 scene.js 的航线带着走，天空只慢慢往下，落到水面时才追上来。数字都是占画面的比例。 */
+/** 首页的静态图怎么跟着滑动。活的画布另有自己的航线，画布在动时静态图停在第一屏的位置。 */
 function homeShot() {
   const vh = home.clientHeight || innerHeight, screens = home.scrollTop/vh
-  const p = alive() ? glide : Math.min(1, home.scrollTop / Math.max(1,home.scrollHeight - vh))
-  const base = cam.offsetHeight / innerHeight
-  const cap = wide.matches ? 9 : 2.62*innerWidth/innerHeight
-  const near = Math.max(base, Math.min(1.42, cap)), end = Math.max(base, Math.min(wide.matches ? 1.24 : 1.3, cap))
-  const view = p < .5 ? mix(base,near,p/.17) : mix(near,end,(p-.78)/.2)
-  const y = p < .76 ? mix(0,.40,(p-.12)/.64) : mix(.40,1,(p-.76)/.21)
-  return {p, y, screens, zoom:view/base, across:mix(0,1,p/.17)}
+  if (alive()) return {p:glide, y:0, screens, zoom:1, across:0}
+  const p = Math.min(1, home.scrollTop / Math.max(1,home.scrollHeight - vh))
+  return {p, y:mix(0,1,(p-.1)/.85), screens, zoom:1, across:mix(0,1,p/.17)}
 }
 
 // 活的首页：图层到齐才显示画布，别的页面用静态图，省电也不分心。
@@ -167,6 +165,7 @@ const box = document.querySelector('.sky')
 const sheet = Object.assign([[.0113,.0059,.4839,.3548],[.5039,.0951,.987,.3574],[.0443,.3581,.4696,.623],[.5117,.4668,.9735,.5892],[.066,.6732,.4457,.7617],[.5273,.6556,.9479,.765],[.0408,.834,.4783,.9661],[.6241,.8223,.8733,.9603]],{ratio:2/3})
 let scene
 let dressed = ''
+let still = false
 let running = 0
 let clockTime = 0
 let glide = 0
@@ -184,21 +183,29 @@ async function dress(sky) {
   const key = (wide.matches ? 'desktop-' : 'phone-') + sky
   if (dressed === key) return
   dressed = key
+  still = false
   try {
     scene ??= createScene(canvas,sheet)
     if (!scene) return
-    const [pillar,depth,far,clear,castle,cloud] = await Promise.all([picture('pillar-' + sky),picture('castle-depth'),picture('layer-' + key),sky === 'dusk' ? picture('layer-' + key + '-clear') : null,picture('castle-' + sky),picture('clouds')])
+    const [pillar,far,clear,castle,cloud] = await Promise.all([picture('pillar-' + sky),picture('layer-' + key),sky === 'dusk' ? picture('layer-' + key + '-clear') : null,picture('castle-' + sky),picture('clouds')])
     if (dressed !== key) return
-    scene.load({name:sky, wide:key.startsWith('desktop'), far, clear, castle, cloud, pillar, depth})
+    scene.load({name:sky, wide:key.startsWith('desktop'), far, clear, castle, cloud, pillar})
     wake()
-    picture('detail-' + sky).then(image => scene.refine(sky,image),() => {})
+    deepen(sky).catch(() => { if (dressed === key) { still = true; wake() } })
   } catch { dressed = '' /* 图层没到齐就留着静态图。 */ }
 }
 
-const alive = () => Boolean(scene?.ready()) && start() && !document.hidden && !reduced.matches
+// 往下滑才用得到的立体城，第一屏出来以后再取。没到齐之前，画面停在第一屏等它；取不到或浏览器太旧，就退回静态图，照样能滑到底。
+async function deepen(sky) {
+  if (!('DecompressionStream' in window)) throw Error('旧浏览器')
+  const [shape,plate,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),picture('cloudsea-' + sky),...shots.map(name => picture('view-' + name + '-' + sky))])
+  scene.deepen(sky,{shape, plate, views, tone:new Float32Array(tones[sky].flat().map(v => v/255))})
+}
+
+const alive = () => Boolean(scene?.ready()) && !still && start() && !document.hidden && !reduced.matches
 function wake() {
   if (start() && dressed === '') void dress(currentSky())
-  if (!alive()) { box.classList.remove('alive'); power = 0; return }
+  if (!alive()) { box.classList.remove('alive'); if (still || !scene) home.classList.remove('long'); power = 0; return }
   if (running) return
   shown = performance.now()
   running = requestAnimationFrame(live)
@@ -207,17 +214,17 @@ function live(now) {
   running = 0
   if (!alive()) return wake()
   running = requestAnimationFrame(live)
-  const part = home.scrollTop/Math.max(1,home.scrollHeight-home.clientHeight)
+  const part = Math.min(scene.deep() ? 1 : .012,home.scrollTop/Math.max(1,home.scrollHeight-home.clientHeight))
   if (!frame && Math.abs(part-glide) < .0004 && now-shown < 30) return
   const dt = Math.min(.1,(now-shown)/1000)
   // 镜头跟着手指走，但往下最快也只是缓缓地降；回到顶部时可以快一些
-  const gap = part-glide, fastest = gap > 0 ? .115 : .55
+  const gap = part-glide, fastest = gap > 0 ? .105 : .55
   glide += Math.sign(gap)*Math.min(Math.abs(gap)*(1-Math.exp(-dt/.16)),fastest*dt)
   if (isHome() && Math.abs(gap) > .0002) aim(60)
   shown = now
   clockTime += dt
   power = Math.min(1,power+dt/1.4)
-  scene.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,Math.sqrt(3.2e6/(innerWidth*innerHeight))))
+  scene.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,Math.sqrt(2.6e6/(innerWidth*innerHeight))))
   const w = cam.offsetWidth*zoom, h = cam.offsetHeight*zoom
   scene.draw({x:across*(innerWidth-w), y:position*(innerHeight-h), w, h, width:innerWidth, height:innerHeight,
     part:glide, time:clockTime, power})
@@ -234,7 +241,7 @@ let tau = 130
 
 function target() {
   if (reduced.matches) return 0
-  if (isHome()) return home.scrollTop > 1 || alive() && glide > .001 ? homeShot().y : .25 * Math.min(1, drag/55)
+  if (isHome()) return home.scrollTop > 1 && !alive() ? homeShot().y : .25 * Math.min(1, drag/55)
   const menu = body.classList.contains('menu-open')
   const pane = document.querySelector(menu ? '#menu [data-origin]' : '#page')
   return pane instanceof HTMLElement
@@ -255,7 +262,7 @@ function shot() {
     words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.22)/.36)))
     words.style.visibility = screens > .6 ? 'hidden' : ''
     toTop.hidden = p < .60
-    stars.style.opacity = String(1-flight(p).near)
+    stars.style.opacity = String(1-leaving(p))
   } else { toTop.hidden = true; stars.style.opacity = '' }
   across = x
   if (cam instanceof HTMLElement) {
@@ -303,6 +310,9 @@ export function startSky(openMenu) {
   document.addEventListener('visibilitychange',() => { watch(); startTimer(); wake() })
   reduced.addEventListener('change',() => { home.classList.toggle('long',!reduced.matches && Boolean(scene?.ready())); nightSky(currentSky()); aim(); wake() })
   document.addEventListener('scroll',() => aim(),{passive:true,capture:true})
+  // 手机切到后台久了，系统会收走画布：先换回静态图，还回来再重新画
+  canvas.addEventListener('webglcontextlost',event => { event.preventDefault(); scene = undefined; dressed = 'lost'; wake() })
+  canvas.addEventListener('webglcontextrestored',() => { dressed = ''; wake() })
   toTop.addEventListener('click',() => home.scrollTo({top:0,behavior:reduced.matches ? 'auto' : 'smooth'}))
   let finger
   home.addEventListener('touchstart',event => { finger = home.scrollTop <= 0 ? event.touches[0].clientY : null },{passive:true})
