@@ -57,6 +57,7 @@ function shift(value,unit,quote=false) {
  * @param {{stamps:readonly Clock[],selected?:string,onPick?:(id:string)=>void}} view */
 export function nightClocks({stamps,selected,onPick}) {
   const root = paper('night-clocks','两枚独立日期章')
+  if (onPick) root.setAttribute('role','group')
   for (const stamp of stamps.slice(0,2)) {
     const started = stamp.elapsed != null || stamp.remaining != null || stamp.date != null
     const tile = onPick ? action('night-clock-'+stamp.id,stamp.label,()=>onPick(stamp.id)) :

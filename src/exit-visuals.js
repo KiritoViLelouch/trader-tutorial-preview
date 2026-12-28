@@ -9,7 +9,7 @@ import {svg, tone} from './widgets.js'
 /** @typedef {{index:number,price:number,kind:'sale'|'past'|'close'|'trigger',label?:string}} Mark */
 /** @typedef {{from:number,to:number,upper:readonly [number,number],lower:readonly [number,number]}} Channel */
 /** @typedef {{bars:readonly Bar[],axis?:Axis,cover?:number,mutedAfter?:number,selected?:number|null,
- * onPick?:(index:number)=>void,lines?:readonly StopLine[],markers?:readonly Mark[],channel?:Channel,note?:string}} ExitView
+ * onPick?:(index:number)=>void,lines?:readonly StopLine[],markers?:readonly Mark[],channel?:Channel,note?:string,rules?:string}} ExitView
  */
 /** @typedef {{label:string,stop?:number,price?:number,through?:number,note?:string}} ScheduleTrack */
 /** @typedef {{held:number,sellable?:number,ahead?:number,cleared?:number,bought?:number,sold?:number|null,
@@ -132,9 +132,10 @@ export function exitPaper(view) {
   if (onPick && selected != null && bars[selected]) {
     const b=bars[selected]
     const details=el('details','chart-more')
-    details.append(el('summary','',b.label+'的四个价和成交量'),
+    details.append(el('summary','',b.label+(view.rules?'的四个价、成交量和试算规则':'的四个价和成交量')),
       el('p','note','开 '+yuan(b.open)+'，高 '+yuan(b.high)+'，低 '+yuan(b.low)+'，收 '+yuan(b.close)+
         (b.volume==null?'。':'，成交 '+sharesText(b.volume)+'。')))
+    if (view.rules) details.append(el('p','note',view.rules))
     root.append(details)
   }
   if (view.note) readings.append(el('span','exit-chart-note',view.note))
@@ -292,6 +293,10 @@ function receiptSides(receipt,face) {
 export function exitReceipts({cards,face,selected,onPick}) {
   const root = panel('四笔回单的做法和盈亏','exit-receipts')
   const grid = el('div','exit-receipt-grid')
+  if (onPick) {
+    grid.setAttribute('role','group')
+    grid.setAttribute('aria-label','选一笔回单')
+  }
   for (const [index,receipt] of cards.slice(0,4).entries()) {
     const item = onPick ? el('button','exit-receipt') : el('div','exit-receipt')
     if (onPick && item instanceof HTMLButtonElement) {

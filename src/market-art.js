@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
-import {judged,experiment,action,row,switches} from './experiment.js'
+import {judged,experiment,action,row,switches,adjusters} from './experiment.js'
 import {marketGaps} from './market.js'
 import {earlyDay,arcaEnd,newYork,cityZones,deviceZone,zoneName,sampleDays,hm,schedule,localSession,awake,
   reminderMinutes,clockChanges} from './market-clock.js'
@@ -144,8 +144,8 @@ function bedtime(state,save) {
     const adjust = (step,when)=>change(when==='睡觉'?{bed:shiftHalfHour(bed,step),skip:false}:{up:shiftHalfHour(up,step),skip:false})
     items.push(switches('纽约样日',[january,july],date,d=>change({date:d}),d=>d===january?'1 月 14 日':'7 月 15 日'),
       slider.node,
-      row(action('bed-earlier','早睡半小时',()=>adjust(-30,'睡觉')),action('bed-later','晚睡半小时',()=>adjust(30,'睡觉'))),
-      row(action('rise-earlier','早起半小时',()=>adjust(-30,'起床')),el('span','market-wake-time',hm(up)+' 起'),
+      adjusters('调整睡觉时间',action('bed-earlier','早睡半小时',()=>adjust(-30,'睡觉')),action('bed-later','晚睡半小时',()=>adjust(30,'睡觉'))),
+      adjusters('调整起床时间',action('rise-earlier','早起半小时',()=>adjust(-30,'起床')),el('span','market-wake-time',hm(up)+' 起'),
         action('rise-later','晚起半小时',()=>adjust(30,'起床'))),
       action('skip',skip?'按作息看':'全天不看',()=>change({skip:!skip})))
     if (skip) return {items,result:'主动选了全天不看，0 分钟。作息保留，随时可以再试。'}

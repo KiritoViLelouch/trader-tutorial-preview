@@ -4198,6 +4198,18 @@ button.minute-layers-volume-pick { cursor: pointer; }
   .worked-lesson .indicator-more:has([aria-pressed]) { grid-template-columns: minmax(0,1fr); }
 }
 
+/* 小屏的数字练习和图表练习留同样的操作高度。只收紧重复的段间距。 */
+@media (max-width: 360px) {
+  .lesson:has(.bench) > .lab { margin-block: var(--tight); padding-block-start: var(--micro); }
+  .lesson:has(.bench) .independent { margin-block-start: var(--tight); padding-block-start: var(--tight); }
+  .lesson:has(.bench) :is(.bench-example,.bench-surface) { gap: var(--micro); }
+  .lesson:has(.bench) .bench-formula { padding-block: var(--micro); }
+  .lesson:has(.bench) .section-nav { margin-block-start: var(--inset); }
+  .lesson:has(.bench) .bench-result { line-height: 1.45; margin: 0; }
+  .lesson:has(.bench) .linked-exercise { line-height: 1.45; }
+  .lesson:has(.bench) .linked-exercise > p { margin-block: 0; }
+}
+
 /* 已揭完的图用可切换日期本身作横轴。最高价三种点选方式共用一行。 */
 .indicator-panel .indicator-high-control {
   display: grid;
@@ -7563,3 +7575,65 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .distributions-document { display: grid; gap: 6px; min-inline-size: 0; border-inline-start: 3px double var(--guide); padding-inline-start: 10px; }
 .distributions-document a { display: flex; align-items: center; min-block-size: 44px; overflow-wrap: anywhere; }
 .bench-surface .distributions-circle { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 50%; padding: 4px 9px; }
+
+.climate-month-frame {
+  display: grid;
+  grid-template-columns: 2.8em minmax(0,1fr);
+  font-size: var(--label);
+}
+.climate-month-frame .climate-graph { block-size: 108px; }
+.climate-month-axis, .climate-month-unit {
+  padding-inline-end: 4px;
+  border-inline-end: 1px solid var(--climate-border);
+  text-align: end;
+  color: var(--climate-quiet);
+}
+.climate-month-axis { position: relative; }
+.climate-axis-tick {
+  position: absolute;
+  inset-inline-end: 4px;
+  transform: translateY(-50%);
+}
+.climate-month-axis-calendar {
+  position: relative;
+  min-block-size: 1.5em;
+  border-block-start: 1px solid var(--climate-border);
+  color: var(--climate-quiet);
+}
+.climate-month-axis-calendar span, .climate-point-label {
+  position: absolute;
+  transform: translateX(-50%);
+  font-variant-numeric: tabular-nums;
+}
+.climate-point-label {
+  transform: translate(-50%,5px);
+  background: var(--climate-paper);
+  pointer-events: none;
+}
+.climate-point-label[data-placement=above] { transform: translate(-50%,calc(-100% - 6px)); }
+.climate-series.climate-context, .climate-dot[data-context] { opacity: .4; }
+.climate-month-frame .climate-selected { stroke-width: 3.25px; }
+.climate-caption-input {
+  field-sizing: content;
+  min-height: calc(2lh + 2 * var(--label) + 2 * var(--widget-line));
+  resize: none;
+}
+
+.climate-ruler-track { block-size: 72px; }
+.climate-ruler-track::before { inset-block-start: 43px; }
+.climate-divider::after { block-size: 28px; }
+.climate-pmi-mark, .climate-pmi-arrow { inset-block-start: 40px; }
+.climate-pmi-tag[data-kind=previous] { inset-block-start: 20px; }
+.climate-pmi-tag[data-kind=current] { inset-block-start: 51px; }
+
+.trend-drag-labels .trend-frame {
+  grid-template-columns: var(--trend-axis) 2.2em minmax(0,1fr);
+}
+.trend-drag-labels :is(.trend-track,.trend-days) { grid-column: 3; }
+.trend-inline-label[data-placement=left] {
+  inset-inline-start: var(--trend-anchor);
+  max-inline-size: none;
+  padding: 0;
+  transform: translate(calc(-100% - 4px),-50%);
+  white-space: nowrap;
+}

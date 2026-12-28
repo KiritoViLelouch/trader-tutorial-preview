@@ -50,7 +50,8 @@ export const leadersStory={
     if(long&&n>=5)log.push(line(3,last))
     if(n===count-3)return {log,count,story:book.name+' · '+line(cut,last),figure:daily(ledger,cut),
       work:[choice('第 '+cut+' 天涨幅最高的是哪一家？',positions,positions.indexOf(first),'只比截止当天的三根横条。')],checkWork:true,
-      prompt:'现在签下原稿，连续数够三天了吗？',choices:['已经够三天','还不够三天'],gate:gate(Number(last.streak<3),'有一天不符合就从头数，不能把日历上的天数当作连续数。')}
+      prompt:'现在签下原稿，连续数够三天了吗？',choices:['已经够三天','还不够三天'],gate:gate(Number(last.streak<3),last.streak===2?'才连续两天，还差一天。':
+        last.streak>=3?'三天都符合两条要求，已经连够三天。':'有一天不符合就从头数，不能把日历上的天数当作连续数。')}
     const pin={key:group+'-'+cut,line:content}
     log.push(content)
     if(n===count-2)return {log,pin,count,story:'原稿 · '+content+'独立对账。截止日前一天全场 '+whole(book.total)+' 万元，本组 '+book.team+

@@ -237,7 +237,7 @@ const mood=(state,save)=>experiment(state,save,
       items.push(note('独立算例 · 沪市主板普通股，三日都设限。无除权，期间没有重新起算。起算前收 10 元，三天收盘如下。'),
         sentimentRank({stock:'另一家公司（元）',prices:[10,10.50,11.50,12].map((p,i)=>read(i?'第 '+i+' 天':'前收',p))}),
         note('连续三个交易日内，股票区间涨跌幅减对应指数同期涨跌幅，达到 +20 或 −20 个百分点，是异常波动条件之一。'),
-        switches('指数从 100 点到',[101,100],s.market,market=>change({market}),n=>'末收 '+n+' 点'),
+        switches('指数从 100 点到',[101,100],s.market,market=>change({market}),n=>'最后一天收盘 '+n+' 点'),
         action('resume','回原来的温度尺',()=>change({market:0})))
       return {items,formula:'股票 '+pct(info.stockMove,true)+'，指数 '+pct(info.market,true)+'。相减得 '+money(info.diff,2,true)+' 个百分点。',
         result:(info.meets?'达到':'没有达到')+'这一项。用首尾算，别把每天的涨幅相加。换手等其他条件另查，三格也不能用来推断交易所会怎么做。'}

@@ -3,7 +3,7 @@ import {money,whole} from './numbers.js'
 import {marketChart,marketSketch} from './market-chart.js'
 import {oneLater,withPrevious,moveText} from './chart-data.js'
 import {minuteLayers} from './minute-layers.js'
-import {judged,action,experiment,row,switches} from './experiment.js'
+import {judged,action,adjusters,experiment,row,switches} from './experiment.js'
 import {branches,more} from './chart-tools.js'
 import {revisit} from './revisit.js'
 import {tradesGaps} from './trades.js'
@@ -146,14 +146,15 @@ function lineUp(state,save) {
       items.push(row(action('single','只卖 100 股',()=>pick('first'),true),
         action('empty','一直无人卖',()=>pick('empty'))))
     } else if (['first','waiting','refuse'].includes(s.event)) {
-      items.push(row(action('waiting','暂时没人再卖',()=>pick('waiting')),
+      items.push(adjusters('随后卖来多少股',action('waiting','暂时没人再卖',()=>pick('waiting')),
         action('more','再卖 500 股',()=>pick('more')),action('extra','再来 900 股',()=>pick('extra'))))
-      items.push(row(action('remove','撤去还在等的 800 股',()=>pick('cancel')),
+      items.push(adjusters('试撤多少股',action('remove','撤去还在等的 800 股',()=>pick('cancel')),
         action('refuse','试撤 900 股',()=>pick('refuse'))))
     } else items.push(action('single','回到首笔',()=>pick('first')))
     if (bar) {
-      items.push(row(action('hide',s.hidden?'看队伍':'遮住队伍',()=>change({hidden:!s.hidden})),
-        ...Array.from(branches(s.sign,sign=>change({sign})).children)))
+      const next=branches(s.sign,sign=>change({sign}))
+      items.push(action('hide',s.hidden?'看队伍':'遮住队伍',()=>change({hidden:!s.hidden})),
+        s.sign?next:adjusters('下一天走哪条路',...next.children))
     }
     const example=note('沪市主板正常限幅日，昨收 50 元，上限 55 元。同价先排的先成交。这里只配对纸片。 ')
     example.append(revisit({id:'A4',part:2,label:'同价排队'},'第 11 章第 3 节'))
@@ -224,7 +225,7 @@ function unusual(state,save) {
 
 const groups=['甲','乙','丙']
 const boundary='前四天收盘都在 '+rule.low+' 到 '+rule.high+' 元之间，含两端。第四天成交至少是前三天平均的两倍。'
-const decision='后面两天只看末收，严格高过 51 元才计入。'
+const decision='后面两天只看最后一天收盘，严格高过 51 元才计入。'
 
 /** @type {import('./story.js').Lab} */
 function records(state,save) {
@@ -266,7 +267,7 @@ function records(state,save) {
     if (!s.hide) {
       const paths=s.counts.map((n,i)=>{
         const label=n===0?(i===0?'找后来涨开的那份':i===1?'也看没涨的那份':'看丙的第五天'):
-          n===1?groups[i]+' · 再看一天':'看'+groups[i]+'的末收'
+          n===1?groups[i]+' · 再看一天':'看'+groups[i]+'的最后一天收盘'
         const item=action('open'+i,label,()=>advance(i),n===1)
         if (n===2) item.setAttribute('aria-pressed',String(s.group===i))
         return item
@@ -279,8 +280,8 @@ function records(state,save) {
       if (!s.hide&&s.counts.length===2) items.push(action('third','再加丙',()=>change({counts:[2,2,0],group:2})))
     }
     items.push(more('再看固定条件',boundary+decision+'这四天里，可能有人愿意加价，也可能只是原来等的人正好按老价成交。'))
-    const missing=current===0?'只到第四天。':'末收还没到，不能记成没涨。'
-    const verdict=above==null?missing:named+'末收 '+whole(close)+' 元，比第四天变动 '+money(diff,0,true)+' 元，'+(above?'高过':'没高过')+' 51 元。'
+    const missing=current===0?'只到第四天。':'最后一天还没收盘，不能记成没涨。'
+    const verdict=above==null?missing:named+'最后一天收盘 '+whole(close)+' 元，比第四天变动 '+money(diff,0,true)+' 元，'+(above?'高过':'没高过')+' 51 元。'
     const count=visible?'已走完的记录里，现在看得到 '+visible+' 份，'+hits+' 份高过 51 元。'+
       (hidden?'另有 '+hidden+' 份被遮住。':''):''
     return {items,formula,result:verdict+count+(visible===3?'当时三份都能做这个记号。':'')}

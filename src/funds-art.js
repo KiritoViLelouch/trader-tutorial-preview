@@ -3,7 +3,7 @@ import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {readAmount} from './tasks.js'
 import {numericInput,signedEntry} from './widgets.js'
-import {judged,action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches,adjusters} from './experiment.js'
 import {selectOne,more} from './chart-tools.js'
 import {sourceList} from './references.js'
 import {fundRoster,fundNotice,fundReceipt,fundContributions,fundPriceRuler,fundExposure,fundTracking} from './fund-visuals.js'
@@ -90,7 +90,9 @@ function weightLab(state,save) {
     const controls=row(menu,action('join',s.joined?'分开看':'合起来',()=>change({joined:!s.joined,previous}),true))
     controls.classList.add('fund-controls')
     const changeSlip=row(action('flip',s.reversed?'换回原回单':'涨跌对调',()=>change({reversed:!s.reversed,joined:false,previous:null})))
-    if (method===1) changeSlip.append(action('missing','缺一项昨价',()=>change({problem:1})),action('empty','计入股数全为零',()=>change({problem:2})))
+    if (method===1 && s.joined) changeSlip.append(adjusters('改成哪种缺数据的回单',
+      action('missing','缺一项昨价',()=>change({problem:1})),
+      action('empty','计入股数全为零',()=>change({problem:2}))))
     items.push(controls,chart,changeSlip,more('和真的指数一样吗？',details[method]+' 课堂不算官方点位。'))
     if (!s.joined) return {items,formula:current.id+'的分子取 '+numerator+'。占 '+current.numerator+' ÷ '+current.denominator+' ＝ '+money(current.weight)+'%。',
       result:'把份量乘这家的涨跌幅。它给合计带来 '+signed(current.amount)+' 个百分点，这段叫贡献。'}

@@ -26,7 +26,7 @@ export const climateStory={
     log.push(line+'，'+label+'图')
     const chart=()=>climateAnonymous({points:points(prices),threshold:threshold+'%'})
     if(n===1)return {log,story:label+'图。先看首尾。没到方向线，再查跨度和折返。只用六个月末。',
-      figure:chart,work:[signed('第 1 月到第 6 月的变化','%',info.pct,'（末收 − 首收）÷ 首收 × 100%。','用 '+prices[5]+' 减 '+prices[0]+'，除以 '+prices[0]+'。')],
+      figure:chart,work:[signed('第 1 月到第 6 月的变化','%',info.pct,'（最后一个月的收盘 − 第一个月的收盘）÷ 第一个月的收盘 × 100%。','用 '+prices[5]+' 减 '+prices[0]+'，除以 '+prices[0]+'。')],
       checkWork:true,prompt:'按'+line+'，这段怎么叫？',choices:labels,
       gate:gates(labels.indexOf(draft.name),'先比头尾。跨度不超过 3% 才像牛皮市。跨度至少 8%、折返两次以上、头尾相差不超过 3% 才像猴市。',5)}
     log.push(body+'，'+money(info.pct,2,true)+'%，'+labels[name])

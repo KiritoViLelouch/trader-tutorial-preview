@@ -8,15 +8,15 @@ const lots=(label,value)=>({label,value,unit:'万股'})
 const days=(label,value)=>({label,value,unit:'天'})
 const amounts=(label,value)=>({label,value,unit:'元'})
 const countRule='只数连续收盘低于 1 元的交易日，全天停牌跳过，等于或高于 1 元从头数。填整数。'
-const rev='收入只扣一次。三行里最低值小于 0，且扣后收入低于 30,000 万元，两项要同时满足。填整数和“触及”或“未触及”。'
+const rev='收入只扣一次。三行里最低值小于 0，且扣后收入低于 30,000 万元，两项要同时满足。金额填整数，再选“触及”或“未触及”。'
 const labels=['*ST','ST','不加字']
 const shareOptions=['共 5,200 万股','已卖 200 万股','共 5,000 万股']
 const holdRule='原有股数减实际卖出数。单位万股，填整数。'
-const outcome=(prompt,meets)=>wordBlank(prompt,['触及','未触及'],meets?0:1,'填触及或未触及。',meets?'三行最低值为负，扣后收入又低于 30,000 万元，两项都到。':'正好 30,000 万元，未低于门槛。')
+const outcome=(prompt,meets)=>wordBlank(prompt,['触及','未触及'],meets?0:1,'选触及或未触及。',meets?'三行最低值为负，扣后收入又低于 30,000 万元，两项都到。':'正好 30,000 万元，未低于门槛。')
 const warning=readings('经审计三行利润为 30、20、−1 万元，收入 30,500 万元。先扣 501，再改成只扣 500。若两种警示同时实施，简称前写什么？',
-  [wan('扣 501 后',29999)],rev+'标记填 ST 或 *ST。',
+  [wan('扣 501 后',29999)],rev+'标记选 ST 或 *ST。',
   '最低 −1 万元。扣 501 后为 29,999 万元，触及。扣 500 后正好 30,000 万元，未低于。两种同时实施用 *ST。')
-warning.also.push(outcome('扣 501',true),outcome('扣 500',false),wordBlank('警示标记',['ST','*ST'],1,'填 ST 或 *ST。','两种同时实施，用 *ST。'))
+warning.also.push(outcome('扣 501',true),outcome('扣 500',false),wordBlank('警示标记',['ST','*ST'],1,'选 ST 或 *ST。','两种同时实施，用 *ST。'))
 warning.columns.push('扣 501','扣 500','简称前')
 
 function incomeQuestion(deduction,answer) {

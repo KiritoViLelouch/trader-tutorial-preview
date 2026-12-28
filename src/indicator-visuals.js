@@ -11,7 +11,7 @@ import {svg, tone} from './widgets.js'
 /** @typedef {{index:number,min:number,max:number,onChange:(value:number)=>void,
  * onPreview?:(value:number|null)=>void}} Wick */
 /** @typedef {{bars:readonly Bar[],selected?:number,priceAxis:Axis,lines?:readonly Series[],
- * rows?:readonly Series[],onPick?:(index:number,row?:string)=>void,wick?:Wick,
+ * rows?:readonly Series[],onPick?:(index:number)=>void,wick?:Wick,
  * priceMeasure?:Measure,cover?:number,compare?:readonly number[]}} IndicatorView */
 /** @typedef {{x:(index:number)=>number,y:(value:number)=>number,art:SVGSVGElement,
  * node:HTMLDivElement,area:HTMLDivElement}} Plot */
@@ -193,7 +193,7 @@ function rowText(series,bars,index) {
 /** @param {HTMLElement} root @param {Series} series @param {IndicatorView} view
  * @param {number} selected */
 function seriesRow(root,series,view,selected) {
-  const {bars,onPick,cover} = view
+  const {bars,cover} = view
   const current = rowText(series,bars,selected)
   const plot = plotFrame(rowAxis(series,bars),bars.length,selected,cover,'reading')
   trace(plot,series.values,bars.length,series.style ?? 0)
@@ -217,9 +217,7 @@ function seriesRow(root,series,view,selected) {
     if (!bars[index]) continue
     const entry = rowText(series,bars,index)
     const label = entry.label + ' ' + series.label + ' ' + direction(entry.movement) + ' ' + read(entry.value)
-    const mark = onPick && bars[index]
-      ? action('indicator-reading-' + series.label + '-' + index,entry.text,()=>onPick(index,series.label))
-      : el('span','',entry.text)
+    const mark = el('span','',entry.text)
     mark.setAttribute('aria-label',label)
     if (entry.movement != null) mark.dataset.tone = tone(entry.movement)
     if (index === selected) mark.dataset.current = ''
@@ -313,6 +311,8 @@ function wickControl(root,plot,view) {
   }
   select.onchange = ()=>wick.onChange(Number(select.value))
   const alternative = el('div','indicator-high-control')
+  alternative.setAttribute('role','group')
+  alternative.setAttribute('aria-label','点选最高价')
   const label=el('label','')
   label.append('最高价',select)
   alternative.append(label,action('short','最高只到 '+wick.min,()=>wick.onChange(wick.min)),
@@ -639,7 +639,7 @@ function guessDrop() {
   line(plot.art,'guess-loss',plot.x(0),plot.y(53),plot.x(1),plot.y(50))
   const last = dot(plot,2,54,'close-anchor')
   last.setAttribute('aria-hidden','true')
-  root.append(heading('末收 54 元，中间先跌 3 元'),plot.node,
+  root.append(heading('最后一天收盘 54 元，中间先跌 3 元'),plot.node,
     calendar(['第 4 天','第 5 天','第 6 天']),el('p','indicator-measure-note','53 → 50 → 54 元'))
   return root
 }

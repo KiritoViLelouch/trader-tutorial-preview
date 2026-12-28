@@ -1,6 +1,6 @@
 import {plate} from './alert.js'
 import {el,button,keepInView} from './dom.js'
-import {action,row,switches} from './experiment.js'
+import {action,adjusters,switches} from './experiment.js'
 import {marketSketch} from './market-chart.js'
 import {reply} from './response-scenes.js'
 
@@ -38,7 +38,7 @@ export function more(title,text) {
  * @param {number} sign @param {(value:number)=>void} pick */
 export function branches(sign,pick,period='下一天') {
   return sign ? switches('换路',[1,-1,0],sign,pick,n=>n===1?'高收这条':n===-1?'低收这条':'盖回去') :
-    row(action('higher',period+'高收',()=>pick(1)),action('lower',period+'低收',()=>pick(-1)))
+    adjusters('选'+period+'的收盘方向',action('higher',period+'高收',()=>pick(1)),action('lower',period+'低收',()=>pick(-1)))
 }
 
 /** 第一次点猜题时保留全部选项和演示。开始动手后让出画图的位置，随时可原地改选。

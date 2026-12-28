@@ -37,7 +37,7 @@ export const outcomes=[
   {label:'收 1.00 元',quotes:[1]},
   {label:'收 1.01 元',quotes:[1.01]},
   {label:'全天停牌',quotes:[null]},
-  {label:'下一收 0.98 元',quotes:[null,.98]}
+  {label:'下个交易日收盘 0.98 元',quotes:[null,.98]}
 ]
 
 /** 模拟表用万股，真实表用股，同一张表内保持同一单位。

@@ -1,6 +1,8 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
 import {svg} from './widgets.js'
+import {selectOne} from './chart-tools.js'
+import {points as monthPoints,year} from './climate-math.js'
 
 /** @typedef {{month:number,value:number|null}} Point */
 /** @typedef {{min:number,max:number}} Axis */
@@ -32,15 +34,21 @@ function pointReading(kind,label,value) {
   return node
 }
 
-/** @param {readonly Point[]} points @param {number|null} [above] */
-function chooseAxis(points,above) {
+/** @param {readonly Point[]} points */
+function chooseAxis(points) {
   const values=points.flatMap(point=>point.value==null?[]:[point.value])
-  if (above!=null) values.push(above)
   if (!values.length) return {min:0,max:1}
   const floor=Math.min(...values)
   const ceiling=Math.max(...values)
   const pad=Math.max(1,(ceiling-floor)*.12)
   return {min:floor-pad,max:ceiling+pad}
+}
+
+/** @param {readonly Point[]} points */
+function monthAxis(points) {
+  const {min,max}=chooseAxis(points)
+  const step=max-min>=12?5:1
+  return {min:Math.floor(min/step)*step,max:Math.ceil(max/step)*step}
 }
 
 /** @param {readonly Point[]} points @param {number} right */
@@ -79,8 +87,10 @@ function line(graphic,className,x1,y1,x2,y2) {
 }
 
 /** @param {readonly Point[]} points @param {{axis:Axis,title:string,start?:number|null,end?:number|null,
- * selected?:readonly number[],bracket?:Bracket,axisLabels?:boolean,showMissing?:boolean,splitAt?:number}} options */
-function plot(points,{axis,title,start,end,selected=[],bracket,axisLabels=false,showMissing=false,splitAt}) {
+ * selected?:readonly number[],bracket?:Bracket,axisLabels?:boolean,showMissing?:boolean,splitAt?:number,
+ * months?:boolean,landmarks?:readonly number[]}} options */
+function plot(points,{axis,title,start,end,selected=[],bracket,axisLabels=false,showMissing=false,splitAt,
+  months=false,landmarks=[]}) {
   const frame=el('div','climate-frame')
   const graph=el('div','climate-graph')
   const graphic=svg('svg',{class:'climate-lines',viewBox:`0 0 ${board.width} ${board.height}`,
@@ -88,18 +98,31 @@ function plot(points,{axis,title,start,end,selected=[],bracket,axisLabels=false,
   const x=spacing(points,axisLabels?298:332)
   const y=(/** @type {number} */ value)=>{
     const level=Math.max(0,Math.min(1,(value-axis.min)/(axis.max-axis.min||1)))
-    return board.bottom-level*(board.bottom-board.top)
+    return board.bottom-level*(board.bottom-(months?24:board.top))
   }
   const values=points.filter(point=>point.value!=null)
     .map(point=>monthText(point.month)+' '+pointText(point.value))
   const held=bracket?'。已量最高 '+pointText(bracket.high)+'，最低 '+pointText(bracket.low):''
   const alternative=el('span','sr-only',title+'。'+(values.join('，')||'点位尚未揭开')+held)
-  const ticks=[axis.max,(axis.min+axis.max)/2,axis.min]
+  const middle=(axis.min+axis.max)/2
+  const ticks=[axis.max,months?Math.round(middle):middle,axis.min]
   for (const tick of ticks) line(graphic,'climate-gridline',0,y(tick),board.width,y(tick))
   if (axisLabels) {
     const axisRow=el('div','climate-axis')
     axisRow.setAttribute('aria-hidden','true')
     for (const tick of ticks) axisRow.append(el('span','',pointText(tick)))
+    frame.append(axisRow)
+  }
+  if (months) {
+    frame.classList.add('climate-month-frame')
+    const axisRow=el('div','climate-month-axis')
+    axisRow.setAttribute('aria-hidden','true')
+    axisRow.append(el('span','','点位'))
+    for (const tick of ticks) {
+      const tag=el('span','climate-axis-tick',String(tick))
+      tag.style.insetBlockStart=y(tick)/board.height*100+'%'
+      axisRow.append(tag)
+    }
     frame.append(axisRow)
   }
   const anchor=points.findIndex(point=>point.month===splitAt&&point.value!=null)
@@ -108,7 +131,9 @@ function plot(points,{axis,title,start,end,selected=[],bracket,axisLabels=false,
     graphic.append(svg('rect',{class:'climate-later-zone',x:boundary,y:0,width:board.width-boundary,height:board.height}))
     line(graphic,'climate-time-line',boundary,0,boundary,board.height)
   }
-  graphic.append(svg('path',{class:'climate-series',d:trace(points,x,y,month=>splitAt==null||month<=splitAt)}))
+  const range=start!=null&&end!=null
+  graphic.append(svg('path',{class:range?'climate-series climate-context':'climate-series',
+    d:trace(points,x,y,month=>splitAt==null||month<=splitAt)}))
   if (splitAt!=null) graphic.append(svg('path',{class:'climate-series climate-later',d:trace(points,x,y,month=>month>=splitAt)}))
   if (start!=null&&end!=null) graphic.append(svg('path',{class:'climate-series climate-selected',
     d:trace(points,x,y,month=>month>=start&&month<=end)}))
@@ -126,17 +151,40 @@ function plot(points,{axis,title,start,end,selected=[],bracket,axisLabels=false,
       selected.includes(point.month)?'selected':splitAt!=null&&point.month>splitAt?'later':'plain'
     dot.dataset.kind=state
     dot.dataset.month=String(point.month)
+    if (range&&(point.month<start||point.month>end)&&!selected.includes(point.month)) dot.dataset.context=''
     dot.setAttribute('aria-hidden','true')
     dot.style.insetInlineStart=x(i)/board.width*100+'%'
     dot.style.insetBlockStart=(point.value==null?50:y(point.value)/board.height*100)+'%'
     graph.append(dot)
+    if (point.value!=null&&landmarks.includes(point.month)) {
+      const tag=el('strong','climate-point-label',String(point.value))
+      tag.dataset.placement=point.month===10?'above':'below'
+      tag.style.insetInlineStart=dot.style.insetInlineStart
+      tag.style.insetBlockStart=dot.style.insetBlockStart
+      tag.setAttribute('aria-hidden','true')
+      graph.append(tag)
+    }
   }
-  frame.append(graph,alternative)
+  frame.append(graph)
+  if (months) {
+    const unit=el('span','climate-month-unit','月份')
+    const calendar=el('div','climate-month-axis-calendar')
+    unit.setAttribute('aria-hidden','true')
+    calendar.setAttribute('aria-hidden','true')
+    for (const [i,point] of points.entries()) {
+      if (points.length>7&&i%3!==0&&i!==points.length-1) continue
+      const date=el('span','',String(point.month))
+      date.style.insetInlineStart=x(i)/board.width*100+'%'
+      calendar.append(date)
+    }
+    frame.append(unit,calendar)
+  }
+  frame.append(alternative)
   return {frame,graph,x}
 }
 
 /** @param {HTMLElement} graph @param {(i:number)=>number} x
- * @param {readonly Point[]} points @param {Map<number,HTMLButtonElement>} controls
+ * @param {readonly Point[]} points @param {ReadonlyMap<number,HTMLElement>} controls
  * @param {(month:number)=>void} onPick @param {number|null} [start] */
 function graphPick(graph,x,points,controls,onPick,start) {
   if (!controls.size) return
@@ -251,31 +299,30 @@ function picker(points,key,title,onPick,pressed=[],excluded) {
       at+(['ArrowLeft','ArrowUp'].includes(event.key)?-1:1)
     const next=ordered[target]
     if (!next) return
-    if (key==='start'&&event.key.startsWith('Arrow')
-      &&Math.abs(Number(next.dataset.month)-Number(ordered[at].dataset.month))!==1) return
     next.focus()
   })
   return {node,controls}
 }
 
-/** @param {{points:readonly Point[],start?:number|null,end?:number|null,onPick?:(month:number)=>void,
- * label?:string,outsideRange?:{label:string,value:number}}} view
- * 当前页仅接已知月份和明确的缺值。end 固定可见，永远不作为可选起月。 */
-export function climateStart({points,start,end,onPick,label='月末收盘',outsideRange}) {
+/** @param {{points:readonly Point[],start?:number|null,end?:number|null,onPick?:(month:number)=>void}} view */
+export function climateStart({points,start,end,onPick}) {
   const node=panel('start')
-  const graph=plot(points,{axis:chooseAxis(points,outsideRange?.value),title:label,start,end})
+  const graph=plot(points,{axis:monthAxis(points),title:'月末收盘点位',start,end,months:true,landmarks:[1,10,13]})
   node.append(graph.frame)
   const readingRow=el('div','climate-readings')
   const origin=points.find(point=>point.month===start)
   const terminal=points.find(point=>point.month===end)
   if (origin) readingRow.append(pointReading('start','起点 · '+monthText(origin.month),origin.value))
   if (terminal) readingRow.append(pointReading('end','终点 · '+monthText(terminal.month),terminal.value))
-  else if (outsideRange) readingRow.append(pointReading('end',outsideRange.label,outsideRange.value))
   if (readingRow.childElementCount) node.append(readingRow)
   if (onPick) {
-    const control=picker(points,'start','选择观察的起月',onPick,start==null?[]:[start],end)
-    if (control.controls.size) node.append(control.node)
-    graphPick(graph.graph,graph.x,points,control.controls,onPick,start)
+    const choices=points.filter(point=>point.month!==end&&point.value!=null)
+    if (choices.length>1) {
+      const control=selectOne('从哪个月算起',choices,origin,point=>onPick(point.month),
+        point=>monthText(point.month)+' · '+pointText(point.value))
+      node.append(control)
+      graphPick(graph.graph,graph.x,points,new Map(choices.map(point=>[point.month,control])),onPick,start)
+    }
   }
   return node
 }
@@ -414,7 +461,7 @@ export function climatePmi({previous,current,release,cutoff,change,note}) {
 export function climateAnonymous({points,selection,onPick,boundary,threshold,caption}) {
   const node=panel('anonymous')
   const selected=selection==null?[]:[selection]
-  const graph=plot(points,{axis:chooseAxis(points),title:'未标日期的月末点位',selected,splitAt:boundary})
+  const graph=plot(points,{axis:monthAxis(points),title:'未标日期的月末点位',selected,splitAt:boundary,months:true})
   node.append(graph.frame)
   const visible=points.filter(point=>point.value!=null)
   const stats=el('div','climate-readings')
@@ -445,7 +492,7 @@ export function climateAnonymous({points,selection,onPick,boundary,threshold,cap
 
 const endpoints=[{month:1,value:100},{month:2,value:null},{month:3,value:null},
   {month:4,value:null},{month:5,value:null},{month:6,value:101}]
-const guessTrend=[{month:1,value:100},{month:10,value:120},{month:13,value:108}]
+const guessTrend=monthPoints(year)
 const guessVolume=/** @type {const} */ ([
   {label:'前月',total:1800,days:18,average:100},
   {label:'本月',total:2000,days:20,average:100}
@@ -494,7 +541,8 @@ const guessScenes=[
     ()=>climateStart({points:guessTrend,start:1,end:13}),
     ()=>{
       const node=panel('guess-pair')
-      const graph=plot(guessTrend,{axis:chooseAxis(guessTrend),title:'同一个终点',start:1,end:13,selected:[10]})
+      const graph=plot(guessTrend,{axis:monthAxis(guessTrend),title:'同一个终点',start:1,end:13,selected:[10],
+        months:true,landmarks:[1,10,13]})
       const values=el('div','climate-readings')
       values.append(pointReading('start','第 1 月起点',100),pointReading('start','第 10 月起点',120),
         pointReading('end','同一终点',108))

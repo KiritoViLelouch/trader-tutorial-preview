@@ -148,7 +148,7 @@ const calendar=(state,save)=>experiment(state,save,{counted:false,page:-1,index:
     const count=answer.ok?data.priceCount:s.counted?19:18
     const head=answer.ok?'现在':'已确认'
     const panel=noticesCalendar({stack:'前 18 天 · 每天 0.99 元',history,latest,count:head+' '+count+' 天',
-      caption:!s.counted?'起始前一收 1.02 元':!last?'盘中 1.01 元，还要等收盘':undefined})
+      caption:!s.counted?'计数前一天收盘 1.02 元':!last?'盘中 1.01 元，还要等收盘':undefined})
     /** @type {HTMLElement[]} */
     const items=[panel,switches('逐日查',[0,1],page,p=>change({page:p===page?-1:p}),i=>i?'第 10 至 18 天':'第 1 至 9 天')]
     if (!s.counted) {
@@ -160,7 +160,7 @@ const calendar=(state,save)=>experiment(state,save,{counted:false,page:-1,index:
     if (!last) return {items,result:'第 19 天收 0.99 元，已经连续 19 天。最新这格是空的，等收盘。'}
     if (!answer.ok) return {items:[...items,answer.form],judgment:answer.judgment,
       formula:'低于 1 元加一天，否则从零开始。全天停牌跳过。填整数天。',result:answer.message||'从已经确认的 19 天往后数。'}
-    if (s.index===3) items.push(action('next','下一收 0.98 元',()=>select(4),true))
+    if (s.index===3) items.push(action('next','下个交易日收盘 0.98 元',()=>select(4),true))
     if (data.priceCount===20) {
       items.push(action('period','还有整理期吗',()=>change({period:!s.period})))
       if (s.period) items.push(noticesWarning({rows:[read('以为还能卖','另留 15 个交易日'),read('按这项规则','没有这 15 天',true)]}))
@@ -220,7 +220,14 @@ function sellerScope() {
 }
 
 /** @type {import('./story.js').Lab} */
-const reductionLab=(state,save)=>experiment(state,save,
+const reductionLab=(state,save)=>{
+  const explanation=el('div','')
+  explanation.append(
+    note('解禁公告说哪些股票解除了转让限制，减持计划说打算卖多少，结果公告才说实际卖了多少。'),
+    note('持股达到 5% 的股东和实际控制人，都属于这里说的大股东。这位股东单独持股 8%，不控制公司。首次公开发行前取得的旧股已解禁。题中无其他限制、合并对象或同段其他减持。'),
+    note('集中竞价是日常撮合，大宗交易是大额买卖的专门方式。两种计划都要在首次卖出前 15 个交易日报告并披露。'))
+  const documentsNote=more('为什么分三份文件？',explanation)
+  return experiment(state,save,
   {stage:0,chosen:-1,known:false,block:false,result:-1,unsure:false,...emptyEntry()},noticesGaps[5],(s,change)=>{
     const sold=amounts[s.result]??null
     const details=reduction(10000,800,s.block,s.known,sold)
@@ -250,18 +257,20 @@ const reductionLab=(state,save)=>experiment(state,save,
       return {items,judgment:s.chosen===2&&!s.unsure?judged(true,'顺序对了。',''):undefined,
         result:s.unsure?'还要查股份来处。集中竞价买入等来源有例外，先别套上限。':'排好文件才开始读。先核对这批股的来源。'}
     }
-    items.push(note('持股达到 5% 的股东和实际控制人，都属于这里说的大股东。这位股东单独持股 8%，不控制公司。首次公开发行前取得的旧股已解禁。题中无其他限制、合并对象或同段其他减持。'),
-      note('集中竞价是日常撮合，大宗交易是大额买卖的专门方式。两种计划都要在首次卖出前 15 个交易日报告并披露。'),
-      switches('只换方式',[0,1],Number(s.block),i=>change({block:!!i,result:-1,...emptyEntry()}),i=>i?'大宗交易':'集中竞价'),
-      action('missing','只见姓名和持股数',()=>change({known:false,unsure:true,result:-1,...emptyEntry()})),sellerScope())
+    items.push(switches('只换方式',[0,1],Number(s.block),i=>change({block:!!i,result:-1,...emptyEntry()}),i=>i?'大宗交易':'集中竞价'),
+      action('missing','只见姓名和持股数',()=>change({known:false,unsure:true,result:-1,...emptyEntry()})))
+    if (!s.block) {
+      items.push(switches('只换结果',[0,1,2],s.result,result=>change({result,...emptyEntry()}),i=>['到期没卖','卖了 30 万股','按计划卖完'][i]))
+      if (sold!=null&&!result.ok) items.push(result.form)
+    }
+    items.push(documentsNote,sellerScope())
     const formula='三个月内单看比例，10,000 × '+(s.block?2:1)+'% ＝ '+lots(details.limit)+'。'
     if (s.block) return {items,formula,result:'只查大宗交易的数量限制。原计划与结果先收起。'}
-    items.push(switches('只换结果',[0,1,2],s.result,result=>change({result,...emptyEntry()}),i=>['到期没卖','卖了 30 万股','按计划卖完'][i]))
     if (sold==null) return {items,formula,result:'计划最多 80 万股，第一笔拟卖出前要隔 15 个交易日。结果还不知道。'}
-    if (!result.ok) items.push(result.form)
     return {items,judgment:result.judgment,formula:formula+'余股＝原有减实卖，填整数万股。',
       result:result.message||(result.ok?'截至结果公告，还剩 '+lots(details.left)+'，公司仍有 10,000 万股。':'看结果公告，只扣实际卖出的股数。')}
   },s=>s.known&&(s.block||s.result>=0&&s.submitted&&Number(s.values[0])===800-amounts[s.result]))
+}
 
 const forecasts=[{label:'业绩预告',low:250,high:350},{label:'更正公告',low:100,high:150}]
 const timing=()=>more('预告在什么时候？','预计年度亏损、扭亏为盈、盈利且净利润同比升降达到 50% 等，应在会计年度结束后 1 个月内预告。半年报预计出现这三类，期限为半年度结束后 15 日内。第三类有小基数例外，上一年度或上年半年的每股收益绝对值分别不超过 0.05 元、0.03 元时，对应期间可以豁免这一项。预告有重大差异应及时更正。')

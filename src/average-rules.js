@@ -147,7 +147,8 @@ export function patternLab(selling) {
       const second=prices[limit]
       const trade=(selling?'卖出':'买入')+' 100 股，按 '+money(first)+' 元成交。'
       if (shown===1) {
-        items.push(action('finish','再下一日开盘',()=>patch({shown:2,day:limit+2}),true),details)
+        items.push(action('finish','再下一日开盘',()=>patch({shown:2,day:limit+2}),true))
+        if (!selling||!canCompare) items.push(details)
         return {items,formula:saved+trade,result:selling?'只卖了，还没买回。':'今天买的今天不能卖，等下个交易日。'}
       }
       const initial={cash:page.short?moneyToStart(first,second):10000,shares:selling?100:0}
@@ -157,7 +158,7 @@ export function patternLab(selling) {
         ()=>patch({short:!page.short})))
       if (selling) items.push(note('一直拿着 '+initial.shares+' 股、'+money(initial.cash)+' 元。卖后买回这边有 '+
         day2.shares+' 股、'+money(day2.cash)+' 元。'))
-      items.push(details)
+      if (!selling||!canCompare) items.push(details)
       const formula=saved+trade+(selling?'买回':'卖出')+'价 '+money(second)+' 元。'
       const result=gross==null?'买回还差 0.01 元，只成交一边，不能算这轮。':
         selling?'两边最后都是 100 股。未计费，现金比不动'+(gross>0?'多':'少')+'留 '+money(Math.abs(gross))+' 元。':

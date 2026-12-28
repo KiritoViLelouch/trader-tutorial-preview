@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money,numericInput} from './widgets.js'
-import {judged,action,experiment,row,switches} from './experiment.js'
+import {judged,action,adjusters,experiment,row,switches} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {oneLater} from './chart-data.js'
 import {trendsGaps} from './trends.js'
@@ -104,7 +104,7 @@ function twoLines(state,save) {
     let formula='',result=''
     if (selecting) {
       const cursor=offset=>change({cursor:(bars.length+s.cursor+offset)%bars.length,nearby:false,error:''})
-      items.push(row(action('prev','前一个低点',()=>cursor(-1)),action('here','选这里',()=>pick(s.cursor,'low'),true),
+      items.push(adjusters('选哪一个低点',action('prev','前一个低点',()=>cursor(-1)),action('here','选这里',()=>pick(s.cursor,'low'),true),
         action('next','后一个低点',()=>cursor(1))))
       items.push(note('指到'+day(s.cursor)+'低 '+price(bars[s.cursor].low)+'。再点已选的点可取消。'))
       if (s.extend) {

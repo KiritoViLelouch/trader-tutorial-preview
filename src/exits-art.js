@@ -14,7 +14,8 @@ const price=n=>money(n)+' 元'
 const signed=n=>money(n,2,true)+' 元'
 const text=t=>el('p','note',t)
 const fillLabel=(day,n)=>date(day)+'卖 '+price(n)
-const trial=()=>more('成交怎么假定？','普通沪市主板正常限幅日。按开、低、高、收的顺序走，重复价合并。开盘跳过就用开盘价，否则假定第一次到线有足量买家，排队题另算。只凭四个价看不出这个顺序。纸上写了也要自己去报。')
+const trialRule='普通沪市主板正常限幅日。按开、低、高、收的顺序走，重复价合并。开盘跳过就用开盘价，否则假定第一次到线有足量买家，排队题另算。只凭四个价看不出这个顺序。纸上写了也要自己去报。'
+const trial=()=>more('成交怎么假定？',trialRule)
 const commonAxis={min:43,max:53,ticks:[44,46,48,50,52]}
 const initial={index:-1,sign:0}
 /** @typedef {import('./chart-data.js').Day} Day
@@ -55,10 +56,9 @@ function distance(state,save) {
     if (s.revealed&&book.day) markers.push(sale(book.day,book.price,'本次 '+date(book.day)))
     if (s.extra) markers.push(sale(n,book.next,'次日收','close'))
     const visible=[basis[1],...bars.slice(0,n)]
-    items.push(chart(visible,s,change,{axis:commonAxis,lines:[rule(s.line,'计划')],markers,cover:s.sign?0:bars.length-n,
+    items.push(chart(visible,s,change,{axis:commonAxis,lines:[rule(s.line,'计划')],markers,cover:s.sign?0:bars.length-n,rules:trialRule,
       mutedAfter:s.revealed&&book.day?book.day:undefined}),
-      switches('选一段',[0,1,2],s.path,path=>change({...start,path,line:s.line}),i=>length[i]),
-      trial())
+      switches('选一段',[0,1,2],s.path,path=>change({...start,path,line:s.line}),i=>length[i]))
     if (!s.revealed) {
       items.push(action('first','走到第一次碰到',()=>change({...initial,revealed:true}),true))
       return {items,result:'每股 50 元买了 100 股。先从买入日重开，走到 '+price(s.line)+'就卖一次。'}
@@ -72,7 +72,7 @@ function distance(state,save) {
       const formula=rows.map((x,i)=>length[i]+(x.day?date(x.day):'还在手里')).join('，')+'。'
       return {items,formula,result:'三次各自重来。'+price(s.line)+'一共碰到 '+hits+' 次，每段只数第一次。'}
     }
-    if (!book.day) return {items,result:'这段没碰线。'+book.left+' 股还在手里，末收市值 '+price(book.market)+'。没有卖单。'+ended(visible,s)}
+    if (!book.day) return {items,result:'这段没碰线。'+book.left+' 股还在手里，最后一天收盘时市值 '+price(book.market)+'。没有卖单。'+ended(visible,s)}
     const formula=fillLabel(book.day,book.price)+'，亏 '+price(-book.net)+'。'
     const later=book.change>0?'高 ':'低 '
     return {items,formula,result:(s.extra?'次日收 '+price(book.next)+'，比卖价'+later+price(Math.abs(book.change))+'。':'停在第一次成交。')+ended(visible,s)}
@@ -93,8 +93,13 @@ function reasons(state,save) {
   return experiment(state,save,start,exitsGaps[2],(s,change)=>{
     const name=describe(s.rule,s.limit),time=s.rule===5
     const plan=compareSlip(s.rule,s.limit,s.recovered,s.missing)
+    const choose=[0,1,2,3,4,5]
+    if (!s.front) choose.push(-1)
     /** @type {HTMLElement[]} */
-    const items=[selectOne('换一张纸条',[0,1,2,3,4,5],s.rule,rule=>change({...start,rule,pair:s.pair}),n=>describe(n,n===2?s.limit:300))]
+    const items=[selectOne('换一张纸条',choose,s.rule,next=>{
+      if (next===-1) change({...initial,front:true,draft:'',later:false},'slip')
+      else change({...start,rule:next,pair:s.pair})
+    },n=>n===-1?'重写纸条':describe(n,n===2?s.limit:300))]
     if (s.rule===2) items.push(switches('含费额度',[300,312,12],s.limit,limit=>{
       const opened=!s.front&&limit!==12
       change({...initial,limit,front:!opened,draft:'',error:'',later:false})
@@ -105,7 +110,7 @@ function reasons(state,save) {
       ()=>change({...initial,recovered:!s.recovered,later:false})))
     const prior=s.missing?basis.slice(1):basis
     if (s.front) {
-      items.push(chart(prior,s,change,{axis:commonAxis,cover:8}),trial())
+      items.push(chart(prior,s,change,{axis:commonAxis,cover:8,rules:trialRule}))
       if (!plan) return {items,result:s.missing?'缺前一天的高低，不拿以后的价格倒填。':'额度不比两笔费用多，价差没有余地。'}
       const {node,input}=numericInput(time?'开盘日':'计划价',time?'天':'元','slip')
       input.value=s.draft
@@ -133,23 +138,22 @@ function reasons(state,save) {
     const count=plan.day?plan.day+Number(s.later):3
     const shown=plan.bars.slice(0,count)
     const markers=plan.day?[sale(plan.day-1,plan.price,date(plan.day)+'卖')]:[]
-    if (s.later) markers.push(sale(count-1,plan.next,'下一收','close'))
-    items.push(chart(shown,s,change,{axis:commonAxis,cover:s.sign?0:Math.max(0,(plan.day??2)+1-count),
+    if (s.later) markers.push(sale(count-1,plan.next,'下一天收盘','close'))
+    items.push(chart(shown,s,change,{axis:commonAxis,cover:s.sign?0:Math.max(0,(plan.day??2)+1-count),rules:trialRule,
       lines:time?[]:[rule(plan.line,'计划')],markers,mutedAfter:plan.day?plan.day-1:undefined}))
-    if (plan.day&&!s.later) items.push(action('next','查下一收',()=>change({...initial,later:true})))
+    if (plan.day&&!s.later) items.push(action('next','查下一天收盘',()=>change({...initial,later:true})))
     if (s.later||!plan.day) items.push(another(s,change))
     const record={label:name,stop:plan.day?plan.day-1:undefined,price:plan.price??undefined,through:(plan.day??3)-1}
     if (s.pair) {
       items.push(exitSchedule({days:plan.bars.map(b=>b.label),tracks:[s.pair,record]}),
         action('forget','收起上张纸条',()=>change({pair:null})))
     } else items.push(action('pin','钉住这张，另选一张',()=>change({...start,pair:record,rule:(s.rule+1)%6})))
-    items.push(action('again','重写纸条',()=>change({...initial,front:true,draft:'',later:false})))
     const judgment=!s.later && Number(s.draft.trim().normalize('NFKC'))===plan.line ? judged(true,'和纸条约定相符。','') : undefined
     if (!plan.day) return {items,judgment,result:'第 3 天收回 50.00 元。条件没触发，100 股还在手里。'+ended(shown,s)}
     const formula=(time?'第 3 天仍收在 50 元下。':'给价差留 '+price(Math.round(5000-plan.line*100))+'。')+
       fillLabel(plan.day,plan.price)+'，到手 '+price(plan.received)+'。'
     return {items,judgment,formula,result:'两单共付 12.00 元。净盈亏 '+signed(plan.net)+'。'+
-      (s.later?'下一收 '+price(plan.next)+'。':'')+ended(shown,s)}
+      (s.later?'下一天收盘 '+price(plan.next)+'。':'')+ended(shown,s)}
   },s=>!s.front)
 }
 
@@ -297,9 +301,13 @@ function evidence(state,save) {
       items.push(action('fourth',s.fourth?'放回第 4 张':'翻开第 4 张',()=>change({...initial,fourth:true,removed:false,selected:3}),true))
       return {items,result:'少一笔，先不算总评。点回单对照当时的做法。'}
     }
-    items.push(row(action('one',s.plus?'换回原来三张':'前三笔各多卖 1 元',()=>change({...initial,plus:!s.plus,selected:0})),
-      action('wait',s.wait?'回到原计划':'另看第 4 笔故意等',()=>change({...initial,wait:!s.wait,selected:3})),
-      action('remove','抽走第 4 张',()=>change({...initial,removed:true,selected:-1}))))
+    const edits=['试改回单',s.plus?'换回原来三张':'前三笔各多卖 1 元',
+      s.wait?'回到原计划':'另看第 4 笔故意等','抽走第 4 张']
+    items.push(selectOne('试改回单',edits,edits[0],choice=>{
+      if (choice===edits[1]) change({...initial,plus:!s.plus,selected:0})
+      if (choice===edits[2]) change({...initial,wait:!s.wait,selected:3})
+      if (choice===edits[3]) change({...initial,removed:true,selected:-1})
+    }))
     if (chosen) items.push(another(s,change))
     const plan='照做 '+summary.followed+' 笔。'
     const total='胜率 '+whole(summary.rate)+'%，合计 '+signed(summary.total)+'，平均 '+signed(summary.average)+'。'

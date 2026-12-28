@@ -288,8 +288,10 @@ export function rotationLedger({days,selected,onDay,page,filled,missed,detail,ba
   }
   if (filled||missed) {
     const deck=el('div','rotation-deck')
-    if (filled) deck.append(pile('成交','filled',filled,selected,onDay))
-    if (missed) deck.append(pile('没成','missed',missed,selected,onDay))
+    // 日期条已经选中这一天时，明细只供阅读，点同一张回单不会再翻一次账。
+    const turn=days.length?undefined:onDay
+    if (filled) deck.append(pile('成交','filled',filled,selected,turn))
+    if (missed) deck.append(pile('没成','missed',missed,selected,turn))
     node.append(deck)
   }
   if (detail?.length) node.append(readings(detail,'rotation-ledger-detail'))

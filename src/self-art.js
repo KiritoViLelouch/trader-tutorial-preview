@@ -1,6 +1,6 @@
 import {plate,verdict} from './alert.js'
 import {el} from './dom.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {action,experiment,row,switches,adjusters} from './experiment.js'
 import {money} from './numbers.js'
 import {revisit} from './revisit.js'
 import {checkGap} from './methods.js'
@@ -131,7 +131,7 @@ export function checkNext(state,save,diary) {
       budgetForm.oninput = ()=>{
         budgetForm.querySelector('.feedback').textContent = '新金额待核对，下方仍是上次试算。'
       }
-      items.push(row(...controls),budgetForm,backTo('F7',5,'回看现金和损失上限'))
+      items.push(adjusters('选择股数',...controls),budgetForm,backTo('F7',5,'回看现金和损失上限'))
       if (s.shares==null) return {items,result:summary+'先选股数，或填含费金额再核对。'}
     }
     const reserved = s.funds==='近期要用' ? 30 : 0

@@ -33,7 +33,7 @@ function foldLab(state,save) {
     const focus=bars.length-1
     const options=selectOne('两天样本',[0,1,2,3],group,
       sample=>change({sample,joined:first&&sample<2?s.joined:false,half:false,edge:false,sign:0}),
-      n=>['高开后收 51','次收换成 52','从里面跌出去','从里面涨出去'][n])
+      n=>['高开后收 51','第二天收盘换成 52','从里面跌出去','从里面涨出去'][n])
     const chart=marketChart({bars:withTail(bars,s.sign),selected:focus,title:s.joined?'两天合一根':'前面三天和末两天',
       fold:s.joined?undefined:{from:3,to:4},part:s.joined?'upper':'open',
       divider:{after:2},reads:s.joined?['open','close','volume']:['open','high','close'],
@@ -82,7 +82,11 @@ function positions(state,save) {
       n===4?'两天的最高价'+(tops?'相差 '+money(tops)+' 元，合图却没变。':'相同，都是 54.00 元。'):
       n===5?'前三天都收 51 元，末日收 46 元。'+(down?'换过前情，先不加“高档”。':'涨来后这样走，常叫高档横盘大阴线。'):
       '末两天合图相同。有人说'+(down?'“也许不再跌”。':'“也许继续涨”。')+'两种说法都不能推出该买。'
-    return {items:[strip,chart,controls,leads,lookup,branches(s.sign,sign=>change({sign}))],
+    const find=el('div','bench-actions')
+    find.setAttribute('role','group')
+    find.setAttribute('aria-label','按册页或名称找组合')
+    find.append(strip,lookup)
+    return {items:[find,chart,controls,leads,branches(s.sign,sign=>change({sign}))],
       formula:s.joined?summary(bar):a.open===a.close?'昨天开盘和收盘都是 '+money(a.open)+' 元。':
         '昨天的实体从 '+money(a.open)+' 到 '+money(a.close)+' 元。',result:result+endText(bars,s.sign)}
   })

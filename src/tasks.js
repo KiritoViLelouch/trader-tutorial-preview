@@ -19,11 +19,11 @@ export function amount(prompt, unit, answer, hint, why) {
   return {prompt, unit, answer, hint, why}
 }
 
-/** 简短名称也可以自己填。内部沿用题库序号，读者看到和输入的始终是名称。
+/** 词语点选。题库用序号，读者的答卷始终保存原词，兼容旧版手填记录。
  * @param {string} prompt @param {string[]} words @param {number} answer
  * @param {string} hint @param {string} why @returns {Task} */
 export function wordBlank(prompt,words,answer,hint,why) {
-  return {prompt,words,answer,hint,why,unit:'名称'}
+  return {prompt,words,answer,hint,why}
 }
 
 /** @param {Variants} pair @param {number} turn */
@@ -53,7 +53,7 @@ export function readAmount(value) {
 export function feedback(task, draft) {
   const n = parseAnswer(task, draft)
   if (!Number.isFinite(n)) {
-    if (task.words) return {ok:false,missing:true,text:'请填'+task.words.join('或')+'。'}
+    if (task.words) return {ok:false,missing:true,text:'请选择'+task.words.join('或')+'。'}
     return {ok:false, missing:true, text:task.options ? '请先选一个答案。' : '请填有效的数字，单位已写在右侧。'}
   }
   const ok = task.accepts ? task.accepts(draft) : n === task.answer

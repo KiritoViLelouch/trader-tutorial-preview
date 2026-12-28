@@ -61,7 +61,7 @@ export const trendsStory={
     log.push(deadlines[later]+'。')
     const report='第 6 天盘中最远 '+gap(intraday)+'，收盘 '+gap(gaps[0])+'。'
     if (tail==null) return {log,figure,count:later?7:6,story:report+'向外距离用'+basis+'，正数在外。',
-      prompt:verdict==='当天未过'?'按收盘，当天未过。后面只旁观，不补记。':'按“'+bases[byClose]+'”，另选一段后来。',choices:['下一收在外','下一收在内']}
+      prompt:verdict==='当天未过'?'按收盘，当天未过。后面只旁观，不补记。':'按“'+bases[byClose]+'”，另选一段后来。',choices:['下一天收盘在外','下一天收盘在内']}
     const readings=gaps.map((n,i)=>day(5+i)+'收 '+money(bars[5+i].close)+' 元（向外 '+gap(n)+'）')
     log.push(readings[1])
     if (later&&path.length===5) return {log,figure,story:report+readings[1]+'。',

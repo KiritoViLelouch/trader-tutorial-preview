@@ -16,6 +16,8 @@ export function bookPage(state,change) {
   const {filter,page,entry,later}=state
   const update=patch=>change({filter:{...filter,...patch},entry:'',page:0,later:0})
   const controls=el('div','candle-filters')
+  controls.setAttribute('role','group')
+  controls.setAttribute('aria-label','按形状筛选')
   const direction=selectOne('收盘方向',[2,1,-1,0],filter.direction,value=>{
     const length=value===0?0:value!==2 && !filter.length?-1:filter.length
     update({direction:value,length})
@@ -44,6 +46,8 @@ export function bookPage(state,change) {
     priceRange:{min:43,max:57,ticks:[44,47,50,53,56]},part:shape.lower?'lower':shape.upper?'upper':'body',
     title:entry||'样本开 50 元',volume:false,reads:['high','low','close']})
   const list=el('div','candle-hits')
+  list.setAttribute('role','group')
+  list.setAttribute('aria-label','在符合条件的名称里选一根')
   const perPage=3
   for (const item of entries.slice(page*perPage,page*perPage+perPage)) {
     const name=action('name-'+item.name,item.name,()=>choose(item.name))

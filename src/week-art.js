@@ -1,4 +1,4 @@
-import {judged,action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches,adjusters} from './experiment.js'
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {revisit} from './revisit.js'
@@ -74,7 +74,7 @@ function crossMonth(state,save) {
         title:complete?'两个自然月':'本月未完',reads:['high','close','volume']},
         complete?month=>change({month}):undefined)
     const items=[options,chart,mode,progress]
-    if (daily && high.length>1) items.push(row(...high.map(day=>action('day'+day.label,day.label,()=>change({picked:weekDays.indexOf(day)})))))
+    if (daily && high.length>1) items.push(adjusters('选日期',...high.map(day=>action('day'+day.label,day.label,()=>change({picked:weekDays.indexOf(day)})))))
     if (complete) items.push(branches(s.later,later=>change({later}),chosen===week?'下一周':'下个月'))
     const total=chosen===week?5:chosen===old?last.length:chosen===full?now.length:chosen===few?first.length:1
     const label=chosen===start?'本月首日':chosen===few?'本月前 '+total+' 天':chosen.label
@@ -165,7 +165,7 @@ function leftSide(state,save) {
       const delta=difference(record.next,record.close)
       function show(shown) {write({...t,shown,history:[...t.history,{guess:t.guess,shown}].slice(-12)})}
       items.push(s.real?row(action('next-day','揭开下个交易日',()=>show(delta>0?0:delta<0?1:2),true)):
-        row(...directions.map((name,i)=>action('show'+i,'揭'+name+'那条',()=>show(i)))))
+        adjusters('选择下一天的走法',...directions.map((name,i)=>action('show'+i,'揭'+name+'那条',()=>show(i)))))
     } else {
       items.push(action('retry','盖回去再猜',()=>write({...t,guess:-1,shown:-1})))
     }

@@ -111,7 +111,7 @@ function screenedRows(data,keptOnly,focus,select,waiting=false) {
       item.setAttribute('aria-pressed',String(focus===record.name))
       const values=record.test.values.map(r=>r.value==null?'缺':money(r.value))
       item.append(el('span','',record.known.join('、')),el('small','','短中长 '+values.join(' / ')))
-      if (record.after!=null) item.append(el('strong','','次收 '+money(record.after,0)+' 元，'+(record.change>0?'涨 ':'跌 ')+Math.abs(record.change)+' 元'))
+      if (record.after!=null) item.append(el('strong','','第二天收盘 '+money(record.after,0)+' 元，'+(record.change>0?'涨 ':'跌 ')+Math.abs(record.change)+' 元'))
       table.append(item)
     }
   }

@@ -26,6 +26,8 @@ function pencil(steps,index,change) {
   }
   const buttons=row(action('write',next,()=>change({step:i===steps.length?0:i+1})))
   if (i>1) buttons.prepend(action('previous','上一格',()=>change({step:i-1})))
+  buttons.setAttribute('role','group')
+  buttons.setAttribute('aria-label','翻看算式')
   panel.append(buttons)
   return panel
 }
@@ -51,19 +53,20 @@ function strengthSteps(data,i,name) {
 function strength(state,save) {
   /** @type {HTMLElement|undefined} */
   let chart
-  const initial={count:3,selected:2,high:57,close:53,mode:'high',name:'RSI',step:0,sign:0,editedHigh:false,editedClose:false}
+  const initial={count:3,selected:2,high:57,close:53,mode:'high',name:'RSI',step:0,sign:0,editedHigh:false,editedClose:false,
+    previewHigh:/** @type {number|undefined} */ (undefined)}
   return experiment(state,save,initial,indicatorsGaps[1],(s,change,preview)=>{
     const fourth=s.count===4, start=s.mode==='start'
-    const bars=editFourth(s.high,s.close).slice(0,s.count)
+    const bars=editFourth(s.previewHigh??s.high,s.close).slice(0,s.count)
     if (s.sign) bars.push(oneLater(bars.at(-1).close,s.sign))
     const data=indicators(bars)
     const i=Math.min(s.selected,bars.length-1)
     const today=data[i]
-    const pick=(selected,name)=>change({selected,name:name??s.name,step:0})
+    const pick=selected=>change({selected,step:0})
     // 旧档案可能已经在第二或第三步，恢复时不把已经用过的入口藏起来。
     const moved=s.editedHigh || s.high!==57 || s.mode!=='high' || !!s.sign
     const finished=s.editedClose || s.close!==53 || !!s.sign
-    const edit=patch=>change({editedHigh:moved,editedClose:finished,...patch,selected:3,step:0,sign:0})
+    const edit=(patch,focus='')=>change({editedHigh:moved,editedClose:finished,...patch,selected:3,step:0,sign:0},focus)
     if (start) {
       const first=indicators(bars,3).at(-1),other=indicators(bars,3,true).at(-1)
       const steps=[
@@ -74,23 +77,26 @@ function strength(state,save) {
       ]
       return {items:[indicatorChart({bars,selected:3,priceAxis:axis}),
         note('三日 RSI · 只比第 4 天。上面用的是原图。'),
-        pencil(steps,s.step,change),action('back','回到两日',()=>edit({mode:'high'}))],
+        pencil(steps,s.step,change),action('back','回到两日',()=>edit({mode:'high'},'start'))],
         result:'先取三笔平均为 '+money(first.rsi)+'，从第一笔起算为 '+money(other.rsi)+'。两日时这两种起步在第 3 天都是 66.67。'}
     }
     const wick=fourth&&s.mode==='high'&&!s.sign?{
       index:3,min:53,max:57,onChange:high=>edit({high,editedHigh:moved || high!==57}),
-      onPreview:high=>preview(high==null?{}:{high,selected:3,step:0})
+      onPreview:high=>preview(high==null?{}:{previewHigh:high,selected:3,step:0})
     }:undefined
     chart=indicatorChart({bars,selected:i,priceAxis:axis,rows:[series(data,'rsi'),series(data,'k')],
-      cover:fourth?0:1,compare:fourth&&i>=2&&i<=3?[2,3]:undefined,onPick:pick,wick},chart)
+      cover:fourth?0:1,compare:fourth&&i>=2&&i<=3?[2,3]:undefined,onPick:finished?pick:undefined,wick},chart)
     /** @type {HTMLElement[]} */
     const items=[chart]
-    if (!fourth) items.push(action('tomorrow','再看一天',()=>edit({count:4}),true))
+    const next=row()
+    next.setAttribute('role','group')
+    next.setAttribute('aria-label','接着做哪一步')
+    if (!fourth) next.append(action('tomorrow','再看一天',()=>edit({count:4},'short'),true))
     else {
       if (!moved) items.push(note('先改最高。拖短上影，或点「最高只到 53」。'))
-      else if (s.mode==='high') items.push(action('lock','锁高改收盘',()=>edit({mode:'close',high:57,close:53}),true))
+      else if (s.mode==='high') next.append(action('lock','锁高改收盘',()=>edit({mode:'close',high:57,close:53},'收盘价（元）2'),true))
       else {
-        items.push(action('unlock','回去改最高',()=>edit({mode:'high',high:57,close:53})))
+        next.append(action('unlock','回去改最高',()=>edit({mode:'high',high:57,close:53},'short')))
         items.push(switches('收盘价（元）',[51,52,53,54,55,56,57],s.close,
           close=>edit({close,editedClose:finished || close!==53}),c=>String(c)))
       }
@@ -106,12 +112,15 @@ function strength(state,save) {
       items.push(work)
     }
     if (fourth && finished) {
-      const options=el('div','indicator-more')
-      options.append(action('start','换成三日查起点',()=>edit({mode:'start',high:57,close:53})))
-      if (s.high===57&&s.close===53) options.append(branches(s.sign,sign=>change({sign,selected:sign?4:3,step:0})))
-      else options.append(action('original','回原图看下一天',()=>edit({mode:'high',high:57,close:53})))
-      items.push(options)
+      next.append(action('start','换成三日查起点',()=>edit({mode:'start',high:57,close:53},'back')))
+      if (s.high===57&&s.close===53) {
+        const fork=branches(s.sign,sign=>change({sign,selected:sign?4:3,step:0},sign===0?'higher':sign===1?'换路0':'换路1'))
+        if (s.sign) next.append(fork)
+        else next.append(...fork.children)
+      } else next.append(action('original','回原图看下一天',()=>edit({mode:'high',high:57,close:53},'higher')))
     }
+    if (next.childElementCount>1) next.classList.add('indicator-more')
+    if (next.childElementCount) items.splice(1,0,next)
     return {items,result,formula:i<2?undefined:'RSI '+read(today.rsi)+'　K '+read(today.k)}
   },s=>s.count===4)
 }
@@ -146,7 +155,7 @@ function sieve(state,save) {
       rows:fields.map(field=>({...field,values:field.values.slice(first),min:0,max:field.label==='J'?120:100})),
       compare:divergence&&!s.alone?[3,5]:undefined}))
     if (special) {
-      items.push(pencil(['只改末收为 57 元，收在顶上。新 K 为 '+money(today.k)+'。',
+      items.push(pencil(['只改当天收盘价为 57 元，收在顶上。新 K 为 '+money(today.k)+'。',
         '把旧 D 算两份，新 K 算一份。平均后 D 为 '+money(today.d)+'。',
         'J＝3 × K − 2 × D，用没取整的值算得 '+money(today.j)+'。'],s.step,change))
       return {items,result:'J 到了 '+money(today.j)+'，没有在 100 截断。只算到改价这天，原来的筛选没变。'}
@@ -170,7 +179,7 @@ function sieve(state,save) {
 }
 
 const samples=[[50,50,50,54],[50,50,50,50],[50,50,50,46],[54,50,50,50],[50,50,50]]
-const labels=['末收 54','末收 50','末收 46','第一天就多 4 元','只到第 3 天']
+const labels=['最后一天收盘 54 元','最后一天收盘 50 元','最后一天收盘 46 元','第一天就多 4 元','只到第 3 天']
 const relation=(close,label,average)=>close===average?'和 '+label+' 正好相等':'在 '+label+(close>average?' 上方':' 下方')
 
 /** @type {import('./story.js').Lab} */
@@ -245,7 +254,7 @@ function bands(state,save) {
     /** @type {HTMLElement[]} */
     const items=[indicatorBand({...t,original,face:boll?'boll':'cci'}),
 
-      switches('前两天各挪 1 元',[0,1],s.sample,sample,n=>n?'前两收 47 和 51':'前两收 48 和 50'),
+      switches('前两天各挪 1 元',[0,1],s.sample,sample,n=>n?'前两天收盘 47 和 51':'前两天收盘 48 和 50'),
       row(action('still','三天全 50',()=>sample(2)),action('low','把末日换到低处',()=>sample(3))),
       row(action('flip',boll?'翻面看 CCI':'回到带子',()=>change({face:boll?'cci':'boll',step:0}),true),
         pencil(boll?bandSteps(t):distanceSteps(t),s.step,change)),
@@ -284,10 +293,13 @@ function twice(state,save) {
     items.push(switches('柱的画法',[false,true],s.double,double=>change({double,step:0}),v=>v?'差画两倍':'差原样画'))
     if (s.count===3) items.push(action('add','走到第 4 天',()=>change({count:4,selected:3,step:0}),true))
     else {
-      items.push(row(...[false,true].map(other=>action('follow-'+other,other?'又落到 46':'再涨到 50',
-        ()=>change({other,count:5,selected:4,step:0})))))
-      if (s.count===5&&!s.other) items.push(action('six','看原图第 6 天',()=>change({count:6,selected:5,step:0})))
-      items.push(action('four','回到第 4 天',()=>change({other:false,count:4,selected:3,step:0})))
+      items.push(switches('第 5 天收盘',[false,true],s.count===4?null:s.other,
+        other=>change({other,count:5,selected:4,step:0}),other=>other?'又落到 46':'再涨到 50'))
+      if (s.count>4) {
+        const days=row(action('four','回到第 4 天',()=>change({other:false,count:4,selected:3,step:0})))
+        if (s.count===5&&!s.other) days.append(action('six','看原图第 6 天',()=>change({count:6,selected:5,step:0})))
+        items.push(days)
+      }
     }
     items.push(pencil([
       '快慢相减，DIF 约 '+money(t.dif)+' 元。快慢谁高，先和零比。',
@@ -296,7 +308,7 @@ function twice(state,save) {
     ],s.step,change))
     const crossed=t.crosses?'差先上穿自己的平均。':t.gap===0?'差和平均重合，柱为零。':
       '今天的差在它自己的平均'+(t.gap>0?'上方。':'下方。')
-    return {items,result:price+crossed+comparison,formula:'柱子的零点表示两数相等，和一股值几元无关。'}
+    return {items,result:price+crossed+comparison,formula:'柱为零时，DIF 和 DEA 相等。'}
   },s=>s.stage===2)
 }
 

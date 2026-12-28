@@ -15,7 +15,7 @@ const positions=order=>'现金 '+yuan(order.cash)+'，原股 '+order.stock+' 股
 function condition(slip,order) {
   if (order.reason===3) return '第一张单缺 '+slip.blocked+' 股可卖旧股，跟着它的买单也要停。'
   if (order.reason===4) return '计划里没有下一张买单。'
-  if (order.reason===1) return '只在明开低于卖价 '+price(slip.price)+'时接回。'
+  if (order.reason===1) return '只在明天开盘价低于卖价 '+price(slip.price)+'时接回。'
   const pair='连买费要 '+yuan(order.required)+'，手里有 '+yuan(slip.cash)+'。'
   return pair+(order.shortage?'还差 '+yuan(order.shortage)+'，不拆单。':'条件都满足。')
 }
@@ -29,7 +29,7 @@ export const lockedStory={
     const [fresh,plan,path,decision,origin]=choices
     const {slip,order,final,stock,alternative}=journey(group,plan??0,path??0,{fresh:!!fresh})
     const log=[inventory[fresh],plans[plan],paths[path],instructions[decision],base[origin]].slice(0,choices.length)
-    const opening='明开原股 '+price(stock[1].open)+'，备选股 '+price(alternative[1].open)+'。'
+    const opening='明天开盘，原股 '+price(stock[1].open)+'，备选股 '+price(alternative[1].open)+'。'
     const balance='现金 '+yuan(slip.cash)+'，原股 '+slip.shares+' 股。'
     const sale=slip.blocked?'今天可卖 0 股，卖单缺 '+slip.blocked+' 股，没成交。':slip.sold?
       '按 '+price(account.price)+'卖了 '+slip.sold+' 股，扣费到账 '+yuan(slip.received)+'。':'原股没动。'

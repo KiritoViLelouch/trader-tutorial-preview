@@ -216,7 +216,7 @@ const trade=(state,save)=>experiment(state,save,{pace:0,step:0,day:0,last:[0,0],
       }
       items.push(action('dates','逐日核对榜和回单',()=>change({inspect:true})),more('两本账怎么记',guide))
     }
-    const carry=day>=11?'上页末收 '+price(chart[0].previous)+'。':''
+    const carry=day>=11?'第 10 天收盘 '+price(chart[0].previous)+'。':''
     const today=entry.actual
     return {items,formula:carry+'第 '+day+' 天组平均 · '+changes(entry.today)+'。'+yuan(today.cash)+' ＋ 市值 '+yuan(today.value)+' ＝ '+yuan(today.total)+'。',
       result:'昨天'+(entry.yesterday.first==null?'并列':teams[entry.yesterday.first]+'第一')+'。今天'+noteOf(entry)+'收盘 '+yuan(today.total)+'，对照 '+yuan(entry.ref.total)+'。'}
@@ -242,7 +242,7 @@ const ledger=(state,save)=>experiment(state,save,
     const entry=book[s.day-1]
     const {actual,ref}=entry
     const count=labEntry(state,save,s,change,'tickets',[integer('前两天共成交','笔',3,'分别数一天的买回单，再数次日的一卖一买。')])
-    const pick=day=>change({day,detail:true},'rotation-ledger-day-'+day)
+    const pick=day=>change({day,detail:true,chart:false},'rotation-ledger-day-'+day)
     const days=view.map(r=>({day:r.day,label:r.missed?'有未成':r.filled?r.filled+' 笔':'没换'}))
     const stock=onEnd(entry)
     const bars=s.chart?strip(s.pace,stock,s.day):undefined
@@ -257,8 +257,8 @@ const ledger=(state,save)=>experiment(state,save,
     if(complete){
       items.unshift(options('换走势',paths,s.pace,pace=>change({pace})),
         switches('翻账',[1,2],page,n=>pick(n===1?1:20),n=>n===1?'前十天':'后十天'))
-      items.push(row(action('piles',s.detail?'收好两叠':'分开两叠',()=>change({detail:!s.detail})),
-        action('one-chart',s.chart?'收起日线':'核对代表股',()=>change({chart:!s.chart}))))
+      items.push(switches('核对哪一项',[0,1,2],s.chart?2:s.detail?1:0,
+        n=>change({detail:n===1,chart:n===2}),n=>['只看总值','分开两叠','核对代表股'][n]))
     }
     const paid=actual.fees-entry.before.fees
     const only=paid?'本日扣 '+yuan(paid)+'。':'本日没扣费。'
@@ -268,7 +268,7 @@ const ledger=(state,save)=>experiment(state,save,
     const before=marks=>marks>0?'多 '+yuan(marks):marks<0?'少 '+yuan(-marks):'两边一样'
     if(complete) {
       const all=el('div','')
-      all.append(rotationLedger({days:[],selected:s.day,onDay:pick,filled:pile(view,true),missed:pile(view,false)}),note('第 '+s.day+' 天，追榜市值 '+yuan(actual.value)+'，对照现金 '+yuan(ref.cash)+'，市值 '+yuan(ref.value)+'。'+
+      all.append(rotationLedger({days:[],selected:s.day,filled:pile(view,true),missed:pile(view,false)}),note('第 '+s.day+' 天，追榜市值 '+yuan(actual.value)+'，对照现金 '+yuan(ref.cash)+'，市值 '+yuan(ref.value)+'。'+
       (safe?'两种费档的成交相同。先不计费，追榜'+before(gross)+'。再减去多付的 '+yuan(entry.extra)+'。':'成交已经不同，不能只减手续费。')))
       items.push(more('把这一页的回单摊开，逐笔对',all))
     }

@@ -1,7 +1,7 @@
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {numericInput,signedEntry} from './widgets.js'
-import {judged,action,experiment,row,switches} from './experiment.js'
+import {judged,action,adjusters,experiment,row,switches} from './experiment.js'
 import {selectOne,more} from './chart-tools.js'
 import {revisit} from './revisit.js'
 import {sourceList} from './references.js'
@@ -50,11 +50,11 @@ function clocks(state,save) {
     if (s.selected==='period') {
       items.push(switches('期间',[false,true],s.year,year=>change({year,period:0}),b=>b?'全年':'第三季'),
         switches('按封面选类别',[0,1,2],s.group,group=>change({group,period:0}),i=>filers[i].name),
-        row(action('pday','过一个日历天',()=>change({period:Math.min(period.limit,period.elapsed+1)})),
+        adjusters('推进定期报告日期',action('pday','过一个日历天',()=>change({period:Math.min(period.limit,period.elapsed+1)})),
           action('p38',s.year?'走到通常期限':'走到第 38 天',()=>change({period:s.year?period.limit:38})),
           action('pstart','回到期末',()=>change({period:0}))))
     } else if (s.selected==='news') {
-      items.push(row(action('nday','过一个工作日',()=>change({news:Math.min(4,s.news+1)})),
+      items.push(adjusters('推进 8-K 事件日期',action('nday','过一个工作日',()=>change({news:Math.min(4,s.news+1)})),
         action('nstart','回到公布日',()=>change({news:0})),
         action('nnone','没给事件日',()=>change({news:null,selected:period?'period':''}))))
     }
@@ -135,11 +135,13 @@ function expectations(state,save) {
     const nav=[]
     if (i>0) nav.push(action('prev','上一行',()=>change({line:i-1,ticket:false})))
     if (i<2) nav.push(action('next',i?'看下季指引':'看每股收益',()=>change({line:i+1}),true))
+    items.push(adjusters('换一行看',...nav))
     if (i===2) {
-      nav.push(action('guide',s.noGuide?'放回指引':'公司没给下季数',()=>change({noGuide:!s.noGuide,ticket:false})))
-      if (!s.noGuide) nav.push(action('ticket',s.ticket?'收起小票':'看盘后成交',()=>change({ticket:!s.ticket}),true))
+      const views=[action('guide',s.noGuide?'放回指引':'公司没给下季数',
+        ()=>change({noGuide:!s.noGuide,ticket:false}))]
+      if (!s.noGuide) views.push(action('ticket',s.ticket?'收起小票':'看盘后成交',()=>change({ticket:!s.ticket}),true))
+      items.push(adjusters('这一行看什么',...views))
     }
-    items.push(row(...nav))
     if (s.ticket) items.push(nightTicket(afterHours(s.scene)))
     items.push(limits(),action('revise','另写一份估计',()=>change({...start,scene:s.scene,picked:[0,1,2]})))
     const formula='原稿 '+money(s.sealed[i])+' '+data.unit+'。'+(data.range?'指引中点＝两端相加 ÷ 2。':'')
@@ -294,7 +296,7 @@ function quantity(name,label,value,min,max,apply) {
   plus.setAttribute('aria-label',label+'加一股')
   less.disabled=value<=min
   plus.disabled=value>=max
-  const group=row(less,node,plus,action(name+'-accept','采用'+label,accept))
+  const group=adjusters('调整'+label,less,node,plus,action(name+'-accept','采用'+label,accept))
   group.classList.add('night-quantity')
   return group
 }

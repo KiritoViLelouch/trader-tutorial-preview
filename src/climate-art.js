@@ -25,9 +25,20 @@ function notebook(record,save) {
     draft(key) {
       const {node,input}=textInput('我想补一句（可不填）','caption-note')
       input.value=writing[key]??''
-      input.rows=1
+      input.rows=key==='interval'?2:1
       input.maxLength=70
-      input.oninput=()=>{writing[key]=input.value;save()}
+      if(key==='interval')input.classList.add('climate-caption-input')
+      const autoSize=key==='interval'&&!CSS.supports('field-sizing','content')
+      const size=()=>{
+        input.style.height='auto'
+        input.style.height=input.scrollHeight+input.offsetHeight-input.clientHeight+'px'
+      }
+      if(autoSize)requestAnimationFrame(size)
+      input.oninput=()=>{
+        if(autoSize)size()
+        writing[key]=input.value
+        save()
+      }
       return node
     },
     pin(key,line,draftKey=key) {
@@ -41,29 +52,27 @@ function notebook(record,save) {
 const start=(state,save)=>{
   const book=notebook(state,save)
   return experiment(state,save,{begin:1,page:0,pinned:false,...emptyEntry()},climateGaps[1],(s,change)=>{
-    const choose=(begin,page=begin>10?1:0)=>change({begin,page,pinned:false,...emptyEntry()})
-    const left=[0,9,7,0][s.page]
-    const series=s.page===3?points(year).filter(p=>p.month===s.begin||p.month===13):
-      points(year.slice(left,s.page===0?10:13),left)
+    const focus=s.page===2||s.page===3?s.page:0
+    const choose=(begin,page=0)=>change({begin,page,pinned:false,...emptyEntry()})
+    const yearPoints=points(year)
+    const series=focus===3?yearPoints.filter(p=>p.month===s.begin||p.month===13):
+      focus===2?yearPoints.slice(7):yearPoints
     const ends=interval(s.begin,13)
-    const last=series.at(-1).month===13
-    const graph=climateStart({points:series,start:s.begin,end:13,onPick:month=>{if(month<13)choose(month,s.page)},
-      label:'月末收盘 · 点',outsideRange:last?undefined:{label:'今天 · 第 13 月',value:108}})
+    const graph=climateStart({points:series,start:s.begin,end:13,onPick:month=>choose(month,focus)})
     /** @type {HTMLElement[]} */
-    const items=[graph,switches('起点',[1,10,12],s.begin,choose,i=>i===1?'一年前':i===10?'三个月前':'一个月前')]
+    const items=[graph,switches('起点',[1,10,12],s.begin,begin=>choose(begin),i=>i===1?'一年前':i===10?'三个月前':'一个月前')]
     const earlier=book.old('interval')
     if(earlier)items.unshift(earlier)
-    items.push(row(action('page',s.page===0?'接看第 10 至 13 月':'回第 1 至 10 月',()=>change({page:s.page===0?1:0})),
-      action('edges',s.page===3?'还原月末点':'缩到两端',()=>change({page:s.page===3?(s.begin>10?1:0):3}))))
+    items.push(action('edges',focus===0?'缩到两端':'还原 13 个月',()=>change({page:focus===0?3:0})))
     if(!ends)return {items,result:'没有给起点就先不算。'}
     const field=labEntry(state,save,s,change,'base',[blank('该除以哪个点位','点',ends.a,'除以起点的收盘，和谁比就除以谁。')])
     if(!field.ok) {
       items.push(field.form)
       return {items,judgment:field.judgment,formula:ends.b+' − '+ends.a+' ＝ '+money(ends.delta,0,true)+' 点。',
-        result:field.message||'从第 '+s.begin+' 月到第 13 月，先用末收减起收。把这段变化跟起点比。'}
+        result:field.message||'从第 '+s.begin+' 月到第 13 月，先用第 13 月的收盘点位减第 '+s.begin+' 月的收盘点位。把这段变化跟起点比。'}
     }
     const line=caption(s.begin,13)
-    if(s.page!==2)items.push(action('six','只留最近六个月',()=>change({begin:8,page:2,pinned:false,...emptyEntry()})))
+    if(focus!==2)items.push(action('six','只留最近六个月',()=>change({begin:8,page:2,pinned:false,...emptyEntry()})))
     if(!earlier)items.push(book.draft('interval'))
     if(!s.pinned)items.push(action('pin','写进图注',()=>{book.pin('interval',line);change({pinned:true})},true))
     return {items,result:line+(s.pinned?' 这份图注已记下。':''),judgment:!s.pinned?field.judgment:undefined,
@@ -123,7 +132,7 @@ const widths=(state,save)=>experiment(state,save,
     const a=stats[0],b=stats[1]
     const explanation=s.edited?'原先跨度 8.00%，甲的最低换到第 3 月。':''
     return {items,judgment:s.edited||s.masked?undefined:field.judgment,
-      formula:'跨度＝相隔点数 ÷ 首收 × 100%。甲 '+a.width+' ÷ 100 ＝ '+pct(a.span)+(done?'，乙 '+pct(b.span):'')+'。',
+      formula:'跨度＝相隔点数 ÷ 第一个月的收盘点位 × 100%。甲 '+a.width+' ÷ 100 ＝ '+pct(a.span)+(done?'，乙 '+pct(b.span):'')+'。',
       result:explanation+'同样收在 101 点，甲最高和最低的月末收盘隔了 '+a.width+' 点'+(done?'，乙只隔了 '+b.width+' 点。':'。')+
         (s.masked?'虚线保留刚才量过的宽度。':done?'叫法也要看走法，不能只看宽度。':'')}
   },s=>s.which===1&&s.submitted&&Number(s.values[0])===2)

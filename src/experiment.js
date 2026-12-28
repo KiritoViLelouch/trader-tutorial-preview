@@ -34,6 +34,14 @@ export function row(...items) {
   return group
 }
 
+/** 同一选择的几个快捷键，例如同一个时间的前调和后调。 */
+export function adjusters(label,...keys) {
+  const group=row(...keys)
+  group.setAttribute('role','group')
+  group.setAttribute('aria-label',label)
+  return group
+}
+
 /** @template T
  * @param {string} label @param {T[]} values @param {T} selected
  * @param {(value:T)=>void} change @param {(value:T)=>string} [display] */

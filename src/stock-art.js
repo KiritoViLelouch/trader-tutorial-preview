@@ -42,6 +42,8 @@ export function artChoices(label, labels, select, tabs = false) {
 /** @param {string} label @param {(direction:number)=>void} change */
 export function artStepper(label, change) {
   const node = el('div', 'art-stepper')
+  node.setAttribute('role','group')
+  node.setAttribute('aria-label','调整'+label)
   const name = el('strong', '', label)
   const reading = el('span', 'art-stepper-reading')
   const minus = button('−', () => {

@@ -15,6 +15,15 @@ import {partsOf, bookUnit, paperQuestions} from './units.js'
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {string} value @param {(answer:string)=>void} change */
 export function answerField(task, name, value, change, compact = false, column = '') {
+  if (task.words) {
+    // 单选按钮仍以词语本身作值，旧版手填答案可直接选中。
+    const choices=radioOptions(name,task.words,{
+      value:value?.normalize('NFKC').trim(),label:column||task.prompt,letters:false,onChange:change
+    })
+    choices.classList.add('word-choices')
+    if (!column&&task.hint) choices.querySelector('legend').after(el('p','note',task.hint))
+    return choices
+  }
   if (task.options) {
     return radioOptions(name, task.options.map((label,i) => ({label, value:String(i)})), {
       value, label:task.prompt, onChange:change, letters:!compact
@@ -23,8 +32,7 @@ export function answerField(task, name, value, change, compact = false, column =
   const field = el('div', 'number-task')
   const {node, input} = numericInput(column || '你的答案', task.unit, name)
   input.value = value ?? ''
-  if (task.words) input.inputMode = 'text'
-  input.setAttribute('aria-label',(column || task.prompt) + (task.words?' '+task.words.join('或'):' 单位' + task.unit))
+  input.setAttribute('aria-label',(column || task.prompt) + ' 单位' + task.unit)
   input.oninput = () => change(input.value)
   if (column) return task.signed ? signedEntry(node,input) : node
   field.append(el('p','',task.prompt),el('p','note',task.hint))
@@ -337,7 +345,7 @@ export function exam(chapter,book) {
       const section = el('section','exam-item')
       const head = el('div','line-heading')
       head.append(el('h2','',String(i + 1).padStart(2,'0') + '　' + topic(i)),
-        el('small','',task.options ? '单选' : '填空'))
+        el('small','',task.options||task.words ? '单选' : task.also?.some(item=>item.words)?'填空和点选':'填空'))
       const error = el('p','feedback')
       error.setAttribute('role','alert')
       section.append(head)

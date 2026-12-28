@@ -50,7 +50,7 @@ export const patternsStory={
     const checks=[
       amount('还空多少？','元',left,'从留缝当天到这里的最低减 51，最低为零，精确到分。',
         '用已经走过的全部低点，余 '+money(left)+' 元。'),
-      amount('末收比缺口日收盘变了多少？','元',diff,'末收减 53 元，跌填负数，整数元。','末收 '+bars.at(-1).close+' 元，变动 '+money(diff,2,true)+' 元。'),
+      amount('最后一天收盘比缺口日收盘变了多少？','元',diff,'最后一天收盘减 53 元，跌填负数，整数元。','最后一天收盘 '+bars.at(-1).close+' 元，变动 '+money(diff,2,true)+' 元。'),
       choice('现在怎样写？',final?['偏突破','像竭尽']:['仍是突破候选','已回一半，暂不定'],group,'按今天看到的记录，写“'+note+'”。')
     ]
     if (group && final) checks.push(amount('第几个后日补完？','天',filled,'从缺口后的第一个交易日算起，填整数。','第二个后日最低到 51 元。'))

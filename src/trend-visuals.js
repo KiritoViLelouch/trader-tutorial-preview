@@ -169,6 +169,11 @@ function drawEdge(paper,edge,i,inline=false) {
     label.style.setProperty('--trend-anchor',x1 + (x2 - x1) * t + '%')
     if (end) label.dataset.placement='outside'
     label.style.top = y1 + (y2 - y1) * t + '%'
+    if (paper.track.dataset.labels==='left') {
+      label.dataset.placement='left'
+      label.style.setProperty('--trend-anchor',x1+'%')
+      label.style.top=y1+'%'
+    }
     label.setAttribute('aria-hidden','true')
     paper.track.append(label)
   }
@@ -451,6 +456,8 @@ export function trendPaper(view,previous) {
   const outside=lines.some(edge=>edge.label==='上边' && edge.to.index===6)
   root.classList.toggle('trend-channel',outside)
   if (outside) paper.track.dataset.outside='yes'
+  root.classList.toggle('trend-drag-labels',!!view.drag?.length)
+  if (view.drag?.length) paper.track.dataset.labels='left'
   lines.forEach((edge,index)=>edges.append(drawEdge(paper,edge,index,true)))
   const above = pointRail(paper,view,'high')
   const below = pointRail(paper,view,'low')
