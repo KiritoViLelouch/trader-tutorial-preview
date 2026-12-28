@@ -1,4 +1,4 @@
-// 立体的浮空城：形状在 castle.bin，表面从正面图和五张关键镜头的画上取色，云海铺在城脚。
+// 立体的浮空城：形状在 castle.bin。平视和仰视时，表面从正面图和五张关键镜头的画上取色；俯视时按材料现画：砌石、瓦、钢板，加上太阳的影子和角落里的暗。
 import {axes, lens} from './voyage.js'
 import {depthShader} from './world.js'
 
@@ -10,53 +10,77 @@ const stops = [
 ]
 const toward = v => { const n = Math.hypot(...v); return v.map(c => c/n) }, painted = [[0,0,1],...stops.map(s => toward(s.from))]
 const scale = 27000, near = .02, far = 60
+// 太阳的方向，和两张影子图：一张照全城，一张只照城顶的宫殿。城自己转的时候影子跟着城走，所以开头画一次就够
+const sun = toward([.55,.62,.56]), boxes = [{at:[0,.1,0], half:1.22}, {at:[.006,1.02,0], half:.215}], grid = 2048
+const beam = ({at, half}) => { const x = toward([sun[2],0,-sun[0]]), y = [sun[1]*x[2]-sun[2]*x[1],sun[2]*x[0]-sun[0]*x[2],sun[0]*x[1]-sun[1]*x[0]], row = (v,k) => [v[0]*k,v[1]*k,v[2]*k], a = row(x,1/half), b = row(y,1/half), c = row(sun,-1/2.4), dot = v => -(v[0]*at[0]+v[1]*at[1]+v[2]*at[2]); return [a[0],b[0],c[0],0, a[1],b[1],c[1],0, a[2],b[2],c[2],0, dot(a),dot(b),dot(c),1] }
 
 const rangeVertex = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 p; uniform mat4 lens; out float back; void main() { gl_Position = lens * vec4(p / ${scale}., 1); back = gl_Position.w; }`
 const cityVertex = `#version 300 es
 precision highp float;
-layout(location=0) in vec3 p; layout(location=1) in vec4 seenA; layout(location=2) in vec4 seenB;
-uniform mat4 lens; uniform mat4 eye[5]; uniform vec3 tone[20];
-out vec3 at[5]; out vec3 face, base, model; out vec4 wa; out vec2 wb;
+layout(location=0) in vec4 p; layout(location=1) in vec4 seenA; layout(location=2) in vec4 seenB;
+uniform mat4 lens; uniform mat4 eye[5]; uniform vec4 tone[40];
+out vec3 at[5]; out vec3 face, base, model; out vec4 wa; out vec3 wb; flat out vec2 made; flat out float drawn;
 void main() {
-  vec3 v = p / ${scale}.; model = v;
+  vec3 v = p.xyz / ${scale}.; model = v;
   for (int i = 0; i < 5; i++) { vec4 e = eye[i] * vec4(v, 1); at[i] = vec3(e.x * .5 + e.w * .5, e.w * .5 - e.y * .5, e.w); }
   float z = 2.4 - v.z; face = vec3(632. * z + 1259. * v.x, 666. * z - 1259. * v.y, 1254. * z);
-  wa = seenA; wb = seenB.xy; base = tone[int(seenB.w * 255. + .5)] * seenB.z * 1.99;
+  vec4 k = tone[int(seenB.w * 255. + .5)]; drawn = step(9.5, k.w); k.w -= 10. * drawn; made = vec2(k.w, seenB.z); wa = seenA; wb = vec3(seenB.xy, p.w / 255.); base = k.rgb * (k.w == 3. ? 1. : seenB.z * 1.99);
   gl_Position = lens * vec4(v, 1);
 }`
 const cityShader = shroud => `#version 300 es
-precision highp float;${shroud}
-uniform sampler2D front, view0, view1, view2, view3, view4, noise; uniform float gain[6], plain, mist, glow, t, calm; uniform vec3 air, cloud, cool, wash;
-in vec3 at[5]; in vec3 face, base, model; in vec4 wa; in vec2 wb; out vec4 o;
+precision highp float; precision highp sampler2DShadow;${shroud}
+uniform sampler2D front, view0, view1, view2, view3, view4, noise; uniform sampler2DShadow shade; uniform mat4 beam[2]; uniform float gain[6], plain, mist, glow, t, calm, trust; uniform vec3 air, cloud, cool, wash, beamed, side; uniform vec4 lamp;
+in vec3 at[5]; in vec3 face, base, model; in vec4 wa; in vec3 wb; flat in vec2 made; flat in float drawn; out vec4 o;
+const vec3 sun = vec3(${sun.map(v => v.toFixed(5))});
+float lit(vec3 n) {
+  bool top = model.y > .845 && length(model.xz) < .19; vec3 v = model + n * (top ? .0007 : .0032); vec3 s = ((top ? beam[1] : beam[0]) * vec4(v, 1)).xyz * .5 + .5; if (min(s.x, s.y) < 0. || max(s.x, s.y) > 1.) return 1.;
+  s.x = s.x * .5 + (top ? .5 : 0.); s.z -= top ? .0003 : .0008; vec2 e = vec2(.5, 1.) / ${grid}.; return (texture(shade, s + vec3(-e.x * .4, -e.y * .9, 0)) + texture(shade, s + vec3(e.x * .9, -e.y * .4, 0)) + texture(shade, s + vec3(e.x * .4, e.y * .9, 0)) + texture(shade, s + vec3(-e.x * .9, e.y * .4, 0))) * .25;
+}
+// 砌缝：u 是砖的格子，w 是缝有多宽；离远了自己淡掉，不闪
+float joint(vec2 u, vec2 w) { vec2 f = fwidth(u), e = abs(fract(u) - .5), k = smoothstep(.5 - w - f, .5 - w * .5, e) * (1. - smoothstep(.22, .55, f)); return max(k.x, k.y); }
 void main() {
-  vec4 f = texture(front, face.xy / face.z); float g0 = wa.x * wa.x * gain[0] * smoothstep(.55, .95, f.a), g1 = wa.y * wa.y * gain[1], g2 = wa.z * wa.z * gain[2], g3 = wa.w * wa.w * gain[3], g4 = wb.x * wb.x * gain[4], g5 = wb.y * wb.y * gain[5];
-  vec3 c = f.rgb / max(f.a, .01) * g0 + texture(view0, at[0].xy / at[0].z, -.5).rgb * g1 + texture(view1, at[1].xy / at[1].z, -.5).rgb * g2 + texture(view2, at[2].xy / at[2].z, -.5).rgb * g3 + texture(view3, at[3].xy / at[3].z, -.5).rgb * g4 + texture(view4, at[4].xy / at[4].z, -.5).rgb * g5;
-  // 画没照到的面：按朝向现算光，加一点石头的颗粒，和画过的地方平滑接上
-  vec3 n = normalize(cross(dFdx(model), dFdy(model))); float grain = texture(noise, model.xz * 3.1 + model.y * vec2(1.7, 4.3)).r * .55 + texture(noise, model.zy * 9. + model.x * vec2(5., 2.)).g * .45;
-  float sun = max(dot(n, vec3(.55, .62, .56)), 0.); vec3 plainStone = base * max(.60 + .62 * sun + .10 * n.y, .5) * mix(cool, vec3(1.07, 1., .93), smoothstep(.1, .7, sun)) * (.80 + .40 * grain);
-  // 没画到的面也要有做工：墙上一层层的线脚和一排排小窗，长臂上一块块的钢板
-  { float r = length(model.xz), a = atan(model.x, model.z), wall = smoothstep(.75, .45, abs(n.y)), red = smoothstep(.02, .10, base.r - base.b), rows = mix(46., 92., red), near = 1. - smoothstep(.0016, .0060, max(fwidth(model.y), fwidth(r)));
-    vec2 g = vec2(a * r * mix(70., 150., red), model.y * rows), c = fract(g); float win = smoothstep(.24, .30, c.x) * smoothstep(.76, .70, c.x) * smoothstep(.22, .30, c.y) * smoothstep(.80, .70, c.y), line = smoothstep(.10, .03, min(c.y, 1. - c.y));
-    float arm = mod(a + .0524 + .2618, .5236) - .2618, side = arm * r; vec2 p = vec2(r * 21., side * 30.), e = abs(fract(p) - .5); float seam = max(smoothstep(.455, .485, e.x), smoothstep(.46, .49, e.y)) * step(.60, r) * (1. - wall) * step(-.2, model.y), bolt = smoothstep(.09, .05, length((fract(p * 2.) - .5) * vec2(1., .7))) * step(.60, r) * (1. - wall);
-    plainStone *= 1. - near * (.46 * wall * win * step(r, .60) + .26 * wall * line * step(r, .60) + .40 * seam + .10 * bolt); plainStone *= 1. + near * .10 * (texture(noise, floor(p) * .173).r - .5) * step(.60, r); }
-  float sure = smoothstep(0., .05, max(max(max(wa.x * wa.x * smoothstep(.55, .95, f.a) * gain[0], wa.y * wa.y), max(wa.z * wa.z, wa.w * wa.w)), max(wb.x * wb.x, wb.y * wb.y)));
-  c = mix(plainStone, c / max(g0 + g1 + g2 + g3 + g4 + g5, 1e-5), sure);
+  vec3 n = normalize(cross(dFdx(model), dFdy(model)));
+  vec4 f = vec4(0); vec3 c = vec3(0); float g = 0.;
+  if (drawn > .5) { // 有画可取的材料
+  f = texture(front, face.xy / face.z); float g0 = wa.x * wa.x * gain[0] * smoothstep(.55, .95, f.a), g1 = wa.y * wa.y * gain[1], g2 = wa.z * wa.z * gain[2], g3 = wa.w * wa.w * gain[3], g4 = wb.x * wb.x * gain[4], g5 = wb.y * wb.y * gain[5];
+  g = g0 + g1 + g2 + g3 + g4 + g5; c = f.rgb / max(f.a, .01) * g0 + texture(view0, at[0].xy / at[0].z, -.5).rgb * g1 + texture(view1, at[1].xy / at[1].z, -.5).rgb * g2 + texture(view2, at[2].xy / at[2].z, -.5).rgb * g3 + texture(view3, at[3].xy / at[3].z, -.5).rgb * g4 + texture(view4, at[4].xy / at[4].z, -.5).rgb * g5; }
+  // 沿着墙面横着量、竖着量；平地上绕着城轴量
+  float r = length(model.xz), flatness = step(.72, abs(n.y)); vec2 u = flatness > .5 ? vec2(atan(model.x, model.z) * r, r) : vec2(dot(model, normalize(vec3(n.z, 0., -n.x))), model.y);
+  float rough = texture(noise, u * vec2(3.1, 3.7) + model.y * .7).r * .5 + texture(noise, u * 11. + .3).g * .5, fine = texture(noise, u * 47.).r, streak = texture(noise, vec2(u.x * 17., u.y * 1.3)).b;
+  float sort = made.x, tex = .82 + .36 * rough, tint = 0.;
+  if (sort < .5) { vec2 b = u / vec2(.0074, .0034); b.x += .5 * mod(floor(b.y), 2.); float each = texture(noise, floor(b) * .137).r - .5, near = 1. - smoothstep(.3, .9, max(fwidth(b.x), fwidth(b.y))); tex *= (1. - .22 * joint(b, vec2(.05, .11))) * (1. + .26 * each * near) * mix(1., .78 + .40 * streak, 1. - flatness); tint = each * near; }
+  else if (sort < 1.5) { vec2 b = vec2(u.x / .0021, model.y / .0021); b.x += .5 * mod(floor(b.y), 2.); float near = 1. - smoothstep(.3, .9, max(fwidth(b.x), fwidth(b.y))); tex *= 1. + near * (.34 * (fract(b.y) - .55) + .26 * (texture(noise, floor(b) * .171).r - .5)); }
+  else if (sort < 2.5) { vec2 b = u / vec2(.027, .021); float each = texture(noise, floor(b) * .193).r - .5; tex *= (1. - .26 * joint(b, vec2(.018, .022))) * (1. + .22 * each) * (.90 + .20 * fine) * mix(1., .82 + .34 * streak, 1. - flatness); vec2 d = (abs(fract(b) - .5) - vec2(.43, .42)) * vec2(.027, .021); tex *= 1. - .22 * smoothstep(.0011, .0006, length(d)) * (1. - smoothstep(.0004, .0010, fwidth(u.x))); tint = each; }
+  else if (sort > 6.5) { float a = atan(model.x, model.z); tex *= (.88 + .24 * texture(noise, vec2(a * 31., r * 2.1)).b) * (.93 + .14 * fine) * (1. - .16 * joint(vec2(a * 22.918 + .5, r / .0225), vec2(.010, .040))); }
+  else if (sort > 3.5) tex *= .93 + .14 * fine;
+  // 天光从上面来，角落里暗；太阳照到的地方暖，照不到的地方冷
+  float s = max(dot(n, sun), 0.), on = s > 0. ? s * lit(n) : 0., open = wb.z * wb.z * .72 + wb.z * .28;
+  vec3 light = ((.72 + .12 * n.y + .62 * max(-n.y, 0.)) * mix(.36, 1., open) * mix(cool, vec3(1), .25) + on * beamed + max(dot(n, vec3(-.76, .42, .50)), 0.) * open * side); light = mix(light, vec3(dot(light, vec3(.36, .46, .18))), .75 * smoothstep(.03, .12, base.r - base.b)); vec3 stone = base * light * tex * (1. + vec3(.05, 0., -.05) * tint);
+  if (abs(sort - 2.2) < .1) stone *= mix(vec3(1), vec3(.74, .80, .86), trust); // 裙边平视时用画上的颜色，护板跟着沉下来
+  if (sort == 3.) { float id = made.y * 7.31; stone = base * (.5 + .5 * open) + lamp.rgb * step(fract(id * 5.77), lamp.w * smoothstep(.30, .62, texture(noise, vec2(atan(model.x, model.z) * .55, model.y * 2.3)).b + (model.y > .84 ? .16 : 0.))) * (.62 + .38 * fract(id * 3.1)) * (1. + .10 * sin(t * (.6 + fract(id * 9.7)) + id * 40.)); }
+  float sure = max(trust, step(sort, .5) * smoothstep(.62, .40, abs(n.y))) * smoothstep(0., .05, max(max(max(wa.x * wa.x * smoothstep(.55, .95, f.a) * gain[0], wa.y * wa.y), max(wa.z * wa.z, wa.w * wa.w)), max(wb.x * wb.x, wb.y * wb.y)));
+  c /= max(g, 1e-5);
+  // 城墙上的画远看好，近看糊：镜头一升高，就只借它的颜色，砌缝和光影用现画的
+  if (sort < .5 && trust < 1.) c = mix(mix(c, stone, .36) * mix(1., tex, .8), c, trust);
+  c = mix(stone, c, sure);
   c = mix(c, mix(pow(c, vec3(.86)), air, .10), plain);
-  if (glow > 0.) c *= 1. + glow * smoothstep(.05, .35, c.r - c.b) * (texture(noise, model.xy * 5. + t * .11).g - .4);
+  if (glow > 0.) c *= 1. + glow * smoothstep(.05, .35, c.r - c.b) * (texture(noise, model.xy * 5. + t * .11).g - .4) * step(sort, 2.5);
   c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, calm) * wash; if (mist > 0.) c = mix(c, cloud, mist * shroud(vec2(model.x, model.y + model.z * .12), t, noise));
   o = vec4(c, 1);
 }`
 /** 解开形状文件。 */
 export async function unpack(response) {
   const raw = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  const [n,m] = new Uint32Array(raw,0,2), all = new Uint8Array(raw,8), points = new Int16Array(n*4), seen = new Uint8Array(n*8), order = new Uint32Array(m)
+  const [n,m,main] = new Uint32Array(raw,0,3), all = new Uint8Array(raw,12), points = new Int16Array(n*4), seen = new Uint8Array(n*8), order = new Uint32Array(m), pause = () => new Promise(done => setTimeout(done))
   for (let c = 0; c < 3; c++) for (let i = 0, v = 0; i < n; i++) { const z = all[c*n+i] | all[(c+3)*n+i]<<8; v += (z>>>1)^-(z&1); points[i*4+c] = v }
+  await pause() // 一段一段地拆，手机上不会卡住一下
   for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) { const b = all[(6+c)*n+i]; seen[i*8+c*2] = (b&15)*17; seen[i*8+c*2+1] = (b>>4)*17 }
-  for (let i = 0; i < n; i++) { seen[i*8+7] = all[9*n+i]; seen[i*8+6] = all[10*n+i] }
-  for (let i = 0, top = 0, at = 11*n; i < m; i++) { const v = top-(all[at+i] | all[at+m+i]<<8 | all[at+2*m+i]<<16); order[i] = v; if (v === top) top++ }
-  return {points, seen, order}
+  for (let i = 0; i < n; i++) { seen[i*8+7] = all[9*n+i]; seen[i*8+6] = all[10*n+i]; points[i*4+3] = all[11*n+i] }
+  await pause()
+  for (let i = 0, top = 0, at = 12*n; i < m; i++) { const v = top-(all[at+i] | all[at+m+i]<<8 | all[at+2*m+i]<<16); order[i] = v; if (v === top) top++ }
+  return {points, seen, order, main}
 }
 
 const multiply = (a,b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r]*b[c*4+k]; o[c*4+r] = s } return o }
@@ -71,14 +95,25 @@ const smooth = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*
 export function createCity(gl, program, noise, sheet, shroud) {
   const city = program(cityShader(shroud),cityVertex), range = program(depthShader,rangeVertex), eyes = stops.map(p => { const l = lens(p.fov); return matrix(p,l*16/9,l) })
   let body = null
-  function shape({points, seen, order}) {
-    body = {id:gl.createVertexArray(), count:order.length}
+  const dark = gl.createTexture(), lamps = gl.createFramebuffer(), beams = boxes.map(beam)
+  gl.bindTexture(gl.TEXTURE_2D,dark); gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT16,grid*2,grid)
+  for (const [key,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE],[gl.TEXTURE_COMPARE_MODE,gl.COMPARE_REF_TO_TEXTURE],[gl.TEXTURE_COMPARE_FUNC,gl.LEQUAL]]) gl.texParameteri(gl.TEXTURE_2D,key,value)
+  /** 从太阳那边看一眼城，记下哪里先挡住光。 */
+  function cast() {
+    const [x,y,w,h] = gl.getParameter(gl.VIEWPORT), before = gl.getParameter(gl.FRAMEBUFFER_BINDING)
+    gl.bindFramebuffer(gl.FRAMEBUFFER,lamps); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.TEXTURE_2D,dark,0); gl.drawBuffers([gl.NONE]); gl.readBuffer(gl.NONE)
+    gl.useProgram(range.id); gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND); gl.clearDepth(1); gl.clear(gl.DEPTH_BUFFER_BIT); gl.bindVertexArray(body.id)
+    beams.forEach((b,i) => { gl.viewport(i*grid,0,grid,grid); gl.enable(gl.SCISSOR_TEST); gl.scissor(i*grid,0,grid,grid); gl.uniformMatrix4fv(range.at.lens,false,b); gl.drawElements(gl.TRIANGLES,body.main,gl.UNSIGNED_INT,0) })
+    gl.disable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER,before); gl.viewport(x,y,w,h)
+  }
+  function shape({points, seen, order, main}) {
+    body = {id:gl.createVertexArray(), count:order.length, main}
     gl.bindVertexArray(body.id)
-    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.SHORT,false,8,0)
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,4,gl.SHORT,false,8,0)
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,seen,gl.STATIC_DRAW)
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,true,8,0); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,8,4)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,order,gl.STATIC_DRAW)
-    gl.bindVertexArray(null)
+    gl.bindVertexArray(null); cast()
   }
   const bind = (unit,id,at) => { gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,id); gl.uniform1i(at,unit) }
 
@@ -90,23 +125,23 @@ export function createCity(gl, program, noise, sheet, shroud) {
     const c = Math.cos(spin), s = Math.sin(spin), [a,b,e] = shot.from
     return {...shot, ...axes(shot), fx, fy, cx, cy, width, height, seen:[a*c-e*s,b,a*s+e*c], city:multiply(matrix(shot,fx,fy,cx,cy,lift),[c,0,-s,0, 0,1,0,0, s,0,c,0, 0,0,0,1])}
   }
-  function drawCity(cam, part, set, look, time, power, plain, mist) {
+  function drawCity(cam, part, set, look, time, power, plain, mist, full = true) {
     gl.useProgram(city.id); const at = city.at
     gl.uniformMatrix4fv(at.lens,false,cam.city); eyes.forEach((e,i) => gl.uniformMatrix4fv(at['eye[' + i + ']'] || gl.getUniformLocation(city.id,'eye[' + i + ']'),false,e))
     // 镜头朝哪个方向看城，就多用从那个方向画的那张
     const here = toward(cam.seen), gain = painted.map((v,i) => (i ? .012 : .002)+Math.exp(-((Math.acos(Math.min(1,v[0]*here[0]+v[1]*here[1]+v[2]*here[2]))/.24)**2)))
-    gl.uniform1fv(at['gain[0]'],gain); gl.uniform3fv(at['tone[0]'],set.tone); gl.uniform3fv(at.air,look.air); gl.uniform3fv(at.cloud,look.foam); gl.uniform3fv(at.cool,look.cool)
+    gl.uniform1fv(at['gain[0]'],gain); gl.uniform4fv(at['tone[0]'],set.tone); beams.forEach((b,i) => gl.uniformMatrix4fv(at['beam[' + i + ']'] || gl.getUniformLocation(city.id,'beam[' + i + ']'),false,b)); gl.uniform4fv(at.lamp,look.lamp); gl.uniform3fv(at.beamed,look.beam); gl.uniform3fv(at.side,look.side); gl.uniform1f(at.trust,1-smooth(.10,.70,cam.seen[1])); gl.uniform3fv(at.air,look.air); gl.uniform3fv(at.cloud,look.foam); gl.uniform3fv(at.cool,look.cool)
     gl.uniform1f(at.plain,plain); gl.uniform1f(at.mist,mist); gl.uniform1f(at.calm,look.steel[3]); gl.uniform3fv(at.wash,look.steel.slice(0,3)); gl.uniform1f(at.glow,look.glow*power); gl.uniform1f(at.t,time)
-    bind(0,noise,at.noise); bind(1,set.castle,at.front); set.views.forEach((v,i) => bind(4+i,v,at['view' + i]))
+    bind(0,noise,at.noise); bind(1,set.castle,at.front); bind(2,dark,at.shade); set.views.forEach((v,i) => bind(4+i,v,at['view' + i]))
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND)
-    gl.bindVertexArray(body.id); gl.drawElements(gl.TRIANGLES,body.count,gl.UNSIGNED_INT,0)
+    gl.bindVertexArray(body.id); gl.drawElements(gl.TRIANGLES,full ? body.count : body.main,gl.UNSIGNED_INT,0)
     gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST)
   }
   /** 只量城离镜头多远，给云海用。 */
   function drawRange(cam) {
     gl.useProgram(range.id); gl.uniformMatrix4fv(range.at.lens,false,cam.city)
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND)
-    gl.bindVertexArray(body.id); gl.drawElements(gl.TRIANGLES,body.count,gl.UNSIGNED_INT,0)
+    gl.bindVertexArray(body.id); gl.drawElements(gl.TRIANGLES,body.main,gl.UNSIGNED_INT,0)
     gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST)
   }
   /** 水里的倒影：同一座城上下翻过来，水面在 level 那么高。 */

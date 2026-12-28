@@ -284,7 +284,7 @@ async function deepen(sky) {
   const [shape,dome,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),kind === 'phone' ? picture('layer-desktop-' + sky) : null,...shots.map(name => picture('view-' + name + '-' + sky))])
   // 镜头正在飞的时候不往显卡里搬大图，免得顿一下
   while (phase === 'fly') await new Promise(done => { landed = done })
-  if (dressed === name) scene.deepen(sky,{shape, dome, views, tone:new Float32Array(tones[sky].flat().map(v => v/255))})
+  if (dressed === name) scene.deepen(sky,{shape, dome, views, tone:new Float32Array(tones[sky].flatMap(([r,g,b,sort]) => [r/255,g/255,b/255,sort]))})
 }
 
 const alive = () => Boolean(phase ? scene?.vista.ready() : scene?.ready()) && !still && inView() && !document.hidden && !reduced.matches

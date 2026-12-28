@@ -100,9 +100,9 @@ const ramp = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3
 /** 离开第一屏的程度，0 是原样，1 是已经飞起来。 */
 export const leaving = scroll => ramp(.004,.05,scroll)
 const looks = {
-  day: {lit:[.93,.965,.985], mid:[.67,.775,.86], shade:[.34,.46,.64], low:0, sea:[.07,.24,.42], air:[.38,.52,.68], cloud:.94, stars:0, glow:0, foam:[.70,.785,.835], haze:[.50,.645,.745], cool:[.90,.94,1.08], wash:[.86,.87,1.02], calm:.92, mist:1, deep:[.030,.150,.290], shallow:[.085,.300,.450], sun:[.55,.62,.56], fog:.12, white:[.87,.925,.97], dawn:[[.48,.48,.78],[.86,.88,.97],.34,.56], steel:[.95,.985,1.05,.66]},
-  dusk: {lit:[1,.80,.68], mid:[.93,.42,.52], shade:[.40,.17,.46], low:.34, sea:[.55,.16,.42], air:[.98,.52,.50], cloud:.92, stars:.5, glow:0, foam:[.86,.55,.62], haze:[1,.62,.48], cool:[.84,.76,1.04], wash:[1,1,1], calm:1, mist:.22, deep:[.20,.045,.20], shallow:[.46,.13,.32], sun:[.55,.42,.56], fog:.12, white:[.96,.68,.70], bank:{lit:[1,.88,.76], mid:[.98,.55,.56], shade:[.40,.17,.44]}, steel:[1,1,1,1]},
-  night: {lit:[.50,.62,.92], mid:[.22,.31,.62], shade:[.06,.10,.28], low:.60, sea:[.03,.07,.22], air:[.10,.24,.52], cloud:.8, stars:.9, glow:1.1, foam:[.17,.24,.46], haze:[.12,.27,.52], cool:[.88,.96,1.08], wash:[1,1,1], calm:1, mist:.20, deep:[.012,.030,.105], shallow:[.035,.085,.22], sun:[.35,.75,.45], fog:.12, white:[.24,.34,.60], bank:{lit:[.66,.78,1], mid:[.23,.33,.66], shade:[.040,.070,.215]}, steel:[1,1,1,1]}
+  day: {lit:[.93,.965,.985], mid:[.67,.775,.86], shade:[.34,.46,.64], low:0, sea:[.07,.24,.42], air:[.38,.52,.68], cloud:.94, stars:0, glow:0, foam:[.70,.785,.835], haze:[.50,.645,.745], cool:[.90,.94,1.08], wash:[.86,.87,1.02], calm:.92, mist:1, deep:[.030,.150,.290], shallow:[.085,.300,.450], sun:[.55,.62,.56], fog:.12, white:[.87,.925,.97], dawn:[[.48,.48,.78],[.86,.88,.97],.34,.56], steel:[.95,.985,1.05,.66], beam:[1.40,1.24,1.06], side:[.10,.12,.16], lamp:[0,0,0,0]},
+  dusk: {lit:[1,.80,.68], mid:[.93,.42,.52], shade:[.40,.17,.46], low:.34, sea:[.55,.16,.42], air:[.98,.52,.50], cloud:.92, stars:.5, glow:0, foam:[.86,.55,.62], haze:[1,.62,.48], cool:[.84,.76,1.04], wash:[1,1,1], calm:1, mist:.22, deep:[.20,.045,.20], shallow:[.46,.13,.32], sun:[.55,.42,.56], fog:.12, white:[.96,.68,.70], bank:{lit:[1,.88,.76], mid:[.98,.55,.56], shade:[.40,.17,.44]}, steel:[1,1,1,1], beam:[1.62,1.42,.80], side:[.06,.05,.16], lamp:[.80,.42,.14,.34]},
+  night: {lit:[.50,.62,.92], mid:[.22,.31,.62], shade:[.06,.10,.28], low:.60, sea:[.03,.07,.22], air:[.10,.24,.52], cloud:.8, stars:.9, glow:1.1, foam:[.17,.24,.46], haze:[.12,.27,.52], cool:[.88,.96,1.08], wash:[1,1,1], calm:1, mist:.20, deep:[.012,.030,.105], shallow:[.035,.085,.22], sun:[.35,.75,.45], fog:.12, white:[.24,.34,.60], bank:{lit:[.66,.78,1], mid:[.23,.33,.66], shade:[.040,.070,.215]}, steel:[1,1,1,1], beam:[.98,.86,.62], side:[1.25,1.30,1.05], lamp:[.98,.64,.24,.95]}
 }
 for (const look of Object.values(looks)) { const n = Math.hypot(...look.sun); look.sun = look.sun.map(v => v/n) }
 // 天空图里海平线的高度，浮空城的中心、上沿和宽度
@@ -278,7 +278,7 @@ export function createScene(canvas, sheet) {
     const cam = city.camera(shot,{focus:lens(shot.fov)*height/2*(1-.10*bars(part)), middle:[width/2,height/2], width, height, sway:power*(Math.sin(time*.17)*.7+Math.sin(time*.071)*.5), lift:power*(Math.sin(time*.62)*.006+Math.sin(time*.27+1)*.003)})
     const mirrored = city.mirror(cam,sea)
     world.draw({cam, mirrored, set, look, time, power, grain, steps, map:[centre-start*span,span,stage.desktop[set.name],span*1.5], sky:{cover:shot.cover, open:shot.open, mirror:ramp(.60,.72,part)},
-      drawCity:(kind,eye) => kind === 'depth' ? city.drawRange(eye) : city.drawCity(eye,part,set,look,time,power,0,look.fog)})
+      drawCity:(kind,eye) => kind === 'depth' ? city.drawRange(eye) : city.drawCity(eye,part,set,look,time,power,0,look.fog,kind === 'body')})
   }
   /** 显卡第一次用一种画法要停下来准备。趁停在首页时分三帧先各画一遍，马上又被首页盖住，看不见。 */
   let warmed = 0
