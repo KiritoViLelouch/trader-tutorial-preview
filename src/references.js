@@ -69,6 +69,37 @@ const marketSources = {
   ]
 }
 
+// 美股第 4 章。逐条出处与适用范围见 docs/plan/U04.md。
+const settleSources = {
+  1:[
+    {label:'美证监会碎股投教',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/fractional'},
+    {label:'碎股交易说明',url:'https://www.finra.org/investors/insights/investing-fractional-shares'}
+  ],
+  2:[
+    {label:'现金账户如何付款',url:'https://www.finra.org/investors/insights/frequent-intraday-trading'},
+    {label:'两种账户',url:'https://www.finra.org/investors/investing/investment-accounts/brokerage-accounts'}
+  ],
+  3:[
+    {label:'批准令',url:'https://www.sec.gov/files/rules/sro/finra/2026/34-105226.pdf'},
+    {label:'新规与过渡期',url:'https://www.finra.org/rules-guidance/notices/26-10'},
+    {label:'新规解释',url:'https://www.finra.org/rules-guidance/notices/26-11'},
+    {label:'日内保证金问答',url:'https://www.finra.org/investors/insights/intraday-margin-requirements'},
+    {label:'规则 4210',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/4210'}
+  ],
+  4:[
+    {label:'交收周期原文',url:'https://www.sec.gov/files/rules/final/2023/34-96930.pdf'},
+    {label:'交收执行公告',url:'https://www.sec.gov/newsroom/press-releases/2023-29'},
+    {label:'交收日顺延',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11320'},
+    {label:'实施声明',url:'https://www.dtcc.com/press-releases/2024/ici-sifma-and-dtcc-comment-on-u.s.-move-to-t1'},
+    {label:'交易日归属',url:'https://www.finra.org/investors/insights/understanding-settlement-cycles'},
+    {label:'夜盘问答',url:'https://www.nyse.com/publicdocs/nyse/NYSE_Extended_Hours_Trading_FAQ.pdf'}
+  ],
+  5:[
+    {label:'未交收款周转',url:'https://www.finra.org/investors/insights/frequent-intraday-trading'},
+    {label:'搭便车交易',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/freeriding'}
+  ]
+}
+
 // 链接和核实日期来自 docs/sources.md。这里不发请求，也不加载外部内容。
 const listing = [
   {label:'米哈游 · 凤凰网科技', url:'https://tech.ifeng.com/c/8wg8zZH2CP1'},
@@ -179,6 +210,7 @@ export function sourceList(id,part) {
   if (id === 'A3') return resaleSources[part] ?? []
   if (id === 'U1') return accessSources[part] ?? []
   if (id === 'U2') return marketSources[part] ?? []
+  if (id === 'U4') return settleSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [

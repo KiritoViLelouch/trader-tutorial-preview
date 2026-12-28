@@ -1,3 +1,4 @@
+import {settleReplies} from './settle-response.js'
 import {marketReplies} from './market-response.js'
 import {accessReplies} from './access-response.js'
 import {chargesReplies} from './response-charges.js'
@@ -48,6 +49,7 @@ export const responses = {
   A4:chinaReplies,
   U1:accessReplies,
   U2:marketReplies,
+  U4:settleReplies,
   U3:usReplies,
   A1:entryReplies,
   A2:sessionReplies,
