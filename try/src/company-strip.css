@@ -1,0 +1,72 @@
+.company-strip {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.company-strip-row { display: grid; gap: 3px; min-inline-size: 0; }
+.company-strip-labels {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 6px;
+}
+.company-strip-track {
+  position: relative;
+  block-size: 15px;
+  margin-inline: 2px;
+  background: linear-gradient(to right, var(--control) 25%, transparent 25%);
+}
+.company-strip-track > span { position: absolute; }
+.company-strip-axis {
+  position: relative;
+  margin-inline: 2px;
+  line-height: 1.1;
+}
+.company-strip-axis span:first-child {
+  display: block;
+  inline-size: 25%;
+  text-align: center;
+}
+.company-strip-axis span:last-child {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 25%;
+  transform: translateX(-50%);
+}
+.company-strip-kept,
+.company-strip-loss,
+.company-strip-cut {
+  inset-block: 1px;
+  box-sizing: border-box;
+}
+.company-strip-kept {
+  border: 1px solid var(--ink);
+  background: var(--selected);
+}
+.company-strip-cut {
+  border: 1px dashed var(--edge);
+  border-inline-start: 0;
+  background: var(--surface);
+}
+.company-strip-loss {
+  border: 1px solid var(--cancel);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 3px, var(--cancel) 3px 4px);
+}
+.company-strip-zero {
+  inset-block: 0;
+  inset-inline-start: 25%;
+  border-inline-start: 1px solid var(--edge);
+}
+.company-strip-edge {
+  inset-block: 0;
+  inline-size: 2px;
+  background: var(--ink);
+  transform: translateX(-50%);
+}

@@ -1,0 +1,162 @@
+import {el} from './dom.js'
+import {quote} from './simulation.js'
+import {chart, largeNumber, ledger, money, priceTag, range, setNumber, svg} from './widgets.js'
+
+const minLimit = 110
+const maxLimit = 130
+const top = 14
+const bottom = 84
+const y = price => top + (maxLimit - price) / (maxLimit - minLimit) * (bottom - top)
+const pct = value => value + '%'
+const displayPrice = value => money(value) + ' 元'
+
+/** @param {ReturnType<typeof quote>} book */
+function quoteTable(book) {
+  const details = el('details', 'limit-quote-details')
+  const table = el('table', 'widget-ledger-table')
+  table.setAttribute('aria-label', '模拟报价与可买股数')
+  const head = table.createTHead().insertRow()
+  for (const name of ['报价次序', '卖家要价（元）', '可买（股）']) {
+    const cell = el('th', '', name)
+    cell.scope = 'col'
+    head.append(cell)
+  }
+  const body = table.createTBody()
+  book.prices.forEach((price, index) => {
+    const row = body.insertRow()
+    const number = el('th', '', String(index + 1))
+    number.scope = 'row'
+    row.append(number, el('td', '', money(price)), el('td', '', String(book.sizes[index])))
+  })
+  details.append(el('summary', '', '查看 10 个报价和可买股数'), table)
+  return details
+}
+
+/** @param {{limit?:number}} state @param {()=>void} save */
+export function limitOrder(state, save) {
+  const outer = el('div', 'widget-split')
+  const main = el('div')
+  const card = el('div', 'widget-card')
+  const topLine = el('p', 'limit-summary')
+  const result = el('div')
+  const reading = el('div', 'widget-result-line')
+  const amount = largeNumber(0)
+  const diagram = el('div', 'limit-chart')
+  const axes = chart('', 'limit-axes')
+  const trend = chart('', 'limit-trend')
+  const labels = chart('', 'limit-chart-axis')
+  for (const layer of [axes, trend, labels]) layer.setAttribute('aria-hidden', 'true')
+  diagram.setAttribute('role', 'img')
+  const flag = el('div', 'limit-flag')
+  const tag = priceTag(120)
+  flag.append(tag)
+  diagram.append(axes, trend, labels, flag)
+  result.setAttribute('aria-live', 'polite')
+  result.setAttribute('aria-atomic', 'true')
+  reading.append(amount)
+  result.append(topLine, reading)
+  const firstBook = quote('base', maxLimit)
+  const first = firstBook.prices[0]
+  const lowest = Math.min(...firstBook.prices)
+  const lowIndex = firstBook.prices.indexOf(lowest)
+  const x = index => pct(index / (firstBook.prices.length - 1) * 100)
+  const lineLabels = [130, 125, 120, 115, 110]
+  const receipt = ledger('成交回报', '单位为元')
+  const limitControl = range({
+    label: '最高买价', min: minLimit, max: maxLimit, step: 0.5,
+    value: Number.isFinite(state.limit) ? state.limit : 120, format: displayPrice,
+    stepper: true, showValue: false, onInput: update
+  })
+  const explanation = el('p', 'widget-note')
+  card.append(result, diagram, limitControl.node)
+  main.append(card, el('p', 'widget-note', '模拟数据。上下拖动价格牌，或用滑块和加减按钮调价。只在一个实际给出的报价上成交。'), quoteTable(firstBook))
+  receipt.node.append(explanation)
+  outer.append(main, receipt.node)
+
+  /** @param {number} limit */
+  function render(limit) {
+    const book = quote('base', limit)
+    const filled = book.price !== null
+    const status = !filled ? '未成交' : book.qty === book.requested ? '全部成交' : '部分成交'
+    topLine.textContent = filled
+      ? '第 ' + (book.index + 1) + ' 个报价成交 ' + book.qty + ' 股'
+      : '未成交，最低报价离你的限价还差'
+    setNumber(amount, filled ? book.price : lowest - limit, {unit: filled ? '元 / 股' : '元'})
+    tag.textContent = money(limit)
+    flag.style.setProperty('--limit-y', pct(y(limit)))
+    diagram.setAttribute('aria-label',
+      '模拟报价首个 ' + displayPrice(first) + '，最低 ' + displayPrice(lowest) +
+      '。最高买价 ' + displayPrice(limit) + '，' + topLine.textContent)
+    axes.replaceChildren(
+      ...lineLabels.map(price => svg('line', {
+        x1: 0, x2: '100%', y1: pct(y(price)), y2: pct(y(price)), class: 'chart-grid'
+      }))
+    )
+    labels.replaceChildren(
+      svg('text', {x: 0, y: 19, class: 'chart-tick'}, '首个报价 ' + money(first)),
+      svg('text', {x: 0, y: '95%', class: 'chart-tick'}, '第 1 个报价'),
+      svg('text', {x: '100%', dx: -70, y: '95%', 'text-anchor': 'end', class: 'chart-tick'}, '第 ' + book.prices.length + ' 个报价'),
+      ...lineLabels.filter(price => Math.abs(price - limit) >= 4).map(price => svg('text', {
+        x: '100%', dx: -2, y: pct(y(price)), dy: 4, 'text-anchor': 'end', class: 'chart-tick'
+      }, String(price)))
+    )
+    trend.replaceChildren(
+      svg('line', {x1: 0, x2: 0, y1: 24, y2: pct(y(first)), class: 'chart-reference'}),
+      ...book.prices.slice(1).map((price, index) => svg('line', {
+        x1: x(index), x2: x(index + 1), y1: pct(y(book.prices[index])), y2: pct(y(price)),
+        class: filled && index >= book.index ? 'trend-after' : 'trend-before'
+      })),
+      svg('circle', {cx: 0, cy: pct(y(first)), r: 4, class: 'chart-hollow'})
+    )
+    const index = filled ? book.index : lowIndex
+    const price = filled ? book.price : lowest
+    const anchor = index < 4 ? 'start' : 'end'
+    trend.append(
+      svg('circle', {cx: x(index), cy: pct(y(price)), r: 7, class: filled ? 'chart-dot' : 'chart-hollow'}),
+      svg('text', {
+        x: x(index), y: pct(y(price)), dx: anchor === 'start' ? 9 : -9,
+        dy: 23, 'text-anchor': anchor, class: 'chart-label'
+      }, (filled ? '成交 ' : '最低 ') + money(price))
+    )
+    receipt.update([
+      {label: '委托', value: '限价买入 ' + book.requested + ' 股'},
+      {label: '最高买价', value: money(limit)},
+      {label: '成交价', value: filled ? money(book.price) : '–'},
+      {label: '首次成交时点', value: filled ? '第 ' + (book.index + 1) + ' 个报价' : '–'},
+      {label: '成交股数', value: book.qty + ' 股'},
+      {label: '剩余股数', value: (book.requested - book.qty) + ' 股'},
+      {label: '付出（练习不计费用）', value: money(book.amount), total: true}
+    ])
+    explanation.textContent = filled
+      ? status + '。该报价有 ' + book.sizes[book.index] + ' 股可买。模拟在这一笔报价停下。'
+      : status + '。这 10 个报价里，卖家要的价格都高于你的限价。'
+  }
+
+  /** @param {number} value */
+  function update(value) {
+    const next = limitControl.set(value)
+    render(next)
+    if (state.limit !== next) {
+      state.limit = next
+      save()
+    }
+  }
+
+  let startY = 0
+  let startValue = 0
+  tag.addEventListener('pointerdown', event => {
+    if (!event.isPrimary || event.button !== 0) return
+    startY = event.clientY
+    startValue = limitControl.input.valueAsNumber
+    tag.setPointerCapture(event.pointerId)
+    event.preventDefault()
+  })
+  tag.addEventListener('pointermove', event => {
+    if (!tag.hasPointerCapture(event.pointerId)) return
+    const height = diagram.getBoundingClientRect().height * (bottom - top) / 100
+    if (height > 0) update(startValue - (event.clientY - startY) / height * (maxLimit - minLimit))
+  })
+
+  render(limitControl.input.valueAsNumber)
+  return outer
+}

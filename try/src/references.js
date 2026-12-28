@@ -1,0 +1,214 @@
+import {el} from './dom.js'
+
+// 链接和核实日期来自 docs/sources.md。这里不发请求，也不加载外部内容。
+const listing = [
+  {label:'米哈游 · 凤凰网科技', url:'https://tech.ifeng.com/c/8wg8zZH2CP1'},
+  {label:'库洛游戏和腾讯 · DoNews', url:'https://www.donews.com/news/detail/1/4627054.html'},
+  {label:'库洛游戏和腾讯 · Gematsu', url:'https://www.gematsu.com/2024/11/tencent-acquires-majority-stake-in-kuro-games'},
+  {label:'小说出版 · KADOKAWA', url:'https://www.kadokawa.co.jp/topics/3116/'},
+  {label:'东京上市 · ITmedia', url:'https://www.itmedia.co.jp/business/spv/2410/20/news001_4.html'},
+  {label:'讲谈社 · 东洋经济', url:'https://toyokeizai.net/articles/-/771605'}
+]
+
+const mainland = [
+  {label:'上交所 · 交易规则第 2.4、3.1、3.3 节',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  {label:'深交所 · 交易规则第 3.1、3.3 节',url:'https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf'}
+]
+const dailyLimits = [
+  ...mainland,
+  {label:'上交所 · 主板 ST、*ST 新比例',url:'https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml'},
+  {label:'北交所涨跌幅 · 权限对照页（转述）',url:'https://stockinsky.com/trading-rules/permissions'}
+]
+const volatility = [
+  {label:'美国金融业监管局 · 个股暂停与全市场熔断',url:'https://www.finra.org/investors/insights/guardrails-market-volatility'}
+]
+const luld = {label:'美国限价计划 · 触线、退出与暂停（12 月 28 日核实）',url:'https://www.luldplan.com/'}
+const archives = [
+  {label:'英特尔 · 2024 年 8 月 2 日（路透，经雅虎转述）',url:'https://sg.finance.yahoo.com/news/intel-shares-set-record-28-170652330.html'},
+  {label:'英伟达 · 2025 年 1 月 27 日（路透，经 Dawn 转述）',url:'https://www.dawn.com/news/1888233'},
+  {label:'英伟达 · 2025 年 1 月 27 日（彭博转述）',url:'https://www.bloomberg.com/news/articles/2025-01-27/asml-sinks-as-china-ai-startup-triggers-panic-in-tech-stocks'}
+]
+const hours = {label:'纽约证券交易所 · 交易时段（转述）',url:'https://www.nyse.com/markets/hours-calendars'}
+const comparison = [
+  ...mainland,...volatility,luld,
+  {label:'新华网 · 卖出时的印花税（转述）',url:'https://www.news.cn/2023-08/28/c_1212260850.htm'},
+  hours,
+  {label:'美国金融业监管局 · 日内买卖通知（转述）',url:'https://www.finra.org/rules-guidance/notices/26-10'},
+  {label:'美国证监会 · 监管费（转述）',url:'https://www.sec.gov/rules-regulations/fee-rate-advisories/2026-2'}
+]
+
+export const annualRelease = {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'}
+
+const candlesticks = {
+  label:'StockCharts，蜡烛图基础',
+  url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'
+}
+
+/** 给课文和资料检查共用，避免另抄一份网址。 */
+export function sourceList(id,part) {
+  if (id === 'F15') {
+    if (part===1 || part===2) return [
+      {label:'StockCharts，移动平均线',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'}
+    ]
+    if (part===3) return [
+      {label:'StockCharts，支撑与压力',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/support-and-resistance'}
+    ]
+    if (part===4) return [
+      {label:'Brock、Lakonishok、LeBaron，1992 摘要',url:'https://ideas.repec.org/a/bla/jfinan/v47y1992i5p1731-64.html'},
+      {label:'Marshall、Young、Rose，2007 摘要',url:'https://ideas.repec.org/a/ris/jofitr/0834.html'}
+    ]
+  }
+  if (id === 'F14') {
+    if (part === 4) return [
+      {label:'Investopedia，成交量的定义',url:'https://www.investopedia.com/terms/v/volume.asp'}
+    ]
+    if (part === 3) return [candlesticks,
+      {label:'Investopedia，昨收及其用途',url:'https://www.investopedia.com/terms/p/previousclose.asp'}
+    ]
+    if (part === 1 || part === 2) return [candlesticks]
+  }
+  if (id === 'F13' && part === 3) return [
+    {label:'经济增长与需求',url:'https://www.rba.gov.au/education/resources/explainers/economic-growth.html'},
+    {label:'Damodaran，周期企业',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'}
+  ]
+  if (id === 'F13' && part === 2) return [
+    {label:'澳洲储备银行，通胀的成因',url:'https://www.rba.gov.au/education/resources/explainers/causes-of-inflation.html'}
+  ]
+  if (id === 'F13' && part === 1) return [
+    {label:'澳洲储备银行，货币政策传导',url:'https://www.rba.gov.au/education/resources/explainers/the-transmission-of-monetary-policy.html'}
+  ]
+  if (id === 'F12' && part === 6) return [
+    {label:'现值的定义与计算',url:'https://www.investopedia.com/terms/p/presentvalue.asp'}
+  ]
+  if (id === 'F12' && part === 5) return [
+    {label:'SEC 报表指南',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'市盈率',url:'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/pe.html'}
+  ]
+  if (id === 'F12' && part === 4) return [
+    {label:'市销率',url:'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/ps.html'},
+    {label:'SEC 报表指南',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'}
+  ]
+  if (id === 'F12' && part === 3) return [
+    {label:'市净率',url:'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/pbv.html'}
+  ]
+  if (id === 'F12' && part === 2) return [
+    {label:'SEC 报表指南',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'周期企业',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'},
+    {label:'市净率',url:'https://pages.stern.nyu.edu/~adamodar/New_Home_Page/lectures/pbv.html'}
+  ]
+  if (id === 'F12' && part === 1) return [
+    {label:'IAS 33 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ias-33-earnings-per-share/'},
+    {label:'SEC 报表指南',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'}
+  ]
+  if (id === 'F11' && part === 9) return [
+    {label:'IFRS 15 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/'}
+  ]
+  if (id === 'F11' && part === 8) return [
+    {label:'ROE 定义与算例',url:'https://www.investopedia.com/terms/r/returnonequity.asp'}
+  ]
+  if (id === 'F11' && part === 7) return [
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'IFRS 15 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/'}
+  ]
+  if (id === 'F11' && part === 6) return [
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'}
+  ]
+  if (id === 'F11' && part === 5) return [
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'IFRS 15 概要',url:'https://www.ifrs.org/issued-standards/list-of-standards/ifrs-15-revenue-from-contracts-with-customers/'}
+  ]
+  if (id === 'F11' && part === 4) return [
+    {label:'Damodaran，周期企业估值，第 2 至 4 页',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'}
+  ]
+  if (id === 'F11' && part === 3) return [
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'},
+    {label:'CFI，利润率',url:'https://corporatefinanceinstitute.com/resources/accounting/profit-margin/'}
+  ]
+  if (id === 'F11' && part === 2) return [
+    {label:'FINRA，如何了解一家企业',url:'https://www.finra.org/investors/investing/investment-products/stocks/evaluating-stocks'}
+  ]
+  if (id === 'F11' && part === 1) return [
+    annualRelease,
+    {label:'AMD',url:'https://www.amd.com/en/products/processors/desktops/ryzen.html'},
+    {label:'英特尔',url:'https://www.intel.com/content/www/us/en/products/details/processors.html'},
+    {label:'闪迪',url:'https://www.sandisk.com/products/ssd/internal-ssd'},
+    {label:'SEC，读财务报表',url:'https://www.sec.gov/about/reports-publications/investorpubsbegfinstmtguide'}
+  ]
+  if (id === 'F10' && part === 5) return [
+    {label:'Investor.gov，恢复分配比例',url:'https://www.investor.gov/introduction-investing/getting-started/asset-allocation'}
+  ]
+  if (id === 'F10' && part === 4) return [
+    {label:'Investor.gov，定期定额',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/dollar-cost-averaging'},
+    {label:'FINRA，定投的取舍',url:'https://www.finra.org/investors/insights/dollar-cost-averaging'}
+  ]
+  if (id === 'F10' && part === 3) return [
+    {label:'澳洲储备银行，通胀的衡量',url:'https://www.rba.gov.au/education/resources/explainers/inflation-and-its-measurement.html'}
+  ]
+  if (id === 'F10' && part === 2) return [
+    {label:'Investor.gov，费用',url:'https://www.investor.gov/introduction-investing/getting-started/understanding-fees'}
+  ]
+  if (id === 'F10' && part === 1) return [
+    {label:'Investor.gov，复利',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/compound-interest'}
+  ]
+  if (id === 'F9' && part === 5) return [
+    {label:'Investor.gov，资产分配',url:'https://www.investor.gov/introduction-investing/getting-started/asset-allocation'},
+    {label:'债券问答',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/bonds-or-fixed-income-products/bonds'}
+  ]
+  if (id === 'F9' && part === 4) return [
+    {label:'FINRA，集中风险',url:'https://www.finra.org/investors/insights/concentration-risk'},
+    {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'},
+    {label:'AMD 桌面处理器',url:'https://www.amd.com/en/products/processors/desktops/ryzen.html'},
+    {label:'英特尔处理器',url:'https://www.intel.com/content/www/us/en/products/details/processors.html'},
+    {label:'闪迪 2025 年公告',url:'https://www.sandisk.com/company/newsroom/press-releases/2025/sandisk-celebrates-nasdaq-listing-after-completing-separation'}
+  ]
+  if (id === 'F9' && part === 3) return [
+    {label:'Investor.gov，指数基金',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-4'},
+    {label:'Investor.gov，ETF',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-2'}
+  ]
+  if (id === 'F9' && part === 2) return [
+    {label:'中证指数，沪深300指数',url:'https://www.csindex.com.cn/#/indices/family/detail?indexCode=000300'},
+    {label:'Investor.gov，指数基金',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-4'}
+  ]
+  if (id === 'F9' && part === 1) return [
+    {label:'FINRA，集中风险',url:'https://www.finra.org/investors/insights/concentration-risk'},
+    {label:'Bessembinder，2018 摘要',url:'https://econpapers.repec.org/RePEc:eee:jfinec:v:129:y:2018:i:3:p:440-457'}
+  ]
+  if (id === 'F1' && part === 1) return [
+    {label:'深圳证监局 · 私发下载链接与查询办法',url:'https://www.csrc.gov.cn/shenzhen/c105615/c7638512/content.shtml'},
+    {label:'浙江证监局 · 假平台上的数字',url:'https://www.csrc.gov.cn/zhejiang/c105670/c7633555/content.shtml'},
+    {label:'四川证监局 · 领课进群的真实案例',url:'https://www.csrc.gov.cn/sichuan/c106369/c7561746/content.shtml'},
+    {label:'重庆证监局 · 非法荐股',url:'https://www.csrc.gov.cn/chongqing/c106400/c7678018/content.shtml'}
+  ]
+  if (id === 'F6' && part === 4) return [
+    {label:'Barber、Odean（2000）· 论文摘要',url:'https://ideas.repec.org/a/bla/jfinan/v55y2000i2p773-806.html'}
+  ]
+  if (id === 'U3') {
+    if (part === 1) return [hours,...volatility,...archives]
+    if (part === 4) return [hours,{label:'美国金融业监管局 · 常规时段以外的买卖',url:'https://www.finra.org/investors/insights/extended-hours-trading'}]
+    if (part === 2) return [luld,...volatility]
+    return volatility
+  }
+  if (id === 'A4') return part === 1 ? dailyLimits : mainland
+  if (id === 'compare') return comparison
+  if (id === 'F2' && part === 6) return listing
+  return []
+}
+
+/** @param {string} id @param {number} [part] */
+export function references(id,part = 1) {
+  const items = sourceList(id,part)
+  if (!items.length) return null
+  const notes = el('details','sources')
+  const day = ['F1','F9','F10','F11','F12','F13','F14','F15'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const checked = '2026 年 12 月 ' + day + ' 日'
+  notes.append(el('summary','','资料来源 · ' + checked + '核实'))
+  for (const {label,url} of items) {
+    const target = el('a','text-link',label)
+    target.href = url
+    target.rel = 'noreferrer'
+    target.target = '_blank'
+    target.setAttribute('aria-label',label + '，在新窗口打开')
+    notes.append(target,el('br'))
+  }
+  return notes
+}

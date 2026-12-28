@@ -1,0 +1,48 @@
+import {linesUnit} from './lines.js'
+import {candleUnit} from './candle-unit.js'
+import {economy} from './economy.js'
+import {pricing} from './pricing.js'
+import {upper,lower} from './company.js'
+import {timing} from './timing.js'
+import {basket} from './basket.js'
+import {findChapter, readingOrder} from './catalog.js'
+import {basics} from './money-basics.js'
+import {price} from './price.js'
+import {orders} from './orders.js'
+import {costs, falling} from './holdings.js'
+import {returns} from './returns.js'
+import {us} from './us.js'
+import {china} from './china.js'
+import {compare} from './compare.js'
+import {tea} from './tea.js'
+import {risk} from './risk.js'
+
+/** @type {Record<string, import('./story.js').Unit>} */
+export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:{...upper,parts:{...upper.parts,...lower.parts}}, F12:pricing, F13:economy, F14:candleUnit, F15:linesUnit, compare, A4:china, U3:us}
+
+export const available = id => Object.hasOwn(units, id)
+
+export function partsOf(id) {
+  return available(id) ? readingOrder(findChapter(id)).filter(part => units[id].parts[part]) : []
+}
+
+/** 分篇只切换这次学习的范围。小节存档仍用原来的章号和节号。 */
+export function bookUnit(book) {
+  if (book.key==='F11/1') return upper
+  if (book.key==='F11/2') return lower
+  return units[book.id]
+}
+
+export function paperQuestions(chapter, book) {
+  const unit = bookUnit(book)
+  const questions = (unit.quizParts ?? book.parts).map(part=>({
+    topic:chapter.sections[part-1],part,quiz:unit.parts[part].quiz
+  }))
+  // 题号与回看小节分开。两道考利息的题可以隔开复习。
+  for (const extra of unit.extraQuiz ?? []) {
+    if (extra.position) questions.splice(extra.position-1,0,extra)
+    else questions.push(extra)
+  }
+  if (book.label) questions.sort((a,b)=>a.part-b.part)
+  return questions
+}

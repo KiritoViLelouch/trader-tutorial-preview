@@ -1,0 +1,187 @@
+.candle-chart {
+  --candle-axis-width: 0px;
+  --candle-center: 50%;
+  --candle-body-width: 24px;
+  position: relative;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin-inline: auto;
+  block-size: 215px;
+  color: var(--ink);
+  background: var(--surface);
+  box-shadow: inset 0 0 0 1px var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.candle-chart-labelled { --candle-axis-width: 24px; }
+.candle-plot {
+  position: absolute;
+  inset-block: 26px 24px;
+  inset-inline: var(--candle-axis-width) 0;
+}
+.candle-axis {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.candle-tick {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 1px;
+  background: var(--line);
+}
+.candle-tick-label {
+  position: absolute;
+  inset-inline-end: calc(100% + 4px);
+  inset-block-start: 0;
+  transform: translateY(-50%);
+  white-space: nowrap;
+  font-size: 0.75rem;
+  line-height: 1;
+}
+.candle-marks, .candle-layer, .candle-tape, .candle-trail {
+  position: absolute;
+  inset: 0;
+}
+.candle-marks { pointer-events: none; }
+.candle-wick, .candle-body {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  inset-inline-start: var(--candle-center);
+  transform: translateX(-50%);
+}
+.candle-wick { inline-size: 2px; background: var(--ink); }
+.candle-body {
+  inline-size: var(--candle-body-width);
+  min-block-size: 2px;
+  border: 2px solid var(--ink);
+  background: var(--surface);
+}
+.candle-body[data-shape=solid] { background: var(--ink); }
+.candle-body[data-shape=flat] {
+  transform: translate(-50%, -50%);
+  border: 0;
+  background: var(--ink);
+}
+
+.candle-trail { width: 100%; height: 100%; overflow: visible; pointer-events: none; }
+.candle-trail[hidden] { display: none; }
+.candle-trail polyline { fill: none; stroke: var(--edge); stroke-width: 1.5; }
+.candle-tape { margin: 0; padding: 0; list-style: none; }
+.candle-ticket {
+  position: absolute;
+  display: grid;
+  justify-items: center;
+  min-inline-size: 38px;
+  padding: 1px 3px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--edge);
+  border-block-end-style: dashed;
+  background: var(--control);
+  white-space: nowrap;
+}
+.candle-ticket-price { font-size: var(--label); font-weight: 700; line-height: 1.2; }
+.candle-ticket-order { font-size: 0.6875rem; line-height: 1.35; }
+
+.candle-layer { --candle-lane: max(46px, 19%); pointer-events: none; }
+.candle-level { position: absolute; inset-inline: 0; block-size: 0; }
+.candle-level[data-price=low] { --candle-x: calc(var(--candle-lane) * .5); }
+.candle-level[data-price=open] { --candle-x: calc(var(--candle-lane) * 1.5); }
+.candle-level[data-price=close] { --candle-x: calc(100% - var(--candle-lane) * 1.5); }
+.candle-level[data-price=high] { --candle-x: calc(100% - var(--candle-lane) * .5); }
+.candle-guide {
+  position: absolute;
+  inset-inline: var(--candle-x) 50%;
+  border-block-start: 1px dashed var(--edge);
+}
+.candle-level:is([data-price=high],[data-price=close]) .candle-guide {
+  inset-inline: 50% calc(100% - var(--candle-x));
+}
+.candle-level[data-selected] .candle-guide {
+  border-block-start: 1px solid var(--ink);
+  z-index: 1;
+}
+.candle-price {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inset-inline-start: var(--candle-x);
+  inline-size: 44px;
+  min-block-size: 24px;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1;
+  white-space: nowrap;
+}
+.candle-editor[data-mode=edit] .candle-price {
+  border: 2px solid transparent;
+  outline: 1px solid var(--edge);
+  outline-offset: -3px;
+  background: var(--control);
+  background-clip: padding-box;
+  min-block-size: 44px;
+  cursor: ns-resize;
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+}
+.candle-editor[data-mode=edit] .candle-level[data-selected] .candle-price {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+  font-weight: 700;
+}
+.candle-editor[data-mode=edit] .candle-price:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 0;
+}
+
+.candle-unit {
+  position: absolute;
+  inset: 2px auto auto 4px;
+  font-size: var(--label);
+  line-height: 1.1;
+  pointer-events: none;
+}
+@media (max-width: 40rem) {
+  .candle-editor .candle-chart {
+    --candle-body-width: 38px;
+    block-size: 260px;
+  }
+}
+
+/* 给图和手指保留空间，缩短相邻操作间的空白。 */
+.lesson:has(.candle-chart) {
+  --inset: 10px;
+  --between: 14px;
+  --tight: 6px;
+  --reader-end: 14px;
+}
+
+/* 课前回想与动手图同页。公式挨着答案，窄屏放不下时照常分行。 */
+@media (min-width: 23rem) and (max-width: 40rem) {
+  .lesson:has(.candle-editor) .recall .number-task {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 8.75rem);
+    gap: var(--tight);
+    align-items: center;
+  }
+  .lesson:has(.candle-editor) .recall .number-task > p:first-child { grid-column: 1 / -1; }
+  .lesson:has(.candle-editor) .recall .note { margin: 0; }
+  .lesson:has(.candle-editor) .recall .widget-number-field { min-inline-size: 0; }
+}
+@media (max-width: 40rem) {
+  .lesson:has(.candle-editor) {
+    --inset: 8px;
+    --between: 12px;
+    --tight: 5px;
+    --caption-gap: 5px;
+    --reader-end: 12px;
+  }
+}

@@ -1,0 +1,369 @@
+import {el, link, jump} from './dom.js'
+import {db, save, snapshot} from './store.js'
+import {chapterPage, historyPage} from './outline.js'
+import {forkPage} from './fork.js'
+import {mapPage} from './atlas.js'
+import {findChapter, studyPath, volumeFor, volumeByKey} from './catalog.js'
+import {progress, oldPath, restoreTools, storyPath, rememberPlace} from './progress.js'
+import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
+import {units, available, bookUnit, partsOf} from './units.js'
+import {exam, predict, independent} from './assessment.js'
+import {feedback} from './tasks.js'
+import {endings} from './ending.js'
+import {decisionSheet} from './decision.js'
+import {vignette} from './story-end.js'
+import {pricingArt} from './pricing-art.js'
+import {moveWindow} from './rolling-art.js'
+import {compareLevel} from './level-art.js'
+import {drawLevels} from './pivot-art.js'
+import {testEvidence} from './evidence-art.js'
+import {candleArt} from './candle-art.js'
+import {economyArt} from './economy-art.js'
+import {companyArt} from './company-art.js'
+import {timingArt} from './timing-art.js'
+import {basketArt} from './basket-art.js'
+import {usArt} from './us-art.js'
+import {chinaArt} from './china-art.js'
+import {pnlArt} from './pnl-art.js'
+import {stockArt} from './stock-art.js'
+import {listingArt} from './listing-art.js'
+import {works} from './tea.js'
+import {revisit,followReview} from './revisit.js'
+import {references} from './references.js'
+import {practice} from './practice.js'
+import {radioOptions} from './widgets.js'
+import {portfolio, averaging, compareAveraging} from './portfolio.js'
+import {reactionArt, disciplineArt} from './discipline-art.js'
+import {scamPanels, caseNote, verifyNote} from './money-basics.js'
+import {scamArt} from './scam-art.js'
+import {envelopesArt, runwayArt, debtArt, carArt, sleepArt, personalRisk} from './cash-art.js'
+import {negotiate, tapeArt, offersArt, wholeCompany} from './price-art.js'
+import {expectationArt} from './expectation-art.js'
+import {news} from './price.js'
+import {tripsArt} from './fee-art.js'
+import {limitOrder} from './limit.js'
+import {depth, stopDemo} from './execution.js'
+import {toolbox} from './workshop.js'
+
+import {applyPalette, bindMenu, openMenu} from './menu.js'
+import {home, refreshBar} from './hud.js'
+import {startSky, sceneChanged} from './sky.js'
+import {showWindow, remember, restore} from './window.js'
+
+const main = document.getElementById('page')
+const cover = document.getElementById('home')
+const win = document.querySelector('.win')
+const rail = document.querySelector('.shortcuts-rail')
+const skip = document.querySelector('.skip-link')
+
+function settings() {
+  const page = el('section','narrow')
+  page.append(el('h1','','涨跌配色'),
+    el('p','lead','共同基础用实心和空心区分赚亏。默认 A 股红涨绿跌，美股绿涨红跌。改配色只影响这两个板块。'),
+    radioOptions('palette',[
+      {value:'',label:'跟随课程'},
+      {value:'us',label:'绿涨红跌'},
+      {value:'cn',label:'红涨绿跌'}
+    ],{letters:false,value:db.palette || '',onChange:value => {
+      snapshot('palette',value)
+      applyPalette()
+    }}),link('0','返回学习 →','text-link'))
+  return page
+}
+
+/** @param {import('./story.js').Section} lesson
+ * @param {import('./progress.js').SectionProgress} record @param {number} part */
+function activity(lesson, record, part, id) {
+  const spec = lesson.activity
+  if (typeof spec === 'function') return spec(record.art ??= {},save)
+  if (spec === 'race') return forkPage(record)
+  if (spec === 'scam') return scamArt(record.art ??= {},save,scamPanels)
+  if (spec === 'envelopes') return envelopesArt(record.art ??= {},save)
+  if (spec === 'runway') return runwayArt(record.art ??= {},save)
+  if (spec === 'debt') return debtArt(record.art ??= {},save)
+  if (spec === 'car') return carArt(record.art ??= {},save)
+  if (spec === 'sleep') return sleepArt(record.art ??= {},save)
+  if (id === 'F7' && part === 3) {
+    const limit = db.study?.['F1/6']?.art?.limit
+    if (Number.isSafeInteger(limit) && limit >= 0) return personalRisk(record,limit,save)
+  }
+  if (spec === 'negotiate') return negotiate(record.art ??= {},save)
+  if (spec === 'tape') return tapeArt(record.art ??= {},save)
+  if (spec === 'offers') return offersArt(record.art ??= {},save)
+  if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
+  if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
+  if (spec === 'pricing') return pricingArt[part](record.art ??= {},save)
+  if (spec === 'lines') {
+    const lab = {1:moveWindow,2:compareLevel,3:drawLevels,4:testEvidence}
+    return lab[part](record.art ??= {},save)
+  }
+  if (spec === 'candles') return candleArt[part](record.art ??= {},save)
+  if (spec === 'economy') return economyArt[part](record.art ??= {},save)
+  if (spec === 'company') return companyArt[part](record.art ??= {},save)
+  if (spec === 'timing') return timingArt(part,record.art ??= {},save)
+  if (spec === 'basket') return basketArt(part,record.art ??= {},save)
+  if (spec === 'us') return usArt(part,record.art ??= {},save)
+  if (spec === 'china') return chinaArt(part,record.art ??= {},save)
+  if (spec === 'pnl') return pnlArt(part,record.art ??= {},save)
+  if (spec === 'stock') return stockArt(part, record.art ??= {}, save)
+  if (spec === 'listing') return listingArt(record.art ??= {},save,works)
+  if (spec === 'portfolio') return portfolio(db['position-base'] ??= {}, save)
+  if (spec === 'averaging') return averaging(db['position-base'] ??= {}, save)
+  if (spec === 'compareAveraging') return compareAveraging(db['position-base'] ??= {}, save)
+  if (spec === 'reaction') return reactionArt(record.art ??= {},save)
+  if (spec === 'discipline') return disciplineArt(record.art ??= {},save)
+  if (spec === 'rounds') return tripsArt(record.art ??= {},save)
+  if (spec === 'limit') return limitOrder(db['chart-base'] ??= {}, save)
+  if (spec === 'depth') return depth()
+  if (spec === 'stop') return stopDemo()
+  return practice(spec, record, save)
+}
+
+/** @param {import('./catalog.js').Chapter} chapter @param {number} part */
+function readSection(chapter, part) {
+  const {id} = chapter
+  const book = volumeFor(id,part)
+  const unit = bookUnit(book)
+  const lesson = unit.parts[part]
+  const record = progress(db,id,part)
+  const answers = answerRecord(db,id,part,record)
+  const trip = db.reviewTrip
+  if (!trip) rememberPlace(db,{id,part})
+  save()
+  if (lesson.activity === 'race') return activity(lesson,record,part,id)
+  const page = el('article','lesson')
+  const intro = el('header','measure')
+  const first = book.parts[0] === part
+  if (first) {
+    intro.append(el('p','lead',unit.intro ?? chapter.goal + '。'))
+    const recall = el('details','recall')
+    if (lesson.remember) recall.classList.add('short-options')
+    recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
+    if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
+    else intro.append(recall)
+  }
+  if (lesson.remember) {
+    const bridge = el('p','bridge',lesson.remember)
+    for (const target of [lesson.review,lesson.related]) {
+      if (target) bridge.append(' ',revisit(target,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
+    }
+    intro.append(bridge)
+  }
+  intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
+    el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  const instruction = el('p','instruction',lesson.action)
+  const lab = el('div','lab')
+  const outcome = el('div','measure outcome')
+  const reason = el('details','reason')
+  const verdict = el('strong')
+  const explanation = el('p')
+  reason.append(el('summary','',lesson.remember ? '看完，核对刚才的猜想' : '看原因'),verdict,explanation,el('p','why',lesson.why))
+  let finalCase
+  function updateReason() {
+    // 先猜，再展示算式和账户结果。四个自带猜题的控件自行分步揭晓。
+    const waiting = !lesson.integratedGuess && answers.guess == null
+    instruction.hidden = lab.hidden = outcome.hidden = waiting
+    if (finalCase) finalCase.hidden = waiting
+    if (waiting) return
+    if (lesson.remember) {
+      outcome.hidden = !record.tried
+      reason.hidden = !record.tried || !!record.art?.filling
+    }
+    if (lesson.activity === 'listing') {
+      outcome.hidden = Object.keys(record.art?.listing ?? {}).length < works.length
+    } else if (id === 'F2' && part === 4) {
+      outcome.hidden = Object.keys(record.art?.can ?? {}).length < 5
+    } else if (lesson.activity === 'reaction') {
+      outcome.hidden = record.art?.later == null
+    }
+    if (lesson.activity === 'expectation') {
+      const art = record.art
+      outcome.hidden = !art?.expectationRevealed?.[art?.expectationVariant ?? 0]
+      // 先留出比较两个数的机会，由读者自己点开原因。
+      reason.open = false
+      return
+    }
+    if (!lesson.integratedGuess && answers.guess != null) {
+      const mark = feedback(lesson.guess,answers.guess)
+      verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
+      explanation.textContent = lesson.guess.why
+    }
+    if (record.tried && !lesson.integratedGuess) reason.open = true
+  }
+  if (!lesson.integratedGuess) {
+    const guess = predict(lesson.guess,'guess',answers)
+    guess.addEventListener('change',() => { updateReason(); refreshBar() })
+    intro.append(guess)
+  }
+  intro.append(instruction)
+  page.append(intro)
+  if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
+  lab.append(activity(lesson,record,part,id))
+  function tried() {
+    if (document.querySelector('.trade[open]')) return
+    refreshBar()
+    if (lesson.remember) {
+      if (!record.art?.tried) return
+      if (record.tried) {
+        reason.hidden = !!record.art.filling
+        return
+      }
+    }
+    record.tried = true
+    updateReason()
+    save()
+  }
+  for (const event of ['change','input','click','submit','tradeconfirmed']) lab.addEventListener(event,tried)
+  updateReason()
+  page.append(lab)
+  if (lesson.assumption) outcome.append(el('p','note',lesson.assumption))
+  outcome.append(reason)
+  if (lesson.terms) {
+    const words = el('details','terms')
+    words.append(el('summary','','再看一眼这些词'))
+    for (const [name,meaning] of Object.entries(lesson.terms)) {
+      const line = el('p')
+      line.append(el('strong','',name + '　'),meaning)
+      words.append(line)
+    }
+    outcome.append(words)
+  }
+  if (lesson.insight) {
+    const more = el('details','terms')
+    more.append(el('summary','',lesson.insight.title),el('p','',lesson.insight.text))
+    outcome.append(more)
+  }
+  if (lesson.review && !lesson.remember) {
+    const {id,part,label} = lesson.review
+    outcome.append(link(studyPath(id,part),label + ' →','text-link'))
+  }
+  if (lesson.activity === 'scam') {
+    const real = el('details','terms')
+    real.append(el('summary','','真实案例 · 一分钱的课，后来发生了什么'),el('p','',caseNote))
+    const verify = el('details','terms')
+    verify.append(el('summary','','到哪里核实或举报'),el('p','',verifyNote))
+    outcome.append(real,verify)
+  }
+  const sources = references(id,part)
+  if (sources) outcome.append(sources)
+  outcome.append(independent(lesson.exercise,answers,record))
+  const parts = book.parts
+  const index = parts.indexOf(part)
+  const next = parts[index+1]
+  const previous = parts[index-1]
+  const ending = storyPath(book.key)
+  if (!next && endings[id] && !ending) {
+    page.append(outcome)
+    finalCase = el('section','vignette')
+    finalCase.hidden = lab.hidden
+    finalCase.append(el('h2','','串起来试试'),el('p','note','模拟数据 · 做完可以换一组数字重来。'),
+      vignette(record.ending ??= {},save,endings[id]))
+    page.append(finalCase)
+  }
+  const tail = el('div','measure outcome')
+  const footer = el('nav','section-nav')
+  if (previous) footer.append(link(studyPath(id,previous),'上一节','button-secondary'))
+  if (next) {
+    const forward = link(studyPath(id,next),'','button-primary next-section')
+    forward.append(el('small','','下一节'),el('span','',chapter.sections[next-1] + ' →'))
+    footer.append(forward)
+  } else {
+    footer.append(ending ? link(ending,'章末小情景　串起来试试 →','button-primary') :
+      link('exam/' + book.key,'做小考 →','button-primary'))
+  }
+  tail.append(footer)
+  const links = el('nav','shortcuts')
+  links.append(link('chapter/' + id,'小节目录'),link('exam/' + book.key,'直接做题'),link('map','课程地图'))
+  tail.append(links)
+  if (!outcome.parentElement) page.append(outcome)
+  page.append(tail)
+  // 同一时间只展开一份补充说明。切换时保留回想题的作答与互动数据。
+  if (lesson.remember) {
+    for (const note of page.querySelectorAll('details')) note.setAttribute('name','lesson-note')
+  }
+  return page
+}
+
+/** @param {import('./catalog.js').Chapter} chapter */
+function readStory(chapter,book) {
+  const {id,title} = chapter
+  const part = book.parts.at(-1)
+  const record = progress(db,id,part)
+  rememberPlace(db,{id,part,story:true})
+  save()
+  const page = el('article','vignette')
+  const footer = el('nav','section-nav')
+  footer.append(link(studyPath(id,part),'上一节','button-secondary'),
+    link('exam/' + book.key,'做小考 →','button-primary'))
+  page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
+    el('p','note','模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
+    vignette(record.ending ??= {}, save, endings[book.key]))
+  if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
+  page.append(footer)
+  return page
+}
+
+function destination() {
+  const [route,sub] = location.hash.slice(1).split('/')
+  const old = oldPath(route,sub)
+  if (old) history.replaceState(null,'','#' + old)
+  return old || location.hash.slice(1) || '0'
+}
+
+function render() {
+  remember()
+  const path = destination()
+  followReview(path)
+  const [route, sub, number] = path.split('/')
+  const id = route === 'compare' ? 'compare' : sub
+  const chapter = route!=='map' && route!=='progress' && available(id) ? findChapter(id) : null
+  const part = route === 'compare' ? 1 : Number(number)
+  const reading = route === 'learn' || route === 'compare'
+  const key = chapter?.volumes ? id+'/'+number : id
+  const book = chapter && volumeByKey(key)
+  const start = route === '0'
+  document.body.classList.toggle('start',start)
+  cover.hidden = !start
+  for (const node of [win,rail,skip]) node.toggleAttribute('hidden',start)
+  applyPalette()
+  if (start) {
+    document.title = 'Kirito投资小课堂'
+    main.replaceChildren()
+    home()
+  } else {
+    let page
+    if (chapter && reading && Number.isInteger(part) && units[id].parts[part]) page = readSection(chapter,part)
+    else if (chapter && route === 'story' && book && storyPath(key) && endings[key]) page = readStory(chapter,book)
+    else if (chapter && route === 'exam' && book) page = exam(chapter,book)
+    else if (chapter) page = chapterPage(chapter)
+    else if (route === 'tools') page = toolbox(sub)
+    else if (route === 'desk') page = historyPage()
+    else if (route === 'settings') page = settings()
+    else page = mapPage(route === 'progress')
+    main.replaceChildren(page)
+    showWindow(page,chapter,part,route,book)
+    main.focus({preventScroll:true})
+    restore(path)
+    if (route === 'map' || route === 'progress') {
+      const entry = document.getElementById('entry-' + sub)
+      if (entry instanceof HTMLDetailsElement) entry.open = true
+      const target = entry ?? document.getElementById('block-' + sub)
+      if (target) jump(target)
+    }
+  }
+  refreshBar()
+  sceneChanged()
+}
+
+skip.addEventListener('click',event => { event.preventDefault(); jump(main) })
+upgradeFoundation(db,partsOf)
+restoreTools(db)
+bindMenu()
+startSky(openMenu)
+window.addEventListener('hashchange',render)
+window.addEventListener('pagehide',event => { if (!event.persisted) remember() })
+document.addEventListener('balancechange',refreshBar)
+main.addEventListener('scroll',() => {
+  if (main.querySelector('.lesson > .vignette')) refreshBar()
+},{passive:true})
+render()

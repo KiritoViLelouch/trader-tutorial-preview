@@ -1,0 +1,81 @@
+.level-chart {
+  --candle-center: 30%;
+  --candle-body-width: 22px;
+  --surface: var(--navy);
+  --ink: var(--on-navy);
+  --line: var(--chart-grid);
+  inline-size: min(100%, var(--art-chart-size));
+  block-size: 178px;
+}
+.level-chart .candle-plot { inset-block: 20px; }
+.level-chart .candle-unit { inset: 4px auto auto 6px; }
+.level-benchmark {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 0;
+  pointer-events: none;
+}
+.level-benchmark-line {
+  position: absolute;
+  inset-inline: 0;
+  border-block-start: 2px dashed var(--chart-mark);
+}
+.level-benchmark-tag {
+  position: absolute;
+  z-index: 3;
+  inset-inline-end: 5px;
+  display: grid;
+  justify-items: end;
+  padding: 3px 5px;
+  transform: translateY(-50%);
+  border: 1px solid var(--chart-mark);
+  border-radius: 3px;
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: .8125rem;
+  line-height: 1.15;
+  white-space: nowrap;
+}
+.level-benchmark-value { font-size: .9375rem; }
+.level-guides {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.level-guides line {
+  stroke: var(--chart-note);
+  stroke-width: 1;
+}
+.level-price {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: max(42px, 19%);
+  min-block-size: 22px;
+  padding: 0 2px;
+  transform: translateY(-50%);
+  border: 1px solid var(--chart-grid);
+  border-radius: 3px;
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: .8125rem;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.level-price[data-side="left"] { inset-inline-end: 80%; }
+.level-price[data-side="right"] { inset-inline-start: 40%; inline-size: max(54px, 20%); }
+.level-query {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(98px,35%);
+  align-items: center;
+  column-gap: var(--micro);
+  font-size: var(--nav);
+}
+.level-turn { align-items: center; }
+.level-turn > span { font-weight: 600; }
+.level-query .bench-actions > button { flex: 1 1 44px; }

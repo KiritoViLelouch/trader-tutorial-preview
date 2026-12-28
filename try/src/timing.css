@@ -1,0 +1,56 @@
+.year-heading { font-size: var(--minor); }
+.year-book { font-size: var(--nav); font-variant-numeric: tabular-nums; line-height: 1.4; }
+.year-row {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1.6em 1fr 1.3fr 1.1fr;
+  text-align: center;
+  align-items: center;
+  gap: 2px;
+  padding-block: 4px;
+}
+.year-row:first-child { border-bottom: 1px solid var(--edge); font-size: var(--label); }
+.year-row b { font-weight: 500; border: 1px solid var(--edge); }
+.year-row strong { background: var(--soft); padding: 2px; }
+.year-row + .year-row:not(:nth-child(2)) { margin-block-start: 9px; }
+/* 上一行右边的年末数带到下一行左边，括线避开数字。 */
+.year-row:nth-child(n+3)::before,
+.year-row:nth-child(n+3)::after {
+  content: "";
+  position: absolute;
+  inset: -4px 15% auto 23%;
+  height: 5px;
+  border-left: 2px solid var(--guide);
+  border-top: 1px solid var(--guide);
+}
+.year-row:nth-child(n+3)::after {
+  inset: -9px 15% auto auto;
+  border-top: 0;
+}
+
+.fee-precision { font-size: var(--label); }
+.fee-precision summary { padding-block: var(--micro); min-block-size: var(--target); align-content: center; cursor: pointer; }
+
+.pay-book, .pay-pair { font-size: var(--label); line-height: 1.45; font-variant-numeric: tabular-nums; }
+.pay-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px;
+  flex-wrap: wrap;
+  padding-block: 5px;
+  border-block-end: 1px dashed var(--edge);
+}
+.pay-row > * { white-space: nowrap; }
+.pay-row:last-child { background: var(--soft); }
+.bench .pay-paths button { font-size: var(--label); padding-inline: 1px; }
+.pay-pair { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); border-block: 1px solid var(--edge); }
+.pay-pair > div { display: grid; text-align: center; gap: 1px; padding-block: var(--micro); }
+.pay-pair > div + div { border-inline-start: 1px dashed var(--edge); }
+.pay-pair strong { font-size: var(--minor); }
+
+.decision-sheet { margin-block: var(--tight); border-block: 1px solid var(--line); }
+.decision-sheet summary { min-height: var(--target); align-content: center; cursor: pointer; }
+.decision-sheet form { display: grid; gap: var(--tight); padding-block: var(--tight); }
+.decision-sheet textarea { min-height: 4em; }
+.decision-sheet blockquote { white-space: pre-wrap; overflow-wrap: anywhere; }

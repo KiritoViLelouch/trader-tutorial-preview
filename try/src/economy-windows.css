@@ -1,0 +1,42 @@
+.economy-windows {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.economy-windows-caption { font-weight: 600; }
+.economy-windows-entry {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--edge);
+  background: var(--control);
+}
+.economy-windows-before { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.economy-windows-before .economy-windows-caption { grid-column: 1 / -1; }
+.economy-windows-label { overflow-wrap: anywhere; }
+.economy-windows-reading, .economy-windows-numbers {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 5px;
+}
+.economy-windows-reading { justify-content: space-between; }
+.economy-windows-extra { border-block-end: 1px dashed var(--ink); font-weight: 600; }
+.economy-windows-track {
+  display: flex;
+  block-size: 11px;
+  background: var(--surface);
+}
+.economy-windows-track > span { box-sizing: border-box; border: 1px solid var(--ink); }
+.economy-windows-money { background: var(--selected); }
+.economy-windows-gain {
+  border-inline-start: 0;
+  background: repeating-linear-gradient(135deg, var(--surface) 0 3px, var(--ink) 3px 4px);
+}

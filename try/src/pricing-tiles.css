@@ -1,0 +1,36 @@
+.pricing-tiles {
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.pricing-tiles-price,
+.pricing-tiles-reading {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 6px;
+}
+.pricing-tiles-price {
+  padding: 2px 5px;
+  border-block-end: 1px solid var(--ink);
+  background: var(--control);
+}
+.pricing-tiles-row { display: grid; gap: 3px; }
+.pricing-tiles-strip {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  block-size: 15px;
+}
+.pricing-tiles-paper {
+  border: 1px solid var(--ink);
+  border-radius: 2px;
+  background: var(--selected);
+}

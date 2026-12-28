@@ -1,0 +1,75 @@
+.economy-bakery {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.3;
+}
+.economy-bakery-caption { grid-column: 1 / -1; font-weight: 600; }
+.economy-bakery-counter {
+  display: grid;
+  grid-template-rows: auto minmax(2.6em, auto) 62px auto;
+  align-items: start;
+  gap: 3px;
+  min-inline-size: 0;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  background: var(--control);
+}
+.economy-bakery-title, .economy-bakery-total {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 4px;
+}
+.economy-bakery-unit { align-self: center; }
+.economy-bakery-trays {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-template-rows: repeat(2, 1fr);
+  gap: 3px 2px;
+  align-self: stretch;
+}
+.economy-bakery-cell {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  text-align: center;
+}
+.economy-bakery-loaf, .economy-bakery-gap {
+  display: block;
+  box-sizing: border-box;
+  block-size: 12px;
+  inline-size: min(100%, 25px);
+  border: 1px solid var(--ink);
+  border-radius: 10px 10px 4px 4px;
+}
+.economy-bakery-loaf {
+  position: relative;
+  background: var(--selected);
+}
+.economy-bakery-loaf::before {
+  position: absolute;
+  inset-block: 3px;
+  inset-inline: 34%;
+  border-inline: 1px solid var(--ink);
+  transform: skewX(-22deg);
+  content: '';
+}
+.economy-bakery-gap { border: 1px dashed var(--edge); }
+.economy-bakery-coin { font-weight: 600; line-height: 1.2; }
+.economy-bakery-empty {
+  display: grid;
+  align-self: stretch;
+  place-items: center;
+  border: 1px dashed var(--edge);
+  background: var(--surface);
+  text-align: center;
+}
+.economy-bakery-total { padding-block-start: 3px; border-block-start: 1px solid var(--edge); }

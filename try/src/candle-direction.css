@@ -1,0 +1,117 @@
+.candle-direction .candle-chart {
+  --candle-center: 39%;
+  --direction-end: 64%;
+  block-size: 224px;
+}
+.candle-direction-layer,
+.candle-direction-level {
+  position: absolute;
+  inset-inline: 0;
+}
+.candle-direction-layer { inset-block: 0; }
+.candle-direction-level { block-size: 0; }
+.candle-direction-guide {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline: 0 calc(100% - var(--candle-center));
+  border-block-start: 1px dashed var(--edge);
+}
+.candle-direction-level[data-price=close] .candle-direction-guide,
+.candle-direction[data-basis=open] [data-price=open] .candle-direction-guide {
+  inset-inline-end: calc(100% - var(--direction-end));
+}
+.candle-direction-level[data-price=previous] .candle-direction-guide {
+  inset-inline: var(--direction-end) 4px;
+}
+.candle-direction-label,
+.candle-direction-unchanged {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: 0;
+  padding: 2px 4px;
+  background: var(--surface);
+  color: var(--ink);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.candle-direction-label {
+  inset-block-start: 0;
+  transform: translateY(-50%);
+  border: 1px solid var(--line);
+  border-radius: 3px;
+}
+.candle-direction-level[data-price=previous] .candle-direction-label,
+.candle-direction-unchanged {
+  inset-inline: auto 4px;
+}
+.candle-direction-unchanged { inset-block-start: 10px; }
+.candle-direction[data-basis=open] [data-price=open] .candle-direction-label,
+.candle-direction[data-basis=previous] [data-price=previous] .candle-direction-label {
+  border-color: var(--ink);
+  font-weight: 700;
+}
+.candle-direction[data-basis=open] [data-price=open] .candle-direction-guide,
+.candle-direction[data-basis=previous] [data-price=previous] .candle-direction-guide {
+  border-block-start: 1px solid var(--ink);
+}
+.candle-direction-arrow,
+.candle-direction-start,
+.candle-direction-end {
+  position: absolute;
+  z-index: 3;
+  inset-inline-start: var(--direction-end);
+  transform: translateX(-50%);
+}
+.candle-direction-arrow {
+  inline-size: 2px;
+  background: var(--ink);
+}
+.candle-direction-start,
+.candle-direction-end::before {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.candle-direction-start { transform: translate(-50%, -50%); }
+.candle-direction-end::before {
+  position: absolute;
+  content: '';
+  inset-inline-start: 0;
+  transform: translate(-50%, -50%);
+}
+.candle-direction:is([data-direction=up], [data-direction=down]) .candle-direction-end::before {
+  inline-size: 11px;
+  border-radius: 0;
+}
+.candle-direction[data-direction=up] .candle-direction-end::before {
+  transform: translateX(-50%);
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+.candle-direction[data-direction=down] .candle-direction-end::before {
+  transform: translate(-50%, -100%);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+.candle-direction[data-direction=flat] .candle-direction-end::before {
+  inline-size: 13px;
+  box-sizing: border-box;
+  block-size: 6px;
+  border-block: 2px solid var(--ink);
+  border-radius: 0;
+  background: var(--surface);
+}
+.candle-direction-unavailable {
+  position: absolute;
+  inset-inline-end: 4px;
+  inset-block-end: 4px;
+  color: var(--ink);
+  font-size: 0.75rem;
+}
+
+.candle-bases .art-action {
+  grid-template-rows: auto auto;
+  gap: var(--micro);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}

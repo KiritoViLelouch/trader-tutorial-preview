@@ -1,0 +1,55 @@
+.economy-calendar {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 5px;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.economy-calendar-caption { grid-column: 1 / -1; font-weight: 600; }
+.economy-calendar-page {
+  display: grid;
+  grid-template-rows: auto 52px auto;
+  gap: 4px;
+  min-inline-size: 0;
+  padding: 4px;
+  border: 1px solid var(--edge);
+  border-block-start: 2px solid var(--ink);
+  background: var(--control);
+}
+.economy-calendar-header, .economy-calendar-footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 0 4px;
+}
+.economy-calendar-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  grid-auto-rows: 16px;
+  gap: 2px;
+}
+.economy-calendar-cell {
+  display: grid;
+  box-sizing: border-box;
+  place-items: center;
+  min-inline-size: 0;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 600;
+  line-height: 1;
+}
+.economy-calendar-done { background: var(--selected); color: var(--on-selected); }
+.economy-calendar-extra { border-color: var(--ink); background: var(--selected); color: var(--on-selected); }
+.economy-calendar-later, .economy-calendar-stopped { border-style: dashed; }
+.economy-calendar-cancelled { border: 1px dashed var(--ink); }
+.economy-calendar-footer {
+  padding-block-start: 3px;
+  border-block-start: 1px dashed var(--edge);
+}

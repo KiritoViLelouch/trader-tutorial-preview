@@ -1,0 +1,147 @@
+.candle-ruler .candle-chart {
+  --ruler-gutter: 34px;
+  --candle-center: calc(50% + var(--ruler-gutter) / 2);
+  --candle-body-width: 24px;
+  --body-half: calc(var(--candle-body-width) / 2);
+}
+@container (max-width: 282px) {
+  .candle-ruler .candle-chart { --candle-body-width: 16px; }
+}
+.candle-ruler-points,
+.candle-ruler-drawing {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.candle-ruler-points {
+  --ruler-lane: max(44px, 19%);
+  inset-inline-start: var(--ruler-gutter);
+}
+.candle-ruler-level {
+  position: absolute;
+  inset-inline: 0;
+  block-size: 0;
+}
+.candle-ruler-level[data-end=low] { --ruler-x: calc(var(--ruler-lane) * .5); }
+.candle-ruler-level[data-end=bottom] { --ruler-x: calc(var(--ruler-lane) * 1.5); }
+.candle-ruler-level[data-end=top] { --ruler-x: calc(100% - var(--ruler-lane) * 1.5); }
+.candle-ruler-level[data-end=high] { --ruler-x: calc(100% - var(--ruler-lane) * .5); }
+.candle-ruler-guide {
+  position: absolute;
+  inset-inline: var(--ruler-x) 50%;
+  border-block-start: 1px dashed var(--edge);
+}
+.candle-ruler-level:is([data-end=high],[data-end=top]) .candle-ruler-guide {
+  inset-inline: 50% calc(100% - var(--ruler-x));
+}
+
+.candle-ruler-tag {
+  position: absolute;
+  z-index: 4;
+  box-sizing: border-box;
+  display: grid;
+  place-content: center;
+  gap: 1px;
+  inset-inline-start: var(--ruler-x);
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--control);
+  color: var(--ink);
+  font: inherit;
+  line-height: 1.15;
+  text-align: center;
+  white-space: nowrap;
+  pointer-events: auto;
+  cursor: pointer;
+}
+.candle-ruler-label { font-size: 0.75rem; }
+.candle-ruler-price { font-size: 0.8125rem; }
+.candle-ruler-tag:disabled {
+  background: var(--surface);
+  opacity: 1;
+  cursor: default;
+}
+.candle-ruler-tag[aria-pressed=true] { box-shadow: inset 0 0 0 2px var(--ink); }
+.candle-ruler-tag:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: -3px;
+  text-decoration: underline;
+}
+
+.candle-ruler-range {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  inset-inline-start: calc(var(--candle-center) + var(--body-half));
+  min-block-size: 2px;
+  inline-size: 5px;
+}
+.candle-ruler-range[data-kind=picked] {
+  border: 1px solid var(--ink);
+  border-inline-end: 0;
+}
+.candle-ruler-range[data-kind=done] {
+  inset-inline-start: 0;
+  inline-size: var(--ruler-gutter);
+}
+.candle-ruler-marker {
+  position: absolute;
+  inset-block: 4px;
+  inset-inline-start: 2px;
+  inline-size: 4px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+.candle-ruler-length {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 8px;
+  transform: translateY(-50%);
+  padding-inline: 1px;
+  background: var(--surface);
+  font-size: 0.75rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.candle-ruler-range[data-kind=expected] {
+  inset-inline-start: calc(var(--candle-center) - var(--body-half) - 5px);
+  border: 1px dashed var(--ink);
+  border-inline-end: 0;
+}
+.candle-ruler-range[data-kind=extra],
+.candle-ruler-range[data-kind=missing] {
+  inline-size: 7px;
+  border: 1px solid var(--ink);
+  background: repeating-linear-gradient(135deg, var(--surface) 0 3px, var(--ink) 3px 4px);
+}
+.candle-ruler-range[data-kind=extra] { inset-inline-start: calc(var(--candle-center) + var(--body-half) - 7px); }
+.candle-ruler-range[data-kind=missing] {
+  inset-inline-start: calc(var(--candle-center) - var(--body-half));
+  border-style: dashed;
+  background: var(--surface);
+}
+.candle-ruler-range[data-zero] {
+  min-block-size: 2px;
+  transform: translateY(-50%);
+}
+.candle-ruler-range[data-zero] .candle-ruler-marker {
+  inset-block: 0;
+  inline-size: 5px;
+}
+.candle-ruler-complete {
+  position: absolute;
+  inset: auto 0 1px;
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.75rem;
+  line-height: 1.25;
+  text-align: center;
+}
+
+.candle-endpoints > button { flex-basis: 2.5em; }
+.candle-endpoints > button:nth-child(2),
+.candle-endpoints > button:nth-child(3) { flex-grow: 3; }

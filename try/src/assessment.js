@@ -1,0 +1,339 @@
+import {revisit} from './revisit.js'
+import {el, link, button, jump} from './dom.js'
+import {settlement} from './dialog.js'
+import {db, save} from './store.js'
+import {radioOptions, numericInput, signedEntry, textInput} from './widgets.js'
+import {feedback, startPaper, extendPaper, submit, retry, variant, gradeQuestion, questionAnswer} from './tasks.js'
+import {findChapter,studyPath,volumeByKey} from './catalog.js'
+import {rememberPlace,resume,readingPath,stageReview,storyPath} from './progress.js'
+import {partsOf, bookUnit, paperQuestions} from './units.js'
+
+/** @param {import('./tasks.js').Task} task @param {string} name
+ * @param {string} value @param {(answer:string)=>void} change */
+export function answerField(task, name, value, change, compact = false, column = '') {
+  if (task.options) {
+    return radioOptions(name, task.options.map((label,i) => ({label, value:String(i)})), {
+      value, label:task.prompt, onChange:change, letters:!compact
+    })
+  }
+  const field = el('div', 'number-task')
+  const {node, input} = numericInput(column || '你的答案', task.unit, name)
+  input.value = value ?? ''
+  input.setAttribute('aria-label',(column || task.prompt) + ' 单位' + task.unit)
+  input.oninput = () => change(input.value)
+  if (column) return node
+  field.append(el('p','',task.prompt),el('p','note',task.hint))
+  if (task.hint?.includes('负数')) {
+    field.classList.add('signed-task')
+    field.append(signedEntry(node,input))
+  } else {
+    field.append(node)
+  }
+  return field
+}
+
+/** @param {import('./tasks.js').Task} task @param {string} name
+ * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key */
+export function predict(task, name, record, key = 'guess') {
+  const box = el('div', key === 'guess' ? 'predict short-options' : 'predict')
+  const message = el('p','feedback')
+  message.setAttribute('role','status')
+  const update = value => {
+    record[key] = value
+    message.textContent = key === 'guess' ? '记下了。动手试试，看看猜得对不对。' : feedback(task,value).text
+    save()
+  }
+  const reply = el('div','reply')
+  reply.setAttribute('role','status')
+  box.append(answerField(task,name,record[key],value=>{ update(value); answer(value,true) },true),message)
+  if (key === 'guess' && task.replies) box.append(reply)
+  function answer(value,fresh = false) {
+    const r = task.replies?.[value]
+    if (!r || key !== 'guess') return
+    const good = Number(value) === task.answer
+    for (const input of box.querySelectorAll('.widget-option-input')) {
+      const row = input.closest('.widget-option')
+      row.classList.toggle('right',input.checked && good)
+      row.classList.toggle('wrong',input.checked && !good)
+    }
+    const scene = el('div','reply-scene')
+    scene.append(el('small','',r.act))
+    if (r.blocks) {
+      const line = el('div','reply-blocks')
+      r.blocks.forEach(([text,ok])=>line.append(el('span',ok ? 'ok' : 'no',text)))
+      scene.append(line)
+    } else scene.append(el('b','',r.shows[0]),el('span','',r.shows[1]))
+    const say = el('p','reply-say')
+    say.append(el('i',good ? 'ok' : 'no',good ? '✓' : '✗'),el('strong','',r.say),r.because)
+    reply.replaceChildren(scene,say)
+    reply.classList.toggle('fresh',fresh)
+    if (fresh) requestAnimationFrame(()=>reply.scrollIntoView({block:'nearest',behavior:'smooth'}))
+  }
+  if (record[key] != null) queueMicrotask(()=>answer(record[key]))
+  if (record[key] != null) message.textContent = key === 'guess' ?
+    '已记下你的选择。' : feedback(task,record[key]).text
+  if (key === 'guess') message.className = 'sr-only'
+  return box
+}
+
+/** @param {import('./tasks.js').Task} task
+ * @param {import('./progress.js').SectionProgress} record */
+export function independent(task, record, section = record) {
+  const form = el('form', 'independent short-options')
+  const result = el('p','feedback')
+  result.setAttribute('role','status')
+  const check = el('button','button-secondary',record.done ? '再核对一次' : '核对答案')
+  check.type = 'submit'
+  const field = answerField(task,'independent',record.draft,value => {
+    record.draft = value
+    result.textContent = record.message = ''
+    save()
+  },true,task.columns?.[0])
+  // 一道题的份数、余款和判断可以分开填。一次提交，少一项也不算完成。
+  const more = task.also ?? []
+  if (more.length) {
+    form.classList.add('linked-exercise')
+    // 连续读数共用一条题干和提示，按题目顺序并排填写。
+    const fields = task.columns ? el('div','number-columns') : form
+    if (task.columns) {
+      fields.setAttribute('role','group')
+      fields.setAttribute('aria-label',task.prompt+' '+task.hint)
+      form.append(el('p','',task.prompt),el('p','note',task.hint),fields)
+    }
+    fields.append(field)
+    const drafts = record.otherDrafts ??= []
+    more.forEach((extra,i) => {
+      fields.append(answerField(extra,'independent-'+i,drafts[i],value=>{
+        drafts[i] = value
+        result.textContent = record.message = ''
+        save()
+      },true,task.columns?.[i+1]))
+    })
+  }
+  form.onsubmit = event => {
+    event.preventDefault()
+    const marks = [feedback(task,record.draft ?? ''), ...more.map((extra,i)=>
+      feedback(extra,record.otherDrafts?.[i] ?? ''))]
+    const missing = marks.findIndex(m=>m.missing)
+    const mark = missing>=0 ? marks[missing] : marks.find(m=>!m.ok) ?? marks[0]
+    if (missing>=0 && more.length) {
+      const name = missing ? 'independent-'+(missing-1) : 'independent'
+      const incomplete = form.querySelector('input[name="'+name+'"]')
+      if (incomplete instanceof HTMLInputElement) incomplete.focus()
+    }
+    if (mark.ok) {
+      section.done = record.done = true
+      for (const label of document.querySelectorAll('.contents a[aria-current="step"] small')) {
+        label.textContent = '已完成'
+      }
+    }
+    record.message = mark.text + (mark.ok ? ' 本节已完成。' : '')
+    result.textContent = record.message
+    save()
+  }
+  result.textContent = record.message ?? ''
+  form.setAttribute('aria-label','换个数字，自己试试')
+  if (more.length) {
+    form.append(check,result)
+  } else if (task.options) {
+    field.addEventListener('change', () => form.requestSubmit())
+    form.append(field, result)
+  } else {
+    check.textContent = '对一下'
+    form.append(field,check,result)
+  }
+  return form
+}
+
+// 直接指向能打开的第一节，未开放的章不生成入口。
+/** @type {Record<string,string[]>} */
+const onward = {
+  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['compare'],
+  compare:['A4','U3'], A4:['compare'], U3:['compare']
+}
+
+function nextSteps(id) {
+  const nav = el('nav','exam-next')
+  nav.setAttribute('aria-label','接着学')
+  if (id==='F11/1') {
+    const lower = volumeByKey('F11/2')
+    const dest = readingPath(db,'F11',resume(db,'F11',lower))
+    nav.append(link(dest,'接着学下篇 →','button-secondary'),link('0','今天先到这里','button-secondary'))
+    return nav
+  }
+  const task = stageReview(db,id)
+  if (task && !task.passed) {
+    nav.append(link(storyPath(id),'接着核对'+task.label+' →','text-link'))
+  }
+  for (const target of onward[id] ?? []) {
+    const chapter = findChapter(target)
+    const first = partsOf(target)[0]
+    if (!chapter || !first) continue
+    const label = target === 'compare'
+      ? (id === 'U3' ? '回分岔口，对照 A 股' : id === 'A4' ? '回分岔口，对照美股' : '去分岔口，对照两个市场')
+      : (target === 'U3' ? '美股' : target === 'A4' ? 'A 股' : '基础第 ' + target.slice(1) + ' 章') + '　' + chapter.title
+    nav.append(link(studyPath(target,first),label + ' →','button-secondary'))
+  }
+  nav.append(link('map','回到课程地图','text-link'))
+  return nav
+}
+
+/** @param {import('./catalog.js').Chapter} chapter */
+export function exam(chapter,book) {
+  const {id} = chapter
+  const title = chapter.title + (book.label ? ' · '+book.label : '')
+  const unit = bookUnit(book)
+  if (book.label) rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
+  const questions = paperQuestions(chapter,book)
+  const tasks = questions.map(item => item.quiz)
+  db.papers ??= {}
+  /** @type {import('./tasks.js').Paper} */
+  const paper = db.papers[book.key] ??= startPaper(tasks.length)
+  extendPaper(paper,tasks.length)
+  const page = el('article', 'narrow exam')
+  const taskAt = i => variant(tasks[i], paper.marks[i].turn)
+  const topic = i => questions[i].topic
+  const alternate = () => unit.secondReflection && paper.marks.every(mark=>mark.turn>0)
+
+  function repeat() {
+    retry(paper)
+    refresh()
+  }
+
+  function showForm() {
+    const opened = performance.now()
+    const form = el('form','exam-form')
+    const left = paper.marks.filter(mark => !mark.ok).length
+    const outline = left < tasks.length ? '答对的题已保留，只重做 ' + left + ' 题。' :
+      '共 ' + tasks.length + ' 题，分值相同。开放题用于自评，不计分。'
+    page.append(el('p','lead','小考 · ' + outline))
+    const fields = new Map()
+    paper.marks.forEach((mark, i) => {
+      if (mark.ok) return
+      const task = taskAt(i)
+      const section = el('section','exam-item')
+      const head = el('div','line-heading')
+      head.append(el('h2','',String(i + 1).padStart(2,'0') + '　' + topic(i)),
+        el('small','',task.options ? '单选' : '填空'))
+      const error = el('p','feedback')
+      error.setAttribute('role','alert')
+      section.append(head)
+      const inputs = [task,...(task.also ?? [])].map((part,j)=>{
+        const name = 'question-'+i+(j ? '-'+(j-1) : '')
+        const draft = j ? mark.otherDrafts?.[j-1] : mark.draft
+        return answerField(part,name,draft,value=>{
+          if (j) (mark.otherDrafts ??= [])[j-1] = value
+          else mark.draft = value
+          error.textContent = ''
+          save()
+        },false,task.columns?.[j])
+      })
+      if (task.columns) {
+        const group = el('div','number-columns')
+        group.setAttribute('role','group')
+        group.setAttribute('aria-label',task.prompt+' '+task.hint)
+        group.append(...inputs)
+        section.append(el('p','',task.prompt),el('p','note',task.hint),group)
+      } else section.append(...inputs)
+      fields.set(i,{inputs,error})
+      section.append(error)
+      form.append(section)
+    })
+    if (left === tasks.length) {
+      const written = el('section','exam-item')
+      const {node,input} = textInput('写下想法（选填）','reflection')
+      const key = alternate() ? 'secondNote' : 'reflection'
+      input.value = paper[key] ?? ''
+      input.oninput = () => {
+        paper[key] = input.value
+        save()
+      }
+      written.append(el('h2','','开放题'),el('p','',alternate() ? unit.secondReflection.prompt : unit.reflection),node)
+      form.append(written)
+    }
+    const send = el('button','button-primary full','提交并查看批改')
+    send.type = 'submit'
+    form.append(send)
+    form.onsubmit = event => {
+      event.preventDefault()
+      for (const [i, {inputs,error}] of fields) {
+        const task = taskAt(i)
+        const result = gradeQuestion(task,paper.marks[i])
+        if (result.missing) {
+          const label = task.columns?.[result.index]
+          error.textContent = (label ? '「'+label+'」' : '')+result.text
+          inputs[result.index].querySelector('input').focus()
+          return
+        }
+      }
+      submit(paper,tasks)
+      const missed = questions.filter((_,i) => !paper.marks[i].ok).map(q => q.topic)
+      const seconds = Math.floor((performance.now()-opened)/1000)
+      refresh()
+      settlement({total:tasks.length,missed,seconds,chapter:id},repeat)
+    }
+    page.append(form)
+  }
+
+  function showReport() {
+    const attempt = paper.attempts.at(-1)
+    const fails = paper.marks.filter(mark => !mark.ok).length
+    const score = el('div','score',String(attempt.score))
+    score.append(el('small','',' / 100'))
+    const table = el('table','grade')
+    table.setAttribute('aria-label','逐题批改')
+    const first = table.createTHead().insertRow()
+    for (const label of ['题号','你的答案','正确答案','结果']) first.append(el('th','',label))
+    const body = table.createTBody()
+    const notes = el('div','corrections')
+    paper.marks.forEach((mark,i) => {
+      const task = taskAt(i)
+      const tr = body.insertRow()
+      const icon = el('td','',mark.ok ? '✓' : '×')
+      icon.setAttribute('aria-label',mark.ok ? '正确' : '错误')
+      tr.append(el('th','',String(i+1)),el('td','',questionAnswer(task,mark)),
+        el('td','',questionAnswer(task)),icon)
+      const review = el('details','correction')
+      review.open = !mark.ok
+      review.append(el('summary','',(i + 1) + '　' + topic(i)),
+        el('p','',task.prompt))
+      if (task.options) {
+        review.append(el('p','note','你选了「' + task.options[Number(mark.draft)] +
+          '」。正确答案是「' + task.options[task.answer] + '」。'))
+      }
+      review.append(el('p','',gradeQuestion(task,mark).text),
+        /^F(?:9|1[0-5])$/.test(id) ?
+          revisit({id,part:questions[i].part,label:'回看这一节'},'第 '+id.slice(1)+' 章小考') :
+          link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
+      notes.append(review)
+    })
+    page.append(el('p','eyebrow',title + ' · 第 ' + paper.attempts.length + ' 次小考'),score,
+      el('p','lead',fails ? '答对 ' + (tasks.length - fails) + ' 题。看看哪里算错了。' : '全部答对了。'),
+      table,el('h2','',fails ? '错题讲解' : '逐题回顾'),notes,
+      el('h2','','开放题自评'),el('p','',unit.reflection))
+    if (paper.reflection.trim()) page.append(el('blockquote','',paper.reflection))
+    page.append(el('p','',unit.check))
+    if (unit.secondReflection) {
+      const extra = el('details','terms')
+      extra.open = !!alternate()
+      extra.append(el('summary','','换一种情况再想想'),el('p','',unit.secondReflection.prompt))
+      if (paper.secondNote?.trim()) extra.append(el('blockquote','',paper.secondNote))
+      const reveal = el('details')
+      reveal.append(el('summary','','对照自己的想法'),el('p','',unit.secondReflection.check))
+      extra.append(reveal)
+      page.append(extra)
+    }
+    page.append(button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(book.key))
+  }
+
+  function refresh() {
+    save()
+    page.replaceChildren()
+    if (paper.submitted) showReport()
+    else showForm()
+    if (page.isConnected) jump(page)
+  }
+
+  refresh()
+  return page
+}

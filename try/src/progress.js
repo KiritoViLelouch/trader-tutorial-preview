@@ -1,0 +1,88 @@
+import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey} from './catalog.js'
+
+/**
+ * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
+ * 不把旧版试卷的及格记录换算成一组未经练习的新节。
+ * @typedef {{guess?:string, value?:number, draft?:string, message?:string, done?:boolean,
+ *   otherDrafts?:string[], turn?:number, recall?:string, note?:string, art?:Record<string,any>,
+ *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
+ * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
+ */
+
+/** @returns {SectionProgress} */
+export function progress(db, id, part) {
+  db.study ??= {}
+  return db.study[sectionKey(id, part)] ??= {}
+}
+
+export function completed(db, chapter) {
+  return chapter.sections.filter((_, i) => db.study?.[sectionKey(chapter.id, i + 1)]?.done).length
+}
+
+/** 两个旧样板分别从持仓演算、限价图继续。中性示例继承相同量纲的输入，
+ * 原来的两套数据保持原位，并在档案显示，不把两地的考试合并。 */
+export function oldPath(route, sub) {
+  if (route === 'lesson' && sub === '1') return studyPath('F6', 2)
+  if (route === 'lesson' && sub === '2' || route === '4') return studyPath('F5', 4)
+  return ''
+}
+
+export function restoreTools(db) {
+  for (const key of ['chart', 'position', 'stop', 'replay']) {
+    const saved = db[key + '-us']
+    if (saved != null) db[key + '-base'] ??= structuredClone(saved)
+  }
+}
+
+/** @param {Place} place */
+export function validPlace(place) {
+  return Number.isInteger(place?.part) && !!findChapter(place.id)?.sections[place.part - 1]
+}
+
+/** 章末情景和末节共用一份存档。分篇时，篇号只用在情景、试卷和续读。 */
+export function storyPath(key) {
+  const book = volumeByKey(key)
+  return book && book.id.startsWith('F') && findChapter(book.id)?.sections.length ? 'story/' + key : ''
+}
+
+/** @param {Place} place */
+export function rememberPlace(db,place) {
+  db.lastRead = place
+  const book = volumeFor(place.id,place.part)
+  if (book?.label) {
+    db.volumePlaces ??= {}
+    db.volumePlaces[book.key] = place
+  }
+}
+
+export function readingPath(db, id, part) {
+  const book = volumeFor(id,part)
+  const saved = db.volumePlaces?.[book?.key] ?? db.lastRead
+  if (book && saved?.id === id && saved.part === part) {
+    if (saved.exam) return 'exam/'+book.key
+    if (saved.story && storyPath(book.key)) return storyPath(book.key)
+  }
+  return studyPath(id,part)
+}
+
+export function resume(db, id, book = null) {
+  const saved = book ? db.volumePlaces?.[book.key] : db.lastRead
+  if (saved?.id===id && validPlace(saved) && (!book || book.parts.includes(saved.part))) return saved.part
+  const chapter = findChapter(id)
+  const order = book?.parts ?? readingOrder(chapter).filter(n=>chapter.sections[n-1])
+  return order.find(part => !db.study?.[sectionKey(id, part)]?.done) ?? order[0]
+}
+
+/** 每个综合任务按路线保存。小考满分或只做完最后一节，都不能替代验算。 */
+export function stageReview(db,id) {
+  const chapter = findChapter(id)
+  if (!chapter?.task || !storyPath(id)) return null
+  const part = readingOrder(chapter).at(-1)
+  if (!part || !chapter.sections[part-1]) return null
+  /** @type {Record<string,import('./story-end.js').Review>} */
+  const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
+  return {
+    label:chapter.task,
+    passed:Object.values(reviews).some(review=>review?.passed===true)
+  }
+}

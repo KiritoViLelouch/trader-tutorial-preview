@@ -1,0 +1,117 @@
+/* 章节在窄窗顺序排列，宽窗可以横向对照。 */
+.atlas :is(.stair, .market-path, .meeting) { scroll-margin-block: var(--inset); }
+.atlas-intro .lead { color: var(--muted); text-wrap: pretty; }
+.atlas-diagram { display: block; inline-size: min(100%, 24rem); margin: var(--inset) auto; fill: var(--ink); }
+.atlas-diagram .caption { font-size: var(--label); fill: var(--muted); }
+.atlas-diagram .name { font-size: var(--body); font-weight: 700; }
+.atlas-intro .button-primary { inline-size: 100%; }
+.atlas-legend, .rank, .difficulty { display: flex; align-items: center; gap: var(--tight); }
+.atlas-legend {
+  flex-wrap: wrap;
+  justify-content: center;
+  margin-block: var(--inset) var(--between);
+  font-size: var(--label);
+  color: var(--muted);
+}
+.difficulty { display: inline-flex; gap: 2px; block-size: 16px; align-items: end; }
+.difficulty i { inline-size: 4px; block-size: 25%; background: var(--border); }
+.difficulty i:nth-child(2) { block-size: 50%; }
+.difficulty i:nth-child(3) { block-size: 75%; }
+.difficulty i:nth-child(4) { block-size: 100%; }
+.difficulty .filled { background: var(--ink); }
+
+.stair { display: grid; gap: var(--between) var(--gutter); }
+.map-stage { min-inline-size: 0; }
+.stage-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--micro) var(--tight);
+  padding-block: var(--tight);
+  border-block-start: 2px solid var(--edge);
+}
+.stage-title h2 { font-size: var(--minor); }
+.map-stage:nth-child(-n+2) .stage-title { border-color: var(--ink); }
+.rank { font-size: var(--label); color: var(--muted); }
+.rank .difficulty { display: none; }
+.entry { border-block-start: 1px solid var(--line); min-inline-size: 0; }
+.entry summary {
+  display: grid;
+  grid-template-columns: 27px minmax(0, 1fr) auto;
+  gap: var(--tight);
+  align-items: center;
+  min-block-size: 48px;
+  padding: var(--tight) 5px;
+  font-size: var(--body);
+  line-height: 1.35;
+  list-style: none;
+  color: var(--muted);
+}
+.entry summary::-webkit-details-marker { display: none; }
+.entry.ready summary { color: var(--ink); font-weight: 700; }
+.entry summary:hover { background: var(--control); }
+.entry[open] summary { background: var(--selected); color: var(--on-selected); }
+.entry-id {
+  display: grid;
+  place-items: center;
+  inline-size: 26px;
+  block-size: 26px;
+  border: 1px solid var(--edge);
+  border-radius: 50%;
+  background: var(--control);
+  color: var(--ink);
+  font: 400 1rem / 1 var(--num);
+}
+.entry.ready .entry-id { background: var(--disc); color: var(--dg); border-color: var(--disc); }
+.entry[open] .entry-id { background: var(--amt); color: var(--on-selected); border-color: var(--on-selected); }
+.entry-copy small { display: block; color: inherit; font-weight: 500; line-height: 1.35; }
+.entry[open] .difficulty i { background: var(--ams); }
+.entry[open] .difficulty .filled { background: var(--on-selected); }
+.entry-parts { padding-inline-start: 2em; color: var(--muted); font-size: var(--label); }
+.entry-parts :is(a, li > span) { display: block; padding: var(--tight) 4px; }
+.entry-parts a { min-block-size: var(--target); color: var(--ink); text-decoration: underline; }
+.entry .text-link { margin-inline-start: var(--tight); font-size: var(--label); }
+.early-fork {
+  margin-block: var(--tight);
+  padding-block-start: var(--tight);
+  border-block-start: 1px solid var(--edge);
+  font-size: var(--label);
+}
+.meeting {
+  margin-block: var(--between) var(--tight);
+  padding-block: var(--inset) 0;
+  border-block-start: 1px solid var(--edge);
+  text-align: center;
+}
+.meeting-lines { display: none; }
+.meeting p { margin-block: var(--micro) var(--inset); color: var(--muted); }
+.split-path { display: flex; block-size: 30px; margin: 0 25%; }
+.split-path i { flex: 1; border-block-end: 1px solid var(--edge); border-inline-end: 1px solid var(--edge); }
+.split-path i + i { transform: scaleX(-1); }
+.branches { display: grid; gap: var(--between) var(--gutter); }
+.market-path { min-inline-size: 0; border-block-start: 2px solid var(--edge); }
+.market-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--tight); padding-block: var(--tight); }
+.level-group > .note { display: flex; align-items: center; gap: var(--tight); padding-block: var(--tight); }
+.level-group + .level-group { margin-block-start: var(--subtle-gap); }
+.atlas-caption { margin-block-start: var(--between); }
+
+@media (min-width: 660px) {
+  .stair, .branches { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .atlas-intro .button-primary { inline-size: auto; }
+  .atlas-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    align-items: center;
+    gap: 0 var(--gutter);
+  }
+  .atlas-intro .atlas-diagram { grid-column: 2; grid-row: 1 / 3; }
+  .atlas-intro .lead, .atlas-intro .button-primary { grid-column: 1; }
+  .atlas-intro .button-primary { justify-self: start; }
+  .atlas-intro .atlas-legend { grid-column: 1 / -1; }
+}
+@media (min-width: 960px) {
+  .stair { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .rank .difficulty { display: inline-flex; }
+  .stair .entry .difficulty { display: none; }
+}
