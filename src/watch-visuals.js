@@ -243,9 +243,9 @@ export function drillDesk(view, act) {
   account.setAttribute('role', 'group')
   account.setAttribute('aria-label', '当前账户')
   for (const [label, value] of [
-    ['现金', money(view.cash) + '元'],
-    ['持有', whole(view.shares) + '股'],
-    ['今天能卖', whole(view.available) + '股']
+    ['现金', money(view.cash) + ' 元'],
+    ['持有', whole(view.shares) + ' 股'],
+    ['今天能卖', whole(view.available) + ' 股']
   ]) {
     const line = el('span', 'watch-account-item', label)
     line.append(el('strong', '', value))

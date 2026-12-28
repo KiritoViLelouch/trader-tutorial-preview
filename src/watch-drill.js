@@ -42,7 +42,7 @@ const prices={
 }
 
 export const yuan=cents=>money(cents/100)+' 元'
-export const changeText=cents=>!cents?'持平 0.00 元':(cents>0?'涨 ':'跌 ')+money(cents/100,2,true)+' 元'
+export const changeText=cents=>!cents?'持平 0.00 元':(cents>0?'涨 ':'跌 ')+money(Math.abs(cents)/100)+' 元'
 
 /** @returns {Balance} 只取起始快照，不读读者当前的账户。 */
 export function startBalance() {
@@ -119,7 +119,11 @@ export function deal(before,price,choice) {
 /** @param {Receipt} receipt */
 export function receiptText({choice,after,charge,shortage,reason}) {
   if (reason==='钱不够') return '钱不够，差 '+yuan(shortage)+'。'
-  if (reason==='无可卖') return '今天只剩 '+whole(after.available)+' 股可卖。'
+  if (reason==='无可卖') {
+    if (!after.shares) return '手里没有股票可卖。'
+    const why=after.shares>after.available?'今天买的，下个交易日才能卖。':''
+    return '今天只剩 '+whole(after.available)+' 股可卖。'+why
+  }
   if (choice==='不') return '这次没有下单。'
   return (choice==='买'?'买入 100 股，实付 ':'卖出 100 股，实收 ')+yuan(charge.net)+'。'
 }

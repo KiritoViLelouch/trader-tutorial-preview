@@ -69,6 +69,8 @@
 .bill-stubs i { display: block; inline-size: 11px; border: 1px solid currentColor; background: currentColor; }
 
 .story-verification:empty { display: none; }
+.widget-ledger-row.story-log { grid-template-columns: minmax(0,1fr); gap: var(--micro); }
+.widget-ledger-row.story-log dd { text-align: start; }
 /* 情景第一列是科目，长度随内容决定。不要套用小考的题号列宽。 */
 .story-verification .grade { table-layout: auto; }
 .story-verification .grade :is(th, td) { inline-size: auto; white-space: nowrap; }

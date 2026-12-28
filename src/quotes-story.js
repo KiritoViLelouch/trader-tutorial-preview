@@ -4,6 +4,7 @@ import {money,whole} from './numbers.js'
 import {caption,differenceText} from './quotes-math.js'
 
 const percent=n=>money(n,0,true)+'%'
+const change=n=>(n>0?'涨 ':n<0?'跌 ':'持平 ')+money(Math.abs(n),0)+'%'
 const price=n=>money(n)+' 元'
 
 /** 选错图注时才把两张成交记录并排摊开，参照和回执保持原样。 */
@@ -29,7 +30,7 @@ export const quotesStory={
     const header=start.name+'昨收 '+price(start.prev)+'，最新 '+price(start.price)+'。累计成交 1,000 股。'
     const book='买一 '+price(start.first)+'、买二 '+price(start.second)+'，各一张 200 股的买单。'
     const same='先取同一刻的涨跌幅，再算差额。'
-    if (!path.length) return {log,story:header+'此时指数'+(start.index>0?'涨 ':'跌 ')+percent(start.index)+'，另一家'+(start.other>0?'涨 ':'跌 ')+percent(start.other)+'。'+book,
+    if (!path.length) return {log,story:header+'此时指数'+change(start.index)+'，另一家'+change(start.other)+'。'+book,
       prompt:'你要和谁比？',choices:['指数','另一家']}
     const before=caption(index,path.slice(0,1))
     const initial=start.name+'从昨收到现在是 '+percent(before.rate)+'。和'+reference+'的 '+percent(relative)+' 比，'+differenceText(before.gap)+'。'

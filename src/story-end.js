@@ -269,9 +269,14 @@ export function vignette(state, save, model) {
       },showFigure))
     }
     if (ended && frame.conclusion) verification.append(el('p','stage-end',frame.conclusion))
-    side.update(frame.log.length
-      ? frame.log.map((text, step) => ({label: '第 ' + (step + 1) + ' 步', value: '', detail: text}))
-      : [{label: '还没做选择', value: '–'}])
+    // 这里记的是选择经过。各章真正带金额的账单仍用双栏账目。
+    const history=frame.log.map((text,step)=>{
+      const row=el('div','widget-ledger-row story-log')
+      row.append(el('dt','','第 '+(step+1)+' 步'),el('dd','widget-note',text))
+      return row
+    })
+    side.body.replaceChildren(...history)
+    if (!history.length) side.body.append(el('dt','widget-note','还没做选择'))
     back.hidden = choices.length === 0
     restart.hidden = !ended
     variants.node.hidden = !ended || model.variants.length < 2

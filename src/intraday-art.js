@@ -59,7 +59,7 @@ function placePoints(state,save) {
     const p=points[view]
     const line=index?p.time+' 街区指数是 '+whole(p.price)+' 点。':
       p.time+' 这一个点是 '+price(p.price)+'，取自 '+p.from+' 那笔成交。'
-    const delta=view===5?'较昨收 '+whole(prev)+(index?' 点':' 元')+'涨 '+money(rate,index?1:0,true)+'%。':''
+    const delta=view===5?'较昨收 '+whole(prev)+(index?' 点':' 元')+'涨 '+money(Math.abs(rate),index?1:0)+'%。':''
     return {items,result:line+delta+(view===4?'午休处断开。':'')}
   },s=>s.count>=3)
 }
@@ -81,7 +81,7 @@ function meanLine(state,save) {
     items.push(controls)
     if (!shares) return {items,result:'今天还没成交，没有均价。加一张纸片试试。'}
     const result=(next?'再来 10 元 100 股。':'')+'今天成交 '+whole(total)+' 元 ÷ '+whole(shares)+
-      ' 股，平均每股 '+(tally.totalCents%shares?'约 ':'')+price(average)+'。最近一笔是 '+price(latest)+'。'
+      ' 股，平均每股'+(tally.totalCents%shares?'约 ':' ')+price(average)+'。最近一笔是 '+price(latest)+'。'
     return {items,result}
   })
 }
@@ -99,7 +99,7 @@ function highPoint(state,save) {
     }
     items.push(switches('换终点',[10.5,10,9.9,10.8,10.9],now,n=>change({now:n}),price))
     const {above,decline,daily}=retreat(now)
-    const dailyText=daily===0?'持平':(daily>0?'还涨 ':'已经跌 ')+money(daily,2,true)+' 元'
+    const dailyText=daily===0?'持平':(daily>0?'还涨 ':'已经跌 ')+money(Math.abs(daily))+' 元'
     const result=(above?'高过刚才的点 '+price(above):'从刚才的高点回落 '+price(decline))+'。和昨天收盘相比，今天'+dailyText+'。'
     return {items,result}
   },s=>s.clipped)
@@ -120,7 +120,7 @@ function slope(state,save) {
     if (speed==null) return {items,result:'两点在同一刻，相隔 0 分钟，不能除以 0。'}
     items.push(switches('换终价，回原宽',[10.4,10,9.8],end,n=>change({end:n,scale:'原宽'}),price))
     const direction=speed>0?'涨':'跌'
-    const result=speed?'这段用时 '+duration+' 分钟，平均每分钟'+direction+' '+money(speed,0,true)+' 分。':'两个端点一样高，平均每分钟变化 0 分。'
+    const result=speed?'这段用时 '+duration+' 分钟，平均每分钟'+direction+' '+money(Math.abs(speed),0)+' 分。':'两个端点一样高，平均每分钟变化 0 分。'
     return {items,result,movement:speed}
   })
 }

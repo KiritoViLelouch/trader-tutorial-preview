@@ -43,8 +43,8 @@ function disclosure(toggle, detail, open) {
 }
 
 /** @param {number} value */
-function rateText(value) {
-  return money(value, Number.isInteger(value) ? 0 : 2, true) + '%'
+function rateText(value,withSign=true) {
+  return money(withSign?value:Math.abs(value), Number.isInteger(value) ? 0 : 2, withSign) + '%'
 }
 
 /** @param {number} value */
@@ -88,7 +88,7 @@ export function quotePair(view, onScope, onAlign) {
     const plot = el('div', 'quotes-rate-plot')
     for (const [index, pair] of pairs.entries()) {
       const row = el('div', 'quotes-rate-row')
-      const reading = el('strong', 'quotes-rate-reading', direction(pair.rate) + ' ' + rateText(pair.rate))
+      const reading = el('strong', 'quotes-rate-reading', direction(pair.rate) + ' ' + rateText(pair.rate,false))
       reading.dataset.tone = tone(pair.rate)
       const track = el('div', 'quotes-rate-track')
       const bar = el('span', 'quotes-rate-bar')
