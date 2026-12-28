@@ -1,3 +1,4 @@
+import {tradesReplies} from './trades-response.js'
 import {patternsReplies} from './patterns-response.js'
 import {weekReplies} from './week-response.js'
 import {watchReplies} from './watch-response.js'
@@ -66,5 +67,6 @@ export const responses = {
   A8:watchReplies,
   A9:weekReplies,
   A10:patternsReplies,
+  A11:tradesReplies,
   A5:chargesReplies
 }

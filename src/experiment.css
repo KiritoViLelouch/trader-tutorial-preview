@@ -3417,3 +3417,255 @@ button.entry-day-cell {
 .chart-lesson .linked-exercise { line-height: 1.45; }
 .chart-lesson .linked-exercise > p { margin-block: 0; }
 .chart-lesson .linked-exercise .widget-option { flex-basis: 4.1em; padding-inline: 3px; }
+
+/* A11.2 分时和压成日线后的叠合。 */
+.minute-layers {
+  --minute-ink: var(--chart-ink);
+  --minute-note: var(--chart-note);
+  --minute-rule: var(--chart-grid);
+  --minute-mark: var(--chart-mark);
+  --minute-paper: var(--navy);
+  --minute-light: color-mix(in srgb, var(--chart-ink) 10%, var(--navy));
+  --minute-axis: max(32px, 4.7ch);
+  --minute-price-height: 94px;
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--minute-ink);
+  background: var(--minute-paper);
+  border: var(--card-line) solid var(--edge);
+  font-size: var(--label);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.minute-layers-caption, .minute-layers-legend, .minute-layers-readout {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--micro) var(--tight);
+  padding: var(--micro) var(--tight);
+}
+.minute-layers-caption {
+  background: var(--minute-light);
+  border-block-end: var(--card-line) solid var(--minute-rule);
+}
+.minute-layers-unit { color: var(--minute-note); }
+.minute-layers-legend { justify-content: flex-start; }
+.minute-layers-key {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--micro);
+}
+.minute-layers-key::before {
+  content: '';
+  inline-size: 12px;
+  border-block-start: var(--rule) solid var(--minute-ink);
+}
+.minute-layers-key-dashed::before {
+  border-color: var(--minute-mark);
+  border-block-start-style: dashed;
+}
+.minute-layers-paper {
+  position: relative;
+  display: grid;
+  grid-template-columns: var(--minute-axis) minmax(0,1fr);
+  block-size: var(--minute-price-height);
+  margin-inline-end: var(--micro);
+}
+.minute-layers-axis {
+  position: relative;
+  block-size: 100%;
+}
+.minute-layers-tick {
+  position: absolute;
+  inset-inline-end: var(--micro);
+  transform: translateY(-50%);
+  color: var(--minute-note);
+  font-family: var(--num);
+  white-space: nowrap;
+}
+.minute-layers-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+.minute-layers-svg :is(line,path,rect) { vector-effect: non-scaling-stroke; }
+.minute-layers-grid { stroke: var(--minute-rule); stroke-width: 1px; }
+.minute-layers-cursor { stroke: var(--minute-note); stroke-width: 1px; stroke-dasharray: 2 3; }
+.minute-layers-trail {
+  fill: none;
+  stroke: var(--minute-ink);
+  stroke-width: 2px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.minute-layers-trail.minute-layers-average { stroke: var(--minute-mark); stroke-dasharray: 4 3; }
+.minute-layers-dot { stroke: var(--minute-ink); stroke-width: 5px; stroke-linecap: round; }
+.minute-layers-dot.minute-layers-average { stroke: var(--minute-mark); stroke-linecap: square; }
+
+.minute-layers-volume-field {
+  display: grid;
+  grid-template-columns: var(--minute-axis) minmax(0,1fr);
+  border-block-start: var(--card-line) solid var(--minute-rule);
+  margin-inline-end: var(--micro);
+}
+.minute-layers-volume-title {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  padding-inline: 2px;
+  text-align: center;
+  color: var(--minute-note);
+  font-size: .875em;
+  line-height: 1.15;
+}
+.minute-layers-volume-title > strong { font-weight: 500; }
+.minute-layers-volumes {
+  display: grid;
+  grid-template-columns: repeat(4,minmax(var(--target),1fr));
+  min-block-size: 62px;
+}
+.minute-layers-volume-pick {
+  display: grid;
+  grid-row: 1;
+  grid-template-rows: 40px 21px;
+  justify-items: stretch;
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  padding: 0;
+  border: 0;
+  border-inline-start: var(--card-line) solid var(--minute-rule);
+  background: transparent;
+  color: var(--minute-ink);
+  font: inherit;
+  text-align: center;
+}
+button.minute-layers-volume-pick { cursor: pointer; }
+.minute-layers-volume-pick[aria-pressed="true"],
+.minute-layers-volume-pick[data-selected] {
+  background: var(--minute-light);
+  box-shadow: inset 0 -2px var(--minute-mark);
+  font-weight: 700;
+}
+.minute-layers-volume-pick:focus-visible {
+  position: relative;
+  z-index: 1;
+  outline: var(--rule) solid var(--minute-mark);
+  outline-offset: calc(-1 * var(--rule));
+}
+.minute-layers-meter {
+  display: flex;
+  align-items: end;
+  justify-content: center;
+  min-block-size: 0;
+  padding-block-start: var(--micro);
+  border-block-end: var(--card-line) solid var(--minute-note);
+}
+.minute-layers-minute-bar {
+  display: block;
+  inline-size: min(62%,24px);
+  box-sizing: border-box;
+  background: var(--minute-light);
+  border: var(--card-line) solid var(--minute-ink);
+  border-block-end: 0;
+}
+.minute-layers-volume-pick[data-selected] .minute-layers-minute-bar[data-kind="shares"] {
+  border-color: var(--minute-mark);
+  border-width: var(--rule);
+}
+.minute-layers-minute-bar:is([data-kind="zero"],[data-kind="missing"]) {
+  font-family: var(--num);
+  color: var(--minute-note);
+  background: transparent;
+  border: 0;
+}
+.minute-layers-time {
+  align-self: center;
+  font-family: var(--num);
+  font-size: 1.1em;
+  color: var(--minute-ink);
+}
+.minute-layers-readout {
+  color: var(--minute-ink);
+  background: var(--minute-light);
+  border-block-start: var(--card-line) solid var(--minute-rule);
+}
+.minute-layers-reader {
+  position: absolute;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.minute-layers-day-quantity {
+  block-size: 39px;
+  margin-inline: var(--minute-axis) var(--micro);
+  border-block-start: var(--card-line) solid var(--minute-rule);
+}
+.minute-layers-daily-wick,
+.minute-layers-daily-body,
+.minute-layers-daily-volume {
+  fill: var(--minute-light);
+  stroke: var(--minute-ink);
+  stroke-width: 2px;
+}
+.minute-layers-daily-price[data-shape="solid"] .minute-layers-daily-body { fill: var(--minute-ink); }
+.minute-layers-daily-price[data-shape="hollow"] .minute-layers-daily-body { fill: var(--minute-paper); }
+.minute-layers-daily-price[data-layer="compare"] :is(.minute-layers-daily-wick,.minute-layers-daily-body),
+.minute-layers-daily-volume[data-layer="compare"] {
+  fill: none;
+  stroke: var(--minute-mark);
+  stroke-dasharray: 4 3;
+}
+@media (hover: hover) {
+  button.minute-layers-volume-pick:hover { background: var(--minute-light); }
+}
+@media (forced-colors: active) {
+  .minute-layers {
+    --minute-ink: CanvasText;
+    --minute-note: CanvasText;
+    --minute-rule: CanvasText;
+    --minute-paper: Canvas;
+    --minute-light: Canvas;
+    --minute-mark: Highlight;
+  }
+}
+
+/* 量柱的门槛用虚线，价和量同时合格的日期用框。 */
+.market-threshold {
+  position: absolute;
+  inset-inline: 0;
+  z-index: 1;
+  border-block-start: 2px dashed var(--market-ink);
+  pointer-events: none;
+}
+.market-column[data-match] {
+  background-color: color-mix(in srgb, var(--market-ink) 12%, var(--market-paper));
+  outline: 2px solid var(--market-ink);
+  outline-offset: -2px;
+}
+.market-chart:has(.market-threshold) { --market-volume-height: 66px; }
+.trade-voices { border-inline-start: 2px solid var(--guide); padding-inline-start: var(--tight); }
+.trade-voices:empty { display: none; }
+.trade-voices p, .trade-note p { margin-block: 0; }
+.trade-note { display: grid; gap: var(--tight); min-inline-size: 0; }
+.trade-twins {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: var(--micro);
+}
+.trade-twins .market-chart { --market-axis-width: 2em; --market-plot-height: 68px; }
+.queue-strip {
+  color: var(--ink); display: grid; grid-template-columns: repeat(9,minmax(0,1fr));
+  gap: var(--micro); max-inline-size: 24em; margin-inline: auto; inline-size: 100%;
+}
+.queue-strip span {
+  display: grid; place-items: center; aspect-ratio: 1;
+  border: 1.5px solid currentColor; border-radius: 50%; line-height: 1; font-weight: 700;
+}
+.queue-strip .queue-filled { background: var(--btn); color: var(--onb); }
+.queue-strip .queue-crossed { border-style: dashed; }

@@ -232,6 +232,16 @@ const patternsSources = {
   5:[{label:'上交所 · 交易规则 3.3.11、3.3.13、3.3.17',url:shanghai.url}],
 }
 
+const tradesSources = {
+  1:[{label:'成交量怎样数股数',url:'https://www.investopedia.com/terms/v/volume.asp'},
+    {label:'上交所交易规则附件 1 · 5.2.2',url:shanghai.url}],
+  2:[{label:'上交所交易规则附件 1 · 5.2.2',url:shanghai.url},
+    {label:'StockCharts · 按成交量算均价',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/volume-weighted-average-price-vwap'}],
+  3:[{label:'上交所交易规则附件 1 · 3.3.13、3.5.1、5.2.2',url:shanghai.url}],
+  4:[{label:'成交量怎样数股数',url:'https://www.investopedia.com/terms/v/volume.asp'}],
+  5:[{label:'章惠，2025 · 低位放量研究，3.2、4、5 节',url:'https://pdf.hanspub.org/orf_1702285.pdf'}],
+}
+
 const watchSources = {
   1:[{label:'上交所 · 交易规则 5.2.1、11.5 第六至八项、4.1.1 至 2',url:shanghai.url}],
   2:[{label:'上交所 · 交易规则 3.2.9 至 10、3.3.1、3.5.5',url:shanghai.url}],
@@ -291,6 +301,7 @@ export function sourceList(id,part) {
   if (id === 'A8') return watchSources[part] ?? []
   if (id === 'A9') return weekSources[part] ?? []
   if (id === 'A10') return patternsSources[part] ?? []
+  if (id === 'A11') return tradesSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [

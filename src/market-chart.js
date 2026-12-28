@@ -18,6 +18,7 @@ import {bodyEdges} from './candle-math.js'
  * fold?:{from:number,to:number,label?:string},
  * band?:{from:number,to:number,low:number,high:number},
  * pins?:readonly {index:number,price:number}[],
+ * emphasis?:readonly number[], volumeThreshold?:{amount:number,label:string,ceiling?:number},
  * gap?:{left:number,right:number,lower:number,upper:number,label?:string,reverse?:boolean},
  * measure?:{index?:number,from:number,to:number,label?:string},
  * hideWicks?:readonly number[], showBars?:boolean, lines?:readonly Line[]
@@ -135,6 +136,7 @@ function candleMark(column, view, selected, yOf) {
   node.style.inlineSize = column.width + '%'
   node.toggleAttribute('data-selected',selected)
   node.toggleAttribute('data-merged',column.merged)
+  node.toggleAttribute('data-match',!!view.emphasis?.includes(column.index))
   const bar = column.bar
   if (!bar || view.showBars === false) return node
   const comparison = dailyMovement(column, view)
@@ -170,7 +172,14 @@ function candleMark(column, view, selected, yOf) {
  * @param {HTMLElement} band @param {Layout} layout @param {ChartView} view @param {Column|undefined} selected
  */
 function volumeMarks(band, layout, view, selected) {
-  const maximum = Math.max(1, ...layout.columns.map(column => column.bar?.volume ?? 0))
+  const threshold=view.volumeThreshold
+  const maximum = Math.max(1, threshold?.amount ?? 0, threshold?.ceiling ?? 0,
+    ...layout.columns.map(column => column.bar?.volume ?? 0))
+  if (threshold) {
+    const line=el('span','market-threshold')
+    line.style.insetBlockEnd=threshold.amount/maximum*90+'%'
+    band.append(line)
+  }
   for (const column of layout.columns) {
     const count = column.bar?.volume
     if (count == null) continue
@@ -179,6 +188,7 @@ function volumeMarks(band, layout, view, selected) {
     holder.style.inlineSize = column.width + '%'
     holder.toggleAttribute('data-selected',column === selected)
     holder.toggleAttribute('data-merged',column.merged)
+    holder.toggleAttribute('data-match',!!view.emphasis?.includes(column.index))
     const movement = dailyMovement(column,view)
     holder.dataset.tone = movement == null ? '' : tone(movement)
     const mark = el('span','market-volume-bar')
@@ -498,7 +508,7 @@ function render(view,sketch,onPick) {
   const linked = view.connector && x(view.connector.from) !== undefined &&
     x(view.connector.to ?? view.bars.length) !== undefined ? view.connector.label : ''
   const labels = [...new Set([
-    foldLabel, view.divider?.label, linked, gapLabel,
+    foldLabel, view.divider?.label, linked, gapLabel, view.volumeThreshold?.label,
     view.measure?.label, view.baseline?.label, ...(view.baselines ?? []).map(rule=>rule.label)
   ].filter(Boolean))]
   const lines = view.lines ?? []

@@ -86,6 +86,10 @@ export function stageReview(db,id) {
   /** @type {Record<string,import('./story-end.js').Review>} */
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
   const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
+  if (id==='A11') {
+    // 乙组要保留上午便签，同刻比较，再核收盘。先错比全天的可在原处改正。
+    return {label:chapter.task,passed:routes.some(route=>/^1\/0\/0\/[01]\/1$/.test(route))}
+  }
   if (id==='A10') {
     // 合并过就得拆回。乙组可以单独选择保留两根，核到第三天。
     const split=routes.some(route=>/^[01]\/0\/0\/1\/[01]\/[01]$/.test(route))
