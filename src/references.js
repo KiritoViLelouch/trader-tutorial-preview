@@ -504,8 +504,33 @@ const rotationSources={
   5:[rotationRefs.study]
 }
 
+const distributionsRefs={
+  dividend:{label:'美国证监会投教对除息日和登记日的说明',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and'},
+  date:{label:'FINRA 11140(b)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11140'},
+  irs:{label:'美国国税局非居民股息预扣',url:'https://www.irs.gov/individuals/international-taxpayers/federal-income-tax-withholding-and-reporting-on-other-kinds-of-us-source-income-paid-to-nonresident-aliens'},
+  agreement:{label:'中美税收协定第九条第 1、2、4 款',url:'https://www.irs.gov/pub/irs-trty/china.pdf#page=8'},
+  form:{label:'W-8BEN 填表说明',url:'https://www.irs.gov/instructions/iw8ben'},
+  notice:{label:'英伟达 2024-05-22 公告开头的拆股安排',url:'https://investor.nvidia.com/news/press-release-details/2024/NVIDIA-Announces-Financial-Results-for-First-Quarter-Fiscal-2025/'},
+  report:{label:'英伟达后续季报附注 1',url:'https://www.sec.gov/Archives/edgar/data/1045810/000104581024000316/nvda-20241027.htm'},
+  split:{label:'美国证监会拆股词条',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/stock-split'},
+  release:{label:'闪迪 2025-02-24 公告',url:'https://www.sandisk.com/company/newsroom/press-releases/2025/sandisk-celebrates-nasdaq-listing-after-completing-separation'},
+  ratio:{label:'闪迪向美国证监会提交的说明书 S-5 附近',url:'https://www.sec.gov/Archives/edgar/data/2023554/000119312526057313/d70029d424b7.htm'},
+  spin:{label:'分拆投教',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/spin-offs'},
+  employee:{label:'美国证监会工作人员关于净发行的报告',url:'https://www.sec.gov/files/negative-net-equity-issuance-dec-2020.pdf'},
+  basic:{label:'公开报表每股收益计算说明',url:'https://www.sec.gov/Archives/edgar/data/108385/000010838521000054/R9.htm'}
+}
+const distributionsSources={
+  1:[distributionsRefs.dividend,distributionsRefs.date],
+  2:[distributionsRefs.irs,distributionsRefs.agreement,distributionsRefs.form],
+  3:[distributionsRefs.notice,distributionsRefs.report,distributionsRefs.split],
+  4:[distributionsRefs.release,distributionsRefs.ratio,distributionsRefs.spin],
+  5:[distributionsRefs.employee,distributionsRefs.basic],
+  6:[distributionsRefs.employee,distributionsRefs.basic]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'U8') return distributionsSources[part] ?? []
   if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []
   if (id === 'A20') return sentimentSources[part] ?? []

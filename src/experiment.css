@@ -7341,3 +7341,219 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 @media (prefers-reduced-motion: reduce) {
   .reply-fresh .rotation-guess-shrink .rotation-zero-row:nth-child(2) .rotation-zero-bar { animation: none; }
 }
+
+/* U8 · 股价、待收与现金只在当时的账上 */
+.distributions-panel {
+  --distributions-paper: var(--surface);
+  --distributions-rule: var(--line);
+  --distributions-guide: var(--guide);
+  --distributions-fill: var(--control);
+  --distributions-quiet: var(--muted);
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--nav);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.distributions-panel :is(p,dl,dd) { margin: 0; }
+.distributions-label, .distributions-price-label, .distributions-price-blank { color: var(--distributions-quiet); }
+.distributions-value { font-weight: 650; }
+.distributions-readings { display: flex; flex-wrap: wrap; align-items: stretch; gap: 3px 5px; min-inline-size: 0; }
+.distributions-reading {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px 5px;
+  min-inline-size: 0;
+  padding: 2px 4px;
+  border: 1px solid var(--distributions-rule);
+  border-radius: 4px;
+  background: var(--distributions-paper);
+}
+.distributions-reading[data-blank] .distributions-value::after,
+.distributions-price-blank::before {
+  display: inline-block;
+  inline-size: 1.55em;
+  border-block-end: 1px dashed var(--distributions-guide);
+  content: '';
+}
+.distributions-price-blank::before { margin-inline-end: 3px; }
+.distributions-dates, .distributions-lanes {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 3px;
+  min-inline-size: 0;
+}
+.distributions-day {
+  display: grid;
+  align-content: center;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 3px 4px;
+  border: 1px solid var(--distributions-rule);
+  border-radius: 4px;
+  background: var(--distributions-paper);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+.distributions-button { min-inline-size: 44px; min-block-size: 44px; cursor: pointer; }
+.distributions-day[data-current] { border-color: var(--ink); background: var(--btn); color: var(--onb); }
+.distributions-day[data-current] .distributions-label { color: inherit; }
+.distributions-day:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.distributions-lanes {
+  position: relative;
+  gap: 0;
+  border: 1px solid var(--distributions-rule);
+  border-radius: 5px;
+  background: var(--distributions-paper);
+}
+.distributions-lane {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-inline-size: 0;
+  min-block-size: 74px;
+  padding: 3px 4px max(29px,1.9em);
+}
+.distributions-lane + .distributions-lane { border-inline-start: 1px solid var(--distributions-rule); }
+.distributions-lane[data-active] { background: var(--distributions-fill); }
+.distributions-coin {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: var(--distributions-destination);
+  inset-block-end: 3px;
+  box-sizing: border-box;
+  min-inline-size: 2.6em;
+  transform: translateX(-50%);
+  padding: 2px 5px;
+  border: 1px solid var(--distributions-guide);
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--distributions-paper);
+  white-space: nowrap;
+  font-weight: 650;
+}
+.distributions-coin[data-moving] { animation: distributions-slide 560ms ease-in-out both; }
+@keyframes distributions-slide { from { inset-inline-start: var(--distributions-source); } }
+.distributions-tax-sheet { display: flex; flex-wrap: wrap; gap: 3px; }
+.distributions-tax-sheet > * { flex: 1 1 auto; }
+.distributions-tax-sheet [data-tax=tax] { border-inline-start: 2px dashed var(--distributions-guide); }
+.distributions-tax-sheet [data-tax=net] { border-inline-start: 2px solid var(--distributions-guide); }
+.distributions-budget-gap {
+  display: grid;
+  grid-template-columns: 7fr 1fr;
+  block-size: 12px;
+  box-sizing: border-box;
+  background: repeating-linear-gradient(135deg,var(--distributions-guide) 0 1px,var(--distributions-paper) 1px 4px);
+  border: 1px solid var(--distributions-guide);
+  border-radius: 3px;
+}
+.distributions-budget-gap > span { background: var(--distributions-paper); }
+.distributions-split-row {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.distributions-split-track, .distributions-count-track {
+  display: flex;
+  min-inline-size: 0;
+  block-size: 16px;
+  overflow: clip;
+}
+.distributions-split-bar {
+  --distributions-share-step: 100%;
+  display: block;
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 100%;
+  border: 1px solid var(--distributions-guide);
+  border-radius: 3px;
+  background: repeating-linear-gradient(to right,
+    var(--distributions-fill) 0 calc(var(--distributions-share-step) - 1px),
+    var(--distributions-guide) 0 var(--distributions-share-step));
+}
+.distributions-split-bar[data-unsegmented] { background: var(--distributions-fill); }
+.distributions-split[data-move=gain] [data-row=actual] { --distributions-guide: var(--gain); }
+.distributions-split[data-move=loss] [data-row=actual] { --distributions-guide: var(--loss); }
+.distributions-split[data-move=gain] [data-row=actual] .distributions-split-bar { border-block-end-width: 3px; }
+.distributions-split[data-move=loss] [data-row=actual] .distributions-split-bar { border-block-end-style: dashed; }
+.distributions-spin-before, .distributions-personal, .distributions-outstanding-title {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 2px 5px;
+  min-inline-size: 0;
+}
+.distributions-spin-before { color: var(--distributions-quiet); }
+.distributions-company-line {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 3px 4px;
+  border: 1px solid var(--distributions-rule);
+  border-inline-start: 2px solid var(--distributions-guide);
+  border-radius: 4px;
+  background: var(--distributions-paper);
+}
+.distributions-company-line + .distributions-company-line { border-inline-start-style: dashed; }
+.distributions-registration {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,5.25em),1fr));
+  gap: 3px;
+}
+.distributions-registration > span { padding: 2px 4px; border: 1px dashed var(--distributions-guide); border-radius: 4px; }
+.distributions-personal {
+  justify-self: start;
+  justify-content: start;
+  column-gap: 8px;
+  padding: 2px 5px;
+  border-radius: 4px;
+  border: 1px solid var(--distributions-guide);
+  background: var(--distributions-fill);
+}
+.distributions-company-cash { padding-inline-start: 5px; border-inline-start: 2px dashed var(--distributions-guide); }
+.distributions-outstanding {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+}
+.distributions-count-own, .distributions-count-others {
+  box-sizing: border-box;
+  border-block: 1px solid var(--distributions-guide);
+}
+.distributions-count-own { background: var(--distributions-guide); }
+.distributions-count-others {
+  background: var(--distributions-fill);
+  border-inline-end: 1px solid var(--distributions-guide);
+}
+.distributions-proof {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+  padding-inline-start: 4px;
+  border-inline-start: 2px solid var(--distributions-guide);
+}
+.distributions-eligibility {
+  display: block;
+  position: relative;
+  padding-inline-start: 4px;
+  border-inline-start: 2px dashed var(--distributions-guide);
+}
+.reply-fresh .distributions-eligibility { animation: distributions-review-date 425ms ease-out; }
+@keyframes distributions-review-date { from { transform: translateX(8px); opacity: .4; } }
+.bench-surface:has(.distributions-panel) :is(button,select,input) {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .distributions-coin[data-moving], .reply-fresh .distributions-eligibility { animation: none; }
+}
+
+.distributions-document { display: grid; gap: 6px; min-inline-size: 0; border-inline-start: 3px double var(--guide); padding-inline-start: 10px; }
+.distributions-document a { display: flex; align-items: center; min-block-size: 44px; overflow-wrap: anywhere; }
+.bench-surface .distributions-circle { box-shadow: inset 0 0 0 2px var(--ink); border-radius: 50%; padding: 4px 9px; }

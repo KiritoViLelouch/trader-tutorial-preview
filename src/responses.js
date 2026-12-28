@@ -1,3 +1,4 @@
+import {distributionsReplies} from './distributions-response.js'
 import {rotationReplies} from './rotation-response.js'
 import {leadersReplies} from './leaders-response.js'
 import {sentimentReplies} from './sentiment-response.js'
@@ -73,6 +74,7 @@ export const responses = {
   U5:triggerReplies,
   U6:nightsReplies,
   U7:fundsReplies,
+  U8:distributionsReplies,
   U3:usReplies,
   A1:entryReplies,
   A2:sessionReplies,
