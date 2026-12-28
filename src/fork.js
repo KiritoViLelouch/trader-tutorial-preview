@@ -1,4 +1,5 @@
-import {el,link} from './dom.js'
+import {el,link,keepInView} from './dom.js'
+import {responses} from './responses.js'
 import {db,save} from './store.js'
 import {independent,predict} from './assessment.js'
 import {money,ledger,range,tone} from './widgets.js'
@@ -144,9 +145,7 @@ export function forkPage(record) {
   const main = el('section','fork-setup')
   const recall = el('details','recall')
   recall.append(el('summary','','开始前，先回想一下'),predict(compare.recall,'recall',record,'recall'))
-  const guess = predict(lesson.guess,'guess',record)
-  const result = el('p','race-verdict note')
-  result.setAttribute('role','status')
+  const guess = predict(lesson.guess,'guess',record,'guess',responses.compare[1])
   const log = el('div','fork-history')
   const receiptBox = el('section','fork-receipt')
   const fee = range({
@@ -159,13 +158,11 @@ export function forkPage(record) {
   const stage = el('div','lab')
   stage.append(raceArt(state,save,update))
   guess.addEventListener('change',update)
-  main.append(recall,guess,result,el('p','instruction',lesson.action),stage,
+  main.append(recall,guess,el('p','instruction',lesson.action),stage,
     el('p','note','第一步试买 1 股，不扣钱。第二步才各买 100 股。帮你买卖的机构叫券商，每笔收多少以它的收费表为准。这里先设每笔收 5 元或 5 美元。A 股卖出另扣一笔税，叫印花税，按卖出金额的 0.05% 算。其余费用暂时忽略。'),
     settings)
   function update() {
     const frame = raceFrame(state)
-    result.textContent = frame.step < 4 || record.guess == null ? '' :
-      (record.guess === String(lesson.guess.answer) ? '猜对了。' : '看看两条线。') + lesson.guess.why
     log.replaceChildren(logBook(frame))
     receiptBox.hidden = frame.step < 6
     if (receiptBox.hidden) return
@@ -188,14 +185,16 @@ export function forkPage(record) {
   after.append(why,references('compare'),independent(lesson.exercise,record),
     link('exam/compare','分岔口小考 →','text-link'),branches)
   const table = tables()
+  fee.node.addEventListener('change',()=>keepInView(receiptBox))
+  fee.node.addEventListener('click',()=>keepInView(receiptBox))
   function unlock() {
     const waiting = record.guess == null
-    for (const child of [stage,log,table,after,settings,...main.querySelectorAll('.instruction,.note:not(.race-verdict)')]) {
+    for (const child of [stage,log,table,after,settings,...main.querySelectorAll('.instruction,.note')]) {
       if (child instanceof HTMLElement) child.hidden = waiting
     }
     receiptBox.hidden = waiting || raceFrame(state).step < 6
   }
-  guess.addEventListener('change',unlock)
+  guess.addEventListener('change',()=>{ unlock(); keepInView(guess) })
   unlock()
   page.append(heading,race,table,after)
   return page

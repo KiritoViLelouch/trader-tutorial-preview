@@ -105,7 +105,7 @@ export function foldTickets(state,save) {
     syncButtons(bar)
     items.push(stepper.node,el('p','note','拖或按加减，把收调到 9，再到 10。'))
     return {items,formula:edges(bar),result:readDay(bar)+s.note}
-  },s => s.mode==='edit' || s.compared)
+  },s => s.mode==='edit' || s.compared,{resultOnChart:true})
 }
 
 /** @type {Record<number,import('./story.js').Lab>} */

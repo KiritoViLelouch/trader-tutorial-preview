@@ -1,4 +1,4 @@
-import {el,button} from './dom.js'
+import {el,button,keepInView} from './dom.js'
 import {feedback} from './tasks.js'
 import {numericInput,signedEntry} from './widgets.js'
 import {artAction,artChoices,live} from './stock-art.js'
@@ -54,6 +54,7 @@ export function missingNumber(task, state, save) {
     const mark = feedback(task,input.value)
     state.reply = reply.textContent = mark.text
     if (mark.missing) input.focus()
+    keepInView(reply)
     save()
   }
   form.append(el('strong','',task.prompt),el('p','note',task.hint),
@@ -66,8 +67,9 @@ export function missingNumber(task, state, save) {
  * @param {Experiment} state @param {()=>void} save @param {T} initial @param {Task} gap
  * @param {(sample:T,change:(patch:Partial<T>,focus?:string)=>void,
  *    preview:(patch:Partial<T>)=>void)=>Drawing} draw
- * @param {(sample:T)=>boolean} [ready] 看到关键结果，再揭晓先猜和练习。 */
-export function experiment(state,save,initial,gap,draw,ready = () => true) {
+ * @param {(sample:T)=>boolean} [ready] 看到关键结果，再开放讲解和练习。
+ * @param {{resultOnChart?:boolean}} [options] 图中已直接呈现结果时，保持图在原位。 */
+export function experiment(state,save,initial,gap,draw,ready = () => true,{resultOnChart=false} = {}) {
   const shell = el('section','widget-card art-card bench')
   const example = el('div','bench-example')
   const surface = el('div','bench-surface')
@@ -90,6 +92,15 @@ export function experiment(state,save,initial,gap,draw,ready = () => true) {
   const actions = el('div','bench-history')
   actions.append(back,reset)
   example.append(surface,formula,sentence,actions)
+  // 大多数操作只动一行。需要时只露出新的结果，不在拖动中抢走手势。
+  if (!resultOnChart) {
+    surface.addEventListener('click',event=>{
+      if (event.target instanceof Element && event.target.closest('button')) keepInView(sentence)
+    })
+    surface.addEventListener('change',()=>keepInView(sentence))
+    surface.addEventListener('lostpointercapture',()=>keepInView(sentence))
+  }
+  actions.addEventListener('click',()=>keepInView(sentence))
   shell.append(tabs.node,example,fill)
 
   function show() {

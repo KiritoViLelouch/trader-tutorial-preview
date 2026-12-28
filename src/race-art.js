@@ -1,5 +1,5 @@
 import {confirmTrade} from './dialog.js'
-import {button, el} from './dom.js'
+import {button, el, keepInView} from './dom.js'
 import {chart, money, svg, tone} from './widgets.js'
 import {db} from './store.js'
 import {move, raceFrame, receipt, sell} from './race.js'
@@ -101,6 +101,7 @@ export function raceArt(state, save, update) {
       function attempt() {
         sell(state, market)
         changed()
+        keepInView(feedback)
       }
       const moment = raceFrame(state)
       if (moment.step < (market === 'A' ? 5 : 2)) {

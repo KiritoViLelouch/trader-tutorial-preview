@@ -89,3 +89,13 @@
 }
 .number-columns .widget-field-label { grid-column: 1 / -1; text-align: center; }
 .number-columns .widget-number-unit { font-size: var(--label); }
+
+/* 和读图课用同一套手机间距。留出猜题回应的位置，不缩小图、字和点按区域。 */
+@media (max-width: 600px) {
+  .lesson:has(.bench):has(.predict .reply) {
+    --inset: 8px;
+    --between: 12px;
+    --tight: 5px;
+    --reader-end: 12px;
+  }
+}

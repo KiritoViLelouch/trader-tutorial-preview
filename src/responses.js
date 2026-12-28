@@ -6,6 +6,10 @@ import {ordersReplies} from './response-orders.js'
 import {costsReplies} from './response-costs.js'
 import {riskReplies} from './response-risk.js'
 import {fallReplies} from './response-fall.js'
+import {basketReplies} from './response-basket.js'
+import {timingReplies} from './response-timing.js'
+import {companyReplies} from './response-company.js'
+import {forkReplies} from './response-fork.js'
 
 /** @type {Record<string,import('./response-scenes.js').ChapterReplies>} */
 export const responses = {
@@ -16,5 +20,9 @@ export const responses = {
   F5:ordersReplies,
   F6:costsReplies,
   F7:riskReplies,
-  F8:fallReplies
+  F8:fallReplies,
+  F9:basketReplies,
+  F10:timingReplies,
+  F11:companyReplies,
+  compare:forkReplies
 }
