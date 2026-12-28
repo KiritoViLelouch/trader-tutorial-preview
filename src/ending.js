@@ -4,6 +4,7 @@ import {phasesStory} from './phases-story.js'
 import {tracesStory} from './traces-story.js'
 import {payoutStory} from './payout-story.js'
 import {rankingsStory} from './rankings-story.js'
+import {queueingStory} from './queueing-story.js'
 import {rotationStory} from './rotation-story.js'
 import {leadersStory} from './leaders-story.js'
 import {sentimentStory} from './sentiment-story.js'
@@ -253,6 +254,7 @@ export const endings = {
   A25:tracesStory,
   A26:payoutStory,
   A27:rankingsStory,
+  A28:queueingStory,
   A22:rotationStory,
   A5:chargesStory,
   A6:quotesStory,

@@ -579,6 +579,20 @@ const rankingsSources={
   5:[rankingsRefs.attention,rankingsRefs.broker]
 }
 
+const queueingRefs={
+  sh:{label:'上交所交易规则附件一、三，买卖先后与当日可卖数',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  wan:{label:'Wan 等，2015 年沪深普通 A 股触限日研究',url:'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120312'},
+  accounts:{label:'Chen 等，深交所普通股票和账户样本',url:'https://www.princeton.edu/~wxiong/papers/PriceLimit.pdf'},
+  abstract:{label:'2017 年工作论文摘要，涨跌停与交易行为',url:'https://ideas.repec.org/p/nbr/nberwo/24014.html'}
+}
+const queueingSources={
+  1:[queueingRefs.sh],
+  2:[queueingRefs.sh],
+  3:[queueingRefs.sh],
+  4:[queueingRefs.wan,queueingRefs.accounts,queueingRefs.abstract],
+  5:[queueingRefs.sh]
+}
+
 const distributionsRefs={
   dividend:{label:'美国证监会投教对除息日和登记日的说明',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and'},
   date:{label:'FINRA 11140(b)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11140'},
@@ -610,6 +624,7 @@ export function sourceList(id,part) {
   if (id === 'A25') return tracesSources[part] ?? []
   if (id === 'A26') return payoutSources[part] ?? []
   if (id === 'A27') return rankingsSources[part] ?? []
+  if (id === 'A28') return queueingSources[part] ?? []
   if (id === 'U8') return distributionsSources[part] ?? []
   if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []
@@ -834,6 +849,10 @@ export function references(id,part = 1) {
   if (id==='A27' && (part===3||part===5)) {
     notes.append(el('p','note','真实研究 · 2014 至 2018 年沪深 A 股月度资料中，负向冲击等条件下，上榜带来的关注和随后收益负相关。研究没有算按课堂方法跟单、扣费后能赚多少。'))
     if (part===5) notes.append(el('p','note','另一项研究看了 2015 年 1 月至 2019 年 7 月仅因偏离 7% 上榜的股票和一家券商的账户。部分资金占优势的账户倾向于次日卖出。摘要未交代扣费，也不能据此认定具体人违法。'))
+  }
+  if (id==='A28' && part===4) {
+    notes.append(el('p','note','真实研究 · Wan 等用 2000 至 2011 年沪深普通 A 股高频记录，看碰到涨停那天的收盘和次日开盘。样本里继续向上的情形较多。讨论临收盘买、次日开盘卖时没有算交易成本，作者也指出封住时难买。统计方向的比例和你的平均净收益是两回事。'),
+      el('p','note','Chen 等用 2012 至 2015 年深市普通股票和账户样本，选的是收盘触及上限的日子。大户倾向于当天买、次日卖，净买越多，后来长期反转越强。研究按特征相似的组合调整，最长跟踪六个月。这是样本中的关联，没有按你的队列和费用算卖款。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {

@@ -4,6 +4,7 @@ import {phasesPassed} from './phases-math.js'
 import {tracesPassed} from './traces-math.js'
 import {payoutPassed} from './payout-math.js'
 import {rankingsPassed} from './rankings-math.js'
+import {queueingPassed} from './queueing-math.js'
 import {rotationPassed} from './rotation-math.js'
 import {leadersPassed} from './leaders-math.js'
 import {sentimentPassed} from './sentiment-math.js'
@@ -115,6 +116,7 @@ export function stageReview(db,id) {
   if (id==='A25') return {label:chapter.task,passed:tracesPassed(routes)}
   if (id==='A26') return {label:chapter.task,passed:payoutPassed(routes)}
   if (id==='A27') return {label:chapter.task,passed:rankingsPassed(routes)}
+  if (id==='A28') return {label:chapter.task,passed:queueingPassed(routes)}
   if (id==='A22') return {label:chapter.task,passed:rotationPassed(routes)}
   if (id==='U8') return {label:chapter.task,passed:distributionsPassed(routes)}
   if (id==='A16') return {label:chapter.task,passed:exitsPassed(routes)}

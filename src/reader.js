@@ -5,6 +5,7 @@ import {diariesReady} from './phases-math.js'
 import {tracesLab} from './traces-art.js'
 import {payoutLab} from './payout-art.js'
 import {rankingsLab} from './rankings-art.js'
+import {queueingLab} from './queueing-art.js'
 import {rotationLab} from './rotation-art.js'
 import {leadersLab} from './leaders-art.js'
 import {sentimentLab} from './sentiment-art.js'
@@ -199,6 +200,10 @@ function activity(lesson, record, part, id) {
   if (spec === 'rankings') {
     if (part===5) return rankingsLab[5](record.art ??= {},save,db.study?.['A27/4']?.art)
     return rankingsLab[part](record.art ??= {},save)
+  }
+  if (spec === 'queueing') {
+    if (part===4) return queueingLab[4](record.art ??= {},save,db.study?.['A28/2']?.art)
+    return queueingLab[part](record.art ??= {},save)
   }
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
