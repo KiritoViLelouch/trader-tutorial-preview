@@ -1,3 +1,4 @@
+import {entryStory} from './entry-story.js'
 import {triggerAssumption} from './us.js'
 import {reportStory} from './methods-story.js'
 import {noonStory} from './habits-story.js'
@@ -200,6 +201,7 @@ export const endings = {
   F17:reportStory,
   F2:{title:'再开一次店',variants:['第一家店','换一家店'],steps:3,frame:shop},
   F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk},
+  A1:entryStory,
   A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine},
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

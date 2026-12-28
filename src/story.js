@@ -9,8 +9,8 @@ import {money} from './widgets.js'
  * @typedef {(state:import('./experiment.js').Experiment, save:()=>void)=>HTMLElement} Lab
  * @typedef {{question:string, scene:string, guess:Task, action:string,
  *   activity:Activity|Lab|'us'|'china'|'race'|'pnl'|'stock'|'listing'|'limit'|'depth'|'portfolio'|'averaging'|'compareAveraging'|'stop'|'reaction'|'discipline'|'rounds'
- *      |'scam'|'envelopes'|'runway'|'debt'|'car'|'sleep'|'negotiate'|'tape'|'offers'|'expectation'|'wholeCompany'|'basket'|'timing'|'pricing'|'economy'|'company'|'candles'|'lines'|'habits'|'methods',
- *   remember?:string, notice?:string, insight?:{title:string,text:string},
+ *      |'scam'|'envelopes'|'runway'|'debt'|'car'|'sleep'|'negotiate'|'tape'|'offers'|'expectation'|'wholeCompany'|'basket'|'timing'|'pricing'|'economy'|'company'|'candles'|'lines'|'habits'|'methods'|'entry',
+ *   remember?:string, notice?:string, condition?:string, insight?:{title:string,text:string},
  *   why:string, terms?:Record<string,string>, exercise:Task, quiz:Variants,
  *   revealAtResult?:boolean, assumption?:string, review?:ReviewLink, related?:ReviewLink}} Section
  * @typedef {{intro?:string, quizParts?:number[], extraQuiz?:{topic:string,part:number,position?:number,quiz:Variants}[], recall:Task, reflection:string, check:string, secondReflection?:{prompt:string,check:string}, parts:Record<number,Section>}} Unit

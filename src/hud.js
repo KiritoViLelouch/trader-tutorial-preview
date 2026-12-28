@@ -37,6 +37,7 @@ export function refreshBar() {
     const inStory = story && story.getBoundingClientRect().top < pane.getBoundingClientRect().top + pane.clientHeight / 2
     account = inStory ? storyBalance(db,id) : lessonBalance(db,id,part)
   }
+  if (id==='A1' && ['learn','chapter','exam'].includes(route)) account = lessonBalance(db,id,part)
   if (!Number.isFinite(account?.now) || !Number.isFinite(account.start) || account.start < 0) account = {start:1000,now:1000}
   const {now,start,day,floor,unit = '元', note} = account
   const {ratio,tone} = barStyle(account)

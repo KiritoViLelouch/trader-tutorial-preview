@@ -1,3 +1,5 @@
+import {entryLab} from './entry-art.js'
+import {trial,initialAccount} from './entry-math.js'
 import {responses} from './responses.js'
 import {addReceipts} from './drop-art.js'
 import {sortReceipts} from './net-art.js'
@@ -122,6 +124,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'company') return companyArt[part](record.art ??= {},save)
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
+  if (spec === 'entry') return entryLab[part](record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
   if (spec === 'china') return chinaArt(part,record.art ??= {},save)
   if (spec === 'pnl') return pnlArt(part,record.art ??= {},save)
@@ -179,6 +182,7 @@ function readSection(chapter, part) {
   }
   intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
     el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  if (lesson.condition) intro.append(el('p','bench-formula',lesson.condition))
   const replies = responses[id]?.[part]
   const instruction = el('p','instruction',lesson.action)
   const lab = el('div','lab')
@@ -327,7 +331,7 @@ function readStory(chapter,book) {
   footer.append(link(studyPath(id,part),'上一节','button-secondary'),
     link('exam/' + book.key,'做小考 →','button-primary'))
   page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
-    el('p','note','模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
+    el('p','note',id==='A1' ? trial+' · 约 3 至 5 分钟。只在纸上判断，不提交申请。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
     id==='F17' ? scoreSheet(record.ending ??= {},save) :
       vignette(record.ending ??= {}, save, endings[book.key]))
   if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
@@ -353,6 +357,10 @@ function render() {
   const reading = route === 'learn' || route === 'compare'
   const key = chapter?.volumes ? id+'/'+number : id
   const book = chapter && volumeByKey(key)
+  if (chapter?.id==='A1' && !db.aShare) {
+    db.aShare = {...initialAccount}
+    save()
+  }
   const start = route === '0'
   document.body.classList.toggle('start',start)
   cover.hidden = !start
@@ -376,6 +384,8 @@ function render() {
     showWindow(page,chapter,part,route,book)
     main.focus({preventScroll:true})
     restore(path)
+    const quantity = page.querySelector('.quantity-review')
+    if (quantity) keepInView(quantity)
     if (route === 'map' || route === 'progress') {
       const entry = document.getElementById('entry-' + sub)
       if (entry instanceof HTMLDetailsElement) entry.open = true

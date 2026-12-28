@@ -18,6 +18,7 @@ import {habitsReplies} from './response-habits.js'
 import {methodsReplies} from './response-methods.js'
 import {chinaReplies} from './response-china.js'
 import {usReplies} from './response-us.js'
+import {entryReplies} from './response-entry.js'
 
 /** @type {Record<string,import('./response-scenes.js').ChapterReplies>} */
 export const responses = {
@@ -40,5 +41,6 @@ export const responses = {
   F16:habitsReplies,
   F17:methodsReplies,
   A4:chinaReplies,
-  U3:usReplies
+  U3:usReplies,
+  A1:entryReplies
 }

@@ -3,10 +3,11 @@ import {answerField} from './assessment.js'
 import {feedback} from './tasks.js'
 import {currentFrame} from './story.js'
 import {confirmTrade} from './dialog.js'
-import {el} from './dom.js'
+import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, prompt:string, choices:string[], log:string[],
+ * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
  * figure?:(compared:boolean)=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
  * swap?:{label:string,choices:number[],note:string}, work?:import('./tasks.js').Task[], highlight?:string,
@@ -14,7 +15,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean}} Review */
-/** @typedef {{variantIndex?:number, choices?:number[], workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
+/** @typedef {{variantIndex?:number, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
 
 /** @param {NonNullable<StoryFrame['comparison']>} pair */
 function comparePrices(pair) {
@@ -100,7 +101,7 @@ function checkRoute(frame,review,save,showFigure) {
 /** 先留下自己的计算，选完方向才批改。一份草稿只属于同一家店、同一组假设。
  * @param {HTMLElement} area @param {import('./tasks.js').Task[]} tasks
  * @param {string[]} answers @param {()=>void} save */
-function draftNumbers(area,tasks,answers,save) {
+function draftNumbers(area,tasks,answers,save,checkWork=false) {
   const message = live(el('p','feedback'))
   tasks.forEach((task,i)=>area.append(answerField(task,'work-'+i,answers[i],value=>{
     answers[i]=value
@@ -109,11 +110,15 @@ function draftNumbers(area,tasks,answers,save) {
   })))
   area.append(message)
   return () => {
-    const missing = tasks.findIndex((task,i)=>feedback(task,answers[i] ?? '').missing)
-    if (missing===-1) return true
-    message.textContent = '请先填「'+tasks[missing].prompt+'」，单位是元。'
-    const input = area.querySelector('input[name=work-'+missing+']')
+    const results = tasks.map((task,i)=>feedback(task,answers[i] ?? ''))
+    const missing = results.findIndex(result=>result.missing)
+    const index = missing>=0 ? missing : checkWork ? results.findIndex(result=>!result.ok) : -1
+    if (index===-1) return true
+    const task = tasks[index]
+    message.textContent = missing>=0 ? '请先填「'+task.prompt+'」，单位是'+task.unit+'。' : results[index].text
+    const input = area.querySelector('input[name=work-'+index+']')
     if (input instanceof HTMLInputElement) input.focus()
+    if (checkWork) keepInView(message)
     return false
   }
 }
@@ -169,10 +174,25 @@ export function vignette(state, save, model) {
     const path = [index,...choices]
     const key = path.join('/')
     const complete = frame.work
-      ? draftNumbers(work,frame.work,(state.workings ??= {})[key] ??= [],save)
+      ? draftNumbers(work,frame.work,(state.workings ??= {})[key] ??= [],save,frame.checkWork)
       : null
+    function correctTicket(move) {
+      const previous = state.correction
+      if (!frame.gate || previous?.key!==key) return
+      showFigure(true)
+      const tip = live(el('p','feedback'))
+      verification.replaceChildren(tip)
+      tip.append('你选了「'+frame.choices[previous.choice]+'」。'+frame.gate.message,' ',revisit(frame.gate.help,'章末情景'))
+      if (move) keepInView(tip)
+    }
     steps.replaceChildren(...frame.choices.map((text, picked) => artAction(text, () => {
       function advance() {
+        if (frame.gate && frame.gate.correct!==picked) {
+          state.correction = {key,choice:picked}
+          correctTicket(true)
+          save()
+          return
+        }
         if (complete && !complete()) return
         state.choices = [...choices, picked]
         render(true)
@@ -183,6 +203,8 @@ export function vignette(state, save, model) {
       else advance()
     }, 'secondary')))
     verification.replaceChildren()
+    if (state.correction?.key===key) correctTicket(false)
+    else if (state.correction) delete state.correction
     if (frame.highlight) verification.append(el('mark','story-reminder',frame.highlight))
     if (frame.comparison) verification.append(comparePrices(frame.comparison))
     if (frame.swap) {
@@ -203,6 +225,11 @@ export function vignette(state, save, model) {
         data.forEach((value,i)=>row.append(el(i===0?'th':'td','',value)))
       }
       verification.append(table)
+    }
+    if (ended && frame.routePassed) {
+      const answers = state.workings?.[path.slice(0,-1).join('/')] ?? []
+      state.reviews ??= {}
+      state.reviews[key] = {answers:[...answers],submitted:true,passed:true}
     }
     if (ended && frame.checks?.length) {
       state.reviews ??= {}
@@ -226,7 +253,10 @@ export function vignette(state, save, model) {
     restart.hidden = !ended
     variants.node.hidden = !ended || model.variants.length < 2
     variants.sync(index)
-    if (moveFocus) focus.focus({preventScroll: true})
+    if (moveFocus) {
+      focus.focus({preventScroll:true})
+      if (frame.gate || frame.checkWork || frame.routePassed!=null) keepInView(focus)
+    }
   }
 
   render()

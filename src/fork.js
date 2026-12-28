@@ -141,6 +141,11 @@ export function forkPage(record) {
   const h1 = el('h1')
   h1.append('同一笔买卖，',el('span','','走两个市场'))
   heading.append(h1,el('p','lead',compare.intro),el('p','note','模拟数据 · ' + lesson.scene))
+  if (db.reviewTrip?.from==='learn/A1/1') {
+    const quantity = differences.find(row=>row.name==='一次买多少')
+    heading.prepend(el('p','bench-formula quantity-review',
+      '一次买多少？沪深主板 '+quantity.a+'，美股 '+quantity.u+'。'))
+  }
   const race = el('div','fork-stage')
   const main = el('section','fork-setup')
   const recall = el('details','recall')
@@ -178,7 +183,7 @@ export function forkPage(record) {
   const why = el('details','reason')
   why.append(el('summary','','为什么会这样？'),el('p','',lesson.why))
   const branches = el('nav','section-nav')
-  for (const {id,title} of [{id:'A4',title:'先学 A 股'},{id:'U3',title:'先学美股'}]) {
+  for (const {id,title} of [{id:'A1',title:'先学 A 股'},{id:'U3',title:'先学美股'}]) {
     const ready = available(id)
     branches.append(link(ready ? studyPath(id,1) : 'map/' + id, ready ? title : title.slice(2) + '目录','button-primary'))
   }

@@ -99,3 +99,215 @@
     --reader-end: 12px;
   }
 }
+
+
+/* A 股入门的手续、代码、日均和申请条件。 */
+.entry-accounts,
+.entry-days-grid {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entry-accounts {
+  display: grid;
+  gap: var(--micro);
+}
+.entry-account {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--tight);
+  min-block-size: 34px;
+  padding: 2px var(--tight);
+  border-block-end: var(--card-line) solid var(--edge);
+  border-inline-start: var(--rule) solid transparent;
+  font-size: var(--nav);
+}
+.entry-account[aria-current=true] {
+  background: var(--control);
+  border-inline-start-color: currentColor;
+}
+.entry-account-missing { color: var(--muted); }
+.entry-account-done { font-weight: 700; }
+
+.entry-code-caption,
+.entry-days-caption {
+  font-size: var(--label);
+  line-height: 1.35;
+}
+.entry-code-caption { margin-block-end: var(--micro); }
+.entry-code,
+.entry-code-prefix {
+  display: grid;
+  gap: var(--micro);
+}
+.entry-code { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+.entry-code-prefix {
+  grid-column: span 3;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  min-block-size: var(--target);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+}
+button.entry-code-prefix,
+button.entry-day-cell { cursor: pointer; }
+button.entry-code-prefix .entry-code-cell { border-block-end-width: var(--rule); }
+.entry-code-cell {
+  display: grid;
+  min-block-size: var(--target);
+  place-items: center;
+  border: var(--card-line) solid var(--edge);
+  background: var(--surface);
+  color: inherit;
+  font-size: var(--minor);
+  font-weight: 700;
+}
+.entry-code-cover {
+  border-style: dashed;
+  font-size: var(--label);
+  font-weight: 400;
+}
+.entry-code[data-lit] :is(.entry-code-prefix .entry-code-cell, .entry-code-revealed) {
+  border-color: currentColor;
+  background: var(--control);
+  box-shadow: inset 0 -2px currentColor;
+}
+button.entry-code-prefix:focus-visible,
+button.entry-day-cell:focus-visible {
+  outline: var(--rule) solid currentColor;
+  outline-offset: 1px;
+  z-index: 1;
+}
+
+.entry-days { margin: 0; }
+.entry-days-grid {
+  display: grid;
+  grid-template-columns: repeat(9, minmax(0, 1fr)) var(--target);
+  gap: 2px;
+}
+.entry-day { display: grid; min-inline-size: 0; }
+.entry-day-cell {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+  min-block-size: var(--target);
+  padding: 2px 0;
+  background: var(--surface);
+  border: var(--card-line) solid var(--line);
+  color: var(--ink);
+  font: inherit;
+  font-size: var(--label);
+  line-height: 1.05;
+}
+button.entry-day-cell {
+  position: relative;
+  min-inline-size: var(--target);
+  background: var(--control);
+  border-color: var(--ink);
+  font-weight: 700;
+}
+.entry-day-missing {
+  border-style: dashed;
+  border-color: var(--edge);
+}
+.entry-day-value {
+  max-inline-size: 100%;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.entry-day-meter {
+  position: relative;
+  display: block;
+  inline-size: 72%;
+  block-size: 17px;
+}
+.entry-day-meter::before {
+  content: '';
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 50%;
+  border-block-start: var(--card-line) solid var(--edge);
+}
+.entry-day-meter > span {
+  position: absolute;
+  inset-inline: 18%;
+  min-block-size: 2px;
+  block-size: var(--entry-day-height);
+  box-sizing: border-box;
+}
+.entry-day-below {
+  inset-block-start: 50%;
+  border: var(--card-line) dashed currentColor;
+}
+.entry-day-met {
+  inset-block-end: 50%;
+  border: var(--card-line) solid currentColor;
+  background: currentColor;
+}
+.entry-days-caption { margin-block-start: var(--micro); }
+
+.entry-windows {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tight);
+}
+.entry-window {
+  display: grid;
+  align-content: start;
+  gap: var(--micro);
+  padding: var(--tight);
+  border: var(--card-line) solid var(--edge);
+  background: var(--control);
+  font-size: var(--label);
+  line-height: 1.3;
+}
+.entry-window-title { font-size: var(--nav); }
+.entry-window-values {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 2px var(--micro);
+}
+.entry-window-values dd { margin: 0; text-align: end; }
+.entry-window-status {
+  padding-block-start: var(--micro);
+  border-block-start: var(--card-line) dotted var(--edge);
+  font-weight: 700;
+}
+
+@media (forced-colors: active) {
+  .entry-code[data-lit] :is(.entry-code-prefix .entry-code-cell, .entry-code-revealed),
+  .entry-account[aria-current=true] { border-color: Highlight; }
+}
+
+.entry-receipt, .entry-choices { display: grid; gap: var(--micro); }
+.entry-receipt {
+  grid-template-columns: 1fr auto;
+  padding: var(--tight);
+  border-block: 1px dashed var(--edge);
+}
+.entry-choices { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.entry-choices button { padding-inline: 2px; }
+.entry-deduct { font-size: var(--nav); }
+.entry-deduct del { text-decoration-thickness: 2px; }
+
+/* 权限一节对应六份文件。窄窗、放大字号时自然折成一列。 */
+.entry-sources {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  column-gap: var(--tight);
+  align-items: stretch;
+}
+.entry-sources .text-link {
+  min-inline-size: 0;
+  line-height: 1.35;
+  text-wrap: balance;
+  padding-block: 2px;
+}
+@container (max-width: 285px) {
+  .entry-sources { grid-template-columns: 1fr; }
+}

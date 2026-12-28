@@ -14,6 +14,25 @@ const mainland = [
   {label:'上交所 · 交易规则第 2.4、3.1、3.3 节',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
   {label:'深交所 · 交易规则第 3.1、3.3 节',url:'https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf'}
 ]
+// A 股第 1 章只用已逐条核实的原文，适用范围见 docs/plan/A01.md。
+const broker = {label:'证监会令第 204 号 · 经纪业务与实名开户',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=c285dc2210a044e0a79b9dcbbfffb062&body='}
+const shanghai = {label:'上交所 · 交易手续与科创板条件',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'}
+const szNotice = {label:'深交所 · 交易规则发布通知',url:'https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'}
+const shenzhen = {label:'深交所 · 交易规则附件一',url:'https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf'}
+const growth = {label:'深交所 · 创业板适当性办法',url:'https://www.szse.cn/disclosure/notice/general/t20200427_576495.html'}
+const growthNote = {label:'深圳证监局 · 创业板申请条件',url:'https://www.csrc.gov.cn/shenzhen/c105614/c7427330/content.shtml'}
+const beijing = {label:'北交所 · 个人条件与风险揭示',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=d2d9b56894f740779a8b29ad66f0ccbc&body='}
+const shCode = {label:'上交所 · 股票代码示例',url:'https://www.sse.com.cn/lawandrules/guide2025/stock/jyglywznylc/zn/c/c_20261217_10841120.shtml'}
+const szCode = {label:'深交所 · 证券代码区间表',url:'https://www.szse.cn/marketServices/technicalservice/doc/P020260306733846760075.pdf'}
+const szCodePage = {label:'深交所 · 技术服务页',url:'https://www.szse.cn/marketServices/technicalservice/index.html'}
+const bjCode = {label:'北交所 · 920 号段示例',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=d165399639c348709f0a79789c8f336d&body='}
+const entrySources = {
+  1:[broker,shanghai,szNotice,shenzhen,growth],
+  2:[shCode,szCode,szCodePage,bjCode],
+  3:[growth,growthNote],
+  4:[shanghai,szNotice,shenzhen,growth,growthNote,beijing],
+}
+
 const dailyLimits = [
   ...mainland,
   {label:'上交所 · 主板 ST、*ST 新比例',url:'https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml'},
@@ -46,6 +65,7 @@ const candlesticks = {
 
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A1') return entrySources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [
       {label:'最大回撤',url:'https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp'}
@@ -232,16 +252,19 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17','A1'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
+  const links = id==='A1' ? el('div','entry-sources') : null
+  if (links) notes.append(links)
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url
     target.rel = 'noreferrer'
     target.target = '_blank'
     target.setAttribute('aria-label',label + '，在新窗口打开')
-    notes.append(target,el('br'))
+    if (links) links.append(target)
+    else notes.append(target,el('br'))
   }
   return notes
 }
