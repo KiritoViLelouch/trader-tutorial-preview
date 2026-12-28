@@ -1,9 +1,13 @@
 // 立体的浮空城：形状在 castle.bin，表面从正面图和五张关键镜头的画上取色，云海铺在城脚。
-import {axes, lens, pose} from './voyage.js'
+import {axes, lens} from './voyage.js'
 
 export const shots = ['top','mid','up','under','below']
-// 五张画的镜头停在航线的哪里
-const stops = [.15,.49,.75,.845,1]
+// 五张画各是从哪里画的。取色按这几个位置算，和现在的航线无关，改航线不用动它
+const stops = [
+  {from:[-.3162,1.05,2.1054], to:[0,.18,0], fov:64}, {from:[-.2045,.3753,1.4026], to:[0,.2892,0], fov:68.0768}, {from:[-.4127,-.5,1.4442], to:[0,.22,0], fov:74},
+  {from:[-.2273,-.8319,1.3722], to:[0,-.101,0], fov:74}, {from:[.12,-1.5,1.0502], to:[0,-.86,0], fov:74}
+]
+const toward = v => { const n = Math.hypot(...v); return v.map(c => c/n) }, painted = [[0,0,1],...stops.map(s => toward(s.from))]
 const scale = 27000, near = .02, far = 60, level = -.24
 // 云图里八朵云的分工：大的当主心骨，小的、薄的围在旁边
 const big = [0,1,2,3,1], small = [3,7,4,5,7,2,5]
@@ -113,7 +117,7 @@ precision highp float;
 uniform sampler2D noise; uniform float t, amount, tall, across, y; uniform vec3 foam; in vec2 q; out vec4 o;
 void main() {
   vec2 p = vec2((q.x - .5) * tall, q.y); float a = texture(noise, p * vec2(.30, .52) + vec2(across * .35 + t * .008, -y * .34)).b, b = texture(noise, p * vec2(.62, 1.15) + vec2(across * .7 - t * .013, .37 - y * .75)).r;
-  float through = exp(-pow((y - .52) / .20, 2.)) * .7 + exp(-pow((y + .16) / .17, 2.)), n = a * .62 + b * .38;
+  float through = exp(-pow((y - .52) / .24, 2.)) * .32 + exp(-pow((y + .16) / .17, 2.)), n = a * .62 + b * .38;
   o = vec4(foam, 1) * amount * (.16 + .84 * through) * smoothstep(.34, .80, n + .10 * through) * mix(.55, 1., smoothstep(.15, .75, abs(q.x - .5) + (q.y - .4) * .5)) * mix(.38, 1., smoothstep(.05, .62, q.y));
 }`
 // 一朵朵独立的云：各在各的位置，有大有小，几朵一团；往下滑时先后散开，并向两边让
@@ -162,7 +166,7 @@ const smooth = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*
 function scatter(sheet) {
   let seed = 77
   const random = () => (seed = (seed*16807) % 2147483647) / 2147483647
-  const list = [], eye = pose(.15).from, facing = Math.atan2(-eye[0],-eye[2])
+  const list = [], eye = stops[0].from, facing = Math.atan2(-eye[0],-eye[2])
   const add = (x,y,z,w,s) => { if (Math.hypot(x,z) < .62+w*.5) return; const [ax,ay,bx,by] = sheet[s]; list.push({away:Math.hypot(x-eye[0],z-eye[2]), data:[x,y,z,w, ax,ay,bx,by, random(),.20+random()*.27,(by-ay)/(bx-ax)*sheet.ratio,random() > .5 ? 1 : 0]}) }
   for (let i = 0; i < 44; i++) {
     const away = .9*Math.pow(38,(i+random())/44), turn = facing+(random()-.5)*1.9, x = eye[0]+Math.sin(turn)*away, z = eye[2]+Math.cos(turn)*away
@@ -207,7 +211,7 @@ function shore(sheet) {
 }
 
 export function createCity(gl, program, noise, sheet, shroud) {
-  const city = program(cityShader(shroud),cityVertex), haze = program(veilShader,seaVertex), sea = program(seaShader,seaVertex), hill = program(landShader,landVertex), puff = program(cloudShader,cloudVertex), low = program(cloudShader,lowVertex), shadow = program(shadeShader,lowVertex), eyes = stops.map(s => { const p = pose(s), l = lens(p.fov); return matrix(p,l*16/9,l) })
+  const city = program(cityShader(shroud),cityVertex), haze = program(veilShader,seaVertex), sea = program(seaShader,seaVertex), hill = program(landShader,landVertex), puff = program(cloudShader,cloudVertex), low = program(cloudShader,lowVertex), shadow = program(shadeShader,lowVertex), eyes = stops.map(p => { const l = lens(p.fov); return matrix(p,l*16/9,l) })
   let body = null, land = null
   const [flock,many] = spread(scatter(sheet)), [herd,plenty] = spread(sprinkle(sheet)), [strip,lots] = spread(shore(sheet))
   function spread(field) {
@@ -247,13 +251,13 @@ export function createCity(gl, program, noise, sheet, shroud) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,land.held[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,order,gl.STATIC_DRAW)
     gl.bindVertexArray(null)
   }
-  /** 镜头离地多高：起飞时一路拉高，下降时慢慢落回水面，过了城脚才贴近。 */
-  const altitude = (part, y) => (land?.high || 0)*(part < .15 ? Math.max(0,y/1.05)**2.2 : Math.max(0,(y+.36)/1.41)**2.2)
+  /** 镜头离地多高，up 是航线给的 0 到 1。 */
+  const altitude = up => (land?.high || 0)*Math.max(0,up)
   const bind = (unit,id,at) => { gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,id); gl.uniform1i(at,unit) }
 
   /** 这一刻的镜头。focus 是焦距（像素），middle 是城轴的画面中心。 */
-  function camera(part, {focus, middle, width, height, sway, lift}) {
-    const shot = pose(part), turn = sway*Math.PI/180, [x,y,z] = shot.from
+  function camera({from, to}, {focus, middle, width, height, sway, lift}) {
+    const shot = {from, to}, turn = sway*Math.PI/180, [x,y,z] = shot.from
     shot.from = [x*Math.cos(turn)+z*Math.sin(turn),y,z*Math.cos(turn)-x*Math.sin(turn)]
     const fx = 2*focus/width, fy = 2*focus/height, cx = middle[0]/width*2-1, cy = 1-middle[1]/height*2
     return {...shot, ...axes(shot), fx, fy, cx, cy, width, height, city:matrix(shot,fx,fy,cx,cy,lift), world:matrix(shot,fx,fy,cx,cy)}
@@ -268,7 +272,8 @@ export function createCity(gl, program, noise, sheet, shroud) {
   function drawCity(cam, part, set, look, time, power, plain, mist) {
     gl.useProgram(city.id); const at = city.at
     gl.uniformMatrix4fv(at.lens,false,cam.city); eyes.forEach((e,i) => gl.uniformMatrix4fv(at['eye[' + i + ']'] || gl.getUniformLocation(city.id,'eye[' + i + ']'),false,e))
-    const gain = [1-smooth(.02,.11,part),...stops.map(s => .012+Math.exp(-(((part-s)/.085)**2))*(part < .15 && s === .15 ? .5 : 1))]
+    // 镜头朝哪个方向看城，就多用从那个方向画的那张
+    const here = toward(cam.from), gain = painted.map((v,i) => (i ? .012 : .002)+Math.exp(-((Math.acos(Math.min(1,v[0]*here[0]+v[1]*here[1]+v[2]*here[2]))/.24)**2)))
     gl.uniform1fv(at['gain[0]'],gain); gl.uniform3fv(at['tone[0]'],set.tone); gl.uniform3fv(at.air,look.air); gl.uniform3fv(at.cloud,look.foam); gl.uniform3fv(at.cool,look.cool)
     gl.uniform1f(at.plain,plain); gl.uniform1f(at.mist,mist); gl.uniform1f(at.calm,look.calm); gl.uniform3fv(at.wash,look.wash); gl.uniform1f(at.glow,look.glow*power); gl.uniform1f(at.t,time)
     bind(0,noise,at.noise); bind(1,set.castle,at.front); set.views.forEach((v,i) => bind(4+i,v,at['view' + i]))
@@ -313,5 +318,7 @@ export function createCity(gl, program, noise, sheet, shroud) {
     bind(0,noise,at.noise); bind(1,set.cloud,at.tex); gl.enable(gl.DEPTH_TEST); gl.depthMask(false)
     gl.bindVertexArray(flock); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,many); gl.depthMask(true); gl.disable(gl.DEPTH_TEST)
   }
-  return {shape, terrain, altitude, camera, locate, drawCity, drawGround, drawLow, drawClouds, drawVeil, ready:() => Boolean(body)}
+  /** 水里的倒影：同一座城上下翻过来，水面在 level 那么高。 */
+  const mirror = (cam, level) => ({...cam, city:multiply(cam.city,[1,0,0,0, 0,-1,0,0, 0,0,1,0, 0,2*level,0,1])})
+  return {shape, terrain, altitude, camera, mirror, locate, drawCity, drawGround, drawLow, drawClouds, drawVeil, ready:() => Boolean(body)}
 }

@@ -4,7 +4,7 @@ import {createScene, leaving} from './scene.js'
 import {shots, unpack} from './city.js'
 import {tones} from './city-tones.js'
 import {cue, flight} from './vista.js'
-import {along, pose} from './voyage.js'
+import {bars, length, pose} from './voyage.js'
 import {applySky, background, cameraX, skies, timeOfDay, travel} from './daylight.js'
 
 const body = document.body
@@ -175,8 +175,42 @@ const mix = (a,b,t) => a + (b-a)*smooth(Math.min(1,Math.max(0,t)))
 let zoom = 1
 
 export function homeTop(fly) {
+  // 飞着回去：同一条航线倒着走，快一些
+  if (fly && alive() && !phase) { cruise = -1; rush = true; speed = 0; quiet = 1; return }
+  cruise = 0
   if (!fly) glide = pace = 0
   home.scrollTo({top:0,behavior:fly && !reduced.matches ? 'smooth' : 'instant'})
+}
+
+// 往下滑一下，镜头就自己一直飞到水面，不用一直滑；往上滑就倒着飞回去。点一下画面停住，再点一下接着飞。
+let cruise = 0
+let rush = false
+let speed = 0
+let quiet = 0
+let seat = 0
+let held = false
+let since = 0
+/** 这一刻镜头该往哪里去（0 到 1）。滑动条和镜头永远对得上，所以随时能接着用手滑。 */
+function drive(dt, ready) {
+  const range = Math.max(1,home.scrollHeight-home.clientHeight), y = home.scrollTop, moved = y-seat
+  if (Math.abs(moved) > 1.5) {
+    // 手在滑
+    seat = y; quiet = 0; rush = false
+    since = Math.sign(moved) === Math.sign(since) ? since+moved : moved
+    if (Math.abs(since) > home.clientHeight*.05) { cruise = Math.sign(since); if (speed*cruise < 0) speed = 0 }
+  } else quiet += dt
+  if (!isHome() || !ready || held || y <= 0 && cruise > 0 && !since) speed = 0
+  else if (cruise && quiet > .11) {
+    const full = cruise > 0 ? 1 : rush ? -4.6 : -2
+    speed += (full-speed)*(1-Math.exp(-dt/.45))
+    const next = Math.min(range,Math.max(0,seat+speed*dt/length*range))
+    if (next === seat || next <= 0 || next >= range) { cruise = 0; since = 0; speed = 0; rush = false }
+    seat = next
+    home.scrollTop = next
+    // 浏览器会把位置取成整数，记住没取整的那个，慢慢走才不会一卡一卡
+    if (Math.abs(home.scrollTop-next) > 1.5) seat = home.scrollTop
+  }
+  return seat/range
 }
 
 /** 首页的静态图怎么跟着滑动。活的画布另有自己的航线，画布在动时静态图停在第一屏的位置。 */
@@ -189,7 +223,7 @@ function homeShot() {
 
 // 活的首页：图层到齐才显示画布，别的页面用静态图，省电也不分心。
 const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector('.scene'))
-const box = document.querySelector('.sky')
+const box = /** @type {HTMLElement} */ (document.querySelector('.sky'))
 const sheet = Object.assign([[.0113,.0059,.4839,.3548],[.5039,.0951,.987,.3574],[.0443,.3581,.4696,.623],[.5117,.4668,.9735,.5892],[.066,.6732,.4457,.7617],[.5273,.6556,.9479,.765],[.0408,.834,.4783,.9661],[.6241,.8223,.8733,.9603]],{ratio:2/3})
 let scene
 let dressed = ''
@@ -264,22 +298,24 @@ function live(now) {
   if (!alive()) return wake()
   running = requestAnimationFrame(live)
   if (phase) return opening(now)
-  const part = Math.min(scene.deep() ? 1 : .012,home.scrollTop/Math.max(1,home.scrollHeight-home.clientHeight))
-  if (!frame && Math.abs(part-glide) < .0004 && Math.abs(pace) < .0004 && now-shown < 30) return
+  if (!frame && !cruise && Math.abs(home.scrollTop-seat) < 1.5 && Math.abs(seat/Math.max(1,home.scrollHeight-home.clientHeight)-glide) < .0004 && Math.abs(pace) < .0004 && now-shown < 30) return
   const dt = Math.min(.1,(now-shown)/1000)
-  // 镜头像架在沉沉的机臂上：慢慢起步，缓缓停稳，往下最快也只是徐徐地降；回到顶部时可以快一些
+  const part = Math.min(scene.deep() ? 1 : .02,drive(dt,scene.deep()))
+  // 镜头像架在沉沉的机臂上：慢慢起步，缓缓停稳，手滑得再快，往下也只比平常快一倍；回到顶部时可以快一些
   for (let left = dt; left > 0; left -= 1/120) {
-    const tick = Math.min(left,1/120), gap = part-glide, push = gap*30-pace*11, most = gap > 0 ? .26 : 1.5
-    pace = Math.max(-.55,Math.min(.105,pace+Math.max(-most,Math.min(most,push))*tick))
+    const tick = Math.min(left,1/120), gap = part-glide, push = gap*26-pace*10.2, most = gap > 0 ? .20 : 1.2
+    pace = Math.max(-.42,Math.min(.120,pace+Math.max(-most,Math.min(most,push))*tick))
     glide = Math.min(1,Math.max(0,glide+pace*tick))
   }
   if (Math.abs(part-glide) < .0002 && Math.abs(pace) < .0004) { glide = part; pace = 0 }
   else if (isHome()) aim(60)
   // 绕着城转的时候，机身往转弯的一侧轻轻倾一点
-  const {from} = pose(along(glide)), next = Math.atan2(from[0],from[2]), lean = dt > 0 ? (next-heading)/dt : 0
+  const {from, roll} = pose(glide), next = Math.atan2(from[0],from[2]), lean = dt > 0 ? (next-heading)/dt : 0
   heading = next
   bank += (Math.max(-.026,Math.min(.026,lean*.16))-bank)*(1-Math.exp(-dt/.7))
-  tilt(bank)
+  tilt(bank+roll*Math.min(1,Math.abs(pace)*30))
+  // 飞起来以后上下收成宽银幕，和开场一样；停到水面上再放开
+  box.style.setProperty('--bars',bars(glide).toFixed(3))
   shown = now
   clockTime += dt
   power = Math.min(1,power+dt/1.4)
@@ -383,7 +419,7 @@ function shot() {
     const words = /** @type {HTMLElement} */ (home.querySelector('.home-first'))
     words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.14)/.28)))
     words.style.visibility = screens > .44 ? 'hidden' : ''
-    toTop.hidden = p < .60
+    toTop.hidden = p < .90
     stars.style.opacity = String(1-leaving(p))
   } else { toTop.hidden = true; stars.style.opacity = '' }
   across = x
@@ -445,6 +481,15 @@ export function startSky(openMenu) {
   canvas.addEventListener('webglcontextlost',event => { event.preventDefault(); scene = undefined; dressed = 'lost'; deeper = ''; arrive(); wake() })
   canvas.addEventListener('webglcontextrestored',() => { dressed = ''; wake() })
   toTop.addEventListener('click',() => homeTop(true))
+  // 手指按住时镜头等着；只点一下没有滑，就在停和走之间换
+  let tap
+  const press = event => { if (isHome() && home.scrollTop > 1 && !event.target.closest('button,a')) { held = event.pointerType !== 'mouse'; tap = {y:event.clientY, at:home.scrollTop, on:cruise || Math.sign(since) || 1, going:Boolean(cruise)} } else tap = undefined }
+  const lift = event => { held = false; quiet = 0; if (tap && event.type === 'pointerup' && Math.abs(event.clientY-tap.y) < 8 && Math.abs(home.scrollTop-tap.at) < 40) cruise = tap.going ? 0 : tap.on; tap = undefined }
+  home.addEventListener('pointerdown',press)
+  window.addEventListener('pointerup',lift)
+  window.addEventListener('pointercancel',event => { held = event.pointerType === 'touch' && held; tap = undefined })
+  window.addEventListener('touchend',() => { held = false })
+  window.addEventListener('keydown',event => { if (event.key === 'Escape' && isHome()) cruise = 0 })
   let finger
   home.addEventListener('touchstart',event => { finger = home.scrollTop <= 0 ? event.touches[0].clientY : null },{passive:true})
   home.addEventListener('touchmove',event => {

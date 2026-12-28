@@ -159,9 +159,9 @@ export function createVista(gl, program, noise, sheet, texture, flat) {
     }
   }
   /** 穿云的白。首页也用它收尾：part 是 1 时从正中散开。 */
-  function cover({width, height, time, amount, travel, part, tone, foam, middle}) {
+  function cover({width, height, time, name = set?.name, amount, travel, part, tone, foam, middle}) {
     if (amount <= .002) return
-    const look = casts[set?.name] ?? casts.day, at = view(rush,{eye:middle, turn:[1,0], span:[width/height,1]},time)
+    const look = casts[name] ?? casts.day, at = view(rush,{eye:middle, turn:[1,0], span:[width/height,1]},time)
     gl.uniform1f(at.amount,amount); gl.uniform1f(at.travel,travel); gl.uniform1f(at.part,part); gl.uniform2f(at.glow,0,0)
     gl.uniform3fv(at.shade,look.mid); gl.uniform3fv(at.foam,look.foam.map((v,i) => v+(foam[i]-v)*tone)); gl.uniform3fv(at.lit,look.lit.map((v,i) => v+((foam[i]*.5+look.lit[i]*.5)-v)*tone)); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }

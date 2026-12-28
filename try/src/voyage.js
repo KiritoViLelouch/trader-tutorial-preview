@@ -1,43 +1,45 @@
-// 首页往下滑的航线。城立在原点不动，镜头绕着它走：方位角、离轴心多远、多高、看向轴上哪个高度、上下视角。
-// 长度的单位是城的长臂；第一站就是首页那张正面图的镜头。
-const way = [
-  [0,     0,     2.400,  0,    0,    52.95],
-  [.045, -1.2,   2.380,  .16,  .02,  54],
-  [.150, -8.54,  2.129,  1.05, .18,  64],
-  [.215, -8.4,   2.100,  1.035,.187, 64],
-  [.420, -7.6,   1.530,  .62,  .34,  66],
-  [.545, -9.4,   1.378,  .16,  .24,  70],
-  [.665, -14.2,  1.485, -.26,  .20,  73],
-  [.750, -15.95, 1.502, -.50,  .22,  74],
-  [.830, -11.0,  1.420, -.76, -.02,  74],
-  [.930,  2.6,   1.150, -1.32,-.71,  74],
-  [1,     6.52,  1.057, -1.50,-.86,  74]
+// 首页往下滑是一个长镜头：从首页那张画起步，升到城顶上空，绕着城俯冲下来，钻过云层，从城底仰望，最后贴着水面退远，看见整座城和倒影。
+// 城立在原点不动，长度的单位是城的长臂。每一行是摄影机的一个记号：
+// 第几秒；云和雾走到哪；方位角、离轴心多远、多高；看向轴上哪个高度、偏右多少；上下视角；机身倾斜几度；离地多高（0 贴着水面）；云有多浓
+const marks = [
+  [0,    0,     0,    2.400, 0,     0,    0,    52.95, 0,    0,    0],
+  [1.2,  .040,  .5,   2.350, .10,   .01,  0,    54,    0,    .01,  0],
+  [3.6,  .150,  3,    1.980, 1.10,  .21,  .10,  63,   -1.8,  1,    0],
+  [5.0,  .240,  6,    1.780, 1.30,  .22,  .42,  66,   -1.2,  1.08, 0],
+  [6.6,  .400,  1,    1.480, .82,   .40,  .22,  71,    1.6,  .60,  0],
+  [8.2,  .560, -9,    1.300, .22,   .20, -.10,  76,    2.4,  .16,  0],
+  [9.4,  .680, -15,   1.260, -.24,  .04, -.10,  78,    1.0,  .01,  .80],
+  [10.6, .790, -14,   1.330, -.72, -.02,  0,    77,   -1.4,  0,    0],
+  [12.2, .930, -3,    1.130, -1.28,-.62,  0,    76,   -1.0,  0,    0],
+  [13.6, 1,     5,    1.080, -1.48,-.84,  0,    74,    .4,   0,    0],
+  [15.6, 1.12,  2,    2.350, -1.42,-.78,  0,    66,    0,    0,    0],
+  [17.8, 1.25, -5,    4.000, -1.33,-.74,  0,    60,    0,    0,    0]
 ]
-// 单调的切线：镜头不会冲过头再退回来
-const slopes = way.map((k,i) => k.map((v,c) => {
-  if (!c || !i || i === way.length-1) return 0
-  const a = (v-way[i-1][c])/(k[0]-way[i-1][0]), b = (way[i+1][c]-v)/(way[i+1][0]-k[0])
-  return a*b > 0 ? 2*a*b/(a+b) : 0
-}))
+/** 全程多少秒。 */
+export const length = 18.8
+const rate = 20, heavy = .62
+// 记号之间先走直线，再整条抹圆：没有一处急转，也没有一处停顿，像架在沉沉的机臂上
+const raw = t => { let i = 1; while (i < marks.length-1 && marks[i][0] < t) i++; const a = marks[i-1], b = marks[i], s = Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0]))); return a.map((v,c) => v+(b[c]-v)*s) }
+const film = Array.from({length:Math.round(length*rate)+1},(_,n) => {
+  const t = n/rate, sum = marks[0].map(() => 0); let all = 0
+  for (let k = -40; k <= 40; k++) { const w = Math.exp(-((k/16)**2)*1.28); all += w; raw(t+k*heavy/16).forEach((v,c) => { sum[c] += v*w }) }
+  return sum.map(v => v/all)
+})
+// 第一帧必须和首页那张画一模一样，最后一帧停稳
+const first = film[0].map((v,c) => marks[0][c]-v)
+film.forEach((row,n) => { const k = Math.max(0,1-n/rate/1.6), s = k*k*(3-2*k); first.forEach((v,c) => { row[c] += v*s }) })
 
-/** 滑到 part（0 到 1）时镜头在哪里。 */
-export function pose(part) {
-  let i = 1
-  while (i < way.length-1 && way[i][0] < part) i++
-  const a = way[i-1], b = way[i], h = b[0]-a[0], s = Math.min(1,Math.max(0,(part-a[0])/h))
-  const at = c => a[c]*(2*s**3-3*s*s+1)+slopes[i-1][c]*h*(s**3-2*s*s+s)+b[c]*(3*s*s-2*s**3)+slopes[i][c]*h*(s**3-s*s)
-  const turn = at(1)*Math.PI/180, away = at(2)
-  return {from:[Math.sin(turn)*away,at(3),Math.cos(turn)*away], to:[0,at(4),0], fov:at(5)}
+/** 走到 part（0 到 1）时镜头在哪里。aspect 是画面的宽除以高：宽屏上城可以偏得更开，最后也站得更近。 */
+export function pose(part, aspect = 1) {
+  const x = Math.min(1,Math.max(0,part))*(film.length-1), i = Math.min(film.length-2,Math.floor(x)), s = x-i, at = c => film[i][c]+(film[i+1][c]-film[i][c])*s
+  const broad = Math.min(1,Math.max(0,(aspect-.5)/1)), last = Math.max(0,at(1)-1)/.25
+  const turn = at(2)*Math.PI/180, away = at(3)*(1-.22*broad*last), side = at(6)*(.35+.65*broad)
+  return {from:[Math.sin(turn)*away,at(4),Math.cos(turn)*away], to:[Math.cos(turn)*side,at(5),-Math.sin(turn)*side], fov:at(7), part:at(1), roll:at(8)*Math.PI/180, up:at(9), white:at(10)}
 }
 
-// 滑动的快慢：画面动得多的地方多给一些滑动距离，升空不再一闪而过，停着看的地方也不拖
-const tempo = [0,.0265,.0434,.0559,.0663,.0751,.0832,.0911,.0992,.1083,.1198,.1387,.2126,.2842,.3272,.3655,.4051,.4481,.4856,.5178,.5498,.582,.6158,.6566,.7034,.7456,.7879,.8268,.8566,.8818,.9077,.9401,.9749,1]
-const steep = tempo.map((v,i) => { const a = v-(tempo[i-1] ?? v), b = (tempo[i+1] ?? v)-v; return a && b ? 2*a*b/(a+b) : a+b })
-/** 手指滑到 scroll（0 到 1）时，走到航线的哪里。 */
-export function along(scroll) {
-  const x = Math.min(1,Math.max(0,scroll))*(tempo.length-1), i = Math.min(tempo.length-2,Math.floor(x)), s = x-i
-  return tempo[i]*(2*s**3-3*s*s+1)+steep[i]*(s**3-2*s*s+s)+tempo[i+1]*(3*s*s-2*s**3)+steep[i+1]*(s**3-s*s)
-}
+const ease = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x) }
+/** 上下两道黑边收进来多少：飞起来以后是宽银幕，停到水面上再放开。 */
+export const bars = part => ease(.05,.14,part)*(1-ease(.86,.96,part))
 
 /** 镜头的三个方向：右、上、前。 */
 export function axes({from,to}) {
