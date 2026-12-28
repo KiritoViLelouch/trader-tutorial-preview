@@ -90,6 +90,8 @@ function make() {
 
 function play() {
   if (!pick.on || document.hidden || pick.song === 'own' && !own) return
+  // 浏览器还不准出声时先不下载，等真的碰过页面。
+  if (navigator.userActivation?.hasBeenActive === false) return arm()
   clearTimeout(resting)
   player ??= make()
   const {audio,fade,resume} = player
