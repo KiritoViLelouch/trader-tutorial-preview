@@ -1,5 +1,7 @@
+import {patternsLab} from './patterns-art.js'
 import {lookup} from './candle-book.js'
 import {foldAnswered} from './chart-tools.js'
+import {patternsQuestion} from './patterns-response.js'
 import {weekQuestion} from './week-response.js'
 import {weekLab} from './week-art.js'
 import {watchStory} from './watch-story.js'
@@ -149,6 +151,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'intraday') return intradayLab[part](record.art ??= {},save)
   if (spec === 'watch') return watchLab[part](record.art ??= {},save)
   if (spec === 'week') return weekLab[part](record.art ??= {},save)
+  if (spec === 'patterns') return patternsLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
   if (spec === 'session') return sessionLab[part](record.art ??= {},save)
@@ -190,7 +193,7 @@ function readSection(chapter, part) {
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
-  const sketch = id==='A9'?weekQuestion(part):null
+  const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):null
   const chartLesson = /^A(?:9|10|11|12)$/.test(id)
   if (chartLesson) page.classList.add('chart-lesson')
   const intro = el('header','measure')

@@ -1,3 +1,4 @@
+import {patternsStory} from './patterns-story.js'
 import {weekStory} from './week-story.js'
 import {intradayStory} from './intraday-story.js'
 import {quotesStory} from './quotes-story.js'
@@ -215,6 +216,7 @@ export const endings = {
   A2:sessionStory,
   A3:resaleStory,
   A9:weekStory,
+  A10:patternsStory,
   A5:chargesStory,
   A6:quotesStory,
   A7:intradayStory,

@@ -3181,6 +3181,7 @@ button.entry-day-cell {
   border: 2px solid var(--market-bar-ink);
   background: var(--market-paper);
 }
+.market-body[data-shape="hollow"] { min-block-size: 4px; border-block-width: 1px; }
 .market-body[data-shape="solid"], .market-body[data-shape="flat"] { background: var(--market-bar-ink); }
 .market-body[data-shape="flat"] {
   border: 0;
@@ -3239,7 +3240,7 @@ button.entry-day-cell {
 .market-date {
   position: absolute;
   inset-block-start: 1px;
-  max-inline-size: 28%;
+  max-inline-size: 16%;
   transform: translateX(-50%);
   overflow: hidden;
   white-space: nowrap;
@@ -3391,3 +3392,28 @@ button.entry-day-cell {
   text-align: start; cursor: pointer; border-radius: var(--tight);
 }
 .chart-lesson .guess-toggle:focus-visible { outline: 2px solid var(--ol); }
+
+.chart-records { max-block-size: 7em; overflow: auto; }
+.chart-lesson .number-columns > .widget-options { flex: 1 0 100%; }
+
+/* 六个短整数分两排，单位贴着各自的输入框。数字放大时仍可回到上下排列。 */
+.chart-lesson .number-columns:has(> .widget-number-field:nth-child(6)) {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+}
+.chart-lesson .number-columns:has(> .widget-number-field:nth-child(6)) > .widget-options {
+  grid-column: 1 / -1;
+}
+@media (min-width: 23em) {
+  .chart-lesson .number-columns:has(> .widget-number-field:nth-child(6)) .widget-number-field {
+    grid-template-columns: auto minmax(0,1fr) auto;
+    gap: 2px;
+    align-items: center;
+  }
+  .chart-lesson .number-columns:has(> .widget-number-field:nth-child(6)) .widget-field-label {
+    grid-column: auto;
+  }
+}
+.chart-lesson .linked-exercise { line-height: 1.45; }
+.chart-lesson .linked-exercise > p { margin-block: 0; }
+.chart-lesson .linked-exercise .widget-option { flex-basis: 4.1em; padding-inline: 3px; }

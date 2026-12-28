@@ -16,7 +16,9 @@ import {bodyEdges} from './candle-math.js'
  * baseline?:Baseline, baselines?:readonly Baseline[], divider?:{after:number,label?:string},
  * connector?:{from:number,to?:number,price:number,label?:string},
  * fold?:{from:number,to:number,label?:string},
- * gap?:{left:number,right:number,lower:number,upper:number,label?:string},
+ * band?:{from:number,to:number,low:number,high:number},
+ * pins?:readonly {index:number,price:number}[],
+ * gap?:{left:number,right:number,lower:number,upper:number,label?:string,reverse?:boolean},
  * measure?:{index?:number,from:number,to:number,label?:string},
  * hideWicks?:readonly number[], showBars?:boolean, lines?:readonly Line[]
  * }} ChartView */
@@ -150,7 +152,7 @@ function candleMark(column, view, selected, yOf) {
     if (!isBody && hiddenWicks) continue
     const mark = el('span', isBody ? 'market-body' : 'market-wick')
     mark.dataset.part = part.name
-    mark.toggleAttribute('data-lit', selected && view.part === part.name)
+    mark.toggleAttribute('data-lit', selected && view.part === part.name && (isBody || part.top!==part.bottom))
     if (isBody) mark.dataset.shape = bar.close > bar.open ? 'hollow' : bar.close < bar.open ? 'solid' : 'flat'
     atHeight(mark,yOf(part.top),yOf(part.bottom)-yOf(part.top))
     node.append(mark)
@@ -212,6 +214,21 @@ function coordinates(layout) {
  * @param {SVGSVGElement} bottom @param {SVGSVGElement} top @param {(value:number)=>number} yOf */
 function annotations(view,layout,selected,bottom,top,yOf) {
   const center = coordinates(layout)
+  if (view.band) {
+    const {from,to,low,high}=view.band
+    const x1=center(from)
+    const x2=center(to)
+    if (x1!==undefined && x2!==undefined) {
+      bottom.append(svg('rect',{class:'market-fold',x:x1-layout.width*.36,y:yOf(high),
+        width:x2-x1+layout.width*.72,height:Math.max(1,yOf(low)-yOf(high))}))
+    }
+  }
+  for (const point of view.pins??[]) {
+    const x=center(point.index)
+    if (x===undefined) continue
+    const y=yOf(point.price)
+    ruleLine(top,'market-gap-mark',x-2.5,y,x+2.5,y)
+  }
   if (view.fold) {
     const {from,to} = view.fold
     const x1 = center(from)
@@ -258,8 +275,8 @@ function annotations(view,layout,selected,bottom,top,yOf) {
       const mid = (start+end)/2
       const floor = yOf(lower)
       const ceiling = yOf(upper)
-      ruleLine(bottom,'market-gap-leader',x1,floor,mid,floor)
-      ruleLine(bottom,'market-gap-leader',x2,ceiling,mid,ceiling)
+      ruleLine(bottom,'market-gap-leader',view.gap.reverse?x2:x1,floor,mid,floor)
+      ruleLine(bottom,'market-gap-leader',view.gap.reverse?x1:x2,ceiling,mid,ceiling)
       ruleLine(top,'market-gap-mark',mid,floor,mid,ceiling)
       ruleLine(top,'market-gap-mark',mid-edge,floor,mid+edge,floor)
       if (floor !== ceiling) ruleLine(top,'market-gap-mark',mid-edge,ceiling,mid+edge,ceiling)
@@ -319,12 +336,13 @@ function dates(layout, selected) {
   const placed = []
   for (const column of candidates) {
     if (!column?.bar) continue
-    if (placed.some(x=>Math.abs(x-column.x)<17)) continue
+    const center=Math.max(8,Math.min(92,column.x))
+    if (placed.some(x=>Math.abs(x-center)<17)) continue
     const label = el('span','market-date',column.bar.label)
     label.toggleAttribute('data-selected',column===selected)
-    atX(label,Math.max(8,Math.min(92,column.x)))
+    atX(label,center)
     band.append(label)
-    placed.push(column.x)
+    placed.push(center)
   }
   return band
 }

@@ -1,4 +1,5 @@
-import {action} from './experiment.js'
+import {action,switches} from './experiment.js'
+import {pairStart,showPair} from './combinations.js'
 import {el,button} from './dom.js'
 import {marketChart} from './market-chart.js'
 import {oneLater} from './chart-data.js'
@@ -41,7 +42,7 @@ export function bookPage(state,change) {
   const sample=example(shape)
   const chart=marketChart({bars:[sample,...later?[oneLater(sample.close,later)]:[]],selected:0,
     priceRange:{min:43,max:57,ticks:[44,47,50,53,56]},part:shape.lower?'lower':shape.upper?'upper':'body',
-    title:entry||'本册样本',volume:false,reads:['high','low','close']})
+    title:entry||'样本开 50 元',volume:false,reads:['high','low','close']})
   const list=el('div','candle-hits')
   const perPage=3
   for (const item of entries.slice(page*perPage,page*perPage+perPage)) {
@@ -64,7 +65,7 @@ export function bookPage(state,change) {
 }
 
 /** 查阅不离开课文窗，关闭时还原原来的滚动位置与键盘焦点。
- * @param {{book?:typeof bookStart}} state @param {()=>void} save */
+ * @param {{book?:typeof bookStart,pair?:typeof pairStart,combos?:boolean}} state @param {()=>void} save */
 export function lookup(state,save) {
   const host=el('span','book-launch')
   const panel=el('dialog','candle-dictionary')
@@ -75,17 +76,27 @@ export function lookup(state,save) {
   caption.append(el('strong','','K 线小册子'),close)
   panel.append(caption,el('small','note','模拟数据 · 这把尺只供本册选样，长度用元。'),body)
   function paint(focus='') {
-    const {items,result}=bookPage(state.book??bookStart,(patch,key)=>{
-      const active=document.activeElement
-      const target=key || (active instanceof HTMLElement?active.dataset.focus:'')
+    const nextFocus=()=>document.activeElement instanceof HTMLElement?document.activeElement.dataset.focus:''
+    const tabs=switches('查哪一页',[false,true],!!state.combos,combos=>{
+      state.combos=combos
+      save()
+      paint(nextFocus())
+    },v=>v?'相邻组合':'单根形状')
+    const {items,result}=state.combos?showPair(state.pair??pairStart,patch=>{
+      state.pair={...(state.pair??pairStart),...patch}
+      save()
+      paint(nextFocus())
+    }):bookPage(state.book??bookStart,(patch,key)=>{
       state.book={...(state.book??bookStart),...patch}
       save()
-      paint(target)
+      paint(key || nextFocus())
     })
     const readout=el('p','dictionary-result',result)
     readout.setAttribute('role','status')
-    body.replaceChildren(...items,readout,action('reset-book','重置小册子',()=>{
+    body.replaceChildren(tabs,...items,readout,action('reset-book','重置小册子',()=>{
       state.book=bookStart
+      state.combos=false
+      state.pair=pairStart
       save()
       paint('收盘方向')
     }))
