@@ -70,6 +70,7 @@ function tables() {
     }
   }
   different.append(table,el('p','note','A 股以沪深主板为例，新股刚上市的前 5 个交易日另算。表中列常规交易时间。美股能否只买一股的一部分，要看你的券商。美股卖出时还有小额监管费，这次模拟忽略了这笔钱。'))
+  different.append(destination('U5','隔夜跳过了卖价？去美股第 5 章比较两张单'))
   group.append(common,different)
   return group
 }

@@ -69,6 +69,7 @@ export const us = {
       }
     },
     4:{
+      related:{id:'U5',part:1,label:'去比较跳空后的两张卖单'},
       question:'一觉醒来，低了一大截',
       scene:'你按每股 52 美元买了 10 股。你设好一个条件，跌到 48 美元或更低时就开始卖。昨晚收在 50 美元，夜里出了坏消息。'+triggerAssumption,
       guess:choice('明早开盘，你一定能卖到 48 美元吗？',['一定能','可能更低','肯定卖不掉'],1,

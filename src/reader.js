@@ -1,3 +1,4 @@
+import {triggerLab} from './trigger-art.js'
 import {settleLab} from './settle-art.js'
 import {marketLab} from './market-art.js'
 import {isUsTrial,chapterNote} from './us-trial.js'
@@ -99,6 +100,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'access') return accessLab(part,record.art ??= {},save)
   if (spec === 'market') return marketLab(part,record.art ??= {},save)
   if (spec === 'settle') return settleLab(part,record.art ??= {},save)
+  if (spec === 'trigger') return triggerLab(part,record.art ??= {},save)
   if (spec === 'race') return forkPage(record)
   if (spec === 'scam') return scamArt(record.art ??= {},save,scamPanels)
   if (spec === 'envelopes') return envelopesArt(record.art ??= {},save)

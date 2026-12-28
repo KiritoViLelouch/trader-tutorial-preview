@@ -100,6 +100,32 @@ const settleSources = {
   ]
 }
 
+// 美股第 5 章。逐条出处与适用范围见 docs/plan/U05.md。
+const triggerSources = {
+  1:[
+    {label:'止损规则 5350',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/5350'},
+    {label:'两种止损卖单',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15'}
+  ],
+  2:[
+    {label:'止损与限价',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15'},
+    {label:'剧烈波动的风险',url:'https://www.finra.org/investors/insights/stop-orders-factors-consider-during-volatile-markets'}
+  ],
+  3:[
+    {label:'移动止损',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15'},
+    {label:'跟随方式',url:'https://www.finra.org/investors/investing/investment-products/stocks/order-types'}
+  ],
+  4:[
+    {label:'当日单',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/day-order'},
+    {label:'撤销前有效单',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/good-til-cancelled-order'},
+    {label:'订单有效期',url:'https://www.finra.org/investors/investing/investment-products/stocks/order-types'}
+  ],
+  5:[
+    {label:'触发规则与例外',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/5350'},
+    {label:'触发依据',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15'},
+    {label:'盘外交易说明',url:'https://www.finra.org/investors/insights/extended-hours-trading'}
+  ]
+}
+
 // 链接和核实日期来自 docs/sources.md。这里不发请求，也不加载外部内容。
 const listing = [
   {label:'米哈游 · 凤凰网科技', url:'https://tech.ifeng.com/c/8wg8zZH2CP1'},
@@ -211,6 +237,7 @@ export function sourceList(id,part) {
   if (id === 'U1') return accessSources[part] ?? []
   if (id === 'U2') return marketSources[part] ?? []
   if (id === 'U4') return settleSources[part] ?? []
+  if (id === 'U5') return triggerSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [

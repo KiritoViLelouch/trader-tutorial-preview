@@ -1,3 +1,4 @@
+import {triggerStory} from './trigger-story.js'
 import {settleStory} from './settle-story.js'
 import {marketStory} from './market-story.js'
 import {accessStory} from './access-story.js'
@@ -215,5 +216,6 @@ export const endings = {
   U1:accessStory,
   U2:marketStory,
   U4:settleStory,
+  U5:triggerStory,
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

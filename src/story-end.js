@@ -7,6 +7,7 @@ import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, step?:number, prompt:string, choices:string[], log:string[],
+ * alternative?:{label:string,text:string},
  * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
  * figure?:(compared:boolean)=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
@@ -14,7 +15,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
-/** @typedef {{answers:string[],submitted?:boolean,passed?:boolean}} Review */
+/** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean}} Review */
 /** @typedef {{variantIndex?:number, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
 
 /** @param {NonNullable<StoryFrame['comparison']>} pair */
@@ -52,6 +53,21 @@ function checkRoute(frame,review,save,showFigure) {
     findings.replaceChildren()
     if (show) {
       for (const line of frame.findings) findings.append(el('p','',line))
+      if (frame.alternative) {
+        const note = el('p','story-alternative',frame.alternative.text)
+        const toggle = artAction(frame.alternative.label,()=>{
+          review.expanded = !review.expanded
+          sync()
+          save()
+          if (review.expanded) keepInView(note)
+        },'secondary')
+        function sync() {
+          note.hidden = !review.expanded
+          toggle.setAttribute('aria-expanded',String(!!review.expanded))
+        }
+        sync()
+        findings.append(toggle,note)
+      }
     }
     findings.hidden = !show
     showFigure(show)

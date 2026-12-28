@@ -1732,3 +1732,226 @@ button.entry-day-cell {
 .settle-controls .bench-actions:has(> .bench-actions + .bench-actions) { column-gap: var(--tight); }
 .settle-controls .bench-actions:has(> .bench-actions + .bench-actions) > .bench-actions { flex-basis: 5em; }
 .settle-controls .widget-range-input { min-block-size: var(--target); }
+
+.lesson:has(.trigger-controls) .number-columns > .widget-options {
+  flex: 1 0 100%;
+  min-inline-size: 0;
+}
+
+/* 美股第 5 章的卖单、轨迹和条款。 */
+.trigger-stops,
+.trigger-stubs,
+.trigger-trail,
+.trigger-expiry,
+.trigger-card {
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.trigger-stop-head,
+.trigger-trail-head,
+.trigger-expiry-head,
+.trigger-expiry-window {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--micro) var(--tight);
+}
+.trigger-stop-head,
+.trigger-stubs-head,
+.trigger-trail-head { color: var(--note); }
+
+.trigger-stops {
+  display: grid;
+  gap: var(--micro);
+}
+.trigger-stops button.trigger-stop-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 1.3fr) minmax(22px, auto) 11px;
+  align-items: center;
+  gap: var(--micro);
+  min-block-size: max(44px, var(--target));
+  min-inline-size: 0;
+  border: 1px solid var(--edge);
+  padding: var(--micro) var(--tight);
+  color: var(--ink);
+  background: var(--control);
+  text-align: start;
+}
+.trigger-stop-row::after {
+  justify-self: center;
+  inline-size: 6px;
+  block-size: 6px;
+  margin-block-start: -3px;
+  border: solid currentColor;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+  content: "";
+}
+.trigger-stops button.trigger-stop-row[aria-expanded="true"] {
+  background: var(--surface);
+  box-shadow: inset 0 -3px var(--selected);
+}
+.trigger-stop-row[aria-expanded="true"]::after {
+  margin-block-start: 3px;
+  transform: rotate(225deg);
+}
+.trigger-stop-status { color: var(--note); }
+.trigger-stop-price { text-align: end; font-weight: 700; }
+.trigger-stop-detail {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--tight);
+  padding: 2px var(--tight) var(--tight);
+}
+.trigger-stop-detail[hidden] { display: none; }
+
+.trigger-stubs {
+  display: grid;
+  gap: var(--tight);
+}
+.trigger-stubs-pair,
+.trigger-expiry-amounts {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tight);
+}
+.trigger-stub {
+  display: grid;
+  align-content: space-between;
+  gap: var(--micro);
+  min-block-size: 62px;
+  min-inline-size: 0;
+  border: 1px solid var(--edge);
+  border-inline-end-style: dashed;
+  padding: var(--tight);
+  background: var(--surface);
+}
+.trigger-stub[data-sold] {
+  border-style: dashed;
+  background: var(--soft);
+}
+.trigger-stub[data-sold] .trigger-stub-name {
+  text-decoration: line-through;
+  text-decoration-thickness: 2px;
+}
+
+.trigger-trail { display: grid; gap: var(--micro); }
+.trigger-trail-head > strong { color: var(--ink); }
+.trigger-trail-stage {
+  position: relative;
+  min-inline-size: 0;
+  block-size: 106px;
+  border-block-end: 1px solid var(--edge);
+  background: var(--surface);
+}
+.trigger-trail-stage .trigger-trail-svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  margin: 0;
+}
+.trigger-trail-svg > :is(path, line) {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.trigger-trail-grid { stroke: var(--line); stroke-width: 1; }
+.trigger-trail-line { stroke: var(--edge); stroke-width: 2; stroke-dasharray: 7 4; }
+.trigger-trail-gap { stroke: var(--line); stroke-width: 2; stroke-dasharray: 2 4; }
+.trigger-trail-price-path { stroke: var(--ink); stroke-width: 2; }
+.trigger-trail-point-space { stroke: var(--surface); stroke-width: 11; stroke-linecap: round; }
+.trigger-trail-dot { stroke: var(--ink); stroke-width: 6; stroke-linecap: round; }
+.trigger-trail-labels { position: absolute; inset: 0; pointer-events: none; }
+.trigger-trail-point-label {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  padding-inline: 2px;
+  background: var(--surface);
+  color: var(--ink);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.trigger-trail-stop-label {
+  position: absolute;
+  inset-inline: 76% 0;
+  transform: translateY(-50%);
+  display: grid;
+  justify-items: center;
+  line-height: 1.2;
+  text-align: center;
+  background: var(--surface);
+}
+.trigger-trail-stop-label > span { color: var(--note); }
+
+.trigger-expiry,
+.trigger-card {
+  display: grid;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.trigger-expiry-head,
+.trigger-card-kind {
+  border-block-end: 1px dashed var(--edge);
+  padding: var(--tight);
+  background: var(--control);
+}
+.trigger-expiry-head > span,
+.trigger-expiry-window > span { color: var(--note); }
+.trigger-expiry-head > strong {
+  border-block-end: 3px solid var(--selected);
+  font-size: var(--minor);
+}
+.trigger-expiry-window {
+  padding: var(--tight);
+}
+.trigger-expiry-amounts {
+  margin: 0;
+  border-block-start: 1px solid var(--line);
+  padding: var(--tight);
+}
+.trigger-expiry-field { display: grid; gap: 2px; min-inline-size: 0; }
+.trigger-expiry-field > dt { color: var(--note); }
+.trigger-expiry-field > dd { font-weight: 700; }
+
+.trigger-card button.trigger-clause {
+  display: grid;
+  grid-template-columns: minmax(3.5em, auto) minmax(0, 1fr);
+  align-items: center;
+  gap: var(--tight);
+  min-block-size: max(44px, var(--target));
+  min-inline-size: 0;
+  border-block-end: 1px solid var(--line);
+  padding: var(--micro) var(--tight);
+  color: var(--ink);
+  text-align: start;
+}
+.trigger-clause > span { color: var(--note); }
+.trigger-clause > strong {
+  justify-self: start;
+  box-shadow: inset 0 -2px var(--selected);
+  text-decoration: underline;
+  text-underline-offset: .22em;
+}
+.trigger-card-minimum { padding: var(--micro) var(--tight); }
+.trigger-card button.trigger-clause:focus-visible,
+.trigger-stops button.trigger-stop-row:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+
+.trigger-controls .trigger-play {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+}
+.trigger-controls .trigger-sample {
+  inline-size: 100%;
+  min-inline-size: 0;
+  font-size: var(--nav);
+  padding-inline: var(--micro);
+}
