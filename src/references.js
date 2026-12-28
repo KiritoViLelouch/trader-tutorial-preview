@@ -193,6 +193,13 @@ const feeTables = [
   {label:'中国结算 · 上海市场收费表',url:'https://www.chinaclear.cn/zdjs/fbzyls/202611/c060a1fbd0034fdc97d7564379aae8c1/files/上海市场证券登记结算业务收费及代收税费一览表.pdf'},
   {label:'中国结算 · 深圳市场收费表',url:'https://www.chinaclear.cn/zdjs/fbzyls/202611/4e0a5452b1c64221b72de727bcb5a6d8/files/深圳市场证券登记结算业务收费及代收税费一览表.pdf'}
 ]
+const quotesSources = {
+  1:tradeRules('5.3.1','5.3.1'),
+  2:tradeRules('5.2.2','5.2.2'),
+  3:[{label:'上交所 · 交易规则 3.2.9、3.3.1、3.5.3、5.2.2',url:shanghai.url}],
+  4:tradeRules('5.2.2','5.2.2')
+}
+
 const chargesSources = {
   1:tradeRules('3.3.8、6.7','3.3.8'),
   2:brokerFees,
@@ -240,6 +247,7 @@ export function sourceList(id,part) {
   if (id === 'U2') return marketSources[part] ?? []
   if (id === 'U4') return settleSources[part] ?? []
   if (id === 'U5') return triggerSources[part] ?? []
+  if (id === 'A6') return quotesSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [

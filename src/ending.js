@@ -1,3 +1,4 @@
+import {quotesStory} from './quotes-story.js'
 import {triggerStory} from './trigger-story.js'
 import {settleStory} from './settle-story.js'
 import {marketStory} from './market-story.js'
@@ -211,6 +212,7 @@ export const endings = {
   A1:entryStory,
   A2:sessionStory,
   A3:resaleStory,
+  A6:quotesStory,
   A5:chargesStory,
   A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine},
   U1:accessStory,

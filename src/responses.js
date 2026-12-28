@@ -1,3 +1,4 @@
+import {quotesReplies} from './quotes-response.js'
 import {triggerReplies} from './trigger-response.js'
 import {settleReplies} from './settle-response.js'
 import {marketReplies} from './market-response.js'
@@ -56,5 +57,6 @@ export const responses = {
   A1:entryReplies,
   A2:sessionReplies,
   A3:resaleReplies,
+  A6:quotesReplies,
   A5:chargesReplies
 }

@@ -1,3 +1,4 @@
+import {isObservation} from './entry-math.js'
 import {isUsTrial,checkedPaper} from './us-trial.js'
 import {paperQuestions} from './units.js'
 import {el, link} from './dom.js'
@@ -43,7 +44,7 @@ function status(chapter) {
   const size = partsOf(id).length
   const done = completed(db,chapter)
   const task = stageReview(db,id)
-  if (isUsTrial(id)) {
+  if (isUsTrial(id) || isObservation(id)) {
     const paper = db.papers?.[id]
     const checked = checkedPaper(paper,units[id].reflectionPoints.length)
     if (checked) return task.passed ? '本章过关' : '小考通过，情景待核对'
@@ -56,7 +57,7 @@ function status(chapter) {
     return '小考通过'
   }
   if (task?.passed) return '综合任务通过，小考待完成'
-  if (done === count) return isUsTrial(id) ? '已读完，待核对' : '已学完'
+  if (done === count) return (isUsTrial(id) || isObservation(id)) ? '已读完，待核对' : '已学完'
   if (done) return '已学 ' + done + ' 节'
   if (db.lastRead?.id === id) return '在读'
   return size === count ? '可以学' : '开放 ' + size + ' 节'

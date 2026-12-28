@@ -1958,3 +1958,411 @@ button.entry-day-cell {
   font-size: var(--nav);
   padding-inline: var(--micro);
 }
+
+/* A6 的行情、五档和榜单。行情底色使用定稿课文窗的颜色。 */
+.quotes-panel {
+  --quotes-text: var(--chart-ink);
+  --quotes-note: var(--chart-note);
+  --quotes-grid: var(--chart-grid);
+  --quotes-highlight: color-mix(in srgb, var(--chart-ink) 10%, var(--navy));
+  --quotes-gain: var(--quotes-text);
+  --quotes-loss: var(--quotes-text);
+  margin: 0;
+  min-inline-size: 0;
+  border: var(--card-line) solid var(--edge);
+  background: var(--navy);
+  color: var(--quotes-text);
+  font-size: var(--label);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+:where([data-palette="cn"]) .quotes-panel,
+.quotes-panel[data-palette="cn"] {
+  --quotes-gain: var(--chart-down);
+  --quotes-loss: var(--chart-up);
+}
+:where([data-palette="us"]) .quotes-panel,
+.quotes-panel[data-palette="us"] {
+  --quotes-gain: var(--chart-up);
+  --quotes-loss: var(--chart-down);
+}
+.quotes-panel [data-tone="gain"] { color: var(--quotes-gain); }
+.quotes-panel [data-tone="loss"] { color: var(--quotes-loss); }
+.quotes-caption {
+  padding: var(--tight);
+  border-block-end: var(--card-line) solid var(--quotes-grid);
+  background: var(--quotes-highlight);
+  font-weight: 700;
+}
+.quotes-control {
+  min-block-size: var(--target);
+  min-inline-size: var(--target);
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.quotes-control:focus-visible,
+.quotes-rank-check:focus-within {
+  position: relative;
+  z-index: 2;
+  outline: var(--rule) solid var(--chart-mark);
+  outline-offset: calc(-1 * var(--rule));
+}
+@media (hover: hover) {
+  .quotes-control:hover,
+  .quotes-rank-check:hover { background-color: var(--quotes-highlight); }
+}
+
+.quotes-pair-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) repeat(2, minmax(0, 1fr));
+  align-items: center;
+  column-gap: var(--micro);
+  padding-inline: var(--tight);
+}
+.quotes-pair-head {
+  border-block-end: var(--card-line) solid var(--quotes-grid);
+  color: var(--quotes-note);
+  text-align: end;
+}
+.quotes-align {
+  grid-column: 2;
+  margin-inline: calc(-1 * var(--micro));
+  padding-inline: var(--micro);
+  color: var(--quotes-text);
+  text-align: end;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.quotes-align[aria-pressed="true"] {
+  text-decoration: none;
+  box-shadow: inset 0 -2px 0 var(--chart-mark);
+}
+.quotes-align[aria-pressed="true"]::before { content: '✓ '; }
+.quotes-pair-values > .quotes-pair-grid { min-block-size: var(--target); }
+.quotes-pair-values > .quotes-pair-grid + .quotes-pair-grid {
+  border-block-start: var(--card-line) solid var(--quotes-grid);
+}
+.quotes-stock-name, .quotes-scope { text-align: start; }
+.quotes-scope {
+  justify-self: start;
+  font-weight: 700;
+}
+.quotes-disclosure-mark {
+  display: inline-block;
+  margin-inline-start: var(--micro);
+  color: var(--chart-mark);
+  font-family: var(--num);
+}
+.quotes-baseline, .quotes-pair-current { text-align: end; }
+.quotes-pair-current { font-size: var(--nav); }
+.quotes-scope-detail {
+  grid-column: 1 / -1;
+  border-inline-start: var(--rule) solid var(--chart-mark);
+  padding: var(--micro) var(--tight);
+  color: var(--quotes-note);
+}
+.quotes-scope-detail:not([hidden]) { margin-block-end: var(--micro); }
+.quotes-comparison {
+  --quotes-label-width: 42%;
+  padding: 0 var(--tight) var(--tight);
+}
+.quotes-comparison + .quotes-scope-detail { margin-inline: var(--tight); }
+.quotes-rate-plot { position: relative; }
+.quotes-rate-plot::after {
+  content: '';
+  position: absolute;
+  inset-inline-start: calc(50% + var(--quotes-label-width) / 2);
+  inset-block: 0;
+  border-inline-start: var(--card-line) solid var(--quotes-note);
+  pointer-events: none;
+}
+.quotes-rate-scale {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin-inline-start: var(--quotes-label-width);
+  border-block-end: var(--card-line) solid var(--quotes-grid);
+  padding-block: var(--micro);
+  color: var(--quotes-note);
+}
+.quotes-rate-scale > :nth-child(2) { text-align: center; }
+.quotes-rate-scale > :last-child { text-align: end; }
+.quotes-rate-row {
+  display: grid;
+  grid-template-columns: minmax(0, var(--quotes-label-width)) minmax(0, 1fr);
+  grid-template-rows: minmax(24px, auto) auto;
+  align-items: center;
+  min-block-size: var(--target);
+  padding-block: var(--micro);
+}
+.quotes-rate-row .quotes-scope { margin-block: calc(-1 * var(--micro)); }
+.quotes-rate-row + .quotes-rate-row { border-block-start: var(--card-line) solid var(--quotes-grid); }
+.quotes-rate-reading {
+  grid-column: 1;
+  grid-row: 2;
+  padding-inline-end: var(--micro);
+  font-size: var(--nav);
+}
+.quotes-rate-track {
+  display: grid;
+  position: relative;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: center;
+  grid-column: 2;
+  grid-row: 1 / 3;
+  min-block-size: 21px;
+  background: linear-gradient(to bottom, transparent calc(50% - .5px), var(--quotes-grid) 0 calc(50% + .5px), transparent 0);
+}
+.quotes-rate-bar {
+  grid-area: 1 / 2;
+  inline-size: var(--quotes-rate-size);
+  block-size: 11px;
+  background: currentColor;
+}
+.quotes-rate-bar[data-tone="loss"] {
+  grid-column: 1;
+  justify-self: end;
+  border: 2px solid currentColor;
+  background: var(--navy);
+}
+.quotes-rate-bar[data-tone=""] {
+  inline-size: 7px;
+  block-size: 7px;
+  border-radius: 50%;
+  transform: translateX(-50%);
+  z-index: 1;
+}
+
+.quotes-book-row {
+  display: grid;
+  grid-template-columns: minmax(3em, 1fr) minmax(3.35em, 1fr) minmax(3.4em, 1fr);
+  align-items: center;
+  gap: var(--micro);
+  min-block-size: 21px;
+  padding-inline: var(--tight);
+}
+.quotes-book-row > :not(:first-child) { text-align: end; }
+.quotes-book-head {
+  min-block-size: 24px;
+  color: var(--quotes-note);
+}
+.quotes-book-value { font-family: var(--num); font-size: 1.1em; }
+.quotes-book-overview-side[data-side="卖"], .quotes-changed-sell {
+  border-block-start: var(--card-line) solid var(--quotes-grid);
+}
+.quotes-book-overview-side[data-side="买"], .quotes-changed-buy {
+  border-block-start: var(--rule) solid var(--quotes-note);
+}
+.quotes-book-overview-side[data-side="卖"] > .quotes-book-row:last-child,
+.quotes-book-overview-side[data-side="买"] > .quotes-book-row:first-child,
+.quotes-changed-sell {
+  background-color: var(--quotes-highlight);
+}
+.quotes-book-overview-side .quotes-book-row:nth-child(even) {
+  background-color: color-mix(in srgb, var(--quotes-highlight) 36%, var(--navy));
+}
+.quotes-book-options, .quotes-record-toggle {
+  border-block-start: var(--card-line) solid var(--quotes-grid);
+}
+.quotes-book-options {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0,1fr));
+}
+.quotes-book-options .quotes-control:first-child { border-inline-end: var(--card-line) solid var(--quotes-grid); }
+.quotes-book-options .quotes-control, .quotes-record-toggle {
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.quotes-book-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 12px;
+  padding-inline-end: var(--micro);
+}
+.quotes-book-zoom .quotes-book-head { margin-inline-end: calc(12px + var(--micro)); }
+.quotes-book-zoom .quotes-book-row {
+  grid-template-columns: minmax(2.3em, 1fr) minmax(3.35em,1fr) minmax(3.1em,1fr) minmax(4.35em,1fr);
+}
+.quotes-book-stack .quotes-book-row {
+  grid-column: 1;
+  min-block-size: var(--target);
+  border-block-start: var(--card-line) solid var(--quotes-grid);
+  text-align: start;
+}
+.quotes-book-row[data-in-range], .quotes-book-row[data-changed] {
+  background-color: var(--quotes-highlight);
+}
+.quotes-book-row[data-slip] { border-block-start-style: dashed; }
+.quotes-book-note { color: var(--quotes-note); }
+.quotes-book-bracket {
+  grid-column: 2;
+  grid-row-start: 1;
+  margin-block: 4px;
+  border: var(--rule) solid var(--chart-mark);
+  border-inline-start: 0;
+  pointer-events: none;
+}
+.quotes-book-total, .quotes-book-empty {
+  display: block;
+  padding: var(--tight);
+  border-block-start: var(--card-line) solid var(--quotes-grid);
+}
+.quotes-book-total > span, .quotes-book-empty { color: var(--quotes-note); }
+.quotes-changed .quotes-book-row {
+  grid-template-columns: minmax(2.3em,1fr) repeat(2,minmax(3.4em,1fr)) minmax(4.35em,1fr);
+  min-block-size: 23px;
+}
+.quotes-changed .quotes-book-row[data-changed] {
+  box-shadow: inset var(--rule) 0 var(--chart-mark);
+}
+.quotes-book-summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  border-block-start: var(--card-line) solid var(--quotes-grid);
+}
+.quotes-book-summary .quotes-book-total { border: 0; }
+.quotes-record-toggle {
+  flex: 1 0 auto;
+  padding-inline: var(--tight);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.quotes-record-table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  text-align: end;
+}
+.quotes-record-table :is(th, td) {
+  padding: var(--micro) var(--tight);
+  border-block-start: var(--card-line) solid var(--quotes-grid);
+}
+.quotes-record-table th:first-child { text-align: start; }
+.quotes-record-table thead { color: var(--quotes-note); }
+.quotes-record-table tbody > :last-child {
+  background-color: var(--quotes-highlight);
+  font-weight: 700;
+}
+
+.quotes-rank-table { overflow-x: auto; }
+.quotes-rank-row {
+  display: grid;
+  grid-template-columns: var(--target) minmax(4.7em, 1.2fr) repeat(2,minmax(var(--target), .8fr)) minmax(var(--target), 1fr);
+  align-items: stretch;
+  min-inline-size: calc(4 * var(--target) + 4.7em);
+  min-block-size: var(--target);
+  border-block-end: var(--card-line) solid var(--quotes-grid);
+}
+.quotes-rank-head {
+  align-items: center;
+  color: var(--quotes-note);
+  text-align: center;
+}
+.quotes-rank-column { align-self: stretch; }
+.quotes-rank-sort {
+  display: grid;
+  align-content: center;
+  inline-size: 100%;
+  min-block-size: 100%;
+  min-inline-size: 0;
+  padding: var(--micro) 1px;
+  text-wrap: balance;
+}
+.quotes-rank-sort > small { font-size: 1em; color: inherit; }
+.quotes-rank-column[aria-sort] {
+  color: var(--quotes-text);
+  box-shadow: inset 0 -2px 0 var(--chart-mark);
+  font-weight: 700;
+}
+.quotes-rank-list {
+  position: relative;
+  display: grid;
+  grid-auto-rows: 1fr;
+}
+.quotes-rank-row[data-selected] {
+  box-shadow: inset 0 0 0 var(--rule) var(--chart-mark);
+}
+.quotes-rank-row[data-selected] .quotes-rank-name {
+  text-decoration-thickness: var(--rule);
+  text-decoration-color: var(--chart-mark);
+}
+.quotes-rank-row[data-excluded] { color: var(--quotes-note); }
+.quotes-rank-include, .quotes-rank-company { display: grid; }
+.quotes-rank-check {
+  display: grid;
+  min-block-size: var(--target);
+  min-inline-size: var(--target);
+  place-items: center;
+  padding-inline-start: 10px;
+  cursor: pointer;
+}
+.quotes-rank-check input {
+  inline-size: 16px;
+  block-size: 16px;
+  margin: 0;
+  accent-color: var(--chart-mark);
+}
+.quotes-rank-check input:focus-visible { outline: none; }
+.quotes-rank-name {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  min-inline-size: 0;
+  text-align: start;
+  text-decoration: underline;
+  text-underline-offset: .18em;
+}
+.quotes-rank-position {
+  color: var(--quotes-note);
+  font-family: var(--num);
+  text-decoration: none;
+}
+.quotes-rank-value {
+  display: grid;
+  place-items: center;
+  min-inline-size: 0;
+  padding-inline: 1px;
+  font-family: var(--num);
+  font-size: 1.15em;
+  white-space: nowrap;
+}
+.quotes-rank-trail {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  inline-size: 15px;
+  block-size: 100%;
+  pointer-events: none;
+  color: var(--chart-mark);
+}
+.quotes-rank-trail :is(path, circle) {
+  fill: var(--navy);
+  stroke: currentColor;
+  stroke-width: 1.25px;
+  vector-effect: non-scaling-stroke;
+}
+.quotes-rank-trail path { fill: none; }
+.quotes-rank-trail .quotes-rank-end { fill: currentColor; }
+.quotes-rank-detail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--micro) var(--tight);
+  padding: var(--tight);
+}
+.quotes-rank-detail > strong { flex-basis: 100%; }
+.quotes-rank-detail small { color: inherit; font-size: inherit; font-weight: 500; }
+
+@media (forced-colors: active) {
+  .quotes-rate-bar { border: var(--rule) solid CanvasText; }
+  .quotes-rate-bar[data-tone="loss"] { border-style: dashed; }
+  .quotes-book-bracket { border-color: Highlight; }
+  .quotes-rank-trail { color: Highlight; }
+  .quotes-rank-column[aria-sort] { text-decoration: underline; }
+}
+
+.quotes-story-records { gap: var(--tight); text-align: center; }
+.quotes-story-records > div { flex: 1; border-block: 1px solid var(--line); padding: var(--tight); }
+.quotes-story-records > div + div { background: var(--soft); }

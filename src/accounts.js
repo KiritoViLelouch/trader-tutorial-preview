@@ -1,5 +1,5 @@
 import {isUsTrial} from './us-trial.js'
-import {trialBalance,isTrial} from './entry-math.js'
+import {trialBalance,isTrial,isObservation} from './entry-math.js'
 import {calendar,feeTimeline,paydays,splitMoney} from './timing-math.js'
 import {shopLoss,demandLoss,settleBill} from './basket-math.js'
 import {ownedLots, shareCost, shopLedger, dayPrices, sessions, overnightPrices, intradayPrices} from './art-math.js'
@@ -164,7 +164,7 @@ export function lessonBalance(db,id,part) {
 }
 
 export function storyBalance(db,id) {
-  if (id==='A1') return trialBalance(db.aShare)
+  if (id==='A1' || isObservation(id)) return trialBalance(db.aShare)
   const model = endings[id]
   if (!model) return null
   const book = volumeByKey(id)

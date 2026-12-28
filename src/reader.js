@@ -1,3 +1,4 @@
+import {quotesLab} from './quotes-art.js'
 import {triggerLab} from './trigger-art.js'
 import {settleLab} from './settle-art.js'
 import {marketLab} from './market-art.js'
@@ -7,7 +8,7 @@ import {chargesLab,roundingDetails} from './charges-art.js'
 import {resaleLab} from './resale-art.js'
 import {sessionLab} from './session-art.js'
 import {entryLab} from './entry-art.js'
-import {trial,initialAccount,isTrial} from './entry-math.js'
+import {trial,initialAccount,isTrial,isObservation} from './entry-math.js'
 import {responses} from './responses.js'
 import {addReceipts} from './drop-art.js'
 import {sortReceipts} from './net-art.js'
@@ -137,6 +138,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
   if (spec === 'entry') return entryLab[part](record.art ??= {},save)
+  if (spec === 'quotes') return quotesLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
   if (spec === 'session') return sessionLab[part](record.art ??= {},save)
@@ -340,7 +342,7 @@ function readStory(chapter,book) {
   const part = book.parts.at(-1)
   const record = progress(db,id,part)
   // 试算可随时从目录重开并续做，不挪动读课文的书签。
-  if (!isUsTrial(id)) rememberPlace(db,{id,part,story:true})
+  if (!isUsTrial(id) && !isObservation(id)) rememberPlace(db,{id,part,story:true})
   save()
   const page = el('article','vignette')
   const footer = el('nav','section-nav')
@@ -375,7 +377,7 @@ function render() {
   const reading = route === 'learn' || route === 'compare'
   const key = chapter?.volumes ? id+'/'+number : id
   const book = chapter && volumeByKey(key)
-  if (isTrial(chapter?.id) && !db.aShare) {
+  if (isTrial(chapter?.id) && !isObservation(chapter.id) && !db.aShare) {
     db.aShare = {...initialAccount}
     save()
   }

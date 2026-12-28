@@ -1,5 +1,5 @@
 import {isUsTrial,chapterNote} from './us-trial.js'
-import {trial,isTrial} from './entry-math.js'
+import {trial,isTrial,isObservation} from './entry-math.js'
 import {revisit} from './revisit.js'
 import {el, link, button, jump, keepInView} from './dom.js'
 import {drawReply} from './response-art.js'
@@ -22,7 +22,8 @@ export function answerField(task, name, value, change, compact = false, column =
   const field = el('div', 'number-task')
   const {node, input} = numericInput(column || '你的答案', task.unit, name)
   input.value = value ?? ''
-  input.setAttribute('aria-label',(column || task.prompt) + ' 单位' + task.unit)
+  if (task.words) input.inputMode = 'text'
+  input.setAttribute('aria-label',(column || task.prompt) + (task.words?' '+task.words.join('或'):' 单位' + task.unit))
   input.oninput = () => change(input.value)
   if (column) return task.signed ? signedEntry(node,input) : node
   field.append(el('p','',task.prompt),el('p','note',task.hint))
@@ -178,7 +179,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['compare']
+  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
@@ -226,7 +227,7 @@ export function exam(chapter,book) {
   const {id} = chapter
   const title = chapter.title + (book.label ? ' · '+book.label : '')
   const unit = bookUnit(book)
-  if (book.label || isTrial(id)) rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
+  if (book.label || (isTrial(id) && !isObservation(id))) rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
   const questions = paperQuestions(chapter,book)
   const tasks = questions.map(item => item.quiz)
   db.papers ??= {}
