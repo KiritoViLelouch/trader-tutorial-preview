@@ -18,9 +18,10 @@ in vec2 p; uniform vec4 box; uniform float depth; out vec2 q;
 void main() { q = p; vec2 s = mix(box.xy, box.zw, p); gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., depth, 1); }`
 
 const skyShader = common + `
-uniform sampler2D far, clear; uniform float part, veil, stars, low; uniform vec4 view;
+uniform sampler2D far, clear; uniform float part, veil, stars, low, sink; uniform vec4 view;
 void main() {
-  vec2 w = mix(view.xy, view.zw, q), s = w; float shine = 0.;
+  vec2 w = mix(view.xy, view.zw, q); w.y -= sink; // 升得越高，远处的雪山越往地平线下沉；降下来时再慢慢升起
+  vec2 s = w; float shine = 0.;
   if (w.y > H) { vec4 r = wave(w); s += r.xy * power; s.y = max(s.y, H + .0008); shine = r.z * smoothstep(0., .25, r.w); }
   vec3 c = texture(far, s, -.6).rgb;
   if (veil > 0.) {
@@ -165,11 +166,11 @@ export function createScene(canvas, sheet) {
     set = {name, wide, far:texture(far,gl.MIRRORED_REPEAT), clear:clear && texture(clear,gl.MIRRORED_REPEAT), castle:texture(castle), cloud:texture(cloud), pillar:texture(pillar)}
     drop(old)
   }
-  /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面、云海和各种材料的底色。 */
-  function deepen(name, {shape, views, plate, tone}) {
+  /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面、脚下的大地和各种材料的底色。 */
+  function deepen(name, {shape, views, plate, broad, tone}) {
     if (set?.name !== name) return
     if (shape) city.shape(shape)
-    set.views = views.map(view => texture(view)); set.plate = texture(plate,gl.MIRRORED_REPEAT); set.tone = tone
+    set.views = views.map(view => texture(view)); set.plate = texture(plate,gl.MIRRORED_REPEAT); set.broad = broad; set.tone = tone
   }
 
   function use(program, time, power, H, aspect) {
@@ -198,7 +199,7 @@ export function createScene(canvas, sheet) {
     use(sky,time,power,H,ratio)
     gl.uniform1f(sky.at.depth,0); gl.uniform4f(sky.at.box,0,0,1,1)
     gl.uniform4f(sky.at.view,-sx/broad,-sy/tall,(width-sx)/broad,(height-sy)/tall)
-    gl.uniform1f(sky.at.part,ramp(.12,.97,part)); gl.uniform1f(sky.at.veil,set.clear ? 1 : 0); gl.uniform1f(sky.at.stars,look.stars); gl.uniform1f(sky.at.low,look.low)
+    gl.uniform1f(sky.at.part,ramp(.12,.97,part)); gl.uniform1f(sky.at.veil,set.clear ? 1 : 0); gl.uniform1f(sky.at.stars,look.stars); gl.uniform1f(sky.at.low,look.low); gl.uniform1f(sky.at.sink,deepened() ? .150*ramp(.070,.120,part)*(1-ramp(.24,.45,part)) : 0)
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,set.far); gl.uniform1i(sky.at.far,1)
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,set.clear || set.far); gl.uniform1i(sky.at.clear,2)
     gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)

@@ -43,7 +43,7 @@ void main() {
   vec3 d = Z + X * (q.x - frame.x) * frame.z + Y * (frame.y - q.y) * frame.w; if (d.y > -.0004) discard;
   vec3 w = from + d * min((${ground}. - from.y) / d.y, 4000.); vec4 e = eye * vec4(w, 1); vec2 u = vec2(e.x, -e.y) / max(e.w, .001) * .5 + .5; u.y = max(${top} + (u.y - .1735) * ${stretch}, ${top} + .004);
   vec3 c = texture(plate, u, -.5).rgb; float open = max(gone, 1. - gather), n = texture(noise, q * vec2(.7, .5) + .2).b;
-  o = vec4(c, 1) * (1. - smoothstep(n * .5, n * .5 + .5, open));
+  o = vec4(c, 1) * (1. - smoothstep(n * .5, n * .5 + .5, open)) * smoothstep(.0004, .012, -d.y / length(d));
 }`
 // 一朵朵独立的云：各在各的位置，有大有小，几朵一团；往下滑时先后散开，并向两边让
 const cloudVertex = `#version 300 es
@@ -104,6 +104,8 @@ function scatter(sheet) {
 
 export function createCity(gl, program, noise, sheet) {
   const city = program(cityShader,cityVertex), sea = program(seaShader,seaVertex), puff = program(cloudShader,cloudVertex), eyes = stops.map(s => { const p = pose(s), l = lens(p.fov); return matrix(p,l*16/9,l) })
+  // 脚下的大地有竖、横两张画，从同一个镜头看过去
+  const over = [16/9,9/16].map(shape => { const p = pose(stops[0]), l = lens(p.fov); return matrix(p,l*shape,l) })
   let body = null
   const field = scatter(sheet), flock = gl.createVertexArray(), many = field.length/12
   gl.bindVertexArray(flock)
@@ -151,7 +153,7 @@ export function createCity(gl, program, noise, sheet) {
   function drawGround(cam, set, time, gather, gone, flat) {
     if (gather <= 0 || gone >= 1) return
     gl.useProgram(sea.id); const at = sea.at
-    gl.uniformMatrix4fv(at.eye,false,eyes[0]); gl.uniform3fv(at.from,cam.from); gl.uniform3fv(at.X,cam.x); gl.uniform3fv(at.Y,cam.y); gl.uniform3fv(at.Z,cam.z)
+    gl.uniformMatrix4fv(at.eye,false,over[set.broad ? 1 : 0]); gl.uniform3fv(at.from,cam.from); gl.uniform3fv(at.X,cam.x); gl.uniform3fv(at.Y,cam.y); gl.uniform3fv(at.Z,cam.z)
     gl.uniform4f(at.frame,cam.cx*.5+.5,.5-cam.cy*.5,2/cam.fx,2/cam.fy); gl.uniform1f(at.gone,gone); gl.uniform1f(at.gather,gather)
     bind(0,noise,at.noise); bind(1,set.plate,at.plate); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }
