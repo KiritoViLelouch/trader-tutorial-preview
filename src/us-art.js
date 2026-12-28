@@ -1,5 +1,5 @@
 import {overnightPrices, intradayPrices} from './art-math.js'
-import {el} from './dom.js'
+import {el, keepInView} from './dom.js'
 import {chart, largeNumber, money, priceTag, setNumber, svg, tone} from './widgets.js'
 import {circuitEvent, sellQueue, indexAt, luldBand, recoveryPercent, tradeDelta} from './art-math.js'
 import {artAction, artChoices, artFrame, artStepper, bounded, live, signedWhole, whole} from './stock-art.js'
@@ -89,7 +89,9 @@ function intraday(state, save) {
   const now = el('strong', 'art-subnumber')
   totals.append(el('span', '', '20 股，开盘时值 1,000 美元'), now)
   const history = historicMarks()
-  card.append(choices.node, top, graphic, next, totals)
+  card.append(choices.node, graphic, top, next, totals)
+  choices.node.addEventListener('click',()=>keepInView(top))
+  next.addEventListener('click',()=>keepInView(totals))
   main.append(el('p', 'widget-note', '模拟数据。只展示几个报价，快跌时可能出现的盘中暂停在下一节演示。'), history.node)
 
   function update() {
@@ -175,7 +177,8 @@ function stockPause(state, save) {
     artAction('全部买走',() => take('all'),'secondary'),artAction('全部撤掉',() => take('cancel'),'secondary'))
   controls.append(advance,more,reset)
   card.append(choices.node,header,orders,timer,message,remove,controls)
-  main.append(el('p','widget-note','图里只看股价高于 3 美元的股票。标普 500 和罗素 1000 是两份股票名单。在其中任一份名单里的，上下各 5%。其余上下各 10%。'))
+  card.addEventListener('click',()=>keepInView(message))
+  main.append(el('p','widget-note','昨收高于 3 美元的普通股，取常规盘中段。假设前 5 分钟平均价保持在 50 美元。标普 500 和罗素 1000 是两份股票名单。在其中任一份名单里的，上下各 5%。其余上下各 10%。'))
   function clear() {
     Object.assign(state,{sec:0,minutes:0,filled:0,cancelled:0,extended:false})
     update()
@@ -258,7 +261,8 @@ function marketPause(state, save) {
   })
   const increment = artAction('再跌 50 点', () => change(bounded(state.drop, 0, 0, 20) + 1), 'secondary')
   actions.append(toward, increment)
-  card.append(times.node, band, graphic, actions)
+  card.append(times.node, graphic, band, actions)
+  card.addEventListener('click',()=>keepInView(band))
   main.append(el('p', 'widget-note', '这里只演示美国市场在常规交易日的全市场规则。7% 和 13% 看美东 15:25 这个分界，20% 在当天任何时候都会触发当天停市。'))
 
   function waiting() {
@@ -350,6 +354,7 @@ function overnight(state, save) {
   observed.append(el('div', 'widget-label', '按模拟成交价'), actual, result, foot)
   figures.append(expectation, observed)
   card.append(diagram, trigger.node, show, figures)
+  show.addEventListener('click',()=>keepInView(figures))
   main.append(el('p', 'widget-note', '常规时段之外也有人买卖，但买卖的人可能较少，价格也可能更差。图里假设条件满足后按开盘价卖出。'))
 
   function current() { return bounded(state.trigger, 48, 44, 49.5) }

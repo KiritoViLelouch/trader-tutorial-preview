@@ -44,7 +44,6 @@
 .reason, .terms, .sources, .outcome > .recall { border-block-end: 1px solid var(--line); }
 .reason[open], .terms[open], .sources[open] { padding-block-end: var(--tight); }
 .reason + .terms { margin-block-start: 0; }
-.reason[open] > strong + p { display: inline; }
 .why { margin-block-start: var(--tight); }
 .terms p { font-size: var(--nav); }
 .sources summary { color: var(--muted); font-size: var(--label); }

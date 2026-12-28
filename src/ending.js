@@ -1,3 +1,4 @@
+import {triggerAssumption} from './us.js'
 import {reportStory} from './methods-story.js'
 import {noonStory} from './habits-story.js'
 import {linesStory} from './lines-story.js'
@@ -163,7 +164,7 @@ function night(index, choices) {
   log.push('买了 ' + count + ' 股，付出 ' + format(count*close,'美元') + '。')
   if (choices.length === 1) return {
     account:{start:count*close,now:count*close,day:1,unit:'美元'},
-    story:'你设好一个条件，明天只要到达或跌破指定价格，就开始卖出全部股票。',
+    story:'你设好一个条件，明天只要到达或跌破指定价格，就开始卖出全部股票。'+triggerAssumption,
     prompt:'哪一个价格启动卖出？',choices:[format(close-1,'美元'),format(close-2,'美元')],log
   }
   const balance = {start:count*close,now:count*open,day:2,unit:'美元'}

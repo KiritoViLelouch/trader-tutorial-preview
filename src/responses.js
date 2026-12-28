@@ -14,6 +14,10 @@ import {pricingReplies} from './response-pricing.js'
 import {economyReplies} from './response-economy.js'
 import {dailyReplies} from './response-daily.js'
 import {levelsReplies} from './response-levels.js'
+import {habitsReplies} from './response-habits.js'
+import {methodsReplies} from './response-methods.js'
+import {chinaReplies} from './response-china.js'
+import {usReplies} from './response-us.js'
 
 /** @type {Record<string,import('./response-scenes.js').ChapterReplies>} */
 export const responses = {
@@ -32,5 +36,9 @@ export const responses = {
   F12:pricingReplies,
   F13:economyReplies,
   F14:dailyReplies,
-  F15:levelsReplies
+  F15:levelsReplies,
+  F16:habitsReplies,
+  F17:methodsReplies,
+  A4:chinaReplies,
+  U3:usReplies
 }

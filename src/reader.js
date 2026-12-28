@@ -16,7 +16,6 @@ import {progress, oldPath, restoreTools, storyPath, rememberPlace} from './progr
 import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
 import {units, available, bookUnit, partsOf} from './units.js'
 import {exam, predict, delayedPrediction, independent} from './assessment.js'
-import {feedback} from './tasks.js'
 import {endings} from './ending.js'
 import {decisionSheet} from './decision.js'
 import {vignette} from './story-end.js'
@@ -185,10 +184,7 @@ function readSection(chapter, part) {
   const lab = el('div','lab')
   const outcome = el('div','measure outcome')
   const reason = el('details','reason')
-  const verdict = el('strong')
-  const explanation = el('p')
-  if (replies) reason.append(el('summary','','动手后，记住这一点'),el('p','why',lesson.why))
-  else reason.append(el('summary','',lesson.remember ? '看完，核对刚才的猜想' : '看原因'),verdict,explanation,el('p','why',lesson.why))
+  reason.append(el('summary','','动手后，记住这一点'),el('p','why',lesson.why))
   let finalCase
   function updateReason() {
     // 早期的作品卡和感受选择没有单独的开头题，续读时仍能直接看已做的部分。
@@ -216,11 +212,6 @@ function readSection(chapter, part) {
       reason.open = false
       return
     }
-    if (!replies && answers.guess != null) {
-      const mark = feedback(lesson.guess,answers.guess)
-      verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
-      explanation.textContent = lesson.guess.why
-    }
     if (record.tried) reason.open = true
   }
   const held = lesson.revealAtResult
@@ -230,7 +221,7 @@ function readSection(chapter, part) {
   guess.addEventListener('change',() => {
     updateReason()
     refreshBar()
-    if (replies) keepInView(guess)
+    keepInView(guess)
   })
   intro.append(guess)
   intro.append(instruction)

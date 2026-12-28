@@ -23,14 +23,14 @@ export function addReceipts(state,save) {
       items.push(switches('每笔亏多少',[5,4,3],loss,n=>change({loss:n}),n=>'亏 '+n+' 元'),
         switches('亏损顺序',[false,true],apart,v=>change({apart:v}),v=>'两笔亏损'+(v?'分开':'相邻')))
     }
-    let formula = step===0 ? '起点 100 元。每张收据已扣费。' :
+    let formula = step===0 ? '起点 100 元，中途不存取钱。' :
       '第 '+step+' 笔，'+balances[step-1]+' '+money(net.at(-1),0,true)+' ＝ '+current+' 元。'
     if (step===10) formula = '100 ＋ 8 × 1 − 2 × '+loss+' ＝ '+current+' 元。'
     const percent = (maxDrop*100).toFixed(2)+'%'
     if (maxDrop>0) formula += '最深（'+high+' − '+low+'）÷ '+high+' ≈ '+percent+'。'
     const result = '做完 '+step+' 笔，账户还有 '+current+' 元。'+
       (maxDrop>0?'到现在，最深一次从 '+high+' 元降到 '+low+' 元，少了 '+percent+'。':'到现在，还没有从高处往下掉过。')
-    if (step===10) items.push(el('p','note',apart?'两笔亏损在第 5 和 10 笔。只量每笔结束的余额。':'两笔亏损在第 9 和 10 笔。只量每笔结束的余额。'))
+    if (step===10) items.push(el('p','note',apart?'第 5、10 笔亏。只比每笔的结余。':'第 9、10 笔亏。只比每笔的结余。'))
     return {items,formula,result}
   },s=>s.step===10)
 }

@@ -39,7 +39,7 @@ export function answerField(task, name, value, change, compact = false, column =
  * @param {()=>boolean} [pending] */
 export function predict(task, name, record, key = 'guess', replies, pending) {
   const box = el('div',key==='guess' ? 'predict short-options' : 'predict')
-  const message = el('div',replies?'reply':key==='recall'?'feedback':'sr-only')
+  const message = el('div',key==='guess'?'reply':'feedback')
   message.setAttribute('role','status')
   message.setAttribute('aria-live','polite')
   message.setAttribute('aria-atomic','true')
@@ -50,8 +50,7 @@ export function predict(task, name, record, key = 'guess', replies, pending) {
       message.textContent = '先押着，做完再看'
     } else if (response) {
       drawReply(message,response,Number(value)===task.answer,fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    } else if (key==='recall') message.textContent = feedback(task,value).text
-    else message.textContent = '已记下你的选择。'
+    } else message.textContent = feedback(task,value).text
   }
   const field = answerField(task,name,record[key],value=>{
     record[key] = value
