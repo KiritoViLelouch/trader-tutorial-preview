@@ -4,7 +4,9 @@ import {axes, lens, pose} from './voyage.js'
 export const shots = ['top','mid','up','under','below']
 // 五张画的镜头停在航线的哪里
 const stops = [.15,.49,.75,.845,1]
-const scale = 27000, near = .02, far = 60, level = -.24
+const scale = 27000, near = .02, far = 60, level = -.24, ground = -4, top = .206, stretch = .96
+// 云图里八朵云的分工：大的当主心骨，小的、薄的围在旁边
+const big = [0,1,2,3,1], small = [3,7,4,5,7,2,5]
 
 const cityVertex = `#version 300 es
 precision highp float;
@@ -31,26 +33,38 @@ void main() {
   if (mist > 0.) { float n = texture(noise, model.xz * .9 + t * .006).b * .08; c = mix(c, cloud, mist * .7 * smoothstep(foot - .02, foot - .16, model.y - n)); }
   o = vec4(c, 1);
 }`
-// 云海：一张画好的云海铺在平面上，越往下划开口越多，最后全部散掉
+// 脚下的山和湖：一张从高处往下看的画，铺在城下很远的平面上；降到低处时化开，换成第一屏那片水面
 const seaVertex = `#version 300 es
 in vec2 p; out vec2 q; void main() { q = p; gl_Position = vec4(p.x * 2. - 1., 1. - p.y * 2., 0, 1); }`
 const seaShader = `#version 300 es
 precision highp float;
-uniform sampler2D plate, noise; uniform mat4 eye, lens; uniform vec3 from, X, Y, Z, haze; uniform vec4 frame; uniform float foot, gone, gather, t, bright; in vec2 q; out vec4 o;
+uniform sampler2D plate, noise; uniform mat4 eye; uniform vec3 from, X, Y, Z; uniform vec4 frame; uniform float gone, gather, t; in vec2 q; out vec4 o;
 void main() {
-  vec3 d = Z + X * (q.x - frame.x) * frame.z + Y * (frame.y - q.y) * frame.w; float h = foot - from.y; if (d.y * h <= 0.) discard;
-  float s = min(h / d.y, 400.); vec3 w = from + d * s; float r = length(w.xz);
-  vec2 g = w.xz + vec2(sin(t * .013) * .30, sin(t * .009 + 1.) * .18);
-  g += (texture(noise, w.xz * .35 + t * .003).rg - .5) * .10 / (1. + r * .3);
-  vec4 e = eye * vec4(g.x, ${level}, g.y, 1); vec2 u = vec2(e.x, -e.y) / max(e.w, .001) * .5 + .5; u.y = .206 + (u.y - .173) * .96;
-  vec3 c = texture(plate, vec2(u.x, max(u.y, .2065))).rgb;
-  float n = texture(noise, w.xz * .16 + .13).b * .62 + texture(noise, w.xz * .55 - t * .002).r * .26 + texture(noise, w.xz * 1.9 + t * .003).g * .12;
-  float open = mix(.10, .90, max(gone, 1. - gather)), a = smoothstep(open - .09, open + .05, n);
-  c = mix(c, vec3(1) * bright, (1. - smoothstep(0., .5, abs(a - .55))) * .16);
-  float away = smoothstep(5., 34., s); c = mix(c, haze, away * .35);
-  a *= smoothstep(.0, .22, s) ;
-  vec4 clip = lens * vec4(w, 1); gl_FragDepth = clamp(clip.z / clip.w * .5 + .5, 0., .99999);
-  o = vec4(c, 1) * a;
+  vec3 d = Z + X * (q.x - frame.x) * frame.z + Y * (frame.y - q.y) * frame.w; if (d.y > -.0004) discard;
+  vec3 w = from + d * min((${ground}. - from.y) / d.y, 4000.); vec4 e = eye * vec4(w, 1); vec2 u = vec2(e.x, -e.y) / max(e.w, .001) * .5 + .5; u.y = max(${top} + (u.y - .1735) * ${stretch}, ${top} + .004);
+  vec3 c = texture(plate, u, -.5).rgb; float open = max(gone, 1. - gather), n = texture(noise, q * vec2(.7, .5) + .2).b;
+  o = vec4(c, 1) * (1. - smoothstep(n * .5, n * .5 + .5, open));
+}`
+// 一朵朵独立的云：各在各的位置，有大有小，几朵一团；往下滑时先后散开，并向两边让
+const cloudVertex = `#version 300 es
+layout(location=0) in vec2 p; layout(location=1) in vec4 place; layout(location=2) in vec4 src; layout(location=3) in vec4 more;
+uniform mat4 lens; uniform vec4 size; uniform float part, t, power; out vec2 u; out vec4 cut; out vec3 state;
+void main() {
+  float go = smoothstep(more.y, more.y + .16, part), come = smoothstep(.03 + more.x * .03, .09 + more.x * .035, part);
+  vec3 c = place.xyz; c.xz *= 1. + go * .30 + (1. - come) * .12; c.x += power * sin(t * .011 + more.x * 40.) * .10 * place.w; c.y += power * sin(t * .09 + more.x * 60.) * .006;
+  vec4 m = lens * vec4(c, 1); float back = m.w; m.xy += (p - .5) * vec2(1, -1) * place.w * vec2(size.x, size.y * more.z);
+  u = vec2(more.w > .5 ? 1. - p.x : p.x, p.y); cut = src; state = vec3(max(go, (1. - come) * .9), more.x, back); gl_Position = m;
+}`
+const cloudShader = `#version 300 es
+precision highp float;
+uniform sampler2D tex, noise; uniform vec3 lit, mid, shade, haze; uniform float t, power, strength; in vec2 u; in vec4 cut; in vec3 state; out vec4 o;
+void main() {
+  float gone = state.x, seed = state.y * 7.; if (gone >= 1.) discard;
+  vec2 v = u + (texture(noise, u * vec2(.55, .4) + seed + vec2(t * .004, 0)).rg - .5) * (.05 * power + .22 * gone) * vec2(1, .8); if (v.x < 0. || v.x > 1. || v.y < 0. || v.y > 1.) discard;
+  float k = smoothstep(gone * 1.5 - .5, gone * 1.5, texture(noise, u * vec2(.8, .5) + seed * 1.7).b);
+  vec4 c = texture(tex, mix(cut.xy, cut.zw, v), -.6); float l = smoothstep(.35, 1., c.r / max(c.a, .01)), away = smoothstep(3., 26., state.z);
+  vec3 g = mix(l < .5 ? mix(shade, mid, l * 2.) : mix(mid, lit, l * 2. - 1.), haze, away * .55);
+  o = vec4(g, 1) * c.a * k * strength * (1. - away * .35) * smoothstep(.25, .75, state.z);
 }`
 
 /** 解开形状文件。 */
@@ -73,9 +87,30 @@ function matrix(shot, fx, fy, cx = 0, cy = 0, lift = 0) {
 }
 const smooth = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x) }
 
-export function createCity(gl, program, noise) {
-  const city = program(cityShader,cityVertex), sea = program(seaShader,seaVertex), eyes = stops.map(s => { const p = pose(s), l = lens(p.fov); return matrix(p,l*16/9,l) })
+/** 把云撒在镜头前面：几朵一团，团和团之间留空；近的小而散，远的连成薄薄几条。 */
+function scatter(sheet) {
+  let seed = 77
+  const random = () => (seed = (seed*16807) % 2147483647) / 2147483647
+  const list = [], eye = pose(.15).from, facing = Math.atan2(-eye[0],-eye[2])
+  const add = (x,y,z,w,s) => { if (Math.hypot(x,z) < .62+w*.5) return; const [ax,ay,bx,by] = sheet[s]; list.push({away:Math.hypot(x-eye[0],z-eye[2]), data:[x,y,z,w, ax,ay,bx,by, random(),.22+random()*.32,(by-ay)/(bx-ax)*sheet.ratio,random() > .5 ? 1 : 0]}) }
+  for (let i = 0; i < 44; i++) {
+    const away = .9*Math.pow(38,(i+random())/44), turn = facing+(random()-.5)*1.9, x = eye[0]+Math.sin(turn)*away, z = eye[2]+Math.cos(turn)*away
+    const grow = Math.pow(away/2,.62), w = (.20+.62*random()**2)*grow, y = level-.10-random()*.30-away*.012
+    add(x,y,z,w,big[Math.floor(random()*big.length)])
+    for (let n = Math.floor(1+random()*5); n--;) { const a = random()*Math.PI*2, far = w*(.45+random()*.95); add(x+Math.sin(a)*far*1.3,y+(random()-.4)*.10*grow,z+Math.cos(a)*far,w*(.18+.42*random()),small[Math.floor(random()*small.length)]) }
+  }
+  return new Float32Array(list.sort((a,b) => b.away-a.away).flatMap(c => c.data))
+}
+
+export function createCity(gl, program, noise, sheet) {
+  const city = program(cityShader,cityVertex), sea = program(seaShader,seaVertex), puff = program(cloudShader,cloudVertex), eyes = stops.map(s => { const p = pose(s), l = lens(p.fov); return matrix(p,l*16/9,l) })
   let body = null
+  const field = scatter(sheet), flock = gl.createVertexArray(), many = field.length/12
+  gl.bindVertexArray(flock)
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
+  gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,field,gl.STATIC_DRAW)
+  for (let i = 1; i < 4; i++) { gl.enableVertexAttribArray(i); gl.vertexAttribPointer(i,4,gl.FLOAT,false,48,(i-1)*16); gl.vertexAttribDivisor(i,1) }
+  gl.bindVertexArray(null)
   function shape({points, seen, order}) {
     body = {id:gl.createVertexArray(), count:order.length}
     gl.bindVertexArray(body.id)
@@ -112,13 +147,22 @@ export function createCity(gl, program, noise) {
     gl.bindVertexArray(body.id); gl.drawElements(gl.TRIANGLES,body.count,gl.UNSIGNED_INT,0)
     gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST)
   }
-  function drawSea(cam, set, look, time, gather, gone, flat) {
+  /** 脚下的山和湖，画在城的后面。 */
+  function drawGround(cam, set, time, gather, gone, flat) {
     if (gather <= 0 || gone >= 1) return
     gl.useProgram(sea.id); const at = sea.at
-    gl.uniformMatrix4fv(at.eye,false,eyes[0]); gl.uniformMatrix4fv(at.lens,false,cam.world); gl.uniform3fv(at.from,cam.from); gl.uniform3fv(at.X,cam.x); gl.uniform3fv(at.Y,cam.y); gl.uniform3fv(at.Z,cam.z); gl.uniform3fv(at.haze,look.haze)
-    gl.uniform4f(at.frame,cam.cx*.5+.5,.5-cam.cy*.5,2/cam.fx,2/cam.fy); gl.uniform1f(at.foot,level); gl.uniform1f(at.gone,gone); gl.uniform1f(at.gather,gather); gl.uniform1f(at.t,time); gl.uniform1f(at.bright,look.bright)
-    bind(0,noise,at.noise); bind(1,set.plate,at.plate)
-    gl.enable(gl.DEPTH_TEST); gl.depthMask(false); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4); gl.depthMask(true); gl.disable(gl.DEPTH_TEST)
+    gl.uniformMatrix4fv(at.eye,false,eyes[0]); gl.uniform3fv(at.from,cam.from); gl.uniform3fv(at.X,cam.x); gl.uniform3fv(at.Y,cam.y); gl.uniform3fv(at.Z,cam.z)
+    gl.uniform4f(at.frame,cam.cx*.5+.5,.5-cam.cy*.5,2/cam.fx,2/cam.fy); gl.uniform1f(at.gone,gone); gl.uniform1f(at.gather,gather)
+    bind(0,noise,at.noise); bind(1,set.plate,at.plate); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }
-  return {shape, camera, locate, drawCity, drawSea, ready:() => Boolean(body)}
+  /** 城脚周围的云，一次画完。 */
+  function drawClouds(cam, part, set, look, time, power) {
+    if (part < .03 || part > .72) return
+    gl.useProgram(puff.id); const at = puff.at
+    gl.uniformMatrix4fv(at.lens,false,cam.world); gl.uniform4f(at.size,cam.fx,cam.fy,0,0); gl.uniform1f(at.part,part); gl.uniform1f(at.t,time); gl.uniform1f(at.power,power); gl.uniform1f(at.strength,look.cloud)
+    for (const key of ['lit','mid','shade','haze']) gl.uniform3fv(at[key],look[key])
+    bind(0,noise,at.noise); bind(1,set.cloud,at.tex); gl.enable(gl.DEPTH_TEST); gl.depthMask(false)
+    gl.bindVertexArray(flock); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,many); gl.depthMask(true); gl.disable(gl.DEPTH_TEST)
+  }
+  return {shape, camera, locate, drawCity, drawGround, drawClouds, ready:() => Boolean(body)}
 }

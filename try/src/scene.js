@@ -155,7 +155,7 @@ export function createScene(canvas, sheet) {
     }
     return out
   }
-  const noise = texture(clouds(),true), city = createCity(gl,program,noise)
+  const noise = texture(clouds(),true), city = createCity(gl,program,noise,sheet)
   let set = null
 
   const drop = old => { if (old) for (const key of ['far','clear','castle','cloud','pillar','plate']) if (old[key]) gl.deleteTexture(old[key]); old?.views?.forEach(id => gl.deleteTexture(id)) }
@@ -242,10 +242,11 @@ export function createScene(canvas, sheet) {
     }
 
     // 立体的城、云海，和绕着城的云
-    const gather = ramp(.03,.125,part), gone = ramp(.24,.72,part)
+    const gather = ramp(.03,.125,part), gone = ramp(.40,.64,part)
     if (solo < 1 && deepened()) {
-      city.drawCity(cam,part,set,look,time,power,1-ramp(.03,.12,part),gather*(1-ramp(.24,.44,part)))
-      city.drawSea(cam,set,look,time,gather,gone,flat)
+      city.drawGround(cam,set,time,gather,gone,flat)
+      city.drawCity(cam,part,set,look,time,power,1-ramp(.03,.12,part),0)
+      city.drawClouds(cam,part,set,look,time,power)
       dress(); many()
       const middleAway = Math.hypot(...cam.from), round = puffs.map((c,i) => {
         const a = (c.a+power*Math.sin(time*.021+i*2.1)*3)*Math.PI/180, [ax,ay,bx,by] = sheet[c.s], spot = city.locate(cam,Math.sin(a)*c.r,c.y+power*Math.sin(time*.1+i)*.006,Math.cos(a)*c.r)
