@@ -387,3 +387,80 @@ button.change-sign {
 }
 .reply-hundred .art-squares { gap: 1px; }
 .reply-hundred .art-square { aspect-ratio: auto; block-size: 6px; }
+
+/* 猜一猜的缩略 K 线。价签引线和蜡烛共用同一条价格轴。 */
+.reply-candle { margin: 0; }
+.reply-candle-plot {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) clamp(48px, 20%, 100px) minmax(max-content, 1fr);
+  block-size: 44px;
+}
+.reply-candle-plot svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.reply-candle-left,
+.reply-candle-right {
+  display: grid;
+  align-items: start;
+}
+.reply-candle-tag {
+  position: relative;
+  grid-area: 1 / 1;
+  transform: translateY(-50%);
+  padding-inline: 3px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.reply-candle-left .reply-candle-tag { justify-self: end; }
+.reply-candle-right .reply-candle-tag { justify-self: start; }
+.reply-candle-left .reply-candle-ref {
+  font-weight: 700;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 0.12em;
+}
+.reply-candle-guide { fill: none; stroke: var(--edge); }
+.reply-candle-benchmark {
+  stroke: currentColor;
+  stroke-dasharray: 3 2;
+}
+.reply-candle-wick,
+.reply-candle-flat,
+.reply-candle-hollow,
+.reply-candle-solid { stroke: currentColor; }
+.reply-candle-flat { stroke-width: var(--rule); }
+.reply-candle-hollow { fill: var(--control); }
+.reply-candle-solid { fill: currentColor; }
+.reply-candle-caption {
+  margin-block-start: var(--micro);
+  padding-block-start: 2px;
+  border-block-start: var(--card-line) solid var(--edge);
+  font-size: var(--label);
+  line-height: 1.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reply-fresh .reply-candle-caption { animation: reply-appear 160ms ease-out 120ms both; }
+}
+@media (forced-colors: active) {
+  .reply-candle-plot svg { forced-color-adjust: none; color: CanvasText; }
+  .reply-candle-guide { stroke: CanvasText; }
+  .reply-candle-hollow { fill: Canvas; }
+}
+
+/* 需要等到故事走完的两道猜题。结果揭开时，把标签和批改放在同一处。 */
+.prediction-badge {
+  border-inline-start: 3px solid var(--edge);
+  padding-inline-start: var(--tight);
+  font-size: var(--label);
+  line-height: 1.45;
+  font-weight: 500;
+}
+.predict .reply:not(:has(*)) {
+  color: var(--muted);
+  font-size: var(--nav);
+}

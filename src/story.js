@@ -12,7 +12,7 @@ import {money} from './widgets.js'
  *      |'scam'|'envelopes'|'runway'|'debt'|'car'|'sleep'|'negotiate'|'tape'|'offers'|'expectation'|'wholeCompany'|'basket'|'timing'|'pricing'|'economy'|'company'|'candles'|'lines'|'habits'|'methods',
  *   remember?:string, notice?:string, insight?:{title:string,text:string},
  *   why:string, terms?:Record<string,string>, exercise:Task, quiz:Variants,
- *   assumption?:string, review?:ReviewLink, related?:ReviewLink}} Section
+ *   revealAtResult?:boolean, assumption?:string, review?:ReviewLink, related?:ReviewLink}} Section
  * @typedef {{intro?:string, quizParts?:number[], extraQuiz?:{topic:string,part:number,position?:number,quiz:Variants}[], recall:Task, reflection:string, check:string, secondReflection?:{prompt:string,check:string}, parts:Record<number,Section>}} Unit
  */
 

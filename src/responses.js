@@ -10,6 +10,10 @@ import {basketReplies} from './response-basket.js'
 import {timingReplies} from './response-timing.js'
 import {companyReplies} from './response-company.js'
 import {forkReplies} from './response-fork.js'
+import {pricingReplies} from './response-pricing.js'
+import {economyReplies} from './response-economy.js'
+import {dailyReplies} from './response-daily.js'
+import {levelsReplies} from './response-levels.js'
 
 /** @type {Record<string,import('./response-scenes.js').ChapterReplies>} */
 export const responses = {
@@ -24,5 +28,9 @@ export const responses = {
   F9:basketReplies,
   F10:timingReplies,
   F11:companyReplies,
-  compare:forkReplies
+  compare:forkReplies,
+  F12:pricingReplies,
+  F13:economyReplies,
+  F14:dailyReplies,
+  F15:levelsReplies
 }

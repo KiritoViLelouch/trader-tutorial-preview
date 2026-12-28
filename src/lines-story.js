@@ -46,7 +46,7 @@ export const linesStory = {
     const {mean,base,qualifies,nextClose,net,day,paid,hypothetical,volumeChange} = settlePicture(index,earlier,test,path[3])
     const reference = test===0?'昨收':'三日均价'
     const figure = ()=>levelChart(bar,base,reference)
-    log.push('选「'+tests[test]+'」，从 '+reference+' '+base+' 元量起。')
+    log.push('选「'+tests[test]+'」，从'+reference+' '+base+' 元量起。')
     if (path.length===2) return {story:history+'相等不算高。',figure,
       prompt:'今天收盘'+tests[test]+'，这句话成立吗？',choices:verdicts,log}
     const correct = (path[2]===0)===qualifies

@@ -35,8 +35,9 @@ export function answerField(task, name, value, change, compact = false, column =
 
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key
- * @param {Record<string,import('./response-art.js').Reply>} [replies] */
-export function predict(task, name, record, key = 'guess', replies) {
+ * @param {Record<string,import('./response-art.js').Reply>} [replies]
+ * @param {()=>boolean} [pending] */
+export function predict(task, name, record, key = 'guess', replies, pending) {
   const box = el('div',key==='guess' ? 'predict short-options' : 'predict')
   const message = el('div',replies?'reply':key==='recall'?'feedback':'sr-only')
   message.setAttribute('role','status')
@@ -45,7 +46,9 @@ export function predict(task, name, record, key = 'guess', replies) {
   function answer(value,fresh) {
     const label = task.options?.[Number(value)]
     const response = replies?.[label]
-    if (response) {
+    if (pending?.()) {
+      message.textContent = '先押着，做完再看'
+    } else if (response) {
       drawReply(message,response,Number(value)===task.answer,fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches)
     } else if (key==='recall') message.textContent = feedback(task,value).text
     else message.textContent = '已记下你的选择。'
@@ -58,6 +61,45 @@ export function predict(task, name, record, key = 'guess', replies) {
   box.append(field,message)
   if (record[key]!=null) answer(record[key],false)
   return box
+}
+
+/** 手里先留一张未判的签。图表首次打开后在图边判，回看和改选则直接在选项下给结果。
+ * @param {import('./tasks.js').Task} task
+ * @param {import('./progress.js').SectionProgress} answers
+ * @param {Record<string,import('./response-art.js').Reply>} replies
+ * @param {boolean} opened */
+export function delayedPrediction(task,answers,replies,opened) {
+  const options = task.options ?? []
+  const badge = el('p','prediction-badge')
+  const anchor = el('div','prediction-anchor')
+  anchor.append(badge)
+  const box = predict(task,'guess',answers,'guess',replies,()=>!opened)
+  const message = /** @type {HTMLElement} */ (box.querySelector('.reply'))
+
+  function label() {
+    const i = Number(answers.guess)
+    const value = options[i]
+    anchor.hidden = !value
+    const sign = i===task.answer ? '✓ ' : '✗ '
+    badge.textContent = value ? (opened ? sign : '')+'你猜：'+value : ''
+  }
+  box.addEventListener('change',()=>{
+    if (!box.contains(message)) box.append(message)
+    label()
+  })
+  label()
+  function reveal() {
+    if (opened) return
+    opened = true
+    label()
+    const i = Number(answers.guess)
+    const reply = replies[options[i]]
+    if (!reply) return
+    anchor.append(message)
+    drawReply(message,reply,i===task.answer,!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    keepInView(anchor)
+  }
+  return {box,anchor,reveal}
 }
 
 /** @param {import('./tasks.js').Task} task

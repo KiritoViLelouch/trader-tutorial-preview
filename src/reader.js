@@ -15,7 +15,7 @@ import {findChapter, studyPath, volumeFor, volumeByKey} from './catalog.js'
 import {progress, oldPath, restoreTools, storyPath, rememberPlace} from './progress.js'
 import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
 import {units, available, bookUnit, partsOf} from './units.js'
-import {exam, predict, independent} from './assessment.js'
+import {exam, predict, delayedPrediction, independent} from './assessment.js'
 import {feedback} from './tasks.js'
 import {endings} from './ending.js'
 import {decisionSheet} from './decision.js'
@@ -223,7 +223,10 @@ function readSection(chapter, part) {
     }
     if (record.tried) reason.open = true
   }
-  const guess = predict(lesson.guess,'guess',answers,'guess',replies)
+  const held = lesson.revealAtResult
+    ? delayedPrediction(lesson.guess,answers,replies,!!record.art?.tried)
+    : null
+  const guess = held?.box ?? predict(lesson.guess,'guess',answers,'guess',replies)
   guess.addEventListener('change',() => {
     updateReason()
     refreshBar()
@@ -234,11 +237,13 @@ function readSection(chapter, part) {
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
   lab.append(activity(lesson,record,part,id))
+  if (held) lab.querySelector('.bench-result').after(held.anchor)
   function tried() {
     if (document.querySelector('.trade[open]')) return
     refreshBar()
     if (lesson.remember) {
       if (!record.art?.tried) return
+      held?.reveal()
       if (record.tried) {
         reason.hidden = !!record.art.filling
         return

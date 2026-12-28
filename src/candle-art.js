@@ -15,7 +15,7 @@ import {makeCandleEditor,priceNames} from './candle-chart.js'
 
 /** @param {Candle} bar */
 function readDay(bar) {
-  return '今天开在 '+bar.open+' 元，最高 '+bar.high+' 元，最低 '+bar.low+' 元，收在 '+bar.close+' 元。'
+  return '开 '+bar.open+'，最高 '+bar.high+'，最低 '+bar.low+'，收 '+bar.close+' 元。'
 }
 
 /** @param {Candle} bar */
