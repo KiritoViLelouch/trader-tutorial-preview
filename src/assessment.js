@@ -12,6 +12,13 @@ import {findChapter,studyPath,volumeByKey} from './catalog.js'
 import {rememberPlace,resume,readingPath,stageReview,storyPath} from './progress.js'
 import {partsOf, bookUnit, paperQuestions} from './units.js'
 
+/** @param {import('./tasks.js').Task} task */
+function taskKind(task) {
+  const fields=[task,...task.also??[]]
+  const choices=fields.filter(item=>item.options||item.words).length
+  return choices===0?'填空':choices===fields.length?'单选':'填空和点选'
+}
+
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {string} value @param {(answer:string)=>void} change */
 export function answerField(task, name, value, change, compact = false, column = '') {
@@ -262,7 +269,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['A17','compare'], A17:['A18','compare'], A18:['A19','compare'], A19:['A20','compare'], A20:['A21','compare'], A21:['A22','compare'], A22:['A23','compare'], A23:['A24','compare'], A24:['A25','compare'], A25:['A26','compare'], A26:['A27','compare'], A27:['A28','compare'], A28:['A29','compare'], A29:['A30','compare'], A30:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['U8','compare'], U8:['U9','compare'], U9:['compare']
+  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['A17','compare'], A17:['A18','compare'], A18:['A19','compare'], A19:['A20','compare'], A20:['A21','compare'], A21:['A22','compare'], A22:['A23','compare'], A23:['A24','compare'], A24:['A25','compare'], A25:['A26','compare'], A26:['A27','compare'], A27:['A28','compare'], A28:['A29','compare'], A29:['A30','compare'], A30:['A31','compare'], A31:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['U8','compare'], U8:['U9','compare'], U9:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
@@ -345,7 +352,7 @@ export function exam(chapter,book) {
       const section = el('section','exam-item')
       const head = el('div','line-heading')
       head.append(el('h2','',String(i + 1).padStart(2,'0') + '　' + topic(i)),
-        el('small','',task.options||task.words ? '单选' : task.also?.some(item=>item.words)?'填空和点选':'填空'))
+        el('small','',taskKind(task)))
       const error = el('p','feedback')
       error.setAttribute('role','alert')
       section.append(head)

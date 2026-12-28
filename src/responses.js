@@ -1,3 +1,4 @@
+import {gridReplies} from './grid-response.js'
 import {rulesReplies} from './rules-response.js'
 import {screenReplies} from './screen-response.js'
 import {leverageReplies} from './leverage-response.js'
@@ -113,6 +114,7 @@ export const responses = {
   A28:queueingReplies,
   A29:screenReplies,
   A30:rulesReplies,
+  A31:gridReplies,
   A22:rotationReplies,
   A5:chargesReplies
 }

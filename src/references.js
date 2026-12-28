@@ -679,8 +679,26 @@ const rulesSources={
   5:[rulesRefs.trade,rulesRefs.terms]
 }
 
+const gridRefs={
+  market:{label:'上交所，交易规则附件一',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  commission:{label:'证监发〔2002〕21 号，佣金最低收费',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=b25a17fb262742f2aea99515380cf3bb&body='},
+  transfer:{label:'中国结算，股票交易过户费调整通知',url:'https://www.chinaclear.cn/zdjs/gszb/202204/837e3c5031104aa099d6597ba381342a.shtml'},
+  tax:{label:'财政部、税务总局 2023 年第 39 号公告',url:'https://szs.mof.gov.cn/zhengcefabu/202308/t20230827_3904226.htm'},
+  base:{label:'上海市场收费表，证券交易印花税',url:'https://www.chinaclear.cn/zdjs/fbzyls/202611/c060a1fbd0034fdc97d7564379aae8c1/files/上海市场证券登记结算业务收费及代收税费一览表.pdf'},
+  paper:{label:'Wang 等，2021 年日内买卖模拟研究',url:'https://arxiv.org/pdf/2103.13507'},
+  grid:{label:'华宝证券，2024 年报告图 2、3，网格示例',url:'https://pdf.dfcfw.com/pdf/H301_AP202412121641283419_1.pdf'}
+}
+const gridSources={
+  1:[gridRefs.market],
+  2:[gridRefs.market,gridRefs.commission,gridRefs.transfer,gridRefs.tax,gridRefs.base],
+  3:[gridRefs.market,gridRefs.commission,gridRefs.transfer,gridRefs.tax,gridRefs.base,gridRefs.paper],
+  4:[gridRefs.market,gridRefs.commission,gridRefs.transfer,gridRefs.tax,gridRefs.base,gridRefs.grid],
+  5:[gridRefs.commission,gridRefs.transfer,gridRefs.tax,gridRefs.base,gridRefs.grid]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A31') return gridSources[part] ?? []
   if (id === 'A30') return rulesSources[part] ?? []
   if (id === 'A29') return screenSources[part] ?? []
   if (id === 'A23') return candidateSources[part] ?? []
@@ -904,7 +922,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','A29','A30','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','A30','A31','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -947,6 +965,12 @@ export function references(id,part = 1) {
     if (part===1||part===2||part===5) notes.append(el('p','note','报道只用于辨认打板和接力这两个叫法。条件和时点都是课堂写的，不能据此推断往后的价格。'))
     if (part===3||part===4) notes.append(el('p','note','真实研究 · Wan 等用 2000 至 2011 年沪深普通 A 股的成交资料，发现触及上限后，从收盘到次日开盘继续上涨的情形较多。作者讨论临收盘买、次日开盘卖时没扣费用，涨停时也可能买不到。'),
       el('p','note','Chen 等用 2012 至 2015 年深市股票和账户记录，观察到部分大户触及上限当天买、次日卖，后来有反转风险。两项研究都没有按本课的排队条件算出扣费后的回报。'))
+  }
+  if (id==='A31') {
+    if (part===3) notes.append(el('p','note','真实研究 · Wang 等的预印本选取沪深 30 只股票，用 2020 年前九个月的日线选配，再用十月的分钟价模拟。17 只结果为正，13 只为负。文中设费用 0.05%，预测价差不超过 0.1% 就不做，不能确认逐笔实付和最低佣金。时间短，选过股票，模型选时的结果不能当作手工交易净利。'))
+    if (part===1||part===2||part===3||part===4) notes.append(el('p','note','只算沪市普通主板，交易规则自 2026 年 7 月 6 日施行。题里给定时刻、对手和成交数量，不凭最高价或最低价猜哪一笔先成交。'))
+    if (part===2||part===3||part===4||part===5) notes.append(el('p','note','用第 5 章的示例回单。2002 年 5 月 1 日起的最低佣金条款，每笔 5 元起，万分之二点五是题设。过户费按 2022 年 4 月 29 日调整后的双向费率。卖方印花税按上海收费表和 2023 年 8 月 28 日减半公告。每一项先四舍五入到分，按自己的真实回单核对。'))
+    if (part===4||part===5) notes.append(el('p','note','券商的例子用了两只交易所交易基金（ETF）截至 2024 年 12 月 6 日的 120 个交易日收盘价，按分红等调整过旧价，没有扣费。它没有验证个股盘中能否成交。这里自定等距、整单和不跳格的条件，不推荐产品或参数。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {

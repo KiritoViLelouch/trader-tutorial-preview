@@ -1,3 +1,4 @@
+import {gridStory} from './grid-story.js'
 import {rulesStory} from './rules-story.js'
 import {screenStory} from './screen-story.js'
 import {leverageStory} from './leverage-story.js'
@@ -260,6 +261,7 @@ export const endings = {
   A28:queueingStory,
   A29:screenStory,
   A30:rulesStory,
+  A31:gridStory,
   A22:rotationStory,
   A5:chargesStory,
   A6:quotesStory,

@@ -1,3 +1,4 @@
+import {gridLab} from './grid-art.js'
 import {rulesLab} from './rules-art.js'
 import {screenLab} from './screen-art.js'
 import {leverageLab} from './leverage-art.js'
@@ -213,6 +214,10 @@ function activity(lesson, record, part, id, example=false) {
   if (spec === 'rules') {
     if (part===3 || part===4) return rulesLab[part](record.art ??= {},save,db.study?.['A30/1']?.art?.order)
     return rulesLab[part](record.art ??= {},save)
+  }
+  if (spec === 'grid') {
+    if (part===5) return gridLab[5](record.art ??= {},save,db.study?.['A31/4']?.art?.settings)
+    return gridLab[part](record.art ??= {},save)
   }
   if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
