@@ -1,3 +1,4 @@
+import {rulesPassed} from './rules-math.js'
 import {screenPassed} from './screen-math.js'
 import {leveragePassed} from './leverage-math.js'
 import {distributionsPassed} from './distributions-math.js'
@@ -120,6 +121,7 @@ export function stageReview(db,id) {
   if (id==='A27') return {label:chapter.task,passed:rankingsPassed(routes)}
   if (id==='A28') return {label:chapter.task,passed:queueingPassed(routes)}
   if (id==='A29') return {label:chapter.task,passed:screenPassed(routes,db.study?.['A29/2']?.art)}
+  if (id==='A30') return {label:chapter.task,passed:rulesPassed(routes)}
   if (id==='U9') return {label:chapter.task,passed:leveragePassed(routes)}
   if (id==='A22') return {label:chapter.task,passed:rotationPassed(routes)}
   if (id==='U8') return {label:chapter.task,passed:distributionsPassed(routes)}

@@ -1,3 +1,4 @@
+import {rulesStory} from './rules-story.js'
 import {screenStory} from './screen-story.js'
 import {leverageStory} from './leverage-story.js'
 import {distributionsStory} from './distributions-story.js'
@@ -258,6 +259,7 @@ export const endings = {
   A27:rankingsStory,
   A28:queueingStory,
   A29:screenStory,
+  A30:rulesStory,
   A22:rotationStory,
   A5:chargesStory,
   A6:quotesStory,

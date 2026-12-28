@@ -1,3 +1,4 @@
+import {rulesReplies} from './rules-response.js'
 import {screenReplies} from './screen-response.js'
 import {leverageReplies} from './leverage-response.js'
 import {distributionsReplies} from './distributions-response.js'
@@ -111,6 +112,7 @@ export const responses = {
   A27:rankingsReplies,
   A28:queueingReplies,
   A29:screenReplies,
+  A30:rulesReplies,
   A22:rotationReplies,
   A5:chargesReplies
 }

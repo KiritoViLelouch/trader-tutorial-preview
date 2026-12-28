@@ -11,7 +11,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, pin?:{key:string,line:string}, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
  * response?:{ok:boolean,text:string}, notePrompt?:string, alternative?:{label:string,text:string},
- * gate?:{correct:number,also?:number[],message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
+ * gate?:{correct:number,also?:number[],message:string,rejected?:Record<number,string>,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
  * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
  * swap?:{label:string,choices:number[],note:string,both?:boolean}, work?:import('./tasks.js').Task[], highlight?:string,
@@ -223,7 +223,7 @@ export function vignette(state, save, model) {
       showFigure(true)
       const tip = live(el('p','feedback'))
       verification.replaceChildren(tip)
-      tip.append('你选了「'+frame.choices[previous.choice]+'」。'+frame.gate.message,' ',revisit(frame.gate.help,'章末情景'))
+      tip.append('你选了「'+frame.choices[previous.choice]+'」。'+(frame.gate.rejected?.[previous.choice]??frame.gate.message),' ',revisit(frame.gate.help,'章末情景'))
       verdict(tip,false,move)
       Array.from(steps.querySelectorAll('button'),(button,i)=>tint(button,i===previous.choice ? false : null))
       if (move) keepInView(tip)

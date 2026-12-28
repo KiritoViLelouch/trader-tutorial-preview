@@ -1,3 +1,4 @@
+import {rulesLab} from './rules-art.js'
 import {screenLab} from './screen-art.js'
 import {leverageLab} from './leverage-art.js'
 import {distributionsLab} from './distributions-art.js'
@@ -209,6 +210,10 @@ function activity(lesson, record, part, id, example=false) {
   }
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
   if (spec === 'screen') return screenLab[part](record.art ??= {},save)
+  if (spec === 'rules') {
+    if (part===3 || part===4) return rulesLab[part](record.art ??= {},save,db.study?.['A30/1']?.art?.order)
+    return rulesLab[part](record.art ??= {},save)
+  }
   if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)

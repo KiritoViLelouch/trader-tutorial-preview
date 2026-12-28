@@ -664,8 +664,24 @@ const screenSources={
   6:[screenRefs.sh,screenRefs.notice,screenRefs.sz]
 }
 
+const rulesRefs={
+  trade:{label:'上交所，主板常规交易的价格、数量与成交顺序',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  terms:{label:'证券时报，打板和接力的用语示例',url:'https://www.stcn.com/article/detail/809707.html'},
+  down:{label:'新浪财经转载，首阴的一种民间说法',url:'https://finance.sina.com.cn/roll/2025-06-15/doc-infaczmh1890634.shtml'},
+  wan:{label:'Wan 等，2015 年触及涨跌停价格的研究',url:'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0120312'},
+  chen:{label:'Chen 等，涨停前后的交易及随后价格变化',url:'https://www.princeton.edu/~wxiong/papers/PriceLimit.pdf'}
+}
+const rulesSources={
+  1:[rulesRefs.trade,rulesRefs.terms],
+  2:[rulesRefs.terms,rulesRefs.down],
+  3:[rulesRefs.trade,rulesRefs.wan,rulesRefs.chen],
+  4:[rulesRefs.wan,rulesRefs.chen],
+  5:[rulesRefs.trade,rulesRefs.terms]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A30') return rulesSources[part] ?? []
   if (id === 'A29') return screenSources[part] ?? []
   if (id === 'A23') return candidateSources[part] ?? []
   if (id === 'A24') return phasesSources[part] ?? []
@@ -888,7 +904,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','A29','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','A30','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -924,6 +940,13 @@ export function references(id,part = 1) {
     if (part===6) notes.append(el('p','note','只看价格触发。上、下各自的 30% 和 60% 第一次碰到或越过时分别计，下一交易日重新算。暂停时可以申报和撤单，暂不撮合。跨过 14:57 且当日须复牌，先在 14:57 集合竞价恢复，再进入收盘集合竞价。跨午间、一次越两档或另有监管措施时查公告。'))
     if (part===3||part===4||part===5) notes.append(el('p','note','只算普通个人网上申购股票。沪市细则自 2025 年 3 月 28 日施行，深市细则自 2018 年 6 月 15 日施行。申购看发行公告，上市和能流通的日期另查上市公告。'))
     if (part===5||part===6) notes.append(el('p','note','沪深交易规则自 2026 年 7 月 6 日施行。申购时一份 500 股和上市后的买卖单位分开查。沪深主板、科创板和创业板首发前五个交易日不设日涨跌幅限制。第六天起主板上下各 10%，另两板各 20%，按昨收算到分，四舍五入。'))
+  }
+  if (id==='A30') {
+    if (part===2) notes.append(el('p','note','首阴有不同说法，尤其是开盘价等于收盘价的时候。链接是个人撰文的用例，只用于认词。这里从第一天起数，收盘低于开盘才算阴线。'))
+    if (part===1||part===3||part===5) notes.append(el('p','note','只算沪市普通主板常规交易日。上交所规则自 2026 年 7 月 6 日施行。谁排在前面、能不能成交，题里另给回执。留足全部股款是课堂预算方法。'))
+    if (part===1||part===2||part===5) notes.append(el('p','note','报道只用于辨认打板和接力这两个叫法。条件和时点都是课堂写的，不能据此推断往后的价格。'))
+    if (part===3||part===4) notes.append(el('p','note','真实研究 · Wan 等用 2000 至 2011 年沪深普通 A 股的成交资料，发现触及上限后，从收盘到次日开盘继续上涨的情形较多。作者讨论临收盘买、次日开盘卖时没扣费用，涨停时也可能买不到。'),
+      el('p','note','Chen 等用 2012 至 2015 年深市股票和账户记录，观察到部分大户触及上限当天买、次日卖，后来有反转风险。两项研究都没有按本课的排队条件算出扣费后的回报。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {
