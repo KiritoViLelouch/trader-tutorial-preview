@@ -1,3 +1,4 @@
+import {nightsLab} from './nights-art.js'
 import {exitsLab} from './exits-art.js'
 import {turnsLab} from './turns-art.js'
 import {trendsLab} from './trends-art.js'
@@ -66,7 +67,7 @@ import {pnlArt} from './pnl-art.js'
 import {stockArt} from './stock-art.js'
 import {listingArt} from './listing-art.js'
 import {works} from './tea.js'
-import {revisit,followReview} from './revisit.js'
+import {revisit,followReview,chartGuide} from './revisit.js'
 import {references} from './references.js'
 import {practice} from './practice.js'
 import {radioOptions} from './widgets.js'
@@ -165,6 +166,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'trends') return trendsLab[part](record.art ??= {},save)
   if (spec === 'turns') return turnsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
+  if (spec === 'nights') return nightsLab[part](record.art ??= {},save)
   if (spec === 'averages') return averagesLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
@@ -209,7 +211,8 @@ function readSection(chapter, part) {
   const page = el('article','lesson')
   const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):id==='A11'?tradesQuestion(part):null
   const chartLesson = /^A(?:9|10|11|12|13|14|15|16)$/.test(id)
-  if (chartLesson) page.classList.add('chart-lesson')
+  const compactExperiment=chartLesson || id==='U6'
+  if (compactExperiment) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
   if (first) {
@@ -225,6 +228,7 @@ function readSection(chapter, part) {
     for (const target of [lesson.review,lesson.related]) {
       if (target) bridge.append(' ',revisit(target,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
     }
+    if (id==='U6' && part===1) bridge.append(' ',chartGuide('美股第 6 章第 1 节'))
     if (chartLesson) bridge.append(' ',lookup(db.chartLookup ??= {},save))
     intro.append(bridge)
   }
@@ -278,7 +282,7 @@ function readSection(chapter, part) {
     keepInView(guess)
   })
   intro.append(guess)
-  const foldGuess = chartLesson ? foldAnswered(intro,guess,lab,record,lesson.guess,save) : null
+  const foldGuess = compactExperiment ? foldAnswered(intro,guess,lab,record,lesson.guess,save) : null
   intro.append(instruction)
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
@@ -335,7 +339,7 @@ function readSection(chapter, part) {
   if (sources) outcome.append(sources)
   const exercise=independent(lesson.exercise,answers,record)
   outcome.append(exercise)
-  if (['A13','A14','A15','A16'].includes(id)) {
+  if (['A13','A14','A15','A16','U6'].includes(id)) {
     page.classList.add('worked-lesson')
     foldWorkedExample(lab,exercise)
   }

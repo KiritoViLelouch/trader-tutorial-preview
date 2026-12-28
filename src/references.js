@@ -370,8 +370,32 @@ const exitsSources={
   5:[]
 }
 
+const nightsRefs={
+  annual:{label:'联邦公报 · 年报和季报期限',url:'https://www.federalregister.gov/documents/2005/12/27/05-24479/revisions-to-accelerated-filer-definition-and-accelerated-deadlines-for-filing-periodic-reports'},
+  holiday:{label:'法定假日顺延',url:'https://www.law.cornell.edu/cfr/text/17/240.0-3'},
+  current:{label:'定期季报 13a-13',url:'https://www.law.cornell.edu/cfr/text/17/240.13a-13'},
+  news:{label:'业绩事项 8-K',url:'https://www.federalregister.gov/documents/2004/03/25/04-6332/additional-form-8-k-disclosure-requirements-and-acceleration-of-filing-date'},
+  foreign:{label:'外国发行人年报',url:'https://www.federalregister.gov/documents/2008/10/06/E8-22760/foreign-issuer-reporting-enhancements'},
+  foreignNews:{label:'6-K 及时提供',url:'https://www.law.cornell.edu/cfr/text/17/240.13a-16'},
+  real:{label:'英伟达 · 2026 财年第四季及全年业绩公告',url:'https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Fourth-Quarter-and-Fiscal-2026/default.aspx'},
+  holdings:{label:'13F 持仓范围',url:'https://www.law.cornell.edu/cfr/text/17/240.13f-1'},
+  when:{label:'联邦公报 · 申报期限',url:'https://www.federalregister.gov/documents/2022/06/30/2022-13936/electronic-submission-of-applications-for-orders-under-the-advisers-act-and-the-investment-company'},
+  who:{label:'Form 4 的申报人',url:'https://www.law.cornell.edu/cfr/text/17/240.16a-2'},
+  what:{label:'董事的交易申报',url:'https://www.law.cornell.edu/cfr/text/17/240.16a-3'},
+  report:{label:'联邦公报 · 两工作日',url:'https://www.federalregister.gov/documents/2002/09/03/02-22301/ownership-reports-and-trading-by-officers-directors-and-principal-security-holders'},
+  after:{label:'Barinov 等 · 公告后表现研究',url:'https://mpra.ub.uni-muenchen.de/71015/4/MPRA_paper_71015.pdf'}
+}
+const nightsSources={
+  1:[nightsRefs.annual,nightsRefs.current,nightsRefs.holiday,nightsRefs.news,nightsRefs.foreign,nightsRefs.foreignNews],
+  2:[nightsRefs.after],
+  3:[nightsRefs.real],
+  4:[nightsRefs.holdings,nightsRefs.when,nightsRefs.who,nightsRefs.what,nightsRefs.report],
+  5:[nightsRefs.after]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'U6') return nightsSources[part] ?? []
   if (id === 'A16') return exitsSources[part] ?? []
   if (id === 'A15') return turnsSources[part] ?? []
   if (id === 'A14') return trendsSources[part] ?? []

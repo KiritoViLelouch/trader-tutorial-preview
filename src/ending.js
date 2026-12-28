@@ -1,3 +1,4 @@
+import {nightsStory} from './nights-story.js'
 import {exitsStory} from './exits-story.js'
 import {turnsStory} from './turns-story.js'
 import {trendsStory} from './trends-story.js'
@@ -237,5 +238,6 @@ export const endings = {
   U2:marketStory,
   U4:settleStory,
   U5:triggerStory,
+  U6:nightsStory,
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }
