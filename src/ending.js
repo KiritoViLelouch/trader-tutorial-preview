@@ -1,3 +1,4 @@
+import {accessStory} from './access-story.js'
 import {chargesStory} from './charges-story.js'
 import {resaleStory} from './resale-story.js'
 import {sessionStory} from './session-story.js'
@@ -209,5 +210,6 @@ export const endings = {
   A3:resaleStory,
   A5:chargesStory,
   A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine},
+  U1:accessStory,
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

@@ -1,3 +1,4 @@
+import {accessReplies} from './access-response.js'
 import {chargesReplies} from './response-charges.js'
 import {resaleReplies} from './response-resale.js'
 import {sessionReplies} from './response-session.js'
@@ -44,6 +45,7 @@ export const responses = {
   F16:habitsReplies,
   F17:methodsReplies,
   A4:chinaReplies,
+  U1:accessReplies,
   U3:usReplies,
   A1:entryReplies,
   A2:sessionReplies,

@@ -1,3 +1,4 @@
+import {isUsTrial,checkedPaper} from './us-trial.js'
 import {paperQuestions} from './units.js'
 import {el, link} from './dom.js'
 import {svg} from './widgets.js'
@@ -42,13 +43,20 @@ function status(chapter) {
   const size = partsOf(id).length
   const done = completed(db,chapter)
   const task = stageReview(db,id)
+  if (isUsTrial(id)) {
+    const paper = db.papers?.[id]
+    const checked = checkedPaper(paper,units[id].reflectionPoints.length)
+    if (checked) return task.passed ? '本章过关' : '小考通过，情景待核对'
+    if (paper?.attempts.some(attempt=>attempt.score===100)) return '客观题全对，待自查'
+    if (task.passed) return '情景通过，待做小考'
+  }
   if (size === count && volumes(chapter).every(book=>db.papers?.[book.key]?.attempts.some(attempt =>
     attempt.marks.length===paperQuestions(chapter,book).length && attempt.score===100))) {
     if (task) return task.passed ? '小考和综合任务通过' : '小考通过，综合任务待核对'
     return '小考通过'
   }
   if (task?.passed) return '综合任务通过，小考待完成'
-  if (done === count) return '已学完'
+  if (done === count) return isUsTrial(id) ? '已读完，待核对' : '已学完'
   if (done) return '已学 ' + done + ' 节'
   if (db.lastRead?.id === id) return '在读'
   return size === count ? '可以学' : '开放 ' + size + ' 节'

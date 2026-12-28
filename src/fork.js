@@ -183,7 +183,7 @@ export function forkPage(record) {
   const why = el('details','reason')
   why.append(el('summary','','为什么会这样？'),el('p','',lesson.why))
   const branches = el('nav','section-nav')
-  for (const {id,title} of [{id:'A1',title:'先学 A 股'},{id:'U3',title:'先学美股'}]) {
+  for (const {id,title} of [{id:'A1',title:'先学 A 股'},{id:'U1',title:'先学美股'}]) {
     const ready = available(id)
     branches.append(link(ready ? studyPath(id,1) : 'map/' + id, ready ? title : title.slice(2) + '目录','button-primary'))
   }

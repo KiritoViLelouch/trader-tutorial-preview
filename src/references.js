@@ -1,5 +1,37 @@
+import {isUsTrial} from './us-trial.js'
 import {isTrial} from './entry-math.js'
 import {el} from './dom.js'
+
+// 美股第 1 章。逐条出处与适用范围见 docs/plan/U01.md。
+const accessSources = {
+  1:[
+    {label:'八部门整治方案',url:'https://www.csrc.gov.cn/csrc/c100028/c7634326/content.shtml'},
+    {label:'证监会说明',url:'https://www.csrc.gov.cn/csrc/c100028/c7634324/content.shtml'},
+    {label:'个人外汇管理办法',url:'https://www.safe.gov.cn/safe/2006/1225/5319.html'},
+    {label:'外汇管理实施细则',url:'https://www.safe.gov.cn/safe/2007/0105/5320.html'},
+    {label:'购汇通知',url:'https://www.safe.gov.cn/safe/2021/0402/18672.html'},
+    {label:'个人购汇申请书',url:'https://www.safe.gov.cn/safe/file/file/20210402/30fab7a9646f417ca9d2f67ff4c1e5f0.pdf'},
+    {label:'有效文件目录',url:'https://www.safe.gov.cn/safe/file/file/20260805/d2d0d6ce1441436eadc8bc600eb79c43.pdf'}
+  ],
+  2:[
+    {label:'监管局查询工具',url:'https://brokercheck.finra.org/'},
+    {label:'机构报告说明',url:'https://www.finra.org/investors/investing/working-with-investment-professional/about-brokercheck'},
+    {label:'冒名警示',url:'https://www.finra.org/investors/insights/broker-imposter-scams'}
+  ],
+  3:[
+    {label:'上交所跨境基金教材',url:'https://etf.sse.com.cn/fund/learning/download/c/10055615/files/a371f469feb8445291f9ed2624fa879a.pdf'},
+    {label:'教材目录',url:'https://etf.sse.com.cn/fund/learning/'},
+    {label:'美国证监会投教说明',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-24'}
+  ],
+  4:[
+    {label:'上交所跨境基金教材',url:'https://etf.sse.com.cn/fund/learning/download/c/10055615/files/a371f469feb8445291f9ed2624fa879a.pdf'}
+  ],
+  5:[
+    {label:'个人外国身份声明表',url:'https://www.irs.gov/forms-pubs/about-form-w-8-ben'},
+    {label:'表格原件',url:'https://www.irs.gov/pub/irs-pdf/fw8ben.pdf'},
+    {label:'填写说明',url:'https://www.irs.gov/instructions/iw8ben'}
+  ]
+}
 
 // 链接和核实日期来自 docs/sources.md。这里不发请求，也不加载外部内容。
 const listing = [
@@ -109,6 +141,7 @@ export function sourceList(id,part) {
   if (id === 'A1') return entrySources[part] ?? []
   if (id === 'A2') return sessionSources[part] ?? []
   if (id === 'A3') return resaleSources[part] ?? []
+  if (id === 'U1') return accessSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [
@@ -296,10 +329,10 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
-  const links = isTrial(id) ? el('div','entry-sources') : null
+  const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
   if (links) notes.append(links)
   for (const {label,url} of items) {
     const target = el('a','text-link',label)

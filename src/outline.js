@@ -1,3 +1,4 @@
+import {isUsTrial,chapterNote} from './us-trial.js'
 import {el, link} from './dom.js'
 import {trial,isTrial} from './entry-math.js'
 import {recordedDecision} from './decision.js'
@@ -36,7 +37,8 @@ export function chapterPage(chapter) {
   const {id,title,level,count,goal} = chapter
   page.append(el('p','eyebrow',blockName(id) + ' · ' + numberFor(id) + '　' + level + ' · ' + count + ' 节'),
     el('h1','',title),el('p','lead',goal + '。'))
-  if (id==='A1') page.append(el('p','note',trial+'。境内普通个人通过境内证券公司，用本人普通账户首次申请。不涉及特殊身份、机构、信用交易或旧权限衔接。'))
+  if (isUsTrial(id)) page.append(el('p','note',chapterNote(id)+'。机构、人物、号码和报价均为虚构。不接真实账户，不构成开户、投资或税务建议。客观题全对、开放题逐项自查、章末情景核对通过，才算过关。'))
+  else if (id==='A1') page.append(el('p','note',trial+'。境内普通个人通过境内证券公司，用本人普通账户首次申请。不涉及特殊身份、机构、信用交易或旧权限衔接。'))
   else if (isTrial(id)) page.append(el('p','note',trial+' · 不改变原账户。'))
   for (const book of volumes(chapter)) {
     if (book.label) page.append(el('h2','',book.label+' · '+book.title))

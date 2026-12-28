@@ -1,10 +1,10 @@
 import {el,button,keepInView} from './dom.js'
 import {feedback} from './tasks.js'
-import {numericInput,signedEntry} from './widgets.js'
+import {numericInput,signedEntry,tone} from './widgets.js'
 import {artAction,artChoices,live} from './stock-art.js'
 
 /** @typedef {import('./tasks.js').Task} Task */
-/** @typedef {{items:HTMLElement[], result:string, formula?:string}} Drawing */
+/** @typedef {{items:HTMLElement[], result:string, formula?:string, movement?:number}} Drawing */
 /** @typedef {{sample?:Record<string,any>, past?:Record<string,any>[], filling?:boolean,
  *    draft?:string, reply?:string, tried?:boolean}} Experiment */
 
@@ -127,7 +127,7 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
   function render(target = '', sample = state.sample ?? initial) {
     const active = document.activeElement
     const key = target || (active instanceof HTMLElement && surface.contains(active) ? active.dataset.focus : '')
-    const {items,result,formula:sum} = draw(/** @type {T} */ (sample),change,preview)
+    const {items,result,formula:sum,movement} = draw(/** @type {T} */ (sample),change,preview)
     // 只换发生变化的部分。拖动年份时保留滑块本身，避免浏览器中断手势。
     for (const [i,item] of items.entries()) {
       const current = surface.children[i]
@@ -138,6 +138,8 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
     formula.hidden = !sum
     formula.textContent = sum ?? ''
     sentence.textContent = result
+    if (movement!=null) sentence.dataset.tone = tone(movement)
+    else sentence.removeAttribute('data-tone')
     back.setAttribute('aria-disabled',String(!past.length))
     if (key && (target || !surface.contains(active))) {
       const all = Array.from(surface.querySelectorAll('button,input,[role=slider]'))

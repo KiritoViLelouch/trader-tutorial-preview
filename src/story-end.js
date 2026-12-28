@@ -6,7 +6,7 @@ import {confirmTrade} from './dialog.js'
 import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
-/** @typedef {{story:string, prompt:string, choices:string[], log:string[],
+/** @typedef {{story:string, step?:number, prompt:string, choices:string[], log:string[],
  * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
  * figure?:(compared:boolean)=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
@@ -160,7 +160,7 @@ export function vignette(state, save, model) {
   function render(moveFocus = false) {
     const {index, choices, frame} = current()
     const ended = !frame.choices.length
-    status.textContent = ended ? '已走完这个情境' : '第 ' + (choices.length + 1) + ' 步，共 ' + model.steps + ' 步'
+    status.textContent = ended ? '已走完这个情境' : '第 ' + (frame.step ?? choices.length + 1) + ' 步，共 ' + model.steps + ' 步'
     narrative.textContent = frame.story
     function showFigure(compared) {
       figure.replaceChildren()

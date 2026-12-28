@@ -5,7 +5,7 @@ import {answerNumber} from './numbers.js'
  * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
  * @typedef {{first:Task, again:Task}} Variants
  * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean}} Mark
- * @typedef {{at:number, marks:Mark[], score:number}} Attempt
+ * @typedef {{at:number, marks:Mark[], score:number, selfCheck?:boolean[]}} Attempt
  * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string, secondNote?:string}} Paper
  */
 

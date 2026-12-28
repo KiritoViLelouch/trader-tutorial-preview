@@ -1,3 +1,5 @@
+import {isUsTrial,chapterNote} from './us-trial.js'
+import {accessLab} from './access-art.js'
 import {chargesLab,roundingDetails} from './charges-art.js'
 import {resaleLab} from './resale-art.js'
 import {sessionLab} from './session-art.js'
@@ -92,6 +94,7 @@ function settings() {
 function activity(lesson, record, part, id) {
   const spec = lesson.activity
   if (typeof spec === 'function') return spec(record.art ??= {},save)
+  if (spec === 'access') return accessLab(part,record.art ??= {},save)
   if (spec === 'race') return forkPage(record)
   if (spec === 'scam') return scamArt(record.art ??= {},save,scamPanels)
   if (spec === 'envelopes') return envelopesArt(record.art ??= {},save)
@@ -330,14 +333,15 @@ function readStory(chapter,book) {
   const {id,title} = chapter
   const part = book.parts.at(-1)
   const record = progress(db,id,part)
-  rememberPlace(db,{id,part,story:true})
+  // 试算可随时从目录重开并续做，不挪动读课文的书签。
+  if (!isUsTrial(id)) rememberPlace(db,{id,part,story:true})
   save()
   const page = el('article','vignette')
   const footer = el('nav','section-nav')
   footer.append(link(studyPath(id,part),'上一节','button-secondary'),
     link('exam/' + book.key,'做小考 →','button-primary'))
   page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
-    el('p','note',id==='A1' ? trial+' · 约 3 至 5 分钟。只在纸上判断，不提交申请。' :
+    el('p','note',isUsTrial(id) ? chapterNote(id)+' · 约 3 至 5 分钟。只用题中人物的独立副本。' : id==='A1' ? trial+' · 约 3 至 5 分钟。只在纸上判断，不提交申请。' :
       isTrial(id) ? trial+' · 约 3 至 5 分钟。换一组再试，不改变原账户。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
     id==='F17' ? scoreSheet(record.ending ??= {},save) :
       vignette(record.ending ??= {}, save, endings[book.key]))
