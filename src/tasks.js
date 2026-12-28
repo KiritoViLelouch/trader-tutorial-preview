@@ -2,9 +2,9 @@ import {answerNumber} from './numbers.js'
 
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
- * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string, also?:Task[]}} Task
+ * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string, also?:Task[], columns?:string[]}} Task
  * @typedef {{first:Task, again:Task}} Variants
- * @typedef {{draft:string, turn:number, ok:boolean}} Mark
+ * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean}} Mark
  * @typedef {{at:number, marks:Mark[], score:number}} Attempt
  * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string, secondNote?:string}} Paper
  */
@@ -47,6 +47,16 @@ export function feedback(task, draft) {
   return {ok, missing:false, text:label + '。' + task.why}
 }
 
+/** 一道题可有几个读数。先找漏填项，全部填好后按一题批改、补考。
+ * @param {Task} task @param {Mark} mark */
+export function gradeQuestion(task,mark) {
+  const scores = [feedback(task,mark.draft),...(task.also ?? []).map((extra,i)=>
+    feedback(extra,mark.otherDrafts?.[i] ?? ''))]
+  const missing = scores.findIndex(score=>score.missing)
+  const index = missing>=0 ? missing : Math.max(0,scores.findIndex(score=>!score.ok))
+  return {...scores[index],index}
+}
+
 /** @returns {Paper} */
 export function startPaper(size) {
   return {
@@ -64,6 +74,7 @@ export function extendPaper(paper, size) {
     for (const mark of paper.marks) {
       if (!mark.ok && mark.draft) {
         mark.draft = ''
+        delete mark.otherDrafts
         mark.turn++
       }
     }
@@ -76,13 +87,13 @@ export function submit(paper, tasks) {
   if (paper.submitted) return
   const results = tasks.map((pair, i) => {
     const mark = paper.marks[i]
-    return feedback(variant(pair, mark.turn), mark.draft)
+    return gradeQuestion(variant(pair,mark.turn),mark)
   })
   if (results.some(result => result.missing)) throw Error('还有题没填好')
   paper.marks.forEach((mark, i) => { mark.ok = results[i].ok })
   const correct = paper.marks.filter(mark => mark.ok).length
   paper.attempts.push({
-    at:Date.now(), marks:paper.marks.map(mark => ({...mark})),
+    at:Date.now(), marks:structuredClone(paper.marks),
     score:Math.round(1000 * correct / tasks.length) / 10
   })
   paper.submitted = true
@@ -95,6 +106,7 @@ export function retry(paper) {
   for (const mark of paper.marks) {
     if (mark.ok && !repeatAll) continue
     mark.draft = ''
+    delete mark.otherDrafts
     mark.turn++
     mark.ok = false
   }
@@ -105,4 +117,13 @@ export function retry(paper) {
 export function displayAnswer(task, response) {
   if (task.options) return String.fromCharCode(65 + Number(response))
   return answerNumber(parseAnswer(task, response)) + ' ' + task.unit
+}
+
+/** 同一题的多格答案按题干顺序列在一起。不传答卷时显示标准答案。
+ * @param {Task} task @param {Mark} [mark] */
+export function questionAnswer(task,mark) {
+  return [task,...(task.also ?? [])].map((field,i)=>{
+    const value = mark ? (i===0 ? mark.draft : mark.otherDrafts?.[i-1] ?? '') : String(field.answer)
+    return displayAnswer(field,value)
+  }).join('、')
 }

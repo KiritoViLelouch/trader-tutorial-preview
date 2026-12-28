@@ -42,7 +42,7 @@ export function validPlace(place) {
 /** 章末情景和末节共用一份存档。分篇时，篇号只用在情景、试卷和续读。 */
 export function storyPath(key) {
   const book = volumeByKey(key)
-  return book && /^F(?:[1-9]|1[0-3])$/.test(book.id) ? 'story/' + key : ''
+  return book && book.id.startsWith('F') && findChapter(book.id)?.sections.length ? 'story/' + key : ''
 }
 
 /** @param {Place} place */

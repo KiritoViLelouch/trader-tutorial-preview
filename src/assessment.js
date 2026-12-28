@@ -3,25 +3,26 @@ import {el, link, button, jump} from './dom.js'
 import {settlement} from './dialog.js'
 import {db, save} from './store.js'
 import {radioOptions, numericInput, signedEntry, textInput} from './widgets.js'
-import {feedback, startPaper, extendPaper, submit, retry, variant, displayAnswer} from './tasks.js'
+import {feedback, startPaper, extendPaper, submit, retry, variant, gradeQuestion, questionAnswer} from './tasks.js'
 import {findChapter,studyPath,volumeByKey} from './catalog.js'
 import {rememberPlace,resume,readingPath,stageReview,storyPath} from './progress.js'
 import {partsOf, bookUnit, paperQuestions} from './units.js'
 
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {string} value @param {(answer:string)=>void} change */
-export function answerField(task, name, value, change, compact = false) {
+export function answerField(task, name, value, change, compact = false, column = '') {
   if (task.options) {
     return radioOptions(name, task.options.map((label,i) => ({label, value:String(i)})), {
       value, label:task.prompt, onChange:change, letters:!compact
     })
   }
   const field = el('div', 'number-task')
-  const {node, input} = numericInput('你的答案', task.unit, name)
+  const {node, input} = numericInput(column || '你的答案', task.unit, name)
   input.value = value ?? ''
-  input.setAttribute('aria-label',task.prompt + ' 单位' + task.unit)
-  field.append(el('p','',task.prompt),el('p','note',task.hint))
+  input.setAttribute('aria-label',(column || task.prompt) + ' 单位' + task.unit)
   input.oninput = () => change(input.value)
+  if (column) return node
+  field.append(el('p','',task.prompt),el('p','note',task.hint))
   if (task.hint?.includes('负数')) {
     field.classList.add('signed-task')
     field.append(signedEntry(node,input))
@@ -61,19 +62,26 @@ export function independent(task, record, section = record) {
     record.draft = value
     result.textContent = record.message = ''
     save()
-  },true)
+  },true,task.columns?.[0])
   // 一道题的份数、余款和判断可以分开填。一次提交，少一项也不算完成。
   const more = task.also ?? []
   if (more.length) {
     form.classList.add('linked-exercise')
-    form.append(field)
+    // 连续读数共用一条题干和提示，按题目顺序并排填写。
+    const fields = task.columns ? el('div','number-columns') : form
+    if (task.columns) {
+      fields.setAttribute('role','group')
+      fields.setAttribute('aria-label',task.prompt+' '+task.hint)
+      form.append(el('p','',task.prompt),el('p','note',task.hint),fields)
+    }
+    fields.append(field)
     const drafts = record.otherDrafts ??= []
     more.forEach((extra,i) => {
-      form.append(answerField(extra,'independent-'+i,drafts[i],value=>{
+      fields.append(answerField(extra,'independent-'+i,drafts[i],value=>{
         drafts[i] = value
         result.textContent = record.message = ''
         save()
-      },true))
+      },true,task.columns?.[i+1]))
     })
   }
   form.onsubmit = event => {
@@ -114,7 +122,7 @@ export function independent(task, record, section = record) {
 // 直接指向能打开的第一节，未开放的章不生成入口。
 /** @type {Record<string,string[]>} */
 const onward = {
-  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['compare'],
+  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['compare'],
   compare:['A4','U3'], A4:['compare'], U3:['compare']
 }
 
@@ -183,13 +191,26 @@ export function exam(chapter,book) {
         el('small','',task.options ? '单选' : '填空'))
       const error = el('p','feedback')
       error.setAttribute('role','alert')
-      const field = answerField(task, 'question-' + i, mark.draft, value => {
-        mark.draft = value
-        error.textContent = ''
-        save()
+      section.append(head)
+      const inputs = [task,...(task.also ?? [])].map((part,j)=>{
+        const name = 'question-'+i+(j ? '-'+(j-1) : '')
+        const draft = j ? mark.otherDrafts?.[j-1] : mark.draft
+        return answerField(part,name,draft,value=>{
+          if (j) (mark.otherDrafts ??= [])[j-1] = value
+          else mark.draft = value
+          error.textContent = ''
+          save()
+        },false,task.columns?.[j])
       })
-      fields.set(i,{field,error})
-      section.append(head,field,error)
+      if (task.columns) {
+        const group = el('div','number-columns')
+        group.setAttribute('role','group')
+        group.setAttribute('aria-label',task.prompt+' '+task.hint)
+        group.append(...inputs)
+        section.append(el('p','',task.prompt),el('p','note',task.hint),group)
+      } else section.append(...inputs)
+      fields.set(i,{inputs,error})
+      section.append(error)
       form.append(section)
     })
     if (left === tasks.length) {
@@ -209,11 +230,13 @@ export function exam(chapter,book) {
     form.append(send)
     form.onsubmit = event => {
       event.preventDefault()
-      for (const [i, {field,error}] of fields) {
-        const result = feedback(taskAt(i),paper.marks[i].draft)
+      for (const [i, {inputs,error}] of fields) {
+        const task = taskAt(i)
+        const result = gradeQuestion(task,paper.marks[i])
         if (result.missing) {
-          error.textContent = result.text
-          field.querySelector('input').focus()
+          const label = task.columns?.[result.index]
+          error.textContent = (label ? '「'+label+'」' : '')+result.text
+          inputs[result.index].querySelector('input').focus()
           return
         }
       }
@@ -242,8 +265,8 @@ export function exam(chapter,book) {
       const tr = body.insertRow()
       const icon = el('td','',mark.ok ? '✓' : '×')
       icon.setAttribute('aria-label',mark.ok ? '正确' : '错误')
-      tr.append(el('th','',String(i+1)),el('td','',displayAnswer(task,mark.draft)),
-        el('td','',displayAnswer(task,String(task.answer))),icon)
+      tr.append(el('th','',String(i+1)),el('td','',questionAnswer(task,mark)),
+        el('td','',questionAnswer(task)),icon)
       const review = el('details','correction')
       review.open = !mark.ok
       review.append(el('summary','',(i + 1) + '　' + topic(i)),
@@ -252,8 +275,8 @@ export function exam(chapter,book) {
         review.append(el('p','note','你选了「' + task.options[Number(mark.draft)] +
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
-      review.append(el('p','',feedback(task,mark.draft).text),
-        /^F(?:9|1[0-3])$/.test(id) ?
+      review.append(el('p','',gradeQuestion(task,mark).text),
+        /^F(?:9|1[0-4])$/.test(id) ?
           revisit({id,part:questions[i].part,label:'回看这一节'},'第 '+id.slice(1)+' 章小考') :
           link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
       notes.append(review)

@@ -7,6 +7,7 @@ import {el} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, prompt:string, choices:string[], log:string[],
+ * figure?:(compared:boolean)=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
  * swap?:{label:string,choices:number[],note:string}, work?:import('./tasks.js').Task[], highlight?:string,
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
@@ -31,25 +32,46 @@ function comparePrices(pair) {
 }
 
 /** 同一条路线的验算单独保存。改动上一步后，不拿原来的金额批改新路线。
- * @param {StoryFrame} frame @param {Review} review @param {()=>void} save */
-function checkRoute(frame,review,save) {
+ * @param {StoryFrame} frame @param {Review} review @param {()=>void} save
+ * @param {(compared:boolean)=>void} showFigure */
+function checkRoute(frame,review,save,showFigure) {
   const form = el('form','story-check short-options')
   const result = live(el('p','feedback'))
   const submit = el('button','button-primary full','核对这条路')
   submit.type = 'submit'
+  const readings = el('div','number-columns')
+  if (frame.readings) {
+    readings.setAttribute('role','group')
+    readings.setAttribute('aria-label',frame.readings.hint)
+    form.append(el('p','note',frame.readings.hint),readings)
+  }
+  const findings = live(el('div','story-findings'))
+  function reveal(show) {
+    if (!frame.findings) return
+    findings.replaceChildren()
+    if (show) {
+      for (const line of frame.findings) findings.append(el('p','',line))
+    }
+    findings.hidden = !show
+    showFigure(show)
+  }
   for (const [i,task] of frame.checks.entries()) {
-    form.append(answerField(task,'route-'+i,review.answers[i],value=>{
+    const compact = frame.readings && i<frame.readings.count
+    const group = compact ? readings : form
+    group.append(answerField(task,'route-'+i,review.answers[i],value=>{
       review.answers[i] = value
+      if (review.submitted) reveal(false)
       review.submitted = false
       result.textContent = ''
       save()
-    },true))
+    },true,compact ? task.prompt : ''))
   }
   function grade() {
     const scores = frame.checks.map((task,i)=>feedback(task,review.answers[i] ?? ''))
     const miss = scores.findIndex(s=>s.missing)
     const wrong = scores.findIndex(s=>!s.ok)
     const i = miss>=0 ? miss : wrong
+    reveal(miss<0)
     if (i>=0) {
       result.textContent = '第 '+(i+1)+' 问，'+scores[i].text
       if (!scores[i].missing && frame.help?.[i]) result.append(' ',revisit(frame.help[i],'章末情景'))
@@ -67,6 +89,10 @@ function checkRoute(frame,review,save) {
     save()
   }
   form.append(submit,result)
+  if (frame.findings) {
+    findings.hidden = true
+    form.append(findings)
+  }
   if (review.submitted) grade()
   return form
 }
@@ -120,7 +146,8 @@ export function vignette(state, save, model) {
   })
   const verification = el('div','story-verification')
   const work = el('div','story-working')
-  focus.append(status, narrative, work, prompt)
+  const figure = el('div','story-figure')
+  focus.append(status, narrative, figure, work, prompt)
   card.append(title, focus, steps, verification, back, restart, variants.node)
 
   const current = () => currentFrame(model,state)
@@ -130,6 +157,12 @@ export function vignette(state, save, model) {
     const ended = !frame.choices.length
     status.textContent = ended ? '已走完这个情境' : '第 ' + (choices.length + 1) + ' 步，共 ' + model.steps + ' 步'
     narrative.textContent = frame.story
+    function showFigure(compared) {
+      figure.replaceChildren()
+      figure.hidden = !frame.figure
+      if (frame.figure) figure.append(frame.figure(compared))
+    }
+    showFigure(false)
     prompt.textContent = frame.prompt
     work.replaceChildren()
     work.hidden = !frame.work
@@ -183,7 +216,7 @@ export function vignette(state, save, model) {
         // 回退一步时，带上刚才在验算区修正的两笔金额。
         draft?.forEach((_,i)=>{ draft[i]=review.answers[i] })
         save()
-      }))
+      },showFigure))
     }
     if (ended && frame.conclusion) verification.append(el('p','stage-end',frame.conclusion))
     side.update(frame.log.length

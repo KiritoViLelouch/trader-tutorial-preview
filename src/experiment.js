@@ -64,7 +64,8 @@ function missingNumber(task, state, save) {
 /** 存操作前的选择，不把推导值写进档案。两种例子共用一块课文窗。
  * @template {Record<string,any>} T
  * @param {Experiment} state @param {()=>void} save @param {T} initial @param {Task} gap
- * @param {(sample:T,change:(patch:Partial<T>,focus?:string)=>void)=>Drawing} draw
+ * @param {(sample:T,change:(patch:Partial<T>,focus?:string)=>void,
+ *    preview:(patch:Partial<T>)=>void)=>Drawing} draw
  * @param {(sample:T)=>boolean} [ready] 看到关键结果，再揭晓先猜和练习。 */
 export function experiment(state,save,initial,gap,draw,ready = () => true) {
   const shell = el('section','widget-card art-card bench')
@@ -108,10 +109,14 @@ export function experiment(state,save,initial,gap,draw,ready = () => true) {
     render(focus)
     save()
   }
-  function render(target = '') {
+  // 手指移动时只借用临时值重画。松手才存一笔，取消时用空补丁还原。
+  function preview(patch) {
+    render('',{...(state.sample ?? initial),...patch})
+  }
+  function render(target = '', sample = state.sample ?? initial) {
     const active = document.activeElement
     const key = target || (active instanceof HTMLElement && surface.contains(active) ? active.dataset.focus : '')
-    const {items,result,formula:sum} = draw(/** @type {T} */ (state.sample ?? initial),change)
+    const {items,result,formula:sum} = draw(/** @type {T} */ (sample),change,preview)
     // 只换发生变化的部分。拖动年份时保留滑块本身，避免浏览器中断手势。
     for (const [i,item] of items.entries()) {
       const current = surface.children[i]
@@ -123,8 +128,8 @@ export function experiment(state,save,initial,gap,draw,ready = () => true) {
     formula.textContent = sum ?? ''
     sentence.textContent = result
     back.setAttribute('aria-disabled',String(!past.length))
-    if (key) {
-      const all = Array.from(surface.querySelectorAll('button,input'))
+    if (key && (target || !surface.contains(active))) {
+      const all = Array.from(surface.querySelectorAll('button,input,[role=slider]'))
       const picked = all.find(n => n.getAttribute('data-focus')===key) ?? all[0]
       if (picked instanceof HTMLElement && picked!==active) picked.focus({preventScroll:true})
     }

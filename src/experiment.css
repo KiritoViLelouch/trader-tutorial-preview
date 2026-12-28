@@ -77,3 +77,15 @@
 .story-check > * + * { margin-block-start: var(--tight); }
 .story-check .widget-number-input { font-size: var(--quiz-input); }
 .stage-end { margin-block: var(--inset); font-weight: 700; }
+
+/* 同一张图上读取的几项数字，按题目顺序并排。特别窄时按行折回。 */
+.number-columns { display: flex; flex-wrap: wrap; gap: var(--micro); }
+.number-columns .widget-number-field {
+  display: grid;
+  flex: 1 0 3.5rem;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: 0 var(--micro);
+  padding-inline: var(--micro);
+}
+.number-columns .widget-field-label { grid-column: 1 / -1; text-align: center; }
+.number-columns .widget-number-unit { font-size: var(--label); }

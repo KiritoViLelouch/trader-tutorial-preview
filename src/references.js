@@ -39,8 +39,22 @@ const comparison = [
 
 export const annualRelease = {label:'英伟达 2026 财年公告',url:'https://nvidianews.nvidia.com/news/nvidia-announces-financial-results-for-fourth-quarter-and-fiscal-2026'}
 
+const candlesticks = {
+  label:'StockCharts，蜡烛图基础',
+  url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'F14') {
+    if (part === 4) return [
+      {label:'Investopedia，成交量的定义',url:'https://www.investopedia.com/terms/v/volume.asp'}
+    ]
+    if (part === 3) return [candlesticks,
+      {label:'Investopedia，昨收及其用途',url:'https://www.investopedia.com/terms/p/previousclose.asp'}
+    ]
+    if (part === 1 || part === 2) return [candlesticks]
+  }
   if (id === 'F13' && part === 3) return [
     {label:'经济增长与需求',url:'https://www.rba.gov.au/education/resources/explainers/economic-growth.html'},
     {label:'Damodaran，周期企业',url:'https://pages.stern.nyu.edu/~adamodar/pdfiles/papers/commodity.pdf'}
@@ -140,7 +154,7 @@ export function sourceList(id,part) {
     {label:'Investor.gov，ETF',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-2'}
   ]
   if (id === 'F9' && part === 2) return [
-    {label:'标普道琼斯指数治理',url:'https://www.spglobal.com/spdji/en/governance/'},
+    {label:'中证指数，沪深300指数',url:'https://www.csindex.com.cn/#/indices/family/detail?indexCode=000300'},
     {label:'Investor.gov，指数基金',url:'https://www.investor.gov/introduction-investing/investing-basics/investment-products/mutual-funds-and-exchange-traded-4'}
   ]
   if (id === 'F9' && part === 1) return [
@@ -168,11 +182,14 @@ export function sourceList(id,part) {
   return []
 }
 
+/** @param {string} id @param {number} [part] */
 export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  notes.append(el('summary','','资料来源 · 2026 年 12 月 ' + (['F1','F9','F10','F11','F12','F13'].includes(id) ? '28' : items.includes(luld) ? '27 至 28' : '27') + ' 日核实'))
+  const day = ['F1','F9','F10','F11','F12','F13','F14'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const checked = '2026 年 12 月 ' + day + ' 日'
+  notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url
