@@ -1,5 +1,5 @@
 // 美股新章只记录纸面选择，不初始化或借用境内账户。U3 仍用原有的末节情景。
-export const usTrials = ['U1','U2','U4','U5','U6']
+export const usTrials = ['U1','U2','U4','U5','U6','U7']
 export const isUsTrial = id=>usTrials.includes(id)
 export const currencyNote = currency=>'模拟数据 · '+currency+' · 规则核实于 2026-12-28 · 试算'
 export const dollarNote = currencyNote('美元')

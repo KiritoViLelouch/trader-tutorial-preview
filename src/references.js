@@ -393,8 +393,26 @@ const nightsSources={
   5:[nightsRefs.after]
 }
 
+const fundsRefs={
+  sp:{label:'标普美国指数方法',url:'https://www.spglobal.com/spdji/en/documents/methodologies/methodology-sp-us-indices.pdf'},
+  nas:{label:'纳斯达克 100 官方说明',url:'https://indexes.nasdaqomx.com/Index/Overview/NDX'},
+  dow:{label:'道琼斯平均指数方法',url:'https://www.spglobal.com/spdji/en/documents/methodologies/methodology-dj-averages.pdf'},
+  notice:{label:'指数公司 2024-11-01 换人公告',url:'https://press.spglobal.com/2024-11-01-NVIDIA-and-Sherwin-Williams-Set-to-Join-Dow-Jones-Industrial-Average-Vistra-to-Join-Dow-Jones-Utility-Average'},
+  basket:{label:'FINRA · 交易所交易产品',url:'https://www.finra.org/investors/investing/investment-products/exchange-traded-funds-and-products'},
+  gap:{label:'Fidelity · 跟踪差异的解释',url:'https://www.fidelity.com/learning-center/investment-products/etf/tracking-error-and-tracking-difference'},
+  long:{label:'SPIVA 美国 2025 年末报告',url:'https://www.spglobal.com/spdji/en/documents/spiva/spiva-us-year-end-2025.pdf'}
+}
+const fundsSources={
+  1:[fundsRefs.sp,fundsRefs.nas,fundsRefs.dow,fundsRefs.notice],
+  2:[fundsRefs.sp,fundsRefs.nas,fundsRefs.dow],
+  3:[fundsRefs.dow,fundsRefs.notice],
+  4:[fundsRefs.basket],
+  5:[fundsRefs.gap,fundsRefs.long]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'U7') return fundsSources[part] ?? []
   if (id === 'U6') return nightsSources[part] ?? []
   if (id === 'A16') return exitsSources[part] ?? []
   if (id === 'A15') return turnsSources[part] ?? []

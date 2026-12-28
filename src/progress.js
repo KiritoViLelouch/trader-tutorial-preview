@@ -1,3 +1,4 @@
+import {fundPassed} from './fund-math.js'
 import {nightPassed} from './night-math.js'
 import {exitsPassed} from './exit-math.js'
 import {photosPassed} from './turn-math.js'
@@ -94,6 +95,7 @@ export function stageReview(db,id) {
   if (id==='A15') return {label:chapter.task,passed:photosPassed(routes)}
   if (id==='A16') return {label:chapter.task,passed:exitsPassed(routes)}
   if (id==='U6') return {label:chapter.task,passed:nightPassed(routes)}
+  if (id==='U7') return {label:chapter.task,passed:fundPassed(routes)}
   if (id==='A14') return {label:chapter.task,passed:messagePassed(routes)}
   if (id==='A13') return {label:chapter.task,passed:screeningPassed(routes)}
   if (id==='A12') {

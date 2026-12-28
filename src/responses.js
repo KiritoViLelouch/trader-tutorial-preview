@@ -1,3 +1,4 @@
+import {fundsReplies} from './funds-response.js'
 import {nightsReplies} from './nights-response.js'
 import {exitsReplies} from './exits-response.js'
 import {turnsReplies} from './turns-response.js'
@@ -65,6 +66,7 @@ export const responses = {
   U4:settleReplies,
   U5:triggerReplies,
   U6:nightsReplies,
+  U7:fundsReplies,
   U3:usReplies,
   A1:entryReplies,
   A2:sessionReplies,
