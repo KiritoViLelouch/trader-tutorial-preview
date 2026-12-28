@@ -690,3 +690,242 @@ button.entry-day-cell {
 @media (forced-colors: active) {
   .resale-date[aria-current=date] { border-block-end-color: Highlight; }
 }
+
+
+/* A5 的股数捆、佣金双尺、联单、税票根与交割单。 */
+.charges-bundles,
+.charges-rulers,
+.charges-copies,
+.charges-tax-stubs,
+.charges-folded-slip {
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+
+.charges-bundles,
+.charges-stock,
+.charges-bundle-checks { display: flex; flex-wrap: wrap; gap: var(--micro); }
+.charges-bundles { flex-direction: column; }
+.charges-stock { align-items: center; padding: 2px 0 4px; }
+.charges-share-bundle {
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-inline-size: 4.75em;
+  min-block-size: 34px;
+  padding: 2px var(--micro);
+  border: var(--card-line) solid currentColor;
+  border-block-end: 4px double currentColor;
+  background: var(--control);
+  font-weight: 700;
+  text-align: center;
+  white-space: nowrap;
+}
+.charges-share-bundle:not(.charges-loose-shares) { margin-inline-end: 2px; }
+.charges-loose-shares {
+  border-style: dashed;
+  border-block-end-width: var(--card-line);
+  background: var(--soft);
+  font-weight: 400;
+}
+.charges-share-note { padding-inline: var(--micro); }
+.charges-bundle-checks {
+  gap: 2px var(--inset);
+  padding-block-start: var(--micro);
+  border-block-start: var(--card-line) solid var(--line);
+  font-weight: 700;
+}
+
+.charges-rulers {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  gap: var(--micro);
+  align-items: center;
+}
+.charges-ruler-track {
+  display: flex;
+  align-items: center;
+  min-block-size: 24px;
+  border-inline-start: var(--rule) solid currentColor;
+  background: var(--soft);
+}
+.charges-ruler-bar {
+  display: block;
+  box-sizing: border-box;
+  block-size: 14px;
+  border-block: var(--card-line) dashed currentColor;
+  background: var(--surface);
+}
+.charges-ruler-bar[data-actual] {
+  border-block: var(--rule) solid currentColor;
+  background: var(--control);
+}
+.charges-ruler-value { text-align: end; }
+.charges-ruler-scale {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  gap: 2px;
+  border-block-start: var(--card-line) solid var(--edge);
+}
+
+.charges-copies {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--micro);
+}
+.charges-copies[data-buyer-only] { grid-template-columns: minmax(0, 1fr); }
+.charges-copy {
+  display: grid;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 4px;
+  border: var(--card-line) solid var(--edge);
+  background: var(--surface);
+}
+.charges-copy-sell {
+  margin-block-start: var(--micro);
+  border-style: dashed;
+}
+.charges-copy-fee {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 var(--micro);
+  min-block-size: var(--target);
+  padding-inline: 2px;
+  border-block-start: var(--card-line) dotted var(--edge);
+}
+.charges-copy-fee > strong { white-space: nowrap; }
+.charges-copy-button {
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  padding: 2px;
+  border: var(--card-line) dashed currentColor;
+  border-radius: 4px;
+  background: var(--control);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  font-weight: 700;
+}
+.charges-copy-button:disabled {
+  background: var(--soft);
+  color: var(--muted);
+  cursor: default;
+}
+.charges-copy-button:focus-visible {
+  outline: var(--rule) solid currentColor;
+  outline-offset: 1px;
+}
+.charges-copy-button[aria-pressed=true] {
+  border-style: solid;
+  border-block-end-width: 3px;
+}
+.charges-copies[data-linked] .charges-copy-fee { border-block-start-style: solid; }
+
+.charges-tax-stubs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--micro);
+}
+.charges-tax-buy,
+.charges-tax-sell,
+.charges-tax-absent {
+  flex: 1 1 6em;
+  display: grid;
+  gap: 2px;
+  align-content: start;
+  justify-items: start;
+  min-inline-size: 0;
+  padding: var(--tight);
+  border-block: var(--card-line) dashed var(--edge);
+  background: var(--surface);
+}
+.charges-tax-covered {
+  padding-inline: var(--micro);
+  border: var(--card-line) dashed currentColor;
+  background: var(--soft);
+}
+.charges-tax-stamp {
+  padding: 2px var(--micro);
+  border: 3px double currentColor;
+  background: var(--control);
+}
+.charges-tax-absent { align-content: center; }
+
+.charges-folded-slip {
+  position: relative;
+  display: grid;
+  gap: var(--micro);
+  padding: var(--micro) var(--tight);
+  border: var(--card-line) solid var(--edge);
+  background: var(--surface);
+}
+.charges-folded-slip::after {
+  position: absolute;
+  inset-block-start: -1px;
+  inset-inline-end: -1px;
+  inline-size: 15px;
+  block-size: 15px;
+  background: linear-gradient(45deg, var(--control) 48%, var(--edge) 50%, var(--surface) 54%);
+  content: '';
+}
+.charges-folded-slip[data-sell]::after {
+  inset-inline: -1px auto;
+  transform: scaleX(-1);
+}
+.charges-slip-side {
+  margin-inline-end: 14px;
+  font-weight: 700;
+}
+.charges-folded-slip[data-sell] .charges-slip-side { margin-inline: 14px 0; }
+.charges-slip-rows {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 1px var(--micro);
+  margin: 0;
+  border-block-start: var(--card-line) dashed var(--edge);
+}
+.charges-slip-rows dd {
+  margin: 0;
+  text-align: end;
+  font-weight: 700;
+}
+.charges-slip-paid {
+  margin: 0;
+  padding-block-start: var(--micro);
+  border-block-start: var(--card-line) dashed var(--edge);
+  text-align: end;
+}
+
+.charges-rounding {
+  font-size: var(--label);
+  color: var(--muted);
+  line-height: 1.45;
+}
+.charges-rounding summary { cursor: pointer; min-block-size: var(--target); }
+.charges-rounding:not([open]) > p { display: none; }
+.charges-rounding p { margin-block-start: var(--micro); }
+.charges-last {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  align-items: end;
+  gap: var(--micro);
+}
+.charges-last .widget-number-field { min-inline-size: 0; }
+.charges-last .widget-number-input { font-size: var(--quiz-input); }
+.charges-last button { padding-inline: var(--tight); }
+.number-columns > .signed-entry { flex: 1 0 9em; align-items: end; }
+.number-columns > .signed-entry .widget-field-label {
+  position: static;
+  inline-size: auto;
+  block-size: auto;
+  clip-path: none;
+}

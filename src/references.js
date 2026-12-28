@@ -56,6 +56,24 @@ const resaleSources = {
   4:tradeRules('3.1.4、3.1.5','3.1.4、3.1.5')
 }
 
+const brokerFees = [
+  {label:'证监发〔2002〕21 号 · 佣金第一条',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=b25a17fb262742f2aea99515380cf3bb&body='},
+  {label:'证监会令第 204 号 · 第二十八条',url:broker.url}
+]
+const transferFee = {label:'中国结算 · 股票交易过户费',url:'https://www.chinaclear.cn/zdjs/gszb/202204/837e3c5031104aa099d6597ba381342a.shtml'}
+const stampTax = {label:'财政部、税务总局 · 印花税减半',url:'https://szs.mof.gov.cn/zhengcefabu/202308/t20230827_3904226.htm'}
+const feeTables = [
+  {label:'中国结算 · 上海市场收费表',url:'https://www.chinaclear.cn/zdjs/fbzyls/202611/c060a1fbd0034fdc97d7564379aae8c1/files/上海市场证券登记结算业务收费及代收税费一览表.pdf'},
+  {label:'中国结算 · 深圳市场收费表',url:'https://www.chinaclear.cn/zdjs/fbzyls/202611/4e0a5452b1c64221b72de727bcb5a6d8/files/深圳市场证券登记结算业务收费及代收税费一览表.pdf'}
+]
+const chargesSources = {
+  1:tradeRules('3.3.8、6.7','3.3.8'),
+  2:brokerFees,
+  3:[transferFee,...feeTables],
+  4:[stampTax,...feeTables],
+  5:[...brokerFees,transferFee,stampTax,...feeTables,{label:'上交所 · 交易规则 3.3.11',url:shanghai.url}]
+}
+
 const dailyLimits = [
   ...mainland,
   {label:'上交所 · 主板 ST、*ST 新比例',url:'https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml'},
@@ -91,6 +109,7 @@ export function sourceList(id,part) {
   if (id === 'A1') return entrySources[part] ?? []
   if (id === 'A2') return sessionSources[part] ?? []
   if (id === 'A3') return resaleSources[part] ?? []
+  if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [
       {label:'最大回撤',url:'https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp'}

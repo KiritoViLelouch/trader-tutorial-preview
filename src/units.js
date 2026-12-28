@@ -1,3 +1,4 @@
+import {charges} from './charges.js'
 import {resale} from './resale.js'
 import {session} from './session.js'
 import {entry} from './entry.js'
@@ -23,7 +24,7 @@ import {tea} from './tea.js'
 import {risk} from './risk.js'
 
 /** @type {Record<string, import('./story.js').Unit>} */
-export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:{...upper,parts:{...upper.parts,...lower.parts}}, F12:pricing, F13:economy, F14:candleUnit, F15:linesUnit, F16:habitsUnit, F17:methodsUnit, compare, A1:entry, A2:session, A3:resale, A4:china, U3:us}
+export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:{...upper,parts:{...upper.parts,...lower.parts}}, F12:pricing, F13:economy, F14:candleUnit, F15:linesUnit, F16:habitsUnit, F17:methodsUnit, compare, A1:entry, A2:session, A3:resale, A4:china, A5:charges, U3:us}
 
 export const available = id => Object.hasOwn(units, id)
 

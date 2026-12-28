@@ -1,3 +1,4 @@
+import {chargesLab,roundingDetails} from './charges-art.js'
 import {resaleLab} from './resale-art.js'
 import {sessionLab} from './session-art.js'
 import {entryLab} from './entry-art.js'
@@ -127,6 +128,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
   if (spec === 'entry') return entryLab[part](record.art ??= {},save)
+  if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
   if (spec === 'session') return sessionLab[part](record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
@@ -339,6 +341,7 @@ function readStory(chapter,book) {
       isTrial(id) ? trial+' · 约 3 至 5 分钟。换一组再试，不改变原账户。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
     id==='F17' ? scoreSheet(record.ending ??= {},save) :
       vignette(record.ending ??= {}, save, endings[book.key]))
+  if (id==='A5') page.querySelector('.art-vignette-content').before(roundingDetails())
   if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
   page.append(footer)
   return page

@@ -23,7 +23,7 @@ export function answerField(task, name, value, change, compact = false, column =
   input.value = value ?? ''
   input.setAttribute('aria-label',(column || task.prompt) + ' 单位' + task.unit)
   input.oninput = () => change(input.value)
-  if (column) return node
+  if (column) return task.signed ? signedEntry(node,input) : node
   field.append(el('p','',task.prompt),el('p','note',task.hint))
   if (task.hint?.includes('负数')) {
     field.classList.add('signed-task')
@@ -176,7 +176,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U3'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['compare'], U3:['compare']
+  compare:['A1','U3'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['compare'], U3:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */

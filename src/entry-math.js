@@ -3,7 +3,7 @@ export const checked = '模拟数据 · 人民币 · 规则核实于 2026-12-28'
 export const trial = checked+' · 试算'
 
 // 沿用 A1 的模拟账户。旧的 A4、U3 有各自的情景账本。
-export const trialChapters = ['A1','A2','A3']
+export const trialChapters = ['A1','A2','A3','A5']
 export const isTrial = id=>trialChapters.includes(id)
 
 /** 共用账户只在本机。各题取副本，不把题里两位申请人的资产写回账户。

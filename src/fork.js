@@ -26,7 +26,7 @@ const differences = [
   {name:'当天买，当天卖',a:'不能',u:'可以',aId:'A3',uId:'U4'},
   {name:'一天最多跌多少',a:'通常 10%',u:'没有固定的每日上限',aId:'A4',uId:'U3'},
   {name:'跌得很快',a:'到最低价还能排队',u:'最低卖价碰到下边，卖单 15 秒没清完，个股先停 5 分钟',aId:'A4',uId:'U3',uPart:2},
-  {name:'卖出时的税费',a:'印花税 0.05%',u:'没有印花税，有小额监管费',aId:'A5',uId:'U4'},
+  {name:'卖出时的税费',a:'印花税 0.05%',u:'没有印花税，有小额监管费',aId:'A5',aPart:4,uId:'U4'},
   {name:'正常交易',a:'9:30–11:30、13:00–15:00',u:'美东时间 9:30–16:00',aId:'A2',uId:'U2'},
   {name:'常见颜色',a:'红涨绿跌',u:'绿涨红跌'}
 ]
@@ -58,12 +58,12 @@ function tables() {
     header.append(head)
   }
   const body = table.createTBody()
-  for (const {name,a,u,aId,uId,uPart} of differences) {
+  for (const {name,a,u,aId,uId,aPart,uPart} of differences) {
     const row = body.insertRow()
     const subject = el('th','',name)
     subject.scope = 'row'
     row.append(subject)
-    for (const item of [{copy:a,id:aId},{copy:u,id:uId,part:uPart}]) {
+    for (const item of [{copy:a,id:aId,part:aPart},{copy:u,id:uId,part:uPart}]) {
       const cell = row.insertCell()
       cell.append(el('div','',item.copy))
       if (item.id) cell.append(destination(item.id,item.id,item.part))

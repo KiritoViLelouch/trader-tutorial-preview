@@ -1,3 +1,4 @@
+import {chargesReplies} from './response-charges.js'
 import {resaleReplies} from './response-resale.js'
 import {sessionReplies} from './response-session.js'
 import {moneyReplies} from './response-money.js'
@@ -46,5 +47,6 @@ export const responses = {
   U3:usReplies,
   A1:entryReplies,
   A2:sessionReplies,
-  A3:resaleReplies
+  A3:resaleReplies,
+  A5:chargesReplies
 }

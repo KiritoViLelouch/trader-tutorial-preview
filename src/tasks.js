@@ -2,7 +2,7 @@ import {answerNumber} from './numbers.js'
 
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
- * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string, also?:Task[], columns?:string[]}} Task
+ * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
  * @typedef {{first:Task, again:Task}} Variants
  * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean}} Mark
  * @typedef {{at:number, marks:Mark[], score:number}} Attempt
@@ -26,8 +26,14 @@ export function variant(pair, turn) {
 
 /** @param {Task} task @param {string} draft */
 export function parseAnswer(task, draft) {
-  const normalized = draft.normalize('NFKC').trim().replace('−', '-')
-  if (task.options) return /^\d+$/.test(normalized) && task.options[Number(normalized)] ? Number(normalized) : NaN
+  if (!task.options) return readAmount(draft)
+  const normalized = draft.normalize('NFKC').trim()
+  return /^\d+$/.test(normalized) && task.options[Number(normalized)] ? Number(normalized) : NaN
+}
+
+/** @param {string} value */
+export function readAmount(value) {
+  const normalized = value.normalize('NFKC').trim().replace('−', '-')
   if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(normalized)) return NaN
   return Number(normalized.replaceAll(',', ''))
 }
