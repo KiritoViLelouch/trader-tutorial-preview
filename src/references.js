@@ -741,8 +741,15 @@ const creditSources={
   6:[creditRefs.sh,creditRefs.shGuide,creditRefs.spec]
 }
 
+const graduationFees=[gridRefs.commission,gridRefs.transfer,gridRefs.tax,gridRefs.base]
+const graduationSources={
+  1:[gridRefs.market],2:[gridRefs.market,...graduationFees],3:[gridRefs.market,...graduationFees],
+  4:[],5:graduationFees,6:graduationFees
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id==='A34') return graduationSources[part]??[]
   if (id === 'A33') return creditSources[part] ?? []
   if (id === 'A32') return conditionsSources[part] ?? []
   if (id === 'A31') return gridSources[part] ?? []
@@ -969,7 +976,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','A34','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -1047,6 +1054,10 @@ export function references(id,part = 1) {
       index.append(el('p','note',item.label+' · '+item.section))
     }
     notes.append(index)
+  }
+  if (id==='A34') {
+    if(part<=3) notes.append(el('p','note','沪市主板普通限幅日。上交所交易规则附件一自 2026 年 7 月 6 日施行，见 2.4.2、3.1.4 至 5、3.3.8、3.3.11、3.3.13 至 14、3.3.17 至 18、3.5.1 至 3。每天只在开盘前和 14:00 交单，余单撤销、整笔处理、盘中报价恰与收盘相同，都是练习约定。'))
+    if([2,3,5,6].includes(part)) notes.append(el('p','note','股票按第 5 章的费用计。每笔佣金模拟万分之二点五，最低 5 元，见 2002 年 5 月 1 日生效的佣金通知第一条。过户费按 2022 年 4 月 29 日起的双向费率。卖方印花税见上海市场收费表及 2023 年 8 月 28 日起的减半公告。各项分别四舍五入到分。模拟宽基只收同样的佣金。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {

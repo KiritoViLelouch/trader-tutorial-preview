@@ -9020,3 +9020,46 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
     animation: screen-stamp .25s ease-out both;
   }
 }
+
+.grad-paper { gap: 3px; }
+.grad-chart { --market-plot-height: 78px; --market-dates-height: 19px; }
+.grad-chart .market-controls { display: none; }
+.grad-title {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 4px;
+  padding: 2px 4px;
+  border-block-end: 1px solid var(--line);
+}
+.grad-stamp {
+  border: 1px solid var(--guide);
+  padding-inline: 4px;
+  background: var(--surface);
+  font-weight: 700;
+}
+.grad-note { border-inline-start: 2px solid var(--focus); padding: 2px 4px; background: var(--surface); }
+.grad-sheet-lines { margin: 0; }
+.grad-sheet-lines > div {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,2.2fr);
+  align-items: baseline;
+  gap: 4px;
+  padding: 2px 4px;
+  border-block-end: 1px solid var(--line);
+}
+.grad-sheet-lines dd { margin: 0; overflow-wrap: anywhere; }
+.grad-holding-table { inline-size: 100%; border-collapse: collapse; text-align: start; }
+.grad-holding-table :is(th, td) {
+  border-block-end: 1px solid var(--line);
+  padding: 2px 4px;
+  text-align: end;
+  white-space: nowrap;
+}
+.grad-holding-table th:first-child { text-align: start; white-space: normal; }
+.grad-holding-table :is(th, td):last-child { border-inline-start: 1px solid var(--guide); }
+.grad-holding-table thead { color: var(--muted); }
+.grad-book-pair .grad-cell { grid-template-columns: minmax(0,1fr); gap: 1px; text-align: start; }
+.grad-book-pair .grad-cell > strong { text-align: start; }
+.grad-guess .grad-facts { border: 0; padding-block: 0; }

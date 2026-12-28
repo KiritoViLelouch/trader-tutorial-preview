@@ -97,8 +97,8 @@ export function missingNumber(task, state, save) {
  * @param {(sample:T,change:Change<T>,
  *    preview:(patch:Partial<T>)=>void)=>Drawing} draw
  * @param {(sample:T)=>boolean} [ready] 看到关键结果，再开放讲解和练习。
- * @param {{resultOnChart?:boolean}} [options] 图中已直接呈现结果时，保持图在原位。 */
-export function experiment(state,save,initial,gap,draw,ready = () => true,{resultOnChart=false} = {}) {
+ * @param {{resultOnChart?:boolean,locked?:boolean}} [options] 图中已直接呈现结果时，保持图在原位。 */
+export function experiment(state,save,initial,gap,draw,ready = () => true,{resultOnChart=false,locked=false} = {}) {
   const shell = el('section','widget-card art-card bench')
   const example = el('div','bench-example')
   const surface = el('div','bench-surface')
@@ -120,7 +120,9 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
   const reset = button('重新试',()=>change(initial),'practice-reset')
   const actions = el('div','bench-history')
   actions.append(back,reset)
-  example.append(surface,formula,sentence,actions)
+  example.append(surface,formula,sentence)
+  // 签名后的回单只读。模拟账户的草稿可以重填，不能用练习的历史键改签。
+  if (!locked) example.append(actions)
   // 大多数操作只动一行。需要时只露出新的结果，不在拖动中抢走手势。
   if (!resultOnChart) {
     surface.addEventListener('click',event=>{
@@ -148,7 +150,7 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
   function change(patch,focus = '',submitted = false) {
     const previous = state.sample ?? initial
     const next = {...previous,...patch}
-    if (JSON.stringify(previous)!==JSON.stringify(next)) {
+    if (!locked && JSON.stringify(previous)!==JSON.stringify(next)) {
       past.push(structuredClone(previous))
       if (past.length>60) past.shift()
     }

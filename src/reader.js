@@ -1,3 +1,5 @@
+import {sampleStart,replayAccount,appendCertificates} from './final-account.js'
+import {graduationLab,needsA,newRun} from './graduation-art.js'
 import {creditLab} from './credit-art.js'
 import {conditionsLab} from './conditions-art.js'
 import {gridLab} from './grid-art.js'
@@ -223,6 +225,7 @@ function activity(lesson, record, part, id, example=false) {
   }
   if (spec === 'conditions') return conditionsLab[part](record.art ??= {},save)
   if (spec === 'credit') return creditLab[part](record.art ??= {},save)
+  if (spec === 'graduation') return graduationLab(part,record.art ??= {},save,db,example)
   if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
@@ -259,7 +262,13 @@ function readSection(chapter, part) {
   // 只有本人完成的资料才用于正式回放。示范有自己的作答、进度和图，不生成前一节的记录。
   const diary = id==='A24' && part>=4 && !diariesReady(db.study?.['A24/3']?.art?.diaries)
   const queue = id==='A28' && part===4 && !fourReceipts(db.study?.['A28/2']?.art)
-  const example = diary || queue
+  const finalExample=id==='A34'&&needsA(db,part)
+  const example = diary || queue || finalExample
+  if(finalExample&&!own.example) return sampleStart(id,part,()=>{
+    own.example={}
+    save()
+    render()
+  })
   if (example && !own.example) {
     const gate=el('article','lesson measure')
     const view=button(diary?'用准备好的三份记录往下看':'用算好的四张回单往下看',()=>{
@@ -285,7 +294,7 @@ function readSection(chapter, part) {
     if (Number.isInteger(old) && lesson.guess.options[old]) answers.guess = String(old)
   }
   const trip = db.reviewTrip
-  if (!trip) rememberPlace(db,{id,part})
+  if (!trip&&!example) rememberPlace(db,{id,part})
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
@@ -336,6 +345,7 @@ function readSection(chapter, part) {
   }
   intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
     el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  if (id==='F17'&&part===6) appendCertificates(intro,db)
   if (example) intro.prepend(el('p','note','示范记录 · 与你自己的记录分开'))
   if (id==='A33' && part===6 && available('U10')) {
     intro.querySelector('.scene').append(' ',revisit({id:'U10',part:1,label:'先看期权是什么'},'第 33 章第 6 节'))
@@ -481,6 +491,11 @@ function readSection(chapter, part) {
     footer.append(ending ? link(ending,'章末小情景　串起来试试 →','button-primary') :
       link('exam/' + book.key,'做小考 →','button-primary'))
   }
+  if(id==='A34'&&!example) tail.append(replayAccount(db,id,newRun,path=>{
+    save()
+    if(location.hash==='#'+path) render()
+    else location.hash=path
+  }))
   tail.append(footer)
   const links = el('nav','shortcuts')
   links.append(link('chapter/' + id,'小节目录'),link('exam/' + book.key,'直接做题'),link('map','课程地图'))

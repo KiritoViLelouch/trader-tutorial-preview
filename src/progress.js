@@ -1,3 +1,4 @@
+import {graduationPassed} from './graduation-math.js'
 import {creditPassed} from './credit-math.js'
 import {conditionsPassed} from './conditions-math.js'
 import {gridPassed} from './grid-math.js'
@@ -128,6 +129,7 @@ export function stageReview(db,id) {
   if (id==='A31') return {label:chapter.task,passed:gridPassed(routes)}
   if (id==='A32') return {label:chapter.task,passed:conditionsPassed(routes)}
   if (id==='A33') return {label:chapter.task,passed:creditPassed(routes)}
+  if (id==='A34') return {label:chapter.task,passed:graduationPassed(routes,db.graduation?.A)}
   if (id==='U9') return {label:chapter.task,passed:leveragePassed(routes)}
   if (id==='A22') return {label:chapter.task,passed:rotationPassed(routes)}
   if (id==='U8') return {label:chapter.task,passed:distributionsPassed(routes)}
