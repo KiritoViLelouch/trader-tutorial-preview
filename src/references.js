@@ -46,6 +46,30 @@ const candlesticks = {
 
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'F17') {
+    if (part===1) return [
+      {label:'最大回撤',url:'https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp'}
+    ]
+    if (part===2) return [
+      {label:'胜率与赢输次数',url:'https://www.investopedia.com/terms/w/win-loss-ratio.asp'},
+      {label:'盈亏比',url:'https://www.investopedia.com/terms/p/profit_loss_ratio.asp'},
+      {label:'期望值',url:'https://www.investopedia.com/terms/e/expected-value.asp'}
+    ]
+    if (part===3) return [
+      {label:'回测的做法与局限',url:'https://www.investopedia.com/terms/b/backtesting.asp'}
+    ]
+    if (part===4) return [
+      {label:'Sullivan、Timmermann、White，1999 摘要',url:'https://ideas.repec.org/a/bla/jfinan/v54y1999i5p1647-1691.html'}
+    ]
+    if (part===5) return [
+      {label:'SEC、NASAA 和 FINRA 联合提醒',url:'https://www.finra.org/investors/insights/artificial-intelligence-and-investment-fraud'}
+    ]
+    if (part===6) return [
+      {label:'模拟交易的局限',url:'https://www.investopedia.com/terms/p/papertrade.asp'},
+      {label:'美国商品交易模拟业绩披露条文 4.41(b)',url:'https://www.law.cornell.edu/cfr/text/17/4.41'},
+      {label:'Barber、Odean，2000 摘要',url:'https://ideas.repec.org/a/bla/jfinan/v55y2000i2p773-806.html'}
+    ]
+  }
   if (id === 'F16') {
     if (part===1 || part===3) return [
       {label:'FINRA，社交媒体与从众',url:'https://www.finra.org/investors/insights/following-crowd-investing-and-social-media'}
@@ -208,7 +232,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   for (const {label,url} of items) {

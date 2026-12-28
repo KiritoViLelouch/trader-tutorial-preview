@@ -1,3 +1,10 @@
+import {addReceipts} from './drop-art.js'
+import {sortReceipts} from './net-art.js'
+import {compareReplays} from './replay-art.js'
+import {tryMany} from './forecast-art.js'
+import {compareReport} from './report-art.js'
+import {checkNext} from './self-art.js'
+import {scoreSheet} from './score-sheet.js'
 import {el, link, jump} from './dom.js'
 import {db, save, snapshot} from './store.js'
 import {chapterPage, historyPage} from './outline.js'
@@ -97,6 +104,11 @@ function activity(lesson, record, part, id) {
   if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
   if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
   if (spec === 'pricing') return pricingArt[part](record.art ??= {},save)
+  if (spec === 'methods') {
+    if (part===6) return checkNext(record.art ??= {},save,db.study?.['F16/4']?.art?.diary)
+    const lab = {1:addReceipts,2:sortReceipts,3:compareReplays,4:tryMany,5:compareReport}
+    return lab[part](record.art ??= {},save)
+  }
   if (spec === 'habits') {
     const lab = {1:pauseOrder,2:compareWaiting,3:traceMessages,4:diaryArt}
     return lab[part](record.art ??= {},save)
@@ -305,7 +317,8 @@ function readStory(chapter,book) {
     link('exam/' + book.key,'做小考 →','button-primary'))
   page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
     el('p','note','模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
-    vignette(record.ending ??= {}, save, endings[book.key]))
+    id==='F17' ? scoreSheet(record.ending ??= {},save) :
+      vignette(record.ending ??= {}, save, endings[book.key]))
   if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
   page.append(footer)
   return page

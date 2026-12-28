@@ -152,7 +152,7 @@ function opening(progress) {
   } else {
     const headline = el('h1')
     headline.append('先走一段共同的路，',el('br'),'再分成两条')
-    lead.append(headline,el('p','lead','已开放 ' + openChapters.length + ' 章、' + openSections + ' 节。' + chaptersIn('F').length + ' 章基础两边都用得上，之后只学一边也行。'))
+    lead.append(headline,el('p','lead','已开放 ' + openChapters.length + ' 章、' + openSections + ' 节。共同基础 ' + chaptersIn('F').length + ' 章全部可学，之后只学一边也行。'))
   }
   const resume = validPlace(db.lastRead) && units[db.lastRead.id]?.parts[db.lastRead.part]
   const id = resume ? db.lastRead.id : 'F1'

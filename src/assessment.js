@@ -122,11 +122,25 @@ export function independent(task, record, section = record) {
 // 直接指向能打开的第一节，未开放的章不生成入口。
 /** @type {Record<string,string[]>} */
 const onward = {
-  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['compare'],
+  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
   compare:['A4','U3'], A4:['compare'], U3:['compare']
 }
 
+/** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
+export function foundationChoices() {
+  const nav = el('nav','exam-next')
+  nav.setAttribute('aria-label','共同基础之后')
+  nav.append(link(studyPath('F9',1),'回第 9 章看分散方案','button-secondary'),
+    link('compare','去分岔口','button-secondary'),link('0','就到这里','button-secondary'))
+  return nav
+}
+
 function nextSteps(id) {
+  if (id==='F17') {
+    const choices = foundationChoices()
+    if (!stageReview(db,id).passed) choices.prepend(link(storyPath(id),'核对第 6 阶段综合任务 →','text-link'))
+    return choices
+  }
   const nav = el('nav','exam-next')
   nav.setAttribute('aria-label','接着学')
   if (id==='F11/1') {
@@ -276,7 +290,7 @@ export function exam(chapter,book) {
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
       review.append(el('p','',gradeQuestion(task,mark).text),
-        /^F(?:9|1[0-6])$/.test(id) ?
+        /^F(?:9|1[0-7])$/.test(id) ?
           revisit({id,part:questions[i].part,label:'回看这一节'},'第 '+id.slice(1)+' 章小考') :
           link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
       notes.append(review)
