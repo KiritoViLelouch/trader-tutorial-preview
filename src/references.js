@@ -359,8 +359,20 @@ const turnsSources={
   5:[turnsRefs.time]
 }
 
+const exitsRefs={
+  shRules:{label:'上交所 · 交易规则及暂缓条文',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'}
+}
+const exitsSources={
+  1:[],
+  2:[exitsRefs.shRules],
+  3:[exitsRefs.shRules],
+  4:[exitsRefs.shRules],
+  5:[]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A16') return exitsSources[part] ?? []
   if (id === 'A15') return turnsSources[part] ?? []
   if (id === 'A14') return trendsSources[part] ?? []
   if (id === 'A13') return indicatorsSources[part] ?? []
