@@ -1,0 +1,123 @@
+.rolling-chart {
+  position: relative;
+  inline-size: min(100%, var(--art-chart-size));
+  margin-inline: auto;
+  padding: 8px;
+  background: var(--navy);
+  color: var(--on-navy);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+.rolling-tickets, .rolling-dates {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+.rolling-tickets { position: relative; min-block-size: 44px; }
+.rolling-price {
+  align-self: center;
+  justify-self: center;
+  padding: 2px 3px;
+  border: 1px solid var(--chart-grid);
+  border-block-end-style: dashed;
+  font-size: .875rem;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.rolling-frame {
+  position: absolute;
+  box-sizing: border-box;
+  z-index: 1;
+  inset-block: 0;
+  background: color-mix(in srgb, var(--chart-mark) 9%, transparent);
+  touch-action: none;
+  cursor: ew-resize;
+  user-select: none;
+}
+.rolling-frame::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 -44px;
+  border: 2px solid var(--chart-mark);
+  border-radius: 4px;
+  pointer-events: none;
+}
+.rolling-frame[data-incomplete]::before { border-inline-start-style: dashed; }
+.rolling-frame::after {
+  content: '';
+  position: absolute;
+  inset: 3px auto auto 50%;
+  inline-size: 12px;
+  block-size: 2px;
+  transform: translateX(-50%);
+  border-inline: 2px solid var(--chart-mark);
+}
+.rolling-day {
+  position: relative;
+  z-index: 2;
+  min-inline-size: 0;
+  min-block-size: 44px;
+  padding: 0;
+  border: 0;
+  border-block-end: 1px solid var(--chart-grid);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: .8125rem;
+  white-space: nowrap;
+}
+.rolling-day[aria-current] {
+  border-block-end: 2px solid var(--chart-mark);
+  font-weight: 700;
+}
+.rolling-day:focus-visible, .rolling-frame:focus-visible {
+  outline: 2px solid var(--on-navy);
+  outline-offset: -4px;
+}
+.rolling-plot {
+  position: relative;
+  block-size: 96px;
+}
+.rolling-graph { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.rolling-graph polyline {
+  fill: none;
+  stroke: var(--chart-mark);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.rolling-reading {
+  position: absolute;
+  inset-block-start: 5px;
+  inset-inline-start: 0;
+  color: var(--chart-note);
+  font-size: .8125rem;
+}
+.rolling-mark {
+  position: absolute;
+  inline-size: 9px;
+  block-size: 9px;
+  transform: translate(-50%, -50%);
+  border: 2px solid var(--chart-mark);
+  border-radius: 50%;
+  background: var(--navy);
+}
+.rolling-mark[data-current] { background: var(--chart-mark); }
+.rolling-mean {
+  position: absolute;
+  inset-block-end: calc(100% + 3px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding-inline: 2px;
+  background: var(--navy);
+  font-size: .875rem;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.rolling-exchange {
+  display: flex;
+  justify-content: space-around;
+  gap: var(--micro);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  font-size: var(--nav);
+}
+.rolling-exchange span { text-align: center; }

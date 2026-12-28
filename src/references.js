@@ -46,6 +46,18 @@ const candlesticks = {
 
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'F15') {
+    if (part===1 || part===2) return [
+      {label:'StockCharts，移动平均线',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'}
+    ]
+    if (part===3) return [
+      {label:'StockCharts，支撑与压力',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/support-and-resistance'}
+    ]
+    if (part===4) return [
+      {label:'Brock、Lakonishok、LeBaron，1992 摘要',url:'https://ideas.repec.org/a/bla/jfinan/v47y1992i5p1731-64.html'},
+      {label:'Marshall、Young、Rose，2007 摘要',url:'https://ideas.repec.org/a/ris/jofitr/0834.html'}
+    ]
+  }
   if (id === 'F14') {
     if (part === 4) return [
       {label:'Investopedia，成交量的定义',url:'https://www.investopedia.com/terms/v/volume.asp'}
@@ -187,7 +199,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['F1','F9','F10','F11','F12','F13','F14'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['F1','F9','F10','F11','F12','F13','F14','F15'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   for (const {label,url} of items) {

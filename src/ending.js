@@ -1,3 +1,4 @@
+import {linesStory} from './lines-story.js'
 import {bulletinStory} from './bulletin.js'
 import {operatingStory} from './economy-story.js'
 import {quoteStory} from './pricing-story.js'
@@ -191,6 +192,7 @@ export const endings = {
   F12:quoteStory,
   F13:operatingStory,
   F14:bulletinStory,
+  F15:linesStory,
   F2:{title:'再开一次店',variants:['第一家店','换一家店'],steps:3,frame:shop},
   F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk},
   A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine},
