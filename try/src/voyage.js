@@ -30,6 +30,15 @@ export function pose(part) {
   return {from:[Math.sin(turn)*away,at(3),Math.cos(turn)*away], to:[0,at(4),0], fov:at(5)}
 }
 
+// 滑动的快慢：画面动得多的地方多给一些滑动距离，升空不再一闪而过，停着看的地方也不拖
+const tempo = [0,.0265,.0434,.0559,.0663,.0751,.0832,.0911,.0992,.1083,.1198,.1387,.2126,.2842,.3272,.3655,.4051,.4481,.4856,.5178,.5498,.582,.6158,.6566,.7034,.7456,.7879,.8268,.8566,.8818,.9077,.9401,.9749,1]
+const steep = tempo.map((v,i) => { const a = v-(tempo[i-1] ?? v), b = (tempo[i+1] ?? v)-v; return a && b ? 2*a*b/(a+b) : a+b })
+/** 手指滑到 scroll（0 到 1）时，走到航线的哪里。 */
+export function along(scroll) {
+  const x = Math.min(1,Math.max(0,scroll))*(tempo.length-1), i = Math.min(tempo.length-2,Math.floor(x)), s = x-i
+  return tempo[i]*(2*s**3-3*s*s+1)+steep[i]*(s**3-2*s*s+s)+tempo[i+1]*(3*s*s-2*s**3)+steep[i+1]*(s**3-s*s)
+}
+
 /** 镜头的三个方向：右、上、前。 */
 export function axes({from,to}) {
   const f = to.map((v,i) => v-from[i]), n = Math.hypot(...f), z = f.map(v => v/n), m = Math.hypot(z[0],z[2])
