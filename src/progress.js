@@ -1,3 +1,4 @@
+import {photosPassed} from './turn-math.js'
 import {messagePassed} from './trend-math.js'
 import {screeningPassed} from './indicator-math.js'
 import {drillPassed} from './watch-drill.js'
@@ -88,6 +89,7 @@ export function stageReview(db,id) {
   /** @type {Record<string,import('./story-end.js').Review>} */
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
   const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
+  if (id==='A15') return {label:chapter.task,passed:photosPassed(routes)}
   if (id==='A14') return {label:chapter.task,passed:messagePassed(routes)}
   if (id==='A13') return {label:chapter.task,passed:screeningPassed(routes)}
   if (id==='A12') {

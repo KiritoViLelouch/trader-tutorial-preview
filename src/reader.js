@@ -1,3 +1,4 @@
+import {turnsLab} from './turns-art.js'
 import {trendsLab} from './trends-art.js'
 import {indicatorsLab} from './indicators-art.js'
 import {averagesLab} from './averages-art.js'
@@ -161,6 +162,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'trades') return tradesLab[part](record.art ??= {},save)
   if (spec === 'indicators') return indicatorsLab[part](record.art ??= {},save)
   if (spec === 'trends') return trendsLab[part](record.art ??= {},save)
+  if (spec === 'turns') return turnsLab[part](record.art ??= {},save)
   if (spec === 'averages') return averagesLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
@@ -204,7 +206,7 @@ function readSection(chapter, part) {
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
   const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):id==='A11'?tradesQuestion(part):null
-  const chartLesson = /^A(?:9|10|11|12|13|14)$/.test(id)
+  const chartLesson = /^A(?:9|10|11|12|13|14|15)$/.test(id)
   if (chartLesson) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
@@ -331,7 +333,7 @@ function readSection(chapter, part) {
   if (sources) outcome.append(sources)
   const exercise=independent(lesson.exercise,answers,record)
   outcome.append(exercise)
-  if (['A13','A14'].includes(id)) {
+  if (['A13','A14','A15'].includes(id)) {
     page.classList.add('worked-lesson')
     foldWorkedExample(lab,exercise)
   }
@@ -437,7 +439,7 @@ function render() {
     else if (route === 'desk') page = historyPage()
     else if (route === 'settings') page = settings()
     else page = mapPage(route === 'progress')
-    if ((route==='story'||route==='exam') && /^A(?:9|10|11|12|13|14)$/.test(id) && chapter?.sections.length) {
+    if ((route==='story'||route==='exam') && /^A(?:9|10|11|12|13|14|15)$/.test(id) && chapter?.sections.length) {
       const shortcuts=el('div','chart-lookup')
       shortcuts.append(lookup(db.chartLookup ??= {},save))
       page.prepend(shortcuts)

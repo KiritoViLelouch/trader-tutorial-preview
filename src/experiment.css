@@ -4551,3 +4551,258 @@ button.minute-layers-volume-pick { cursor: pointer; }
   pointer-events: none;
   background: color-mix(in srgb, var(--trend-ink) 6%,transparent);
 }
+
+/* 转折图：收盘、逐日位置和量柱沿同一条日期轴排布。 */
+.turn-paper {
+  --turn-bg: var(--surface);
+  --turn-ink: var(--ink);
+  --turn-line: var(--line);
+  --turn-guide: var(--guide, var(--ink));
+  --turn-axis: max(34px, 5.2ch);
+  display: grid;
+  min-inline-size: 0;
+  margin: 0;
+  border: var(--card-line, 1px) solid var(--turn-line);
+  background: var(--turn-bg);
+  color: var(--turn-ink);
+  font-size: var(--label, .85rem);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+}
+.turn-frame {
+  display: grid;
+  grid-template-columns: var(--turn-axis) minmax(0,1fr);
+  min-inline-size: 0;
+  margin-inline: 5px 8px;
+}
+.turn-ruler, .turn-track { position: relative; }
+.turn-unit, .turn-tick {
+  position: absolute;
+  inset-inline-end: 5px;
+  white-space: nowrap;
+}
+.turn-unit { inset-block-start: 0; }
+.turn-tick { transform: translateY(-50%); }
+.turn-track {
+  box-sizing: border-box;
+  min-inline-size: 0;
+  block-size: 117px;
+  border-inline-start: 1px solid var(--turn-line);
+}
+.turn-track[data-pickable] { cursor: crosshair; }
+.turn-drawing {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.turn-drawing > * { vector-effect: non-scaling-stroke; }
+.turn-gridline, .turn-slotline { stroke: var(--turn-line); stroke-width: 1; }
+.turn-slotline { stroke-dasharray: 2 4; opacity: .55; }
+.turn-paper [data-tone="gain"] { --turn-tone: var(--gain); }
+.turn-paper [data-tone="loss"] { --turn-tone: var(--loss); }
+.turn-trace {
+  fill: none;
+  stroke: var(--turn-tone, var(--turn-ink));
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+.turn-trace[data-tone="loss"] { stroke-dasharray: 5 2; }
+.turn-wick { stroke: var(--turn-tone, var(--turn-ink)); stroke-width: 1.5; }
+.turn-body {
+  position: absolute;
+  z-index: 2;
+  box-sizing: border-box;
+  min-block-size: 2px;
+  max-inline-size: 20px;
+  transform: translateX(-50%);
+  border: 1.5px solid var(--turn-tone, var(--turn-ink));
+  background: var(--turn-bg);
+  pointer-events: none;
+}
+.turn-body:is([data-kind="solid"],[data-kind="flat"]) { background: var(--turn-tone, var(--turn-ink)); }
+.turn-close-dot, .turn-mark, .turn-gap-touch, .turn-possible-dot {
+  position: absolute;
+  z-index: 3;
+  box-sizing: border-box;
+  inline-size: 5px;
+  block-size: 5px;
+  transform: translate(-50%,-50%);
+  border: 1px solid var(--turn-ink);
+  border-radius: 50%;
+  background: var(--turn-bg);
+  pointer-events: none;
+}
+.turn-mark { inline-size: 10px; block-size: 10px; border-width: 2px; }
+.turn-mark[data-status="chosen"] { background: var(--turn-ink); }
+.turn-mark[data-status="seen"] { border-width: 1px; }
+.turn-gap-touch {
+  inline-size: 8px;
+  block-size: 8px;
+  border-color: var(--turn-guide);
+  border-radius: 0;
+}
+.turn-possible-dot {
+  inline-size: 9px;
+  block-size: 9px;
+  border: 2px dashed var(--turn-guide);
+}
+.turn-active-slot, .turn-mask {
+  position: absolute;
+  inset-block: 0;
+  pointer-events: none;
+}
+.turn-active-slot {
+  background: color-mix(in srgb,var(--turn-ink) 8%,transparent);
+  transform: translateX(-50%);
+}
+.turn-mask {
+  border-inline-start: 1px dashed var(--turn-guide);
+  background: repeating-linear-gradient(135deg,var(--control) 0 5px,var(--turn-bg) 5px 10px);
+}
+.turn-mask-text {
+  position: absolute;
+  z-index: 2;
+  inset-block-end: 4px;
+  padding-inline: 3px;
+  transform: translateX(-50%);
+  background: var(--turn-bg);
+  white-space: nowrap;
+  pointer-events: none;
+}
+.turn-level, .turn-possible, .turn-empty-edge {
+  stroke: var(--turn-guide);
+  stroke-width: 1.5;
+  stroke-dasharray: 5 3;
+}
+.turn-possible { stroke-width: 1.7; }
+.turn-empty-fill { fill: color-mix(in srgb,var(--turn-guide) 19%,transparent); }
+.turn-empty-edge { stroke-width: 1.2; }
+.turn-measure { stroke: var(--turn-ink); stroke-width: 1.5; }
+
+.turn-calendar, .turn-volume {
+  align-items: center;
+  padding-block: 3px;
+  border-block-start: 1px solid var(--turn-line);
+}
+.turn-calendar { font-size: .75rem; }
+.turn-day-unit { text-align: center; }
+.turn-days { display: grid; align-items: start; min-inline-size: 0; }
+.turn-day {
+  position: relative;
+  min-inline-size: 0;
+  min-block-size: 1em;
+  text-align: center;
+  overflow-wrap: anywhere;
+}
+.turn-day[data-wide="true"] > span:first-child {
+  position: absolute;
+  inset-inline-start: 50%;
+  translate: -50% 0;
+  white-space: nowrap;
+}
+.turn-volume-row { position: relative; block-size: 24px; }
+.turn-volume-bar {
+  position: absolute;
+  inset-block-end: 0;
+  max-inline-size: 22px;
+  transform: translateX(-50%);
+  background: var(--turn-tone,var(--turn-guide));
+}
+.turn-period, .turn-readings, .turn-date-picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  min-inline-size: 0;
+  gap: 3px 8px;
+  padding: 4px 8px;
+  border-block-start: 1px solid var(--turn-line);
+}
+.turn-period { font-size: .75rem; }
+.turn-period > strong { margin-inline-end: auto; }
+.turn-readings > :is(span,strong) { min-inline-size: 0; }
+.turn-selection-note, .turn-level-label {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 6px;
+}
+.turn-selection-note, .turn-four, .turn-note { flex-basis: 100%; }
+.turn-change { color: var(--turn-tone,var(--turn-ink)); font-weight: 700; }
+.turn-gap-label, .turn-level-label, .turn-mark-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.turn-gap-label::before, .turn-level-label::before, .turn-mark-label::before {
+  content: '';
+  flex: 0 0 11px;
+  border-block-start: 2px dashed var(--turn-guide);
+}
+.turn-gap-label::before {
+  block-size: 7px;
+  border: 1px dashed var(--turn-guide);
+  background: color-mix(in srgb,var(--turn-guide) 19%,transparent);
+}
+.turn-mark-label::before {
+  flex-basis: 6px;
+  box-sizing: border-box;
+  block-size: 6px;
+  border: 1px solid var(--turn-ink);
+  border-radius: 50%;
+}
+.turn-mark-label[data-status="chosen"]::before { background: var(--turn-ink); }
+.turn-date-picker :is(button,select) {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+}
+.turn-date-picker select { max-inline-size: 100%; }
+.turn-date-picker button[aria-pressed="true"] { font-weight: 700; border-color: var(--turn-ink); }
+.turn-date-picker :is(button,select):focus-visible {
+  outline: 2px solid var(--turn-ink);
+  outline-offset: 2px;
+}
+
+.turn-guess .turn-track { block-size: 79px; }
+.turn-guess :is(.turn-unit,.turn-tick) { font-size: .73rem; }
+.turn-guess-pair { display: grid; gap: 5px; min-inline-size: 0; }
+.turn-week {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: 3px;
+  padding: 5px 7px;
+}
+.turn-week > span {
+  display: grid;
+  flex: 1 0 auto;
+  place-content: center;
+  min-block-size: 31px;
+  padding-inline: 3px;
+  text-align: center;
+  border: 1px solid var(--turn-line);
+}
+.turn-weekday[data-peak] {
+  background: var(--control);
+  border-color: var(--turn-ink);
+}
+.turn-weekday[data-peak] > strong { font-size: .7rem; }
+.turn-week .turn-outside { border-style: dashed; }
+.turn-week .turn-extra-day { flex-basis: 3.5rem; border-style: dashed; }
+.turn-guess-context { margin: 0; padding: 3px 8px 5px; }
+@media (min-width: 760px) {
+  .turn-paper:not(.turn-guess) .turn-track { block-size: 148px; }
+  .turn-guess-pair { grid-template-columns: repeat(2,minmax(0,1fr)); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .turn-guess { animation: turn-arrive .24s ease-out both; }
+}
+@keyframes turn-arrive {
+  from { opacity: 0; transform: translateY(3px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.turn-now { font-size: var(--nav); line-height: 1.4; }

@@ -339,8 +339,29 @@ const trendsSources={
   5:[trendsRefs.rise,trendsRefs.test]
 }
 
+const turnsRefs={
+  doubleHigh:{label:'StockCharts · 双顶',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/double-top-reversal'},
+  doubleLow:{label:'双底',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/double-bottom-reversal'},
+  headHigh:{label:'头肩顶',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/head-and-shoulders-top'},
+  headLow:{label:'头肩底',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/head-and-shoulders-bottom'},
+  triple:{label:'三重底',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/triple-bottom-reversal'},
+  bowl:{label:'圆底',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/chart-patterns/rounding-bottom'},
+  sharp:{label:'中文图解 · 正 V 和倒 V',url:'https://wiki.mbalib.com/wiki/V%E5%BD%A2%E5%8F%8D%E8%BD%AC'},
+  dormant:{label:'潜伏底的轮廓',url:'https://wiki.mbalib.com/wiki/潜伏底'},
+  island:{label:'Investopedia · 两边的缺口',url:'https://www.investopedia.com/terms/i/islandreversal.asp'},
+  time:{label:'不同跨度的走势',url:'https://www.investopedia.com/terms/d/dowtheory.asp'}
+}
+const turnsSources={
+  1:[turnsRefs.doubleHigh,turnsRefs.doubleLow],
+  2:[turnsRefs.headHigh,turnsRefs.headLow,turnsRefs.triple],
+  3:[turnsRefs.bowl,turnsRefs.sharp,turnsRefs.dormant],
+  4:[turnsRefs.island],
+  5:[turnsRefs.time]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A15') return turnsSources[part] ?? []
   if (id === 'A14') return trendsSources[part] ?? []
   if (id === 'A13') return indicatorsSources[part] ?? []
   if (id === 'A1') return entrySources[part] ?? []

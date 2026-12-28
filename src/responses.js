@@ -1,3 +1,4 @@
+import {turnsReplies} from './turns-response.js'
 import {trendsReplies} from './trends-response.js'
 import {indicatorsReplies} from './indicators-response.js'
 import {averagesReplies} from './averages-response.js'
@@ -74,5 +75,6 @@ export const responses = {
   A12:averagesReplies,
   A13:indicatorsReplies,
   A14:trendsReplies,
+  A15:turnsReplies,
   A5:chargesReplies
 }
