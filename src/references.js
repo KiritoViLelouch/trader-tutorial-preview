@@ -46,6 +46,15 @@ const candlesticks = {
 
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'F16') {
+    if (part===1 || part===3) return [
+      {label:'FINRA，社交媒体与从众',url:'https://www.finra.org/investors/insights/following-crowd-investing-and-social-media'}
+    ]
+    if (part===2) return [
+      {label:'Arkes 与 Blumer，1985 摘要',url:'https://www.sciencedirect.com/science/article/abs/pii/0749597885900494'},
+      {label:'沉没成本定义',url:'https://www.investopedia.com/terms/s/sunkcost.asp'}
+    ]
+  }
   if (id === 'F15') {
     if (part===1 || part===2) return [
       {label:'StockCharts，移动平均线',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'}
@@ -199,7 +208,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['F1','F9','F10','F11','F12','F13','F14','F15'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   for (const {label,url} of items) {

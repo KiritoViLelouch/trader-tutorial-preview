@@ -13,6 +13,10 @@ import {endings} from './ending.js'
 import {decisionSheet} from './decision.js'
 import {vignette} from './story-end.js'
 import {pricingArt} from './pricing-art.js'
+import {pauseOrder} from './impulse-art.js'
+import {compareWaiting} from './waiting-art.js'
+import {traceMessages} from './crowd-art.js'
+import {diaryArt} from './diary-art.js'
 import {moveWindow} from './rolling-art.js'
 import {compareLevel} from './level-art.js'
 import {drawLevels} from './pivot-art.js'
@@ -93,6 +97,10 @@ function activity(lesson, record, part, id) {
   if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
   if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
   if (spec === 'pricing') return pricingArt[part](record.art ??= {},save)
+  if (spec === 'habits') {
+    const lab = {1:pauseOrder,2:compareWaiting,3:traceMessages,4:diaryArt}
+    return lab[part](record.art ??= {},save)
+  }
   if (spec === 'lines') {
     const lab = {1:moveWindow,2:compareLevel,3:drawLevels,4:testEvidence}
     return lab[part](record.art ??= {},save)

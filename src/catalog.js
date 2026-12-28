@@ -98,8 +98,8 @@ export const catalog = [
   },
   {
     id:'F16', group:'S6', title:'管住自己', level:'高阶', count:4,
-    goal:'识别冲动，记录自己的决定', sections:[],
-    planned:['追涨、杀跌', '舍不得卖亏的', '大家都在买', '写交易日记']
+    goal:'分开事实、感受和计划，留下当时的证据，核对有没有照做',
+    sections:['停在下单前','已花的钱和今天的选择','沿转发找出处','写交易日记']
   },
   {
     id:'F17', group:'S6', title:'一个方法靠不靠谱', level:'高阶', count:5,

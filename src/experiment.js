@@ -36,7 +36,7 @@ export function switches(label,values,selected,change,display=String) {
 }
 
 /** 在动手区切到第二个例子，草稿与第一例的操作分别保留。 */
-function missingNumber(task, state, save) {
+export function missingNumber(task, state, save) {
   const form = el('form','fill-one')
   const {node,input} = numericInput('补上这格',task.unit,'gap')
   input.value = state.draft ?? ''

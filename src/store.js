@@ -23,11 +23,13 @@ export const db = read()
 
 export function save() {
   document.dispatchEvent(new Event('balancechange'))
-  if (!canSave) return
+  if (!canSave) return false
   try {
     localStorage.setItem(key, JSON.stringify(db))
+    return true
   } catch {
     warning.removeAttribute('hidden')
+    return false
   }
 }
 
