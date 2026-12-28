@@ -499,3 +499,194 @@ button.entry-day-cell {
 .session-picks button[aria-pressed=true] {
   border-block-end: 3px solid currentColor;
 }
+
+
+/* A3 的日历、持股、卖单信封与品种说明。 */
+.resale-calendar,
+.resale-holdings,
+.resale-order,
+.resale-fund-card {
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+
+.resale-calendar { display: grid; gap: var(--micro); }
+.resale-date-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--micro);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.resale-date {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  min-inline-size: 0;
+  min-block-size: var(--target);
+  padding: var(--micro) 2px;
+  border: var(--card-line) solid var(--edge);
+  background: var(--surface);
+  text-align: center;
+}
+.resale-date[data-closed] {
+  border-style: dashed;
+  background: var(--soft);
+  color: var(--muted);
+}
+.resale-date[aria-current=date] {
+  border-color: currentColor;
+  border-block-end: 3px solid currentColor;
+  background: var(--control);
+  color: var(--ink);
+}
+.resale-calendar-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--inset);
+  min-block-size: 1.45em;
+  align-items: baseline;
+}
+
+.resale-holdings { display: grid; gap: var(--micro); }
+.resale-holding-rows {
+  display: grid;
+  gap: var(--micro);
+  margin: 0;
+}
+.resale-holding-row {
+  display: grid;
+  grid-template-columns: minmax(4em, auto) minmax(0, 1fr);
+  gap: var(--micro);
+  align-items: center;
+}
+.resale-holding-row dt { max-inline-size: 4.5em; }
+.resale-holding-value {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr)) minmax(3.2em, auto);
+  align-items: stretch;
+  gap: var(--micro);
+  margin: 0;
+}
+.resale-share-tile,
+.resale-share-count {
+  display: grid;
+  place-items: center;
+  min-block-size: 25px;
+  padding: 2px 1px;
+  text-align: center;
+}
+.resale-share-tile { border: var(--card-line) dotted var(--edge); }
+.resale-share-tile[data-filled] {
+  border-color: currentColor;
+  border-style: dashed;
+  background: var(--soft);
+}
+.resale-holding-row[data-earlier] .resale-share-tile[data-filled] {
+  border-style: solid;
+  border-block-end-width: 3px;
+  background: var(--control);
+  font-weight: 700;
+}
+.resale-share-count { text-align: end; justify-items: end; }
+.resale-holding-caption {
+  border-block-start: var(--card-line) solid var(--line);
+  padding-block-start: var(--micro);
+  text-align: end;
+  font-weight: 700;
+}
+
+.resale-order {
+  display: grid;
+  grid-template-columns: minmax(6em, 8em) minmax(0, 1fr);
+  gap: var(--micro) var(--tight);
+  align-items: center;
+}
+.resale-envelope {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-block-size: 66px;
+  padding: 12px 2px var(--micro);
+  border: var(--card-line) dashed var(--edge);
+  background: var(--surface);
+  text-align: center;
+}
+.resale-envelope[data-reserved] {
+  border-color: currentColor;
+  border-style: solid;
+  background: var(--control);
+}
+.resale-envelope::before,
+.resale-envelope::after {
+  position: absolute;
+  inset-block-start: 0;
+  inline-size: 51.5%;
+  border-block-start: var(--card-line) solid currentColor;
+  content: '';
+}
+.resale-envelope::before {
+  inset-inline-start: 0;
+  transform: rotate(12deg);
+  transform-origin: left top;
+}
+.resale-envelope::after {
+  inset-inline-end: 0;
+  transform: rotate(-12deg);
+  transform-origin: right top;
+}
+.resale-order-ledger {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 2px var(--micro);
+  margin: 0;
+}
+.resale-order-ledger :is(dt, dd) {
+  margin: 0;
+  padding-block: 3px;
+  border-block-end: var(--card-line) solid var(--line);
+}
+.resale-order-ledger dd { text-align: end; }
+.resale-order-ledger :is(dt, dd):nth-child(n+3) { font-weight: 700; }
+.resale-order-caption {
+  grid-column: 1 / -1;
+  padding-inline-start: var(--micro);
+  border-inline-start: var(--rule) solid currentColor;
+  font-weight: 700;
+}
+
+.resale-fund-card {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tight);
+  min-block-size: 58px;
+  padding: var(--tight);
+  border-block: var(--card-line) solid var(--edge);
+  background: var(--surface);
+}
+.resale-fund-description {
+  display: grid;
+  gap: var(--micro);
+  min-inline-size: 0;
+}
+.resale-fund-title { font-size: var(--nav); }
+.resale-fund-detail { margin: 0; }
+.resale-fund-stamp {
+  max-inline-size: 100%;
+  padding: 2px var(--micro);
+  border: 3px double currentColor;
+  background: var(--control);
+  font-weight: 700;
+}
+@media (forced-colors: active) {
+  .resale-date[aria-current=date] { border-block-end-color: Highlight; }
+}

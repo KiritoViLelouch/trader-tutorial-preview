@@ -48,6 +48,14 @@ const sessionSources = {
   4:tradeRules('3.7.1 至 8','3.6.1 至 8')
 }
 
+const clearing = {label:'中国结算 · 结算规则第十、二十二、四十六条',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=b2c9a64778d6445ebe79de37f8b1ebef&body='}
+const resaleSources = {
+  1:[...tradeRules('2.4、3.1.4、3.1.5','2.3、3.1.4、3.1.5'),clearing],
+  2:tradeRules('3.1.4','3.1.4'),
+  3:[{label:'上交所 · 交易规则 3.2.9、3.2.10、3.3.1',url:shanghai.url}],
+  4:tradeRules('3.1.4、3.1.5','3.1.4、3.1.5')
+}
+
 const dailyLimits = [
   ...mainland,
   {label:'上交所 · 主板 ST、*ST 新比例',url:'https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml'},
@@ -82,6 +90,7 @@ const candlesticks = {
 export function sourceList(id,part) {
   if (id === 'A1') return entrySources[part] ?? []
   if (id === 'A2') return sessionSources[part] ?? []
+  if (id === 'A3') return resaleSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [
       {label:'最大回撤',url:'https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp'}

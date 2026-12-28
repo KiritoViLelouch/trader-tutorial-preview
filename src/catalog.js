@@ -118,9 +118,9 @@ export const catalog = [
     sections:['认交易时段','试出开盘价','查撤单回执','另报盘后单']
   },
   {
-    id:'A3', group:'A', title:'今天买的，今天不能卖', level:'基础', count:3,
-    goal:'分清手里有几股和能卖几股', sections:[],
-    planned:['持有多少，能卖多少', '买入当天跌了怎么办', '哪些 ETF 当天能卖']
+    id:'A3', group:'A', title:'今天买的，今天能卖吗？', level:'基础', count:4,
+    goal:'看逐笔记录，算清持有多少、还能另报卖出多少，分清可报与成交',
+    sections:['翻到下一个交易日','持有与可卖','原卖单占了几股','哪些品种当天能再卖']
   },
   {
     id:'A4', group:'A', title:'涨停和跌停', level:'基础', count:4,

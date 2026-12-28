@@ -1,3 +1,4 @@
+import {resaleStory} from './resale-story.js'
 import {sessionStory} from './session-story.js'
 import {entryStory} from './entry-story.js'
 import {triggerAssumption} from './us.js'
@@ -204,6 +205,7 @@ export const endings = {
   F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk},
   A1:entryStory,
   A2:sessionStory,
+  A3:resaleStory,
   A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine},
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

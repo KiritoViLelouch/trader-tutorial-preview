@@ -1,3 +1,4 @@
+import {resaleLab} from './resale-art.js'
 import {sessionLab} from './session-art.js'
 import {entryLab} from './entry-art.js'
 import {trial,initialAccount,isTrial} from './entry-math.js'
@@ -126,6 +127,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
   if (spec === 'entry') return entryLab[part](record.art ??= {},save)
+  if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
   if (spec === 'session') return sessionLab[part](record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
   if (spec === 'china') return chinaArt(part,record.art ??= {},save)
@@ -175,8 +177,8 @@ function readSection(chapter, part) {
     if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
     else intro.append(recall)
   }
-  if (lesson.remember) {
-    const bridge = el('p','bridge',lesson.remember)
+  if (lesson.remember || lesson.related) {
+    const bridge = el('p','bridge',lesson.remember ?? '')
     for (const target of [lesson.review,lesson.related]) {
       if (target) bridge.append(' ',revisit(target,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
     }
