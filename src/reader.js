@@ -148,6 +148,14 @@ function readSection(chapter, part) {
   const lesson = unit.parts[part]
   const record = progress(db,id,part)
   const answers = answerRecord(db,id,part,record)
+  // 旧版奶茶题在股东权利清单的第 0 行，原值 1 表示“能”。
+  if (id==='F2' && part===4 && answers.guess==null && [0,1].includes(record.art?.can?.[0])) {
+    answers.guess = String(1-record.art.can[0])
+  }
+  if (lesson.activity==='expectation' && answers.guess==null) {
+    const old = record.art?.expectationGuesses?.[0]
+    if (Number.isInteger(old) && lesson.guess.options[old]) answers.guess = String(old)
+  }
   const trip = db.reviewTrip
   if (!trip) rememberPlace(db,{id,part})
   save()
@@ -184,7 +192,8 @@ function readSection(chapter, part) {
   let finalCase
   function updateReason() {
     // 先猜，再展示算式和账户结果。四个自带猜题的控件自行分步揭晓。
-    const waiting = !lesson.integratedGuess && answers.guess == null
+    const continuing = lesson.activity==='listing' && !!Object.keys(record.art?.listing ?? {}).length
+    const waiting = !lesson.integratedGuess && answers.guess == null && !continuing
     instruction.hidden = lab.hidden = outcome.hidden = waiting
     if (finalCase) finalCase.hidden = waiting
     if (waiting) return
@@ -195,13 +204,13 @@ function readSection(chapter, part) {
     if (lesson.activity === 'listing') {
       outcome.hidden = Object.keys(record.art?.listing ?? {}).length < works.length
     } else if (id === 'F2' && part === 4) {
-      outcome.hidden = Object.keys(record.art?.can ?? {}).length < 5
+      outcome.hidden = ![1,2,3,4].every(i=>record.art?.can?.[i]!=null)
     } else if (lesson.activity === 'reaction') {
       outcome.hidden = record.art?.later == null
     }
     if (lesson.activity === 'expectation') {
       const art = record.art
-      outcome.hidden = !art?.expectationRevealed?.[art?.expectationVariant ?? 0]
+      outcome.hidden = art?.expectationVariant===1 && !art.expectationRevealed?.[1]
       // 先留出比较两个数的机会，由读者自己点开原因。
       reason.open = false
       return

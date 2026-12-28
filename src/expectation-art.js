@@ -1,84 +1,74 @@
-import {el} from './dom.js'
+import {el,keepInView} from './dom.js'
 import {artAction, artChoices, live, whole} from './stock-art.js'
-import {newsComparison} from './price-math.js'
+import {newsComparison,newsDifference} from './price-math.js'
 
 /** @typedef {{previous:number, published:number, estimates:number[], marketEstimate:number, name:string, before:number, after:number}} ExpectationExample */
 /** @typedef {ExpectationExample & {alternate?:ExpectationExample}} ExpectationModel */
-/** @typedef {{expectationVariant?:number, expectationGuesses?:Partial<Record<number,number>>, expectationRevealed?:Partial<Record<number,boolean>>}} ExpectationState */
+/** @typedef {{expectationVariant?:number, compareBase?:number, expectationGuesses?:Partial<Record<number,number>>, expectationRevealed?:Partial<Record<number,boolean>>}} ExpectationState */
 
 const profit = value => whole(value) + ' 万元'
 
 /** @param {ExpectationState} state @param {()=>void} save @param {ExpectationModel} model */
 export function expectationArt(state, save, model) {
-  const examples = model.alternate ? [model, model.alternate] : [model]
-  const card = el('div', 'measure widget-card art-card')
-  const context = el('p', 'art-measure-row')
-  const guessPrompt = el('p', 'art-explain', '你猜大家原先以为这次能赚多少？')
-  guessPrompt.tabIndex = -1
-  const choices = examples.map(({estimates}, index) =>
-    artChoices('猜大家预想的金额', estimates.map(profit), picked => {
-      state.expectationGuesses = {...state.expectationGuesses, [index]: picked}
-      render()
-      save()
-    }))
-  const reveal = artAction('看这次公布的数字', () => {
-    const index = currentIndex()
-    if (selected(index) < 0) return
-    state.expectationRevealed = {...state.expectationRevealed, [index]: true}
+  const card = el('div','measure widget-card art-card')
+  const context = el('p','art-measure-row')
+  const baseline = artChoices('这次的利润和谁比',['跟去年比','跟原先猜的比'],n=>{
+    state.compareBase = n
     render()
+    keepInView(result)
     save()
-    result.focus({preventScroll: true})
+  })
+  const prompt = el('p','art-explain','这次换一家店。大家公布前猜它能赚多少？')
+  const other = model.alternate
+  const choices = artChoices('面包坊公布前的猜测',other.estimates.map(profit),picked=>{
+    state.expectationGuesses = {...state.expectationGuesses,1:picked}
+    state.expectationRevealed = {...state.expectationRevealed,1:true}
+    render()
+    keepInView(result)
+    save()
   })
   const result = live(el('div'))
-  result.tabIndex = -1
-  const alternate = artAction('再试另一家公司', () => {
-    state.expectationVariant = 1 - currentIndex()
+  const alternate = artAction('再试另一家公司',()=>{
+    state.expectationVariant = state.expectationVariant===1?0:1
     render()
+    keepInView(card)
     save()
-    if (state.expectationRevealed?.[currentIndex()]) result.focus({preventScroll: true})
-    else guessPrompt.focus({preventScroll: true})
-  }, 'text')
-  card.append(context, guessPrompt, ...choices.map(choice => choice.node), reveal, result, alternate)
-
-  function currentIndex() {
-    return examples.length > 1 && state.expectationVariant === 1 ? 1 : 0
-  }
-
-  /** @param {number} index */
-  function selected(index) {
-    const picked = state.expectationGuesses?.[index]
-    return Number.isInteger(picked) && picked >= 0 && picked < examples[index].estimates.length ? picked : -1
-  }
-
+  },'text')
+  card.append(context,prompt,choices.node,baseline.node,result,alternate)
   function render() {
-    const index = currentIndex()
-    const sample = examples[index]
-    const {previous, published, estimates, marketEstimate, name, before, after} = sample
-    const picked = selected(index)
-    const revealed = picked >= 0 && state.expectationRevealed?.[index] === true
-    context.textContent = name + ' · 去年赚了 ' + profit(previous)
-    for (const [choiceIndex, choice] of choices.entries()) {
-      choice.node.hidden = revealed || choiceIndex !== index
-      if (choiceIndex === index) choice.sync(picked)
+    const second = state.expectationVariant===1
+    const sample = second ? other : model
+    const picked = state.expectationGuesses?.[1]
+    const ready = !second || picked!=null && state.expectationRevealed?.[1]===true
+    context.textContent = sample.name+' · 去年赚了 '+profit(sample.previous)
+    alternate.textContent = second ? '回看前一家公司' : '再试另一家公司'
+    prompt.hidden = choices.node.hidden = !second
+    choices.sync(picked ?? -1)
+    baseline.node.hidden = !ready
+    result.replaceChildren()
+    if (!ready) return
+    const compareEstimate = state.compareBase===1
+    baseline.sync(compareEstimate?1:0)
+    const diff = newsDifference(sample)
+    const gap = compareEstimate ? diff.expectation : diff.year
+    const comparison = el('div','art-two-readings')
+    function reading(label,n) {
+      const box = el('div')
+      box.append(el('span','widget-label',label),el('strong','art-subnumber',profit(n)))
+      comparison.append(box)
     }
-    guessPrompt.hidden = revealed
-    reveal.setAttribute('aria-disabled', String(picked < 0))
-    reveal.hidden = revealed
-    alternate.hidden = !revealed || examples.length < 2
-    alternate.textContent = index === 0 ? '再试另一家公司' : '回看前一家公司'
-    result.hidden = !revealed
-    if (!revealed) return
-    const comparison = el('div', 'art-two-readings')
-    for (const [label, value] of [['这次实际赚了', profit(published)], ['大家原先以为能赚', profit(marketEstimate)]]) {
-      const reading = el('div')
-      reading.append(el('span', 'widget-label', label), el('strong', 'art-subnumber', value))
-      comparison.append(reading)
+    reading(compareEstimate?'原先猜的':'去年赚的',compareEstimate?sample.marketEstimate:sample.previous)
+    reading('这次实际赚了',sample.published)
+    if (second) {
+      const expected = profit(sample.marketEstimate)
+      const answer = sample.estimates[picked]
+      const reason = answer===sample.marketEstimate ? '✓ 和公布前留下的记录一样。' :
+        answer===sample.previous ? '✗ 你选的是去年赚到的钱。' : '✗ 你猜的数比买家记录的高。'
+      result.append(el('p','art-explain','面包坊公布前，买家猜 '+expected+'。'+reason))
     }
-    result.replaceChildren(comparison,
-      el('p','art-explain','消息前后，成交价从 ' + before + ' 元变到 ' + after + ' 元。' + newsComparison(sample)),
-      el('p','widget-note','你刚才猜大家预想的是 ' + profit(estimates[picked]) + '。'))
+    result.append(comparison,el('strong','', (compareEstimate?'比预想':'比去年')+(gap>0?'多 ':'少 ')+profit(Math.abs(gap))),
+      el('p','art-explain',newsComparison(sample)+'消息前后，成交价从 '+sample.before+' 元变到 '+sample.after+' 元。'))
   }
-
   render()
   return card
 }

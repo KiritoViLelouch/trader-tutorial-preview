@@ -1,5 +1,5 @@
-import {el} from './dom.js'
-import {artAction, artChoices, live} from './stock-art.js'
+import {el,keepInView} from './dom.js'
+import {artChoices, live} from './stock-art.js'
 
 /** @typedef {{work:string, company:string, listed:boolean, reason:string}} ListingExample */
 /** @typedef {{guess:number, revealed:boolean}} ListingGuess */
@@ -21,31 +21,22 @@ export function listingArt(state, save, examples) {
     const verdict = el('strong')
     const explanation = el('p')
     const choices = artChoices('判断 ' + company + ' 的股票是否上市', ['能买到', '买不到'], guess => {
-      state.listing = {...state.listing, [key]: {guess, revealed: false}}
+      state.listing = {...state.listing, [key]: {guess, revealed:true}}
       render()
+      keepInView(response)
       save()
     })
-    const reveal = artAction('翻面看答案', () => {
-      const entry = state.listing?.[key]
-      if (!entry) return
-      state.listing = {...state.listing, [key]: {...entry, revealed: !entry.revealed}}
-      render()
-      save()
-    }, 'text')
     response.append(verdict, explanation)
-    card.append(el('h3', '', work), el('div', 'widget-label', company), choices.node, response, reveal)
+    card.append(el('h3', '', work), el('div', 'widget-label', company), choices.node, response)
     cases.append(card)
 
     function render() {
       const entry = state.listing?.[key]
       const selected = entry?.guess === 0 || entry?.guess === 1
-      const shown = selected && entry.revealed === true
+      const shown = selected
       choices.sync(selected ? entry.guess : -1)
-      reveal.textContent = shown ? '收起答案' : '翻面看答案'
-      reveal.setAttribute('aria-disabled', String(!selected))
-      reveal.setAttribute('aria-expanded', String(shown))
       response.hidden = !shown
-      verdict.textContent = shown ? (entry.guess === Number(!listed) ? '猜对了。' : '这次没猜中。') +
+      verdict.textContent = shown ? (entry.guess === Number(!listed) ? '✓ ' : '✗ ') +
         (listed ? '这家公司已上市。' : '这家公司没上市。') : ''
       explanation.textContent = shown ? reason : ''
     }
