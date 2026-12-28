@@ -6146,3 +6146,301 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .lab-entry > :is(.widget-number-field,.signed-entry) { min-inline-size: 0; flex: 1 1 11em; }
 .lab-entry .widget-number-field { min-inline-size: 0; }
 .lab-entry > button { min-block-size: 44px; }
+
+/* A19 · 月末点位、成交股数与能看到消息的时刻 */
+.climate-panel {
+  --climate-paper: var(--surface);
+  --climate-border: var(--line);
+  --climate-quiet: var(--muted);
+  --climate-fill: var(--control);
+  --climate-guide: var(--guide);
+  display: grid;
+  gap: 5px;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--nav);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.climate-panel p { margin: 0; }
+.climate-note { color: var(--climate-quiet); }
+.climate-readings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 6px;
+}
+.climate-reading {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 2px 5px;
+  min-inline-size: 0;
+  padding: 2px 5px;
+  border: 1px solid var(--climate-border);
+  border-radius: 4px;
+  background: var(--climate-paper);
+}
+.climate-reading:is([data-kind=start],[data-kind=high],[data-kind=low],[data-kind=selected]) {
+  border-inline-start: 2px solid var(--climate-guide);
+}
+.climate-reading[data-kind=end] { border-inline-end: 2px solid var(--ink); }
+.climate-reading[data-kind=later] { border-style: dashed; }
+.climate-reading > strong { white-space: nowrap; }
+.climate-frame {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  border: 1px solid var(--climate-border);
+  border-radius: 5px;
+  background: var(--climate-paper);
+}
+.climate-graph { position: relative; flex: 1; min-inline-size: 0; block-size: 92px; }
+.climate-graph[data-pickable] { touch-action: pan-y; cursor: crosshair; }
+.climate-lines {
+  position: absolute;
+  inset: 0;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.climate-lines :is(path,line) { vector-effect: non-scaling-stroke; }
+.climate-gridline { stroke: var(--climate-border); stroke-width: 1px; }
+.climate-series, .climate-bracket {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.35px;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.climate-series.climate-selected { stroke: var(--climate-guide); stroke-width: 2.8px; }
+.climate-series.climate-later, .climate-time-line, .climate-bracket.climate-dashed { stroke-dasharray: 4 3; }
+.climate-time-line, .climate-bracket { stroke: var(--climate-guide); }
+.climate-time-line { stroke-width: 1px; }
+.climate-later-zone { fill: var(--climate-fill); }
+.climate-dot {
+  position: absolute;
+  inline-size: 7px;
+  block-size: 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--climate-paper);
+  transform: translate(-50%,-50%);
+  pointer-events: none;
+}
+.climate-dot:is([data-kind=start],[data-kind=selected]) {
+  inline-size: 11px;
+  block-size: 11px;
+  border: 2px solid var(--ink);
+  box-shadow: 0 0 0 2px var(--climate-paper);
+}
+.climate-dot[data-kind=end] { border-radius: 1px; background: var(--ink); }
+.climate-dot[data-kind=later] { border-style: dashed; border-width: 2px; }
+.climate-dot[data-kind=unseen] {
+  border: 1px dashed var(--climate-guide);
+  border-radius: 1px;
+}
+.climate-axis {
+  display: grid;
+  grid-template-rows: max-content 1fr max-content;
+  min-inline-size: max-content;
+  padding: 2px 3px;
+  border-inline-end: 1px solid var(--climate-border);
+  color: var(--climate-quiet);
+  font-size: var(--label);
+}
+.climate-axis > :nth-child(2) { align-self: center; }
+.climate-width-row { display: grid; gap: 4px; min-inline-size: 0; }
+.climate-width-row + .climate-width-row {
+  padding-block-start: 4px;
+  border-block-start: 1px solid var(--climate-border);
+}
+.climate-width .climate-graph { block-size: 69px; }
+.climate-guess .climate-width .climate-graph { block-size: 55px; }
+.climate-title { display: block; }
+.climate-months {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(44px,1fr));
+  gap: 2px;
+  min-inline-size: 0;
+}
+.climate-month {
+  min-inline-size: 44px;
+  min-block-size: 44px;
+  padding: 0 2px;
+  border: 1px solid var(--climate-border);
+  border-radius: 4px;
+  background: var(--climate-paper);
+  color: var(--ink);
+  font: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.climate-month[aria-pressed=true] {
+  background: var(--ink);
+  color: var(--climate-paper);
+  border-color: var(--ink);
+  font-weight: 650;
+}
+.climate-month:focus-visible { outline: 2px solid var(--focus); outline-offset: -3px; }
+.climate-month[aria-pressed=true]:focus-visible { outline-color: var(--climate-paper); }
+.climate-drag-reading {
+  position: absolute;
+  inset-block-end: 0;
+  inset-inline-start: clamp(3.75em,var(--climate-cursor),calc(100% - 3.75em));
+  z-index: 1;
+  transform: translateX(-50%);
+  padding: 1px 3px;
+  white-space: nowrap;
+  border-radius: 3px;
+  background: var(--ink);
+  color: var(--climate-paper);
+  font-size: var(--label);
+  pointer-events: none;
+}
+.climate-index {
+  display: grid;
+  grid-template-columns: max-content minmax(24px,1fr) max-content;
+  align-items: stretch;
+  gap: 4px;
+}
+.climate-index .climate-graph { block-size: 34px; }
+.climate-index > .climate-reading { display: grid; }
+.climate-volume-rows { display: grid; gap: 4px; }
+.climate-volume-row {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+  padding: 3px 5px;
+  border: 1px solid var(--climate-border);
+  border-radius: 4px;
+  background: var(--climate-paper);
+}
+.climate-volume-total {
+  block-size: 13px;
+  border-inline-start: 1px solid var(--climate-guide);
+}
+.climate-volume-total .climate-piece {
+  display: block;
+  inline-size: var(--climate-volume);
+  block-size: 100%;
+}
+.climate-volume-days {
+  display: grid;
+  align-items: end;
+  grid-template-columns: repeat(var(--climate-days),minmax(0,1fr));
+  gap: 1px;
+  block-size: 30px;
+  border-block-end: 1px solid var(--climate-guide);
+}
+.climate-volume-days .climate-piece { block-size: var(--climate-volume); }
+.climate-piece { border: 1px solid var(--climate-guide); background: var(--climate-fill); }
+.climate-volume-extra .climate-volume-row:last-child .climate-piece:nth-last-child(-n+2) {
+  background: var(--climate-guide);
+}
+.climate-ruler {
+  display: grid;
+  gap: 3px;
+  padding: 4px 5px;
+  border: 1px solid var(--climate-border);
+  border-radius: 4px;
+  background: var(--climate-paper);
+}
+.climate-ruler-track { position: relative; block-size: 64px; }
+.climate-ruler-track::before {
+  position: absolute;
+  inset-inline: 3% 3%;
+  inset-block-start: 31px;
+  border-block-start: 1px solid var(--climate-guide);
+  content: '';
+}
+.climate-divider, .climate-pmi-tag, .climate-pmi-mark {
+  position: absolute;
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.climate-divider {
+  inset-block-start: 1px;
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  font-weight: 650;
+}
+.climate-divider::after { block-size: 19px; border-inline-start: 2px dashed var(--climate-guide); content: ''; }
+.climate-pmi-mark {
+  inset-block-start: 28px;
+  inline-size: 7px;
+  block-size: 7px;
+  box-sizing: border-box;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--climate-paper);
+}
+.climate-pmi-mark[data-kind=current] { border-radius: 1px; background: var(--ink); }
+.climate-pmi-tag {
+  inset-block-start: 37px;
+  z-index: 1;
+  color: var(--ink);
+  font-weight: 650;
+  font-size: var(--label);
+}
+.climate-pmi-tag[data-kind=current] { inset-block-start: 50px; }
+.climate-pmi-arrow {
+  position: absolute;
+  inset-block-start: 28px;
+  border-block-start: 2px solid var(--ink);
+}
+.climate-pmi-arrow[data-direction=up]::after, .climate-pmi-arrow[data-direction=down]::after {
+  position: absolute;
+  inset-block-start: -4px;
+  border-block: 3px solid transparent;
+  content: '';
+}
+.climate-pmi-arrow[data-direction=up]::after { inset-inline-end: 0; border-inline-start: 5px solid var(--ink); }
+.climate-pmi-arrow[data-direction=down]::after { inset-inline-start: 0; border-inline-end: 5px solid var(--ink); }
+.climate-saved, .climate-proof {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 3px 7px;
+  min-inline-size: 0;
+  padding: 3px 5px;
+  border-inline-start: 2px solid var(--climate-guide);
+  background: var(--climate-paper);
+}
+.climate-sketch {
+  display: grid;
+  gap: 3px;
+}
+.climate-sketch > svg {
+  inline-size: 100%;
+  block-size: 60px;
+  fill: var(--ink);
+  background: var(--climate-paper);
+  border: 1px solid var(--climate-border);
+  border-radius: 4px;
+}
+.climate-deadline { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+.climate-deadline .climate-proof { display: grid; align-content: start; }
+.climate-deadline .climate-proof[data-later] { border-inline-start-style: dashed; }
+.climate-deadline-line { inline-size: 100%; block-size: 25px; }
+.climate-crossed { justify-self: start; text-decoration-thickness: 2px; padding-inline: 3px; }
+.reply-fresh .climate-flip { animation: climate-flip 360ms ease-out; }
+.reply-fresh .climate-crossed { animation: climate-fade 440ms ease-out; }
+@keyframes climate-flip {
+  from { opacity: .5; transform: translateY(5px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes climate-fade {
+  from { text-decoration-color: transparent; }
+  to { text-decoration-color: currentColor; }
+}
+.bench-surface:has(.climate-panel) :is(button,select,input) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reply-fresh :is(.climate-flip,.climate-crossed) { animation: none; }
+}

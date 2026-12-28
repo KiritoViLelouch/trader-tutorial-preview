@@ -1,3 +1,4 @@
+import {climatePassed} from './climate-math.js'
 import {noticesPassed} from './notices-math.js'
 import {lockedPassed} from './locked-math.js'
 import {fundPassed} from './fund-math.js'
@@ -97,6 +98,7 @@ export function stageReview(db,id) {
   if (id==='A15') return {label:chapter.task,passed:photosPassed(routes)}
   if (id==='A17') return {label:chapter.task,passed:lockedPassed(routes)}
   if (id==='A18') return {label:chapter.task,passed:noticesPassed(routes)}
+  if (id==='A19') return {label:chapter.task,passed:climatePassed(routes)}
   if (id==='A16') return {label:chapter.task,passed:exitsPassed(routes)}
   if (id==='U6') return {label:chapter.task,passed:nightPassed(routes)}
   if (id==='U7') return {label:chapter.task,passed:fundPassed(routes)}

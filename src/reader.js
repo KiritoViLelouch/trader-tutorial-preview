@@ -1,3 +1,4 @@
+import {climateLab} from './climate-art.js'
 import {noticesLab} from './notices-art.js'
 import {lockedLab} from './locked-art.js'
 import {fundsLab} from './funds-art.js'
@@ -170,6 +171,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'turns') return turnsLab[part](record.art ??= {},save)
   if (spec === 'locked') return lockedLab[part](record.art ??= {},save)
   if (spec === 'notices') return noticesLab[part](record.art ??= {},save)
+  if (spec === 'climate') return climateLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
   if (spec === 'nights') return nightsLab[part](record.art ??= {},save)
   if (spec === 'funds') return fundsLab[part](record.art ??= {},save)
@@ -217,7 +219,7 @@ function readSection(chapter, part) {
   const page = el('article','lesson')
   const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):id==='A11'?tradesQuestion(part):null
   const chartLesson = /^A(?:9|10|11|12|13|14|15|16)$/.test(id)
-  const compactExperiment=chartLesson || id==='A18' || id==='A17' || id==='U6' || id==='U7'
+  const compactExperiment=chartLesson || id==='A19' || id==='A18' || id==='A17' || id==='U6' || id==='U7'
   if (compactExperiment) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
@@ -345,7 +347,7 @@ function readSection(chapter, part) {
   if (sources) outcome.append(sources)
   const exercise=independent(lesson.exercise,answers,record)
   outcome.append(exercise)
-  if (['A11','A13','A14','A15','A16','A17','A18','U6','U7'].includes(id)) {
+  if (['A11','A13','A14','A15','A16','A17','A18','A19','U6','U7'].includes(id)) {
     page.classList.add('worked-lesson')
     foldWorkedExample(lab,exercise)
   }

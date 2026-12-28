@@ -446,8 +446,24 @@ const noticesSources={
   6:[noticesRefs.purchase,noticesRefs.impairment,noticesRefs.listing]
 }
 
+const climateRefs={
+  names:{label:'市场常用词汇 · 第 21、27、28 项',url:'https://finance.sina.com.cn/tz/20040119/1950608803.shtml'},
+  monkey:{label:'人民网 · 猴市一词的用例',url:'https://finance.people.com.cn/stock/n/2015/0125/c67815-26445099.html'},
+  volume:{label:'上交所 · 每日股票情况',url:'https://www.sse.com.cn/market/stockdata/overview/day/'},
+  survey:{label:'国家统计局 · 什么是采购经理指数',url:'https://www.stats.gov.cn/zs/tjws/tjzb/202301/t20230101_1903972.html'},
+  abstract:{label:'北航学报 · 不同市场环境下投资者情绪研究摘要',url:'https://bhxb.buaa.edu.cn/bhsk/cn/article/id/9162'}
+}
+const climateSources={
+  1:[climateRefs.names],
+  2:[climateRefs.names,climateRefs.monkey],
+  3:[climateRefs.volume],
+  4:[climateRefs.survey],
+  5:[climateRefs.names,climateRefs.monkey,climateRefs.abstract]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A19') return climateSources[part] ?? []
   if (id === 'A18') return noticesSources[part] ?? []
   if (id === 'A17') return lockedSources[part] ?? []
   if (id === 'U7') return fundsSources[part] ?? []
