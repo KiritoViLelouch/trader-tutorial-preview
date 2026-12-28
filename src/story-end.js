@@ -4,6 +4,7 @@ import {answerField} from './assessment.js'
 import {feedback} from './tasks.js'
 import {currentFrame} from './story.js'
 import {confirmTrade} from './dialog.js'
+import {money} from './numbers.js'
 import {plate,tint,verdict} from './alert.js'
 import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
@@ -30,7 +31,7 @@ function comparePrices(pair) {
     bar.style.inlineSize = Number(n)/maximum*100+'%'
     track.append(bar)
     track.setAttribute('aria-hidden','true')
-    chart.append(el('span','',label+' '+n+' '+pair.unit),track)
+    chart.append(el('span','',label+' '+money(Number(n),Number.isInteger(n)?0:2)+' '+pair.unit),track)
   }
   return chart
 }

@@ -22,7 +22,7 @@ const signedPct=n=>money(n,2,true)+'%'
 const yuan=n=>whole(n)+' 元'
 const shares=n=>whole(n)+' 股'
 const name=id=>id+' 号'
-const originalRule='比较第 0 天到第 5 天的累计涨幅。只取正数中最高的一档。'
+const originalRule='等到第 5 天收盘，从第 0 天算起涨得最多的，才算这组第一。'
 
 /** @param {Experiment & FirstState} state @param {()=>void} save */
 function firstLook(state,save) {

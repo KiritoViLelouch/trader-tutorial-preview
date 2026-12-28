@@ -33,7 +33,7 @@ function volumeBursts(state,save) {
     if (!s.counted) items.push(action('count','先数达到三倍的日子',()=>change({counted:true},'runs'),true))
     else if (!s.grouped) items.push(action('runs','把挨着的高量日合起来',()=>change({grouped:true}),true))
     const last=data.bars.at(-1)
-    const level='固定参照 '+shares(data.base)+'，达到 '+shares(data.threshold)+' 就圈。刚好够也算。'
+    const level='固定参照 '+shares(data.base)+'，达到 '+shares(data.threshold)+'就圈。刚好够也算。'
     const tally='一共 '+data.days+' 个高量日'+(s.grouped?'，分 '+data.runs+' 阵。':'。')
     return {items,formula:level,result:s.counted?'最后一天成交 '+shares(last.volume)+'，是起始日均的 '+money(last.volume/data.base)+' 倍。'+tally:
       '先数达到线的交易日，中间隔一天才另算一阵。'}
@@ -59,8 +59,8 @@ function writeCondition(state,save) {
         n=>n===0?'收盘低于今天最低':n===1?'收盘高于今天最高':'两边都记'))
       if (s.condition<0) return {items,result:s.view<0?'先写一句暂时判断。':'把复查日定在明天，再点门槛。'}
     }
-    const threshold=s.condition===0?'明天收盘低于 '+yuan(lower)+' 才重看。':
-      s.condition===1?'明天收盘高于 '+yuan(upper)+' 才重看。':
+    const threshold=s.condition===0?'明天收盘低于 '+yuan(lower)+'才重看。':
+      s.condition===1?'明天收盘高于 '+yuan(upper)+'才重看。':
         '明天收盘低于 '+yuan(lower)+' 或高于 '+yuan(upper)+' 就重看。'
     const written=ideas[s.view]+'。'+threshold
     if (!s.locked) {

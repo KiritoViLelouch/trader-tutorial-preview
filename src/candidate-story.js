@@ -1,13 +1,13 @@
 import {choice,amount} from './tasks.js'
 import {money} from './numbers.js'
 import {marketChart} from './market-chart.js'
-import {positions,threeCandidates,firstFact,comparePick} from './candidate-math.js'
+import {positions,side,threeCandidates,firstFact,comparePick} from './candidate-math.js'
 
 const report=['当初就选中','只在第二天改中','两次都没中']
 const help=(part,label)=>({id:'A23',part,label})
 const prices=rows=>rows.map(r=>r.name+' '+money(r.close)).join('、')+' 元。'
 const chart=row=>()=>marketChart({bars:row.bars,selected:row.bars.length-1,
-  title:row.name+'边 · 每天成交 1,000 股',reads:['close']})
+  title:side(row.name)+' · 每天成交 1,000 股',reads:['close']})
 
 /** 先选一只，再用当日收盘作凭据。首次核对过的原条按组封存，重放不覆盖。
  * @type {import('./story-end.js').StoryModel} */
@@ -27,9 +27,9 @@ export const candidateStory={
     const fact=firstFact(pick)
     const replay=saved&&saved!==fact
     const pin={key,line:fact}
-    log.push('第一天选了'+positions[pick]+'边。')
+    log.push('第一天选了'+side(positions[pick])+'。')
     if (n===1) return {log,story:'第一天收盘，'+prices(first),figure:chart(first[pick]),
-      work:[amount(positions[pick]+'边今天收盘多少？','元',first[pick].close,'照当天记录填，保留到分。',fact)],
+      work:[amount(side(positions[pick])+'今天收盘多少？','元',first[pick].close,'照当天记录填，保留到分。',fact)],
       checkWork:true,prompt:replay?'这是重放。第一次写下的那条仍保留。':'先写一条今天的事实。',
       choices:[replay?'保留原稿，继续重放':'存下，再看第二天','看完第五天再填'],
       gate:{correct:0,message:'后来的价格会影响选择，先把今天的事实留下。',help:help(1,'回看原条')}}
@@ -43,13 +43,13 @@ export const candidateStory={
     if (n===3) return {log,pin,story:change+'原稿还在。第五天收盘了。',prompt:'先翻哪一页？',choices:['先看赢家','先看三只']}
     const end=threeCandidates(group,5)
     log.push(view?'先看三只。':'先把其余两只藏起来。')
-    if (view===0&&n===4) return {log,story:'只剩'+positions[winner]+'边，第五天收 '+money(end[winner].close)+' 元。',
+    if (view===0&&n===4) return {log,story:'只剩'+side(positions[winner])+'，第五天收 '+money(end[winner].close)+' 元。',
       figure:chart(end[winner]),prompt:'只剩一只，怎样查当时有没有选中？',choices:['还原三只','直接算选中'],
       gate:{correct:0,message:'你抹掉了当时的另外两个选择。先还原名单。',help:help(6,'回看完整名单')}}
     if (!view) log.push('还原了另外两只，再核对。')
     const omitted=winner===0?1:0
     const hidden=firstFact(omitted)
-    const summary=positions[winner]+'边最终第一。第二天记下的'+positions[final]+'边'+(rate?'累计涨 '+money(rate)+'%。':'回到起点 10 元。')
+    const summary=side(positions[winner])+'最终第一。第二天记下的'+side(positions[final])+(rate?'累计涨 '+money(rate)+'%。':'回到起点 10 元。')
     const valid=saved===fact
     return {log,step:n,count:n,
       story:(valid?'原稿 · ':'重放 · ')+fact+change+'第五天，'+prices(end),

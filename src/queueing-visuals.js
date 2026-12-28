@@ -101,8 +101,8 @@ export function queueLine({state,label='只看这张同价队列',scale=1100,sho
   }
   lane.append(rail)
   node.append(lane)
-  const cells=/** @type {[string,string][]} */ ([['前面还排',shares(ahead)],['我还排',shares(mine)]])
-  if (showReceipt&&filled!=null) cells.push(['我已成交',shares(filled)])
+  const cells=/** @type {[string,string][]} */ ([[embedded?'前面':'前面还排',shares(ahead)],[embedded?'我在排':'我还排',shares(mine)]])
+  if (showReceipt&&filled!=null) cells.push([embedded?'已成交':'我已成交',shares(filled)])
   if (showCash&&state.cash!=null) cells.push(['现金',price(state.cash)])
   node.append(row(cells))
   return node
@@ -206,8 +206,8 @@ export function queueOpposite({bars,comparison,indexLevel,ledger,note}) {
   chart.classList.add('queueing-chart')
   node.append(chart)
   if (comparison) {
-    const moves=row([['个股较昨收',pct(comparison.stock)],
-      ['指数较昨收',pct(comparison.index)],['两者相差',money(comparison.difference,2,true)+' 个百分点']])
+    const moves=row([['戊涨停那天',pct(comparison.stock)],
+      ['指数同一天',pct(comparison.index)],['两者相差',money(comparison.difference,2,true)+' 个百分点']])
     moves.children[0].setAttribute('data-tone',tone(comparison.stock))
     moves.children[1].setAttribute('data-tone',tone(comparison.index))
     node.append(moves)

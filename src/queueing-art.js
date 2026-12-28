@@ -232,8 +232,8 @@ function opposite(state,save) {
     if (s.missing) return {items,result:'缺少次日足量成交的条件。只核价格方向，实际股数和卖款待核。'}
     const judgment=s.sell?judged(false,'','本次没有买入股票，不能填卖单。','sell'):undefined
     const lead='当天比指数多涨 12 个百分点。'
-    return {items,judgment,formula:s.buy===1?'第 1 天开盘 23 元买 100 股。'+
-      (s.day===2?'第 2 天按收盘价卖清，两次共扣 10 元。':'今天刚买的股还不能卖。'):undefined,
+    return {items,judgment,formula:s.buy===1?'第 1 天开盘 23 元买 100 股，'+
+      (s.day===2?'第 2 天收盘卖清，共扣 10 元。':'今天还不能卖。'):undefined,
       result:lead+(s.buy===1?s.day===2?'实际从 23 元买入，比留现金'+(trade.delta>0?'多 ':'少 ')+yuan(Math.abs(trade.delta))+'。':
         '目前有 100 股，现金 '+yuan(trade.cash)+'。':'这一回没买，现金一直是 3,000 元。')}
   },s=>s.did===15)

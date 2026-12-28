@@ -81,6 +81,8 @@ const tails=[
   [[10,10,10],[12,12,13],[11,11,12]]
 ]
 export const positions=['左','中','右']
+/** @param {string} name */
+export const side=name=>name==='中'?'中间':name+'边'
 export function threeCandidates(group,day) {
   const series=tails[group].map((tail,i)=>visibleBars([10,[11,10.8,10.5][i],[10.5,11.2,11][i],...tail].slice(0,day+1),10,1000))
   const ranks=places(series.map(rows=>rows[day].close),10)
@@ -88,7 +90,7 @@ export function threeCandidates(group,day) {
 }
 export function firstFact(index) {
   const row=threeCandidates(0,1)[index]
-  return row.name+'边第一天收盘 '+row.close.toFixed(2)+' 元。'
+  return side(row.name)+'第一天收盘 '+row.close.toFixed(2)+' 元。'
 }
 export function comparePick(group,original,revise) {
   const last=threeCandidates(group,5)

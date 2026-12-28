@@ -7606,6 +7606,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   font-variant-numeric: tabular-nums;
 }
 .climate-point-label {
+  white-space: nowrap;
   transform: translate(-50%,5px);
   background: var(--climate-paper);
   pointer-events: none;
@@ -8218,7 +8219,7 @@ button.phase-receipt { min-block-size: 44px; cursor: pointer; }
 .ranking-flow-book { border-block-start: 1px solid var(--line); }
 .ranking-flow-head, .ranking-flow-row {
   display: grid;
-  grid-template-columns: 3.4em repeat(2,minmax(0,1fr)) 3em 2.2em;
+  grid-template-columns: 4.4em repeat(2,minmax(0,1fr)) 3em 2.2em;
   gap: 0 2px;
   align-items: center;
   min-inline-size: 0;

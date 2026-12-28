@@ -21,7 +21,7 @@ const records=[
 /** 给图的数组先在可见日截断，返回独立副本，不带后续极值和事后的阶段。
  * @param {ReturnType<typeof bar>[]} rows @returns {Day[]} */
 function labelBars(rows,previous=20,warm=0) {
-  return rows.map((r,i)=>({...r,previous:i?rows[i-1].close:previous,label:String(i+1-warm)}))
+  return rows.map((r,i)=>({...r,previous:i?rows[i-1].close:previous,label:i<warm?'开始前':'第 '+(i+1-warm)+' 天'}))
 }
 export function phaseBars(group,day) {
   if (!records[group]||!Number.isInteger(day)||day<0||day>8) return []

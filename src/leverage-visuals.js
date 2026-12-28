@@ -60,11 +60,11 @@ function split(equity,debt,value) {
 /** @param {{price:number,shares:number,debt:number,cash:number,equity:number,outside:number,sale:number|null}} view */
 export function leverageBook({price,shares,debt,cash,equity,outside,sale}) {
   const node=panel('book','结清欠款后看自己还剩多少')
-  const rows=/** @type {[string,string,Kind?][]} */ ([['股票现价',usd(price)],['户内持股',sharesOf(shares)],
-    ['户内现金',usd(cash),'own'],['欠券商',usd(debt),'debt']])
+  const rows=/** @type {[string,string,Kind?][]} */ ([['股票现价',usd(price)],['账户持股',sharesOf(shares)],
+    ['账户现金',usd(cash),'own'],['欠券商',usd(debt),'debt']])
   if (sale!=null) rows.push(['已卖出回单价',usd(sale)])
-  node.append(row(rows),row([['户内净值',usd(equity),equity<0?'debt':'own'],
-    ['户外现金',usd(outside),'own'],['自己的钱合计',usd(equity+outside),equity+outside<0?'debt':'own']]))
+  node.append(row(rows),row([['账户净值',usd(equity),equity<0?'debt':'own'],
+    ['账户外现金',usd(outside),'own'],['自己的钱合计',usd(equity+outside),equity+outside<0?'debt':'own']]))
   return node
 }
 

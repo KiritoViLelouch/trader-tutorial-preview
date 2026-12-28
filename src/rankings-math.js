@@ -61,7 +61,7 @@ const ending=[
   [bar(26,27,25,26,12),bar(27,27,26,26,13),bar(26,26,24,24,10)]]
 
 function revealed(rows,day) {
-  const labels=['榜日','榜后第 1 天','榜后第 2 天','榜后第 3 天']
+  const labels=['榜日','第 1 天','第 2 天','第 3 天']
   return withPrevious([listDay,...rows.slice(0,day)].map((row,i)=>({...row,label:labels[i]})),25)
 }
 export function rankDays(group,day=0) {
