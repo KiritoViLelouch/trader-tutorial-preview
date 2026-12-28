@@ -14,8 +14,8 @@ vec4 wave(vec2 w) {
   return vec4((a.r + b.g - 1.) * .020 * pow(d, .75), (a.g + b.r - 1.) * .034 * d, smoothstep(.60, .86, (a.b + b.a) * .5), d);
 }`
 const vertex = `#version 300 es
-in vec2 p; uniform vec4 box; uniform float depth; out vec2 q;
-void main() { q = p; vec2 s = mix(box.xy, box.zw, p); gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., depth, 1); }`
+in vec2 p; uniform vec4 box, spin; uniform float depth; out vec2 q;
+void main() { q = p; vec2 s = mix(box.xy, box.zw, p), e = (s - spin.yz) * vec2(spin.w, 1.); s += spin.x * vec2(-e.y / max(spin.w, .001), e.x); gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., depth, 1); }`
 
 const skyShader = common + `
 uniform sampler2D far, clear; uniform float part, veil, stars, low, sink; uniform vec4 view; uniform vec3 haze;
@@ -181,18 +181,21 @@ export function createScene(canvas, sheet) {
     gl.uniform1f(program.at.power,power); gl.uniform1f(program.at.aspect,aspect)
   }
 
-  /** 画一帧。x、y、w、h 是整张天空图此刻在画面上的位置和大小，part 是往下滑的进度，力度 0 时静止。 */
-  function draw({x, y, w, h, width, height, part, time, power}) {
+  /** 画一帧。x、y、w、h 是整张天空图此刻在画面上的位置和大小，part 是往下滑的进度，力度 0 时静止。
+   * rest 是停着看风景的程度：停在菜单时最大，城浮得明显；一往下滑就收回去。drift 是云走过的时间。 */
+  function draw({x, y, w, h, width, height, part, time, power, rest = 0, drift = time}) {
     if (!set) return
     const {name,wide} = set, place = stage[wide ? 'desktop' : 'phone'], H = place[name], look = looks[name], ratio = place.ratio
     gl.viewport(0,0,canvas.width,canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT)
     // 第一屏里城的位置，换算成同一座立体城的镜头；离开第一屏以后，镜头慢慢对正
-    const [cx,cy,cw] = place.castle, lift = power*(Math.sin(time*.62)*.0052+Math.sin(time*.27+1)*.0022), sway = power*Math.sin(time*.21)*.0012
+    const [cx,cy,cw] = place.castle, hang = rest*(1-ramp(.004,.09,part)), sway = power*Math.sin(time*.21)*.0012
+    // 塔底离水面很近，所以从原位往上浮，再落回原位，不往水里沉
+    const lift = power*((Math.sin(time*.62)*.0052+Math.sin(time*.27+1)*.0022)*(1-hang)-hang*(wide ? .0120 : .0185)*(1-.86*Math.sin(time*.88)-.14*Math.sin(time*.33+1))), lean = power*hang*(1-ramp(0,.014,part))*.0125*Math.sin(time*.47+.6)
     const area = [cx-cw/2+sway,cy+lift,cx+cw/2+sway,cy+lift+cw*ratio], size0 = cw*w, left0 = x+area[0]*w, top0 = y+area[1]*h
     const shot = pose(part), turn = ramp(.02,.125,part), mix = (a,b,k) => a+(b-a)*k
     const focus0 = portrait.focus*size0, middle0 = [left0+portrait.x*size0,top0+portrait.y*size0], narrow = Math.min(1,Math.sqrt(width/height/.5625))
     const focus = Math.exp(mix(Math.log(focus0),Math.log(lens(shot.fov)*height/2*narrow),turn)), middle = [mix(middle0[0],width/2,turn),mix(middle0[1],height/2,turn)]
-    const cam = city.camera(part,{focus, middle, width, height, sway:power*turn*(Math.sin(time*.17)*.9+Math.sin(time*.071)*.7), lift:power*turn*(Math.sin(time*.62)*.006+Math.sin(time*.27+1)*.003)})
+    const cam = city.camera(part,{focus, middle, width, height, sway:power*turn*(Math.sin(time*.17)*.9+Math.sin(time*.071)*.7), lift:power*turn*(1+rest*.8)*(Math.sin(time*.62)*.006+Math.sin(time*.27+1)*.003)})
     // 天空跟着真正的海平线走，左右随镜头转动
     const horizon = mix(y+H*h,middle[1]-focus*(shot.from[1]-shot.to[1])/Math.hypot(shot.from[0],shot.from[2]),turn)
     const tall = Math.exp(mix(Math.log(h),Math.log(Math.max(height*(wide ? 1.42 : 1.50),width*1.18/ratio)),turn)), broad = tall*ratio
@@ -210,7 +213,7 @@ export function createScene(canvas, sheet) {
     const at = sprite.at
     const dress = () => {
       use(sprite,time,power,H,ratio); gl.bindVertexArray(flat)
-      gl.uniform1i(at.tex,1); gl.uniform1f(at.glow,look.glow); gl.uniform1f(at.depth,0); gl.activeTexture(gl.TEXTURE1)
+      gl.uniform1i(at.tex,1); gl.uniform1f(at.glow,look.glow); gl.uniform1f(at.depth,0); gl.uniform4f(at.spin,0,0,0,1); gl.activeTexture(gl.TEXTURE1)
       for (const key of ['lit','mid','shade','sea','air']) gl.uniform3fv(at[key],look[key])
     }
     const quad = (area, box, src, water) => {
@@ -231,17 +234,18 @@ export function createScene(canvas, sheet) {
     const flip = a => [a[0],2*H-a[3],a[2],2*H-a[1]], onScreen = a => [x+a[0]*w,y+a[1]*h,x+a[2]*w,y+a[3]*h]
     const flock = early <= 0 ? [] : flocks[wide ? 'desktop' : 'phone'].map((c,i) => {
       const [ax,ay,bx,by] = sheet[c.s], high = c.w*(by-ay)/(bx-ax)*sheet.ratio*ratio
-      const span = 1.25+c.w, home = ((c.x+c.w+.1+c.v*time*power) % span + span) % span - c.w - .1
-      const spot = [home,c.y-high/2,home+c.w,c.y+high/2], on = onScreen(spot), k = c.near ? push**1.5 : push, down = fall*(c.near ? -1.6 : .2)*(1-early)
+      const span = 1.25+c.w, home = ((c.x+c.w+.1+c.v*drift*power) % span + span) % span - c.w - .1, bob = power*hang*(c.near ? .0075 : .0030)*Math.sin(time*.52+i*2.3)
+      const spot = [home,c.y-high/2+bob,home+c.w,c.y+high/2+bob], on = onScreen(spot), k = c.near ? push**1.5 : push, down = fall*(c.near ? -1.6 : .2)*(1-early)
       return {near:c.near, area:spot, box:on.map((v,n) => n%2 ? middle[1]+(v-middle0[1])*k-down : middle[0]+(v-middle0[0])*k), open:(1-(c.near ? first : early))*.92, alpha:(c.o || 1)*Math.min(1,(c.near ? first : early)*2.2), seed:i*.137+.05, src:[ax,ay,bx,by]}
     })
     const size = focus/portrait.focus, box = [middle[0]-portrait.x*size,middle[1]-portrait.y*size,middle[0]+(1-portrait.x)*size,middle[1]+(1-portrait.y)*size]
+    const tip = (b,k) => gl.uniform4f(at.spin,lean*k,(b[0]+b[2])/2/width,(b[1]+b[3])/2/height,width/height), level = () => gl.uniform4f(at.spin,0,0,0,1)
     dress()
     if (early > 0) {
       many(); for (const c of flock) if (!c.near) paint({...c, area:flip(c.area), box:onScreen(flip(c.area)), alpha:c.alpha*early},true)
       const [u0,v0,u1,v1] = post, deep = area[3]-area[1], bar = [area[0]+u0*cw,area[1]+v0*deep,area[0]+u1*cw,area[1]+v1*deep]
       gl.uniform1f(at.cloud,0); gl.uniform1f(at.alpha,.86*solo)
-      if (solo > 0) { gl.bindTexture(gl.TEXTURE_2D,set.castle); quad(flip(area),onScreen(flip(area)),[0,0,1,1],true); gl.bindTexture(gl.TEXTURE_2D,set.pillar); quad(flip(bar),onScreen(flip(bar)),[0,0,1,1],true) }
+      if (solo > 0) { tip(onScreen(flip(area)),-1); gl.bindTexture(gl.TEXTURE_2D,set.castle); quad(flip(area),onScreen(flip(area)),[0,0,1,1],true); gl.bindTexture(gl.TEXTURE_2D,set.pillar); quad(flip(bar),onScreen(flip(bar)),[0,0,1,1],true); level() }
       many(); for (const c of flock) if (!c.near) paint(c)
     }
 
@@ -264,11 +268,11 @@ export function createScene(canvas, sheet) {
       for (const c of round) if (c.away <= middleAway) paint(c)
     }
     if (solo > 0) {
-      dress(); gl.uniform1f(at.cloud,0); gl.uniform1f(at.alpha,solo); gl.bindTexture(gl.TEXTURE_2D,set.castle); quad(area,box,[0,0,1,1],false)
+      dress(); tip(box,1); gl.uniform1f(at.cloud,0); gl.uniform1f(at.alpha,solo); gl.bindTexture(gl.TEXTURE_2D,set.castle); quad(area,box,[0,0,1,1],false)
       const part2 = (u0,v0,u1,v1) => [box[0]+u0*size,box[1]+v0*size,box[0]+u1*size,box[1]+v1*size]
       gl.bindTexture(gl.TEXTURE_2D,set.pillar); quad(area,part2(...post),[0,0,1,1],false)
       many(); wisps.forEach((c,i) => {
-        const [ax,ay,bx,by] = sheet[c.s], high = c.w*(by-ay)/(bx-ax)*sheet.ratio, u = c.u+power*Math.sin(time*.05+i*1.9)*.05
+        const [ax,ay,bx,by] = sheet[c.s], high = c.w*(by-ay)/(bx-ax)*sheet.ratio, u = c.u+power*Math.sin(time*.05+i*1.9)*.05+power*hang*.035*Math.sin(time*.19+i*2.6)
         paint({area, box:part2(u-c.w/2,c.v-high/2,u+c.w/2,c.v+high/2), open:0, alpha:(c.o || 1)*solo, seed:i*.211+.4, src:[ax,ay,bx,by]})
       })
     }

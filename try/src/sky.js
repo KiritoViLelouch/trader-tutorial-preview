@@ -11,7 +11,10 @@ const stars = document.querySelector('.live')
 const wide = matchMedia('(min-aspect-ratio: 1/1)')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const start = () => body.classList.contains('start')
-const isHome = () => body.classList.contains('start') && !body.classList.contains('menu-open')
+const menuOpen = () => body.classList.contains('menu-open')
+const isHome = () => start() && !menuOpen()
+// 背景露出来、值得动起来的时候：首页，或者从哪一页打开的菜单
+const inView = () => start() || menuOpen()
 const hint = document.querySelector('.hint')
 
 function readSky() {
@@ -171,6 +174,9 @@ let clockTime = 0
 let glide = 0
 let shown = 0
 let power = 0
+let rest = 0
+let drift = 0
+let deeper = ''
 const picture = name => new Promise((done,fail) => {
   const image = new Image()
   image.onload = () => image.decode().then(() => done(image),() => done(image))
@@ -179,7 +185,7 @@ const picture = name => new Promise((done,fail) => {
 })
 
 async function dress(sky) {
-  if (reduced.matches || !start() && !scene) return
+  if (reduced.matches || !inView() && !scene) return
   const key = (wide.matches ? 'desktop-' : 'phone-') + sky
   if (dressed === key) return
   dressed = key
@@ -191,11 +197,15 @@ async function dress(sky) {
     if (dressed !== key) return
     scene.load({name:sky, wide:key.startsWith('desktop'), far, clear, castle, cloud, pillar})
     wake()
-    deepen(sky).catch(() => { if (dressed === key) { still = true; wake() } })
   } catch { dressed = '' /* 图层没到齐就留着静态图。 */ }
 }
 
 // 往下滑才用得到的立体城，第一屏出来以后再取。没到齐之前，画面停在第一屏等它；取不到或浏览器太旧，就退回静态图，照样能滑到底。
+function fetchDeep() {
+  if (!start() || !scene?.ready() || deeper === dressed) return
+  const key = deeper = dressed
+  deepen(currentSky()).catch(() => { if (dressed === key) { still = true; wake() } })
+}
 async function deepen(sky) {
   if (!('DecompressionStream' in window)) throw Error('旧浏览器')
   const kind = wide.matches ? 'desktop' : 'phone', name = dressed
@@ -203,11 +213,13 @@ async function deepen(sky) {
   if (dressed === name) scene.deepen(sky,{shape, land, plate, between, closer, views, tone:new Float32Array(tones[sky].flat().map(v => v/255))})
 }
 
-const alive = () => Boolean(scene?.ready()) && !still && start() && !document.hidden && !reduced.matches
+const alive = () => Boolean(scene?.ready()) && !still && inView() && !document.hidden && !reduced.matches
 function wake() {
-  if (start() && dressed === '') void dress(currentSky())
+  if (inView() && dressed === '') void dress(currentSky())
+  fetchDeep()
   if (!alive()) { box.classList.remove('alive'); if (still || !scene) home.classList.remove('long'); power = 0; return }
   if (running) return
+  if (!start()) glide = 0
   shown = performance.now()
   running = requestAnimationFrame(live)
 }
@@ -225,10 +237,13 @@ function live(now) {
   shown = now
   clockTime += dt
   power = Math.min(1,power+dt/1.4)
+  // 停在菜单时城浮得最明显；首页第一屏有标题，浮得轻一些
+  rest += ((menuOpen() ? 1 : .25)-rest)*(1-Math.exp(-dt/.9))
+  drift += dt*(1+1.6*rest)
   scene.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,Math.sqrt(2.6e6/(innerWidth*innerHeight))))
   const w = cam.offsetWidth*zoom, h = cam.offsetHeight*zoom
   scene.draw({x:across*(innerWidth-w), y:position*(innerHeight-h), w, h, width:innerWidth, height:innerHeight,
-    part:glide, time:clockTime, power})
+    part:glide, time:clockTime, power, rest, drift})
   box.classList.add('alive')
   home.classList.add('long')
 }
@@ -313,7 +328,7 @@ export function startSky(openMenu) {
   reduced.addEventListener('change',() => { home.classList.toggle('long',!reduced.matches && Boolean(scene?.ready())); nightSky(currentSky()); aim(); wake() })
   document.addEventListener('scroll',() => aim(),{passive:true,capture:true})
   // 手机切到后台久了，系统会收走画布：先换回静态图，还回来再重新画
-  canvas.addEventListener('webglcontextlost',event => { event.preventDefault(); scene = undefined; dressed = 'lost'; wake() })
+  canvas.addEventListener('webglcontextlost',event => { event.preventDefault(); scene = undefined; dressed = 'lost'; deeper = ''; wake() })
   canvas.addEventListener('webglcontextrestored',() => { dressed = ''; wake() })
   toTop.addEventListener('click',() => home.scrollTo({top:0,behavior:reduced.matches ? 'auto' : 'smooth'}))
   let finger
