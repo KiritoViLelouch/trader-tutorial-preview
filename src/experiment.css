@@ -2366,3 +2366,294 @@ button.entry-day-cell {
 .quotes-story-records { gap: var(--tight); text-align: center; }
 .quotes-story-records > div { flex: 1; border-block: 1px solid var(--line); padding: var(--tight); }
 .quotes-story-records > div + div { background: var(--soft); }
+
+/* A7 分时图与成交纸片。课文窗的天色只换颜色。 */
+.intraday-chart,
+.intraday-pieces {
+  --intraday-text: var(--chart-ink);
+  --intraday-note: var(--chart-note);
+  --intraday-grid: var(--chart-grid);
+  --intraday-panel: var(--navy);
+  --intraday-soft: color-mix(in srgb, var(--chart-ink) 10%, var(--navy));
+  --intraday-mark: var(--chart-mark);
+  --intraday-gain: var(--intraday-text);
+  --intraday-loss: var(--intraday-text);
+  margin: 0;
+  background: var(--intraday-panel);
+  border: var(--card-line) solid var(--edge);
+  color: var(--intraday-text);
+  font-size: var(--label);
+  line-height: 1.35;
+}
+:where([data-palette="cn"]) .intraday-chart,
+.intraday-chart[data-palette="cn"] {
+  --intraday-gain: var(--chart-down);
+  --intraday-loss: var(--chart-up);
+}
+:where([data-palette="us"]) .intraday-chart,
+.intraday-chart[data-palette="us"] {
+  --intraday-gain: var(--chart-up);
+  --intraday-loss: var(--chart-down);
+}
+.intraday-chart [data-tone="gain"] { color: var(--intraday-gain); }
+.intraday-chart [data-tone="loss"] { color: var(--intraday-loss); }
+
+.intraday-caption {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 2px var(--tight);
+  padding: var(--tight);
+  background: var(--intraday-soft);
+  border-block-end: var(--card-line) solid var(--intraday-grid);
+}
+.intraday-caption > span { color: var(--intraday-note); }
+.intraday-stage {
+  position: relative;
+  block-size: 170px;
+}
+.intraday-paper,
+.intraday-notes,
+.intraday-point-controls {
+  position: absolute;
+  inset: 0;
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  pointer-events: none;
+}
+.intraday-paper { overflow: visible; }
+.intraday-paper :is(line, path, rect) { vector-effect: non-scaling-stroke; }
+.intraday-lunch { fill: var(--intraday-soft); }
+.intraday-grid-line { stroke: var(--intraday-grid); stroke-width: 1px; }
+.intraday-axis-line { stroke: var(--intraday-note); stroke-width: 1px; }
+.intraday-line {
+  fill: none;
+  stroke: var(--intraday-text);
+  stroke-width: 2px;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.intraday-line-mean { stroke: var(--intraday-mark); stroke-dasharray: 5 3; }
+.intraday-point { stroke: var(--intraday-text); }
+.intraday-point-trade { stroke-linecap: round; stroke-width: 5px; }
+.intraday-point-mean { stroke: var(--intraday-mark); stroke-width: 5px; stroke-linecap: square; }
+.intraday-baseline {
+  stroke: var(--intraday-note);
+  stroke-dasharray: 3 3;
+}
+.intraday-leader {
+  stroke: var(--intraday-note);
+  stroke-width: 1px;
+}
+.intraday-leader-mean {
+  stroke: var(--intraday-mark);
+  stroke-dasharray: 3 3;
+}
+.intraday-cursor { stroke: var(--intraday-mark); stroke-dasharray: 3 3; stroke-width: 2px; }
+.intraday-ruler { stroke: var(--intraday-mark); stroke-width: 1.5px; }
+.intraday-ruler-prior { stroke: var(--intraday-note); }
+.intraday-range-box {
+  fill: var(--intraday-soft);
+  stroke: var(--intraday-mark);
+  stroke-dasharray: 4 3;
+  stroke-width: 1.5px;
+}
+
+.intraday-annotation {
+  display: block;
+  position: absolute;
+  color: var(--intraday-text);
+  line-height: 1.2;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.intraday-y-tick {
+  color: var(--intraday-note);
+  font-family: var(--num);
+  font-size: 1.1em;
+  transform: translate(-100%, -50%);
+}
+.intraday-lunch-label {
+  color: var(--intraday-note);
+  background: var(--intraday-soft);
+  transform: translate(-50%, -50%);
+}
+.intraday-end,
+.intraday-inline-label,
+.intraday-clip-label,
+.intraday-empty {
+  padding: 1px 2px;
+  background: var(--intraday-panel);
+}
+.intraday-end {
+  box-sizing: border-box;
+  max-inline-size: 24%;
+  padding-inline: 0;
+  white-space: nowrap;
+}
+.intraday-chart { container-type: inline-size; }
+@container (max-width: 275px) {
+  .intraday-end, .intraday-inline-label, .intraday-range-pick { font-size: .91em; }
+  .intraday-y-tick, .intraday-time-axis { font-size: 1em; }
+}
+.intraday-end > strong,
+.intraday-inline-label > strong { display: block; }
+.intraday-clip-label {
+  color: var(--intraday-mark);
+  transform: translate(-50%, -50%);
+}
+.intraday-empty { transform: translate(-50%, -50%); }
+.intraday-time-axis {
+  position: relative;
+  block-size: 22px;
+  margin-block-start: -12px;
+  color: var(--intraday-note);
+  font-family: var(--num);
+  font-size: 1.12em;
+  line-height: 1;
+}
+.intraday-time-axis > span {
+  position: absolute;
+  inset-block-start: 3px;
+  transform: translateX(-50%);
+}
+.intraday-feedback {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: start;
+  justify-content: space-between;
+  gap: var(--micro) var(--tight);
+  padding: var(--micro) var(--tight);
+  border-block-start: var(--card-line) solid var(--intraday-grid);
+  color: var(--intraday-text);
+}
+.intraday-a11y {
+  position: absolute;
+  clip-path: inset(50%);
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.intraday-control {
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  color: var(--intraday-text);
+  background: transparent;
+  border: 0;
+  font: inherit;
+  cursor: pointer;
+}
+.intraday-control:focus-visible {
+  z-index: 3;
+  outline: var(--rule) solid var(--intraday-mark);
+  outline-offset: -2px;
+}
+.intraday-pick {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  z-index: 1;
+  inline-size: var(--target);
+  block-size: var(--target);
+  transform: translate(-50%, -50%);
+  pointer-events: auto;
+}
+.intraday-pick::after {
+  content: '';
+  display: block;
+  inline-size: 12px;
+  block-size: 12px;
+  border: var(--card-line) solid var(--intraday-note);
+  border-radius: 50%;
+}
+.intraday-pick[aria-pressed="true"]::after {
+  border: var(--rule) solid var(--intraday-mark);
+  border-radius: 0;
+  transform: rotate(45deg);
+}
+.intraday-range-pick {
+  position: absolute;
+  inset-inline-end: var(--micro);
+  display: grid;
+  align-content: center;
+  z-index: 1;
+  padding: 1px var(--micro);
+  border: var(--card-line) solid var(--intraday-grid);
+  background: var(--intraday-panel);
+  text-align: start;
+  line-height: 1.15;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+.intraday-range-pick[aria-pressed="true"] {
+  border-color: var(--intraday-mark);
+  font-weight: 700;
+}
+.intraday-range-price { color: var(--intraday-note); }
+.intraday-pieces-groups {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.intraday-piece-group {
+  display: grid;
+  align-content: start;
+  gap: var(--micro);
+  min-inline-size: 0;
+  border-inline-start: var(--card-line) solid transparent;
+  text-align: center;
+}
+.intraday-piece-group + .intraday-piece-group {
+  border-inline-start-color: var(--intraday-grid);
+}
+.intraday-piece-reading { padding: var(--micro) 1px 0; }
+.intraday-paper-strip {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 2px;
+  padding: 0 var(--micro);
+}
+.intraday-piece {
+  display: grid;
+  min-block-size: 23px;
+  place-items: center;
+  border: var(--card-line) dashed var(--intraday-grid);
+  color: var(--intraday-text);
+  font-family: var(--num);
+  font-size: 1.15em;
+}
+.intraday-piece[data-filled] {
+  background: var(--intraday-soft);
+  border: var(--card-line) solid var(--intraday-note);
+}
+.intraday-piece-controls {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.intraday-piece-controls > button {
+  border-block-start: var(--card-line) solid var(--intraday-grid);
+  font-family: var(--num);
+  font-size: 1.25em;
+}
+.intraday-piece-controls > button + button { border-inline-start: var(--card-line) solid var(--intraday-grid); }
+.intraday-piece-controls [aria-disabled="true"] {
+  color: var(--intraday-note);
+  border-block-start-style: dashed;
+  cursor: default;
+}
+@media (hover: hover) {
+  .intraday-control:not([aria-disabled="true"]):hover { color: var(--intraday-mark); }
+  .intraday-pick:hover::after { border-color: var(--intraday-mark); }
+}
+@media (forced-colors: active) {
+  .intraday-chart, .intraday-pieces {
+    --intraday-text: CanvasText;
+    --intraday-note: CanvasText;
+    --intraday-grid: CanvasText;
+    --intraday-mark: Highlight;
+    --intraday-soft: Canvas;
+    --intraday-panel: Canvas;
+  }
+}

@@ -200,6 +200,15 @@ const quotesSources = {
   4:tradeRules('5.2.2','5.2.2')
 }
 
+const intradaySources = {
+  1:[{label:'上交所 · 交易规则 2.4.2、5.2.2、5.3.1',url:shanghai.url}],
+  2:[{label:'上交所 · 交易规则 5.2.2',url:shanghai.url},{label:'成交量加权均价的定义',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/volume-weighted-average-price-vwap'}],
+  3:[{label:'上交所 · 交易规则 5.2.2',url:shanghai.url}],
+  4:[],
+  5:[],
+  6:[{label:'上交所 · 交易规则 5.2.2',url:shanghai.url}]
+}
+
 const chargesSources = {
   1:tradeRules('3.3.8、6.7','3.3.8'),
   2:brokerFees,
@@ -248,6 +257,7 @@ export function sourceList(id,part) {
   if (id === 'U4') return settleSources[part] ?? []
   if (id === 'U5') return triggerSources[part] ?? []
   if (id === 'A6') return quotesSources[part] ?? []
+  if (id === 'A7') return intradaySources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [

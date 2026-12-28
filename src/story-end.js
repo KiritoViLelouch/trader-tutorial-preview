@@ -9,9 +9,9 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
 /** @typedef {{story:string, step?:number, prompt:string, choices:string[], log:string[],
  * alternative?:{label:string,text:string},
  * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
- * figure?:(compared:boolean)=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
+ * figure?:(compared:boolean)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
- * swap?:{label:string,choices:number[],note:string}, work?:import('./tasks.js').Task[], highlight?:string,
+ * swap?:{label:string,choices:number[],note:string,both?:boolean}, work?:import('./tasks.js').Task[], highlight?:string,
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
@@ -131,7 +131,7 @@ function draftNumbers(area,tasks,answers,save,checkWork=false) {
     const index = missing>=0 ? missing : checkWork ? results.findIndex(result=>!result.ok) : -1
     if (index===-1) return true
     const task = tasks[index]
-    message.textContent = missing>=0 ? '请先填「'+task.prompt+'」，单位是'+task.unit+'。' : results[index].text
+    message.textContent = missing>=0 && !task.options ? '请先填「'+task.prompt+'」，单位是'+task.unit+'。' : results[index].text
     const input = area.querySelector('input[name=work-'+index+']')
     if (input instanceof HTMLInputElement) input.focus()
     if (checkWork) keepInView(message)
@@ -178,20 +178,23 @@ export function vignette(state, save, model) {
     const ended = !frame.choices.length
     status.textContent = ended ? '已走完这个情境' : '第 ' + (frame.step ?? choices.length + 1) + ' 步，共 ' + model.steps + ' 步'
     narrative.textContent = frame.story
+    const path = [index,...choices]
+    const key = path.join('/')
+    const answers = frame.work ? ((state.workings ??= {})[key] ??= []) : []
     function showFigure(compared) {
       figure.replaceChildren()
-      figure.hidden = !frame.figure
-      if (frame.figure) figure.append(frame.figure(compared))
+      figure.hidden = !frame.figure && !frame.plot
+      if (frame.plot) figure.append(frame.plot(answers))
+      else if (frame.figure) figure.append(frame.figure(compared))
     }
     showFigure(false)
     prompt.textContent = frame.prompt
     work.replaceChildren()
     work.hidden = !frame.work
-    const path = [index,...choices]
-    const key = path.join('/')
-    const complete = frame.work
-      ? draftNumbers(work,frame.work,(state.workings ??= {})[key] ??= [],save,frame.checkWork)
-      : null
+    const complete = frame.work ? draftNumbers(work,frame.work,answers,()=>{
+      if (frame.plot) showFigure(false)
+      save()
+    },frame.checkWork) : null
     function correctTicket(move) {
       const previous = state.correction
       if (!frame.gate || previous?.key!==key) return
@@ -250,7 +253,11 @@ export function vignette(state, save, model) {
     if (ended && frame.checks?.length) {
       state.reviews ??= {}
       const review = state.reviews[key] ??= {answers:[]}
-      const draft = state.workings?.[path.slice(0,-1).join('/')]
+      // 已验过的落点属于上一步。换参照后独立判高低，不能沿用价签的选项号。
+      const draft = frame.swap?.both ? undefined : state.workings?.[path.slice(0,-1).join('/')]
+      if (frame.swap?.both && state.reviews[[index,...frame.swap.choices].join('/')]?.passed) {
+        frame.passedText = '同一张图，两个参照都比对了。'
+      }
       draft?.forEach((value,i)=>{
         if (value!==review.answers[i]) review.submitted = false
         review.answers[i] = value

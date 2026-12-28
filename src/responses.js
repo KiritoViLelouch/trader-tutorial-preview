@@ -1,3 +1,4 @@
+import {intradayReplies} from './intraday-response.js'
 import {quotesReplies} from './quotes-response.js'
 import {triggerReplies} from './trigger-response.js'
 import {settleReplies} from './settle-response.js'
@@ -58,5 +59,6 @@ export const responses = {
   A2:sessionReplies,
   A3:resaleReplies,
   A6:quotesReplies,
+  A7:intradayReplies,
   A5:chargesReplies
 }

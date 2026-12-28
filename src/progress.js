@@ -85,6 +85,11 @@ export function stageReview(db,id) {
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
   return {
     label:chapter.task,
-    passed:Object.values(reviews).some(review=>review?.passed===true)
+    passed:Object.entries(reviews).some(([route,review])=>{
+      if (review?.passed!==true) return false
+      if (id!=='A7') return true
+      // 组别、第二笔和下午小票都相同，只有最后的比较对象不同。
+      return /^[01]\/[01]\/[01]\/0$/.test(route) && reviews[route.slice(0,-1)+'1']?.passed===true
+    })
   }
 }

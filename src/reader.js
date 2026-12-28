@@ -1,3 +1,4 @@
+import {intradayLab} from './intraday-art.js'
 import {quotesLab} from './quotes-art.js'
 import {triggerLab} from './trigger-art.js'
 import {settleLab} from './settle-art.js'
@@ -139,6 +140,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
   if (spec === 'entry') return entryLab[part](record.art ??= {},save)
   if (spec === 'quotes') return quotesLab[part](record.art ??= {},save)
+  if (spec === 'intraday') return intradayLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
   if (spec === 'session') return sessionLab[part](record.art ??= {},save)
