@@ -3,7 +3,7 @@ import {answerField} from './assessment.js'
 import {feedback} from './tasks.js'
 import {currentFrame} from './story.js'
 import {confirmTrade} from './dialog.js'
-import {plate,verdict} from './alert.js'
+import {plate,tint,verdict} from './alert.js'
 import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
@@ -207,6 +207,8 @@ export function vignette(state, save, model) {
       const tip = live(el('p','feedback'))
       verification.replaceChildren(tip)
       tip.append('你选了「'+frame.choices[previous.choice]+'」。'+frame.gate.message,' ',revisit(frame.gate.help,'章末情景'))
+      verdict(tip,false,move)
+      Array.from(steps.querySelectorAll('button'),(button,i)=>tint(button,i===previous.choice ? false : null))
       if (move) keepInView(tip)
     }
     steps.replaceChildren(...frame.choices.map((text, picked) => artAction(text, () => {

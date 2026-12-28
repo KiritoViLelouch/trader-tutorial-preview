@@ -62,7 +62,9 @@
 #page [data-verdict="yes"] .widget-option:has(:checked) .widget-option-text::before { content: '✓'; }
 #page [data-verdict="no"] .widget-number-field { outline: 2px solid var(--warn-line); outline-offset: -1px; }
 #page [data-verdict="yes"] .widget-number-field { outline: 2px solid var(--clear-line); outline-offset: -1px; }
-#page .guess-toggle[data-verdict="no"] { background: var(--warn-end); border-color: var(--warn-line); color: var(--white); }
+#page :is(.guess-toggle,.art-vignette-actions button)[data-verdict="no"] { background: var(--warn-end); border-color: var(--warn-line); color: var(--white); }
+#page .art-vignette-actions button[data-verdict="no"] { display: flex; align-items: center; justify-content: center; }
+#page .art-vignette-actions button[data-verdict="no"]::before { margin-inline-end: .4em; content: '✗'; }
 #page .guess-toggle[data-verdict="yes"] { background: var(--clear-end); border-color: var(--clear-line); color: var(--white); }
 #page .grade td[aria-label] { font-weight: 700; }
 

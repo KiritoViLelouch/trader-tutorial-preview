@@ -332,8 +332,10 @@ function enter() {
 }
 /** 标题和按钮浮出来。 */
 function reveal() {
-  if (gate === document.activeElement) document.getElementById('continue').focus({preventScroll:true})
+  const held = gate === document.activeElement
   body.classList.remove('far','flying','near')
+  // 按钮先露出来才接得住焦点。画不了开场的设备会直接走到这里
+  if (held) document.getElementById('continue').focus({preventScroll:true})
   body.classList.add('landing')
   // 上下两道黑边慢慢退出去，这时点到的已经是首页
   gate.classList.add('done')
