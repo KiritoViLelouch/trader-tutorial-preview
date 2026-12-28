@@ -1,6 +1,6 @@
 import {confirmTrade} from './dialog.js'
 import {dayPrices} from './art-math.js'
-import {el} from './dom.js'
+import {el, keepInView} from './dom.js'
 import {chart, largeNumber, money, setNumber, svg} from './widgets.js'
 import {recoveryPercent, returnPercent, tradeDelta} from './art-math.js'
 import {artAction, artChoices, artFrame, artSquares, artStepper, bounded, live, signedWhole, whole, yuan} from './stock-art.js'
@@ -26,7 +26,7 @@ function oneShare(state, save) {
   const reading = live(el('strong', 'art-large-text'))
   const graphic = figure('', 246)
   const row = artStepper('卖出价', direction => set((state.price ?? 10) + direction))
-  card.append(reading, graphic, row.node)
+  card.append(graphic, reading, row.node)
   main.append(el('p', 'widget-note', '一条是 1 元。点右边那一摞，或用加减按钮改卖出价。'))
 
   graphic.addEventListener('click', event => {
@@ -45,6 +45,7 @@ function oneShare(state, save) {
     state.price = value
     render()
     save()
+    keepInView(reading)
   }
 
   function render() {
@@ -90,7 +91,7 @@ function severalShares(state, save) {
   result.append(reading, equation)
   const quantity = artStepper('股数', direction => set('qty', (state.qty ?? 1) + direction))
   const priceStep = artStepper('卖出价', direction => set('price', (state.price ?? 12) + direction))
-  card.append(result, graphic, quantity.node, priceStep.node)
+  card.append(graphic, result, quantity.node, priceStep.node)
   main.append(el('p', 'widget-note', '一格是 1 元。实心格在基准线上方，表示赚。空格在下方，表示亏。'))
 
   /** @param {'qty'|'price'} key @param {number} value */
@@ -98,6 +99,7 @@ function severalShares(state, save) {
     state[key] = value
     render()
     save()
+    keepInView(result)
   }
 
   function render() {
@@ -161,6 +163,7 @@ function dailyHolding(state, save) {
     state.day = bounded(state.day, 0, 0, dayPrices.length - 1) + 1
     render()
     save()
+    keepInView(figure)
   })
   const sell = artAction('现在就卖', () => {
     if (state.sold == null) {
@@ -169,6 +172,7 @@ function dailyHolding(state, save) {
         state.sold = day
         render()
         save()
+        keepInView(figure)
       })
       return
     }
@@ -176,10 +180,11 @@ function dailyHolding(state, save) {
     state.day = 0
     render()
     save()
+    keepInView(figure)
   }, 'secondary')
   controls.append(next, sell)
   figure.append(meaning, reading)
-  card.append(figure, table, controls)
+  card.append(table, figure, controls)
 
   function render() {
     const day = bounded(state.day, 0, 0, dayPrices.length - 1)
@@ -224,13 +229,14 @@ function percentReturn(state, save) {
     state.base = principals[index]
     render()
     save()
+    keepInView(sum)
   })
   const square = artSquares(100, 20)
   const note = el('p', 'art-explain')
   const sum = live(el('div', 'art-measure-row'))
   const reading = largeNumber(0)
   sum.append(el('span', '', '赚的 20 元，占了'), reading)
-  card.append(el('div', 'widget-label', '花出去多少元'), choices.node, square.node, note, sum)
+  card.append(el('div', 'widget-label', '花出去多少元'), choices.node, sum, square.node, note)
   square.node.classList.add('art-return-grid')
   square.node.setAttribute('aria-hidden', 'true')
 
@@ -239,7 +245,7 @@ function percentReturn(state, save) {
     const result = returnPercent(20, principal)
     choices.sync(principals.indexOf(principal))
     square.cells.forEach((cell, index) => cell.classList.toggle('art-square-dark', index < result))
-    note.textContent = yuan(principal) + ' 平分成 100 格，每格 ' + money(principal / 100, principal === 50 ? 1 : 0) + ' 元。'
+    note.textContent = yuan(principal) + '平分成 100 格，每格 ' + money(principal / 100, principal === 50 ? 1 : 0) + ' 元。'
     setNumber(reading, result, {digits: 0, unit: '%'})
     side.update([
       {label: '赚的钱', value: '20 元'},
@@ -260,6 +266,7 @@ function climbBack(state, save) {
     state.recovered = 100 - state.fall
     render()
     save()
+    keepInView(summary)
   })
   const reading = largeNumber(0)
   const caption = live(el('div'))
@@ -283,6 +290,7 @@ function climbBack(state, save) {
     render()
     save()
   })
+  accessible.addEventListener('change',()=>keepInView(summary))
   visual.append(left, gained, target, accessible)
   const ticks = el('div', 'art-recovery-ticks widget-note')
   ticks.append(el('span', '', '0'), el('span', '', '100 元'))
@@ -291,11 +299,13 @@ function climbBack(state, save) {
     state.recovered = (10000 - fall * fall) / 100
     render()
     save()
+    keepInView(summary)
   }, 'secondary')
   const back = artAction('涨回 100 元', () => {
     state.recovered = 100
     render()
     save()
+    keepInView(summary)
   }, 'secondary')
   const shortcuts = el('div','art-actions')
   shortcuts.append(same,back)
@@ -346,7 +356,7 @@ function climbBack(state, save) {
     const now = bounded(state.recovered, rest, rest, 110)
     const change = recoveryPercent(rest, now)
     choices.sync(levels.indexOf(fall))
-    span.textContent = '从 ' + yuan(rest) + ' 涨到 ' + money(now, Number.isInteger(now) ? 0 : 1) + ' 元'
+    span.textContent = '从 ' + yuan(rest) + '涨到 ' + money(now, Number.isInteger(now) ? 0 : 1) + ' 元'
     feedback.textContent = now >= 100 ? (now === 100 ? '回到 100 元了' : '超过 100 元了') :
       '回到 100 元还差 ' + money(100 - now, Number.isInteger(now) ? 0 : 1) + ' 元'
     setNumber(reading, change, {unit: '%', digits: Number.isInteger(change) ? 0 : 1})

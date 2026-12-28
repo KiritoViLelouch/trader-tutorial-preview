@@ -1,4 +1,5 @@
-import {el,link} from './dom.js'
+import {el,link,keepInView} from './dom.js'
+import {responses} from './responses.js'
 import {db,save} from './store.js'
 import {independent,predict} from './assessment.js'
 import {money,ledger,range,tone} from './widgets.js'
@@ -22,10 +23,10 @@ const same = [
 
 const differences = [
   {name:'一次买多少',a:'100 股或其整数倍',u:'1 股起',aId:'A5',uId:'U4'},
-  {name:'当天买，当天卖',a:'不能',u:'可以',aId:'A3',uId:'U4'},
+  {name:'当天买，当天卖',a:'不能',u:'用到账款付清后可试卖，先看账户规则',aId:'A3',uId:'U4',uPart:2},
   {name:'一天最多跌多少',a:'通常 10%',u:'没有固定的每日上限',aId:'A4',uId:'U3'},
   {name:'跌得很快',a:'到最低价还能排队',u:'最低卖价碰到下边，卖单 15 秒没清完，个股先停 5 分钟',aId:'A4',uId:'U3',uPart:2},
-  {name:'卖出时的税费',a:'印花税 0.05%',u:'没有印花税，有小额监管费',aId:'A5',uId:'U4'},
+  {name:'卖出时的税费',a:'印花税 0.05%',u:'没有印花税，有小额监管费',aId:'A5',aPart:4,uId:'U4',uPart:4,uLabel:'U4 查卖款交付'},
   {name:'正常交易',a:'9:30–11:30、13:00–15:00',u:'美东时间 9:30–16:00',aId:'A2',uId:'U2'},
   {name:'常见颜色',a:'红涨绿跌',u:'绿涨红跌'}
 ]
@@ -57,18 +58,19 @@ function tables() {
     header.append(head)
   }
   const body = table.createTBody()
-  for (const {name,a,u,aId,uId,uPart} of differences) {
+  for (const {name,a,u,aId,uId,aPart,uPart,uLabel} of differences) {
     const row = body.insertRow()
     const subject = el('th','',name)
     subject.scope = 'row'
     row.append(subject)
-    for (const item of [{copy:a,id:aId},{copy:u,id:uId,part:uPart}]) {
+    for (const item of [{copy:a,id:aId,part:aPart},{copy:u,id:uId,part:uPart,label:uLabel}]) {
       const cell = row.insertCell()
       cell.append(el('div','',item.copy))
-      if (item.id) cell.append(destination(item.id,item.id,item.part))
+      if (item.id) cell.append(destination(item.id,item.label ?? item.id,item.part))
     }
   }
   different.append(table,el('p','note','A 股以沪深主板为例，新股刚上市的前 5 个交易日另算。表中列常规交易时间。美股能否只买一股的一部分，要看你的券商。美股卖出时还有小额监管费，这次模拟忽略了这笔钱。'))
+  different.append(destination('U5','隔夜跳过了卖价？去美股第 5 章比较两张单'))
   group.append(common,different)
   return group
 }
@@ -140,13 +142,16 @@ export function forkPage(record) {
   const h1 = el('h1')
   h1.append('同一笔买卖，',el('span','','走两个市场'))
   heading.append(h1,el('p','lead',compare.intro),el('p','note','模拟数据 · ' + lesson.scene))
+  if (db.reviewTrip?.from==='learn/A1/1') {
+    const quantity = differences.find(row=>row.name==='一次买多少')
+    heading.prepend(el('p','bench-formula quantity-review',
+      '一次买多少？沪深主板 '+quantity.a+'，美股 '+quantity.u+'。'))
+  }
   const race = el('div','fork-stage')
   const main = el('section','fork-setup')
   const recall = el('details','recall')
   recall.append(el('summary','','开始前，先回想一下'),predict(compare.recall,'recall',record,'recall'))
-  const guess = predict(lesson.guess,'guess',record)
-  const result = el('p','race-verdict note')
-  result.setAttribute('role','status')
+  const guess = predict(lesson.guess,'guess',record,'guess',responses.compare[1])
   const log = el('div','fork-history')
   const receiptBox = el('section','fork-receipt')
   const fee = range({
@@ -159,13 +164,11 @@ export function forkPage(record) {
   const stage = el('div','lab')
   stage.append(raceArt(state,save,update))
   guess.addEventListener('change',update)
-  main.append(recall,guess,result,el('p','instruction',lesson.action),stage,
+  main.append(recall,guess,el('p','instruction',lesson.action),stage,
     el('p','note','第一步试买 1 股，不扣钱。第二步才各买 100 股。帮你买卖的机构叫券商，每笔收多少以它的收费表为准。这里先设每笔收 5 元或 5 美元。A 股卖出另扣一笔税，叫印花税，按卖出金额的 0.05% 算。其余费用暂时忽略。'),
     settings)
   function update() {
     const frame = raceFrame(state)
-    result.textContent = frame.step < 4 || record.guess == null ? '' :
-      (record.guess === String(lesson.guess.answer) ? '猜对了。' : '看看两条线。') + lesson.guess.why
     log.replaceChildren(logBook(frame))
     receiptBox.hidden = frame.step < 6
     if (receiptBox.hidden) return
@@ -181,21 +184,23 @@ export function forkPage(record) {
   const why = el('details','reason')
   why.append(el('summary','','为什么会这样？'),el('p','',lesson.why))
   const branches = el('nav','section-nav')
-  for (const {id,title} of [{id:'A4',title:'先学 A 股'},{id:'U3',title:'先学美股'}]) {
+  for (const {id,title} of [{id:'A1',title:'先学 A 股'},{id:'U1',title:'先学美股'}]) {
     const ready = available(id)
     branches.append(link(ready ? studyPath(id,1) : 'map/' + id, ready ? title : title.slice(2) + '目录','button-primary'))
   }
   after.append(why,references('compare'),independent(lesson.exercise,record),
     link('exam/compare','分岔口小考 →','text-link'),branches)
   const table = tables()
+  fee.node.addEventListener('change',()=>keepInView(receiptBox))
+  fee.node.addEventListener('click',()=>keepInView(receiptBox))
   function unlock() {
     const waiting = record.guess == null
-    for (const child of [stage,log,table,after,settings,...main.querySelectorAll('.instruction,.note:not(.race-verdict)')]) {
+    for (const child of [stage,log,table,after,settings,...main.querySelectorAll('.instruction,.note')]) {
       if (child instanceof HTMLElement) child.hidden = waiting
     }
     receiptBox.hidden = waiting || raceFrame(state).step < 6
   }
-  guess.addEventListener('change',unlock)
+  guess.addEventListener('change',()=>{ unlock(); keepInView(guess) })
   unlock()
   page.append(heading,race,table,after)
   return page

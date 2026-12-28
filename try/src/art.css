@@ -433,7 +433,6 @@ button.art-square-dark:focus-visible { outline-color: var(--surface); }
 .art-vignette-actions:empty { display: none; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .art-listing-answer:not([hidden]) { animation: art-answer-appear 160ms ease-out; }
   @keyframes art-answer-appear {
     from { opacity: 0; transform: translateY(-3px); }
     to { opacity: 1; transform: translateY(0); }

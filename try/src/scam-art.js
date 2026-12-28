@@ -1,4 +1,4 @@
-import {button, el} from './dom.js'
+import {button, el, keepInView} from './dom.js'
 import {artChoices, live} from './stock-art.js'
 
 /** @typedef {{label:string, text:string, warning:boolean, explanation:string}} Clue */
@@ -44,6 +44,7 @@ export function scamArt(state, save, panels) {
     state.scamSeen = {...state.scamSeen, [panelIndex]: [...new Set([...seen(panelIndex), clueIndex])]}
     state.scamLast = {...state.scamLast, [panelIndex]: clueIndex}
     render()
+    keepInView(feedback)
     save()
   }
 
@@ -61,6 +62,9 @@ export function scamArt(state, save, panels) {
     }
     const last = state.scamLast?.[active]
     const clue = Number.isInteger(last) ? panels[active].clues[last] : null
+    // 反馈跟着刚才点的那句话走，长段解释也不用到列表底找。
+    if (clue) layout[active].entries[last].row.after(feedback)
+    else card.append(feedback)
     feedback.textContent = clue ? clue.label + ' · ' + clue.explanation : '点一行你想核对的内容。'
   }
 

@@ -185,3 +185,16 @@
     --reader-end: 12px;
   }
 }
+
+/* 甲、乙各占一行，按成交次序对齐。 */
+.lesson:has(.candle-editor) .scene {
+  white-space: pre-line;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+@media (max-width: 40rem) {
+  .lesson:has(.candle-editor) :is(.bench-formula,.bench-result,.recall .feedback,.independent .feedback) {
+    line-height: 1.4;
+  }
+}

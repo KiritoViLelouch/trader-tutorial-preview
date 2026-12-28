@@ -1,5 +1,8 @@
+import {isUsTrial,chapterNote} from './us-trial.js'
+import {trial,isTrial,isObservation} from './entry-math.js'
 import {revisit} from './revisit.js'
-import {el, link, button, jump} from './dom.js'
+import {el, link, button, jump, keepInView} from './dom.js'
+import {drawReply} from './response-art.js'
 import {settlement} from './dialog.js'
 import {db, save} from './store.js'
 import {radioOptions, numericInput, signedEntry, textInput} from './widgets.js'
@@ -19,9 +22,10 @@ export function answerField(task, name, value, change, compact = false, column =
   const field = el('div', 'number-task')
   const {node, input} = numericInput(column || '你的答案', task.unit, name)
   input.value = value ?? ''
-  input.setAttribute('aria-label',(column || task.prompt) + ' 单位' + task.unit)
+  if (task.words) input.inputMode = 'text'
+  input.setAttribute('aria-label',(column || task.prompt) + (task.words?' '+task.words.join('或'):' 单位' + task.unit))
   input.oninput = () => change(input.value)
-  if (column) return node
+  if (column) return task.signed ? signedEntry(node,input) : node
   field.append(el('p','',task.prompt),el('p','note',task.hint))
   if (task.hint?.includes('负数')) {
     field.classList.add('signed-task')
@@ -33,47 +37,71 @@ export function answerField(task, name, value, change, compact = false, column =
 }
 
 /** @param {import('./tasks.js').Task} task @param {string} name
- * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key */
-export function predict(task, name, record, key = 'guess') {
-  const box = el('div', key === 'guess' ? 'predict short-options' : 'predict')
-  const message = el('p','feedback')
+ * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key
+ * @param {Record<string,import('./response-art.js').Reply>} [replies]
+ * @param {()=>boolean} [pending] */
+export function predict(task, name, record, key = 'guess', replies, pending) {
+  const box = el('div',key==='guess' ? 'predict short-options' : 'predict')
+  const message = el('div',key==='guess'?'reply':'feedback')
   message.setAttribute('role','status')
-  const update = value => {
+  message.setAttribute('aria-live','polite')
+  message.setAttribute('aria-atomic','true')
+  function answer(value,fresh) {
+    const label = task.options?.[Number(value)]
+    const response = replies?.[label]
+    if (pending?.()) {
+      message.textContent = '先押着，做完再看'
+    } else if (response) {
+      drawReply(message,response,Number(value)===task.answer,fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    } else message.textContent = feedback(task,value).text
+  }
+  const field = answerField(task,name,record[key],value=>{
     record[key] = value
-    message.textContent = key === 'guess' ? '记下了。动手试试，看看猜得对不对。' : feedback(task,value).text
     save()
-  }
-  const reply = el('div','reply')
-  reply.setAttribute('role','status')
-  box.append(answerField(task,name,record[key],value=>{ update(value); answer(value,true) },true),message)
-  if (key === 'guess' && task.replies) box.append(reply)
-  function answer(value,fresh = false) {
-    const r = task.replies?.[value]
-    if (!r || key !== 'guess') return
-    const good = Number(value) === task.answer
-    for (const input of box.querySelectorAll('.widget-option-input')) {
-      const row = input.closest('.widget-option')
-      row.classList.toggle('right',input.checked && good)
-      row.classList.toggle('wrong',input.checked && !good)
-    }
-    const scene = el('div','reply-scene')
-    scene.append(el('small','',r.act))
-    if (r.blocks) {
-      const line = el('div','reply-blocks')
-      r.blocks.forEach(([text,ok])=>line.append(el('span',ok ? 'ok' : 'no',text)))
-      scene.append(line)
-    } else scene.append(el('b','',r.shows[0]),el('span','',r.shows[1]))
-    const say = el('p','reply-say')
-    say.append(el('i',good ? 'ok' : 'no',good ? '✓' : '✗'),el('strong','',r.say),r.because)
-    reply.replaceChildren(scene,say)
-    reply.classList.toggle('fresh',fresh)
-    if (fresh) requestAnimationFrame(()=>reply.scrollIntoView({block:'nearest',behavior:'smooth'}))
-  }
-  if (record[key] != null) queueMicrotask(()=>answer(record[key]))
-  if (record[key] != null) message.textContent = key === 'guess' ?
-    '已记下你的选择。' : feedback(task,record[key]).text
-  if (key === 'guess') message.className = 'sr-only'
+    answer(value,true)
+  },true)
+  box.append(field,message)
+  if (record[key]!=null) answer(record[key],false)
   return box
+}
+
+/** 手里先留一张未判的签。图表首次打开后在图边判，回看和改选则直接在选项下给结果。
+ * @param {import('./tasks.js').Task} task
+ * @param {import('./progress.js').SectionProgress} answers
+ * @param {Record<string,import('./response-art.js').Reply>} replies
+ * @param {boolean} opened */
+export function delayedPrediction(task,answers,replies,opened) {
+  const options = task.options ?? []
+  const badge = el('p','prediction-badge')
+  const anchor = el('div','prediction-anchor')
+  anchor.append(badge)
+  const box = predict(task,'guess',answers,'guess',replies,()=>!opened)
+  const message = /** @type {HTMLElement} */ (box.querySelector('.reply'))
+
+  function label() {
+    const i = Number(answers.guess)
+    const value = options[i]
+    anchor.hidden = !value
+    const sign = i===task.answer ? '✓ ' : '✗ '
+    badge.textContent = value ? (opened ? sign : '')+'你猜：'+value : ''
+  }
+  box.addEventListener('change',()=>{
+    if (!box.contains(message)) box.append(message)
+    label()
+  })
+  label()
+  function reveal() {
+    if (opened) return
+    opened = true
+    label()
+    const i = Number(answers.guess)
+    const reply = replies[options[i]]
+    if (!reply) return
+    anchor.append(message)
+    drawReply(message,reply,i===task.answer,!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    keepInView(anchor)
+  }
+  return {box,anchor,reveal}
 }
 
 /** @param {import('./tasks.js').Task} task
@@ -127,11 +155,13 @@ export function independent(task, record, section = record) {
         label.textContent = '已完成'
       }
     }
-    record.message = mark.text + (mark.ok ? ' 本节已完成。' : '')
+    record.message = mark.text.trimEnd() + (mark.ok ? '本节已完成。' : '')
     result.textContent = record.message
+    if (missing<0 || !more.length) keepInView(result)
     save()
   }
-  result.textContent = record.message ?? ''
+  // 旧存档里也有带空格的完成语，只修复显示。
+  result.textContent = (record.message ?? '').replace(/\s+本节已完成。$/, '本节已完成。')
   form.setAttribute('aria-label','换个数字，自己试试')
   if (more.length) {
     form.append(check,result)
@@ -148,11 +178,25 @@ export function independent(task, record, section = record) {
 // 直接指向能打开的第一节，未开放的章不生成入口。
 /** @type {Record<string,string[]>} */
 const onward = {
-  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['compare'],
-  compare:['A4','U3'], A4:['compare'], U3:['compare']
+  F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
+  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['compare']
+}
+
+/** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
+export function foundationChoices() {
+  const nav = el('nav','exam-next')
+  nav.setAttribute('aria-label','共同基础之后')
+  nav.append(link(studyPath('F9',1),'回第 9 章看分散方案','button-secondary'),
+    link('compare','去分岔口','button-secondary'),link('0','就到这里','button-secondary'))
+  return nav
 }
 
 function nextSteps(id) {
+  if (id==='F17') {
+    const choices = foundationChoices()
+    if (!stageReview(db,id).passed) choices.prepend(link(storyPath(id),'核对第 6 阶段综合任务 →','text-link'))
+    return choices
+  }
   const nav = el('nav','exam-next')
   nav.setAttribute('aria-label','接着学')
   if (id==='F11/1') {
@@ -162,7 +206,11 @@ function nextSteps(id) {
     return nav
   }
   const task = stageReview(db,id)
-  if (task && !task.passed) {
+  if (id==='A8') {
+    nav.append(el('p','','你有 3,000 元模拟资金，试着过三个交易日。每天最多看五眼，也可以不买不卖。'),
+      el('p','note','模拟数据 · 试算 · 约 3 至 5 分钟。换组、重来都不影响练习账户。'),
+      link(storyPath(id),task.passed?'回看三天演练 →':db.watchDrill?'继续三天演练 →':'开始三天演练 →','button-primary'))
+  } else if (task && !task.passed) {
     nav.append(link(storyPath(id),'接着核对'+task.label+' →','text-link'))
   }
   for (const target of onward[id] ?? []) {
@@ -170,8 +218,8 @@ function nextSteps(id) {
     const first = partsOf(target)[0]
     if (!chapter || !first) continue
     const label = target === 'compare'
-      ? (id === 'U3' ? '回分岔口，对照 A 股' : id === 'A4' ? '回分岔口，对照美股' : '去分岔口，对照两个市场')
-      : (target === 'U3' ? '美股' : target === 'A4' ? 'A 股' : '基础第 ' + target.slice(1) + ' 章') + '　' + chapter.title
+      ? (id.startsWith('U') ? '回分岔口，对照 A 股' : id.startsWith('A') ? '回分岔口，对照美股' : '去分岔口，对照两个市场')
+      : (target.startsWith('U') ? '美股第 '+target.slice(1)+' 章' : target.startsWith('A') ? 'A 股第 '+target.slice(1)+' 章' : '基础第 ' + target.slice(1) + ' 章') + '　' + chapter.title
     nav.append(link(studyPath(target,first),label + ' →','button-secondary'))
   }
   nav.append(link('map','回到课程地图','text-link'))
@@ -183,7 +231,7 @@ export function exam(chapter,book) {
   const {id} = chapter
   const title = chapter.title + (book.label ? ' · '+book.label : '')
   const unit = bookUnit(book)
-  if (book.label) rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
+  if (book.label || (isTrial(id) && !isObservation(id))) rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
   const questions = paperQuestions(chapter,book)
   const tasks = questions.map(item => item.quiz)
   db.papers ??= {}
@@ -302,7 +350,7 @@ export function exam(chapter,book) {
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
       review.append(el('p','',gradeQuestion(task,mark).text),
-        /^F(?:9|1[0-5])$/.test(id) ?
+        (/^F(?:9|1[0-7])$/.test(id) || isTrial(id) || isUsTrial(id)) ?
           revisit({id,part:questions[i].part,label:'回看这一节'},'第 '+id.slice(1)+' 章小考') :
           link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
       notes.append(review)
@@ -323,12 +371,45 @@ export function exam(chapter,book) {
       extra.append(reveal)
       page.append(extra)
     }
+    if (unit.reflectionPoints) {
+      const points = unit.reflectionPoints
+      const group = el('div','self-check')
+      group.setAttribute('role','group')
+      group.setAttribute('aria-label','逐项核对开放题')
+      const outcome = el('p','feedback')
+      outcome.setAttribute('role','status')
+      const checks = attempt.selfCheck ??= points.map(()=>false)
+      function report() {
+        const left = points.filter((_,i)=>!checks[i]).length
+        outcome.textContent = left ? '还有 '+left+' 项，请对照自己的回答。' :
+          fails ? '已经自查，接着重做错题。' : stageReview(db,id)?.passed ?
+            '本章过关。客观题全对，已自查，也核对过章末情景。' : '已自查，去核对章末情景。'
+      }
+      points.forEach((label,i)=>{
+        const item = button('',()=>{
+          checks[i] = !checks[i]
+          sync()
+          report()
+          save()
+        },'button-secondary')
+        function sync() {
+          item.textContent = (checks[i]?'✓ ':'○ ')+label
+          item.setAttribute('aria-pressed',String(checks[i]))
+        }
+        sync()
+        group.append(item)
+      })
+      report()
+      page.append(el('h3','','我已逐项核对'),group,outcome)
+    }
     page.append(button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(book.key))
   }
 
   function refresh() {
     save()
     page.replaceChildren()
+    if (isUsTrial(id)) page.append(el('p','note',chapterNote(id)+'。只写题中人物的情况，不填真实资料。'))
+    if (isTrial(id)) page.append(el('p','note',trial+' · 只写题中人物的情况，不填真实资料。'))
     if (paper.submitted) showReport()
     else showForm()
     if (page.isConnected) jump(page)

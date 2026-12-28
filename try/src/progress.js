@@ -1,9 +1,12 @@
+import {drillPassed} from './watch-drill.js'
+import {isUsTrial} from './us-trial.js'
+import {isTrial} from './entry-math.js'
 import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey} from './catalog.js'
 
 /**
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
- * @typedef {{guess?:string, value?:number, draft?:string, message?:string, done?:boolean,
+ * @typedef {{guess?:string, guessOpen?:boolean, value?:number, draft?:string, message?:string, done?:boolean,
  *   otherDrafts?:string[], turn?:number, recall?:string, note?:string, art?:Record<string,any>,
  *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
@@ -39,10 +42,10 @@ export function validPlace(place) {
   return Number.isInteger(place?.part) && !!findChapter(place.id)?.sections[place.part - 1]
 }
 
-/** 章末情景和末节共用一份存档。分篇时，篇号只用在情景、试卷和续读。 */
+/** 通常章末情景和末节共用一份存档。A8 单独保存三天流水。分篇时，篇号只用在情景、试卷和续读。 */
 export function storyPath(key) {
   const book = volumeByKey(key)
-  return book && book.id.startsWith('F') && findChapter(book.id)?.sections.length ? 'story/' + key : ''
+  return book && (book.id.startsWith('F') || isTrial(book.id) || isUsTrial(book.id)) && findChapter(book.id)?.sections.length ? 'story/' + key : ''
 }
 
 /** @param {Place} place */
@@ -77,12 +80,26 @@ export function resume(db, id, book = null) {
 export function stageReview(db,id) {
   const chapter = findChapter(id)
   if (!chapter?.task || !storyPath(id)) return null
+  if (id==='A8') return {label:chapter.task,passed:drillPassed(db.watchDrill)}
   const part = readingOrder(chapter).at(-1)
   if (!part || !chapter.sections[part-1]) return null
   /** @type {Record<string,import('./story-end.js').Review>} */
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
+  const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
+  if (id==='A9') {
+    // 乙组，周收低于周开，月末周一却是长下影阳线。只核标题和比较起点。
+    const tickets=routes.filter(route=>/^[01]\/[01]\/[01]\/[01]\/[01]$/.test(route))
+    const passed=['1/0/1/','1/1/0/'].every(prefix=>tickets.some(key=>key.startsWith(prefix))) &&
+      ['0','1'].every(mode=>tickets.some(key=>key.split('/')[3]===mode))
+    return {label:chapter.task,passed}
+  }
   return {
     label:chapter.task,
-    passed:Object.values(reviews).some(review=>review?.passed===true)
+    passed:Object.entries(reviews).some(([route,review])=>{
+      if (review?.passed!==true) return false
+      if (id!=='A7') return true
+      // 组别、第二笔和下午小票都相同，只有最后的比较对象不同。
+      return /^[01]\/[01]\/[01]\/0$/.test(route) && reviews[route.slice(0,-1)+'1']?.passed===true
+    })
   }
 }

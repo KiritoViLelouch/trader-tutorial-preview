@@ -1,0 +1,68 @@
+import {weekReplies} from './week-response.js'
+import {watchReplies} from './watch-response.js'
+import {intradayReplies} from './intraday-response.js'
+import {quotesReplies} from './quotes-response.js'
+import {triggerReplies} from './trigger-response.js'
+import {settleReplies} from './settle-response.js'
+import {marketReplies} from './market-response.js'
+import {accessReplies} from './access-response.js'
+import {chargesReplies} from './response-charges.js'
+import {resaleReplies} from './response-resale.js'
+import {sessionReplies} from './response-session.js'
+import {moneyReplies} from './response-money.js'
+import {teaReplies} from './response-tea.js'
+import {priceReplies} from './response-price.js'
+import {returnsReplies} from './response-returns.js'
+import {ordersReplies} from './response-orders.js'
+import {costsReplies} from './response-costs.js'
+import {riskReplies} from './response-risk.js'
+import {fallReplies} from './response-fall.js'
+import {basketReplies} from './response-basket.js'
+import {timingReplies} from './response-timing.js'
+import {companyReplies} from './response-company.js'
+import {forkReplies} from './response-fork.js'
+import {pricingReplies} from './response-pricing.js'
+import {economyReplies} from './response-economy.js'
+import {dailyReplies} from './response-daily.js'
+import {levelsReplies} from './response-levels.js'
+import {habitsReplies} from './response-habits.js'
+import {methodsReplies} from './response-methods.js'
+import {chinaReplies} from './response-china.js'
+import {usReplies} from './response-us.js'
+import {entryReplies} from './response-entry.js'
+
+/** @type {Record<string,import('./response-scenes.js').ChapterReplies>} */
+export const responses = {
+  F1:moneyReplies,
+  F2:teaReplies,
+  F3:priceReplies,
+  F4:returnsReplies,
+  F5:ordersReplies,
+  F6:costsReplies,
+  F7:riskReplies,
+  F8:fallReplies,
+  F9:basketReplies,
+  F10:timingReplies,
+  F11:companyReplies,
+  compare:forkReplies,
+  F12:pricingReplies,
+  F13:economyReplies,
+  F14:dailyReplies,
+  F15:levelsReplies,
+  F16:habitsReplies,
+  F17:methodsReplies,
+  A4:chinaReplies,
+  U1:accessReplies,
+  U2:marketReplies,
+  U4:settleReplies,
+  U5:triggerReplies,
+  U3:usReplies,
+  A1:entryReplies,
+  A2:sessionReplies,
+  A3:resaleReplies,
+  A6:quotesReplies,
+  A7:intradayReplies,
+  A8:watchReplies,
+  A9:weekReplies,
+  A5:chargesReplies
+}

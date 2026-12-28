@@ -1,3 +1,4 @@
+import {isTrial} from './entry-math.js'
 import {el, link} from './dom.js'
 import {svg, money} from './widgets.js'
 import {catalog, openChapters, findChapter, studyPath, volumeFor} from './catalog.js'
@@ -37,6 +38,7 @@ export function refreshBar() {
     const inStory = story && story.getBoundingClientRect().top < pane.getBoundingClientRect().top + pane.clientHeight / 2
     account = inStory ? storyBalance(db,id) : lessonBalance(db,id,part)
   }
+  if (isTrial(id) && ['learn','chapter','exam'].includes(route)) account = lessonBalance(db,id,part)
   if (!Number.isFinite(account?.now) || !Number.isFinite(account.start) || account.start < 0) account = {start:1000,now:1000}
   const {now,start,day,floor,unit = '元', note} = account
   const {ratio,tone} = barStyle(account)

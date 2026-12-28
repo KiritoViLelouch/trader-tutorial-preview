@@ -1,4 +1,30 @@
-import {el, link, jump} from './dom.js'
+import {lookup} from './candle-book.js'
+import {foldAnswered} from './chart-tools.js'
+import {weekQuestion} from './week-response.js'
+import {weekLab} from './week-art.js'
+import {watchStory} from './watch-story.js'
+import {watchLab} from './watch-art.js'
+import {intradayLab} from './intraday-art.js'
+import {quotesLab} from './quotes-art.js'
+import {triggerLab} from './trigger-art.js'
+import {settleLab} from './settle-art.js'
+import {marketLab} from './market-art.js'
+import {isUsTrial,chapterNote} from './us-trial.js'
+import {accessLab} from './access-art.js'
+import {chargesLab,roundingDetails} from './charges-art.js'
+import {resaleLab} from './resale-art.js'
+import {sessionLab} from './session-art.js'
+import {entryLab} from './entry-art.js'
+import {trial,initialAccount,isTrial,isObservation} from './entry-math.js'
+import {responses} from './responses.js'
+import {addReceipts} from './drop-art.js'
+import {sortReceipts} from './net-art.js'
+import {compareReplays} from './replay-art.js'
+import {tryMany} from './forecast-art.js'
+import {compareReport} from './report-art.js'
+import {checkNext} from './self-art.js'
+import {scoreSheet} from './score-sheet.js'
+import {el, link, jump, keepInView} from './dom.js'
 import {db, save, snapshot} from './store.js'
 import {chapterPage, historyPage} from './outline.js'
 import {forkPage} from './fork.js'
@@ -7,12 +33,15 @@ import {findChapter, studyPath, volumeFor, volumeByKey} from './catalog.js'
 import {progress, oldPath, restoreTools, storyPath, rememberPlace} from './progress.js'
 import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
 import {units, available, bookUnit, partsOf} from './units.js'
-import {exam, predict, independent} from './assessment.js'
-import {feedback} from './tasks.js'
+import {exam, predict, delayedPrediction, independent} from './assessment.js'
 import {endings} from './ending.js'
 import {decisionSheet} from './decision.js'
 import {vignette} from './story-end.js'
 import {pricingArt} from './pricing-art.js'
+import {pauseOrder} from './impulse-art.js'
+import {compareWaiting} from './waiting-art.js'
+import {traceMessages} from './crowd-art.js'
+import {diaryArt} from './diary-art.js'
 import {moveWindow} from './rolling-art.js'
 import {compareLevel} from './level-art.js'
 import {drawLevels} from './pivot-art.js'
@@ -48,6 +77,7 @@ import {toolbox} from './workshop.js'
 import {applyPalette, bindMenu, openMenu} from './menu.js'
 import {home, refreshBar} from './hud.js'
 import {startSky, sceneChanged} from './sky.js'
+import {startMusic} from './music.js'
 import {showWindow, remember, restore} from './window.js'
 
 const main = document.getElementById('page')
@@ -76,6 +106,10 @@ function settings() {
 function activity(lesson, record, part, id) {
   const spec = lesson.activity
   if (typeof spec === 'function') return spec(record.art ??= {},save)
+  if (spec === 'access') return accessLab(part,record.art ??= {},save)
+  if (spec === 'market') return marketLab(part,record.art ??= {},save)
+  if (spec === 'settle') return settleLab(part,record.art ??= {},save)
+  if (spec === 'trigger') return triggerLab(part,record.art ??= {},save)
   if (spec === 'race') return forkPage(record)
   if (spec === 'scam') return scamArt(record.art ??= {},save,scamPanels)
   if (spec === 'envelopes') return envelopesArt(record.art ??= {},save)
@@ -93,6 +127,15 @@ function activity(lesson, record, part, id) {
   if (spec === 'expectation') return expectationArt(record.art ??= {},save,news)
   if (spec === 'wholeCompany') return wholeCompany(record.art ??= {},save)
   if (spec === 'pricing') return pricingArt[part](record.art ??= {},save)
+  if (spec === 'methods') {
+    if (part===6) return checkNext(record.art ??= {},save,db.study?.['F16/4']?.art?.diary)
+    const lab = {1:addReceipts,2:sortReceipts,3:compareReplays,4:tryMany,5:compareReport}
+    return lab[part](record.art ??= {},save)
+  }
+  if (spec === 'habits') {
+    const lab = {1:pauseOrder,2:compareWaiting,3:traceMessages,4:diaryArt}
+    return lab[part](record.art ??= {},save)
+  }
   if (spec === 'lines') {
     const lab = {1:moveWindow,2:compareLevel,3:drawLevels,4:testEvidence}
     return lab[part](record.art ??= {},save)
@@ -102,6 +145,14 @@ function activity(lesson, record, part, id) {
   if (spec === 'company') return companyArt[part](record.art ??= {},save)
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
+  if (spec === 'entry') return entryLab[part](record.art ??= {},save)
+  if (spec === 'quotes') return quotesLab[part](record.art ??= {},save)
+  if (spec === 'intraday') return intradayLab[part](record.art ??= {},save)
+  if (spec === 'watch') return watchLab[part](record.art ??= {},save)
+  if (spec === 'week') return weekLab[part](record.art ??= {},save)
+  if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
+  if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
+  if (spec === 'session') return sessionLab[part](record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
   if (spec === 'china') return chinaArt(part,record.art ??= {},save)
   if (spec === 'pnl') return pnlArt(part,record.art ??= {},save)
@@ -127,11 +178,22 @@ function readSection(chapter, part) {
   const lesson = unit.parts[part]
   const record = progress(db,id,part)
   const answers = answerRecord(db,id,part,record)
+  // 旧版奶茶题在股东权利清单的第 0 行，原值 1 表示“能”。
+  if (id==='F2' && part===4 && answers.guess==null && [0,1].includes(record.art?.can?.[0])) {
+    answers.guess = String(1-record.art.can[0])
+  }
+  if (lesson.activity==='expectation' && answers.guess==null) {
+    const old = record.art?.expectationGuesses?.[0]
+    if (Number.isInteger(old) && lesson.guess.options[old]) answers.guess = String(old)
+  }
   const trip = db.reviewTrip
   if (!trip) rememberPlace(db,{id,part})
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
+  const sketch = id==='A9'?weekQuestion(part):null
+  const chartLesson = /^A(?:9|10|11|12)$/.test(id)
+  if (chartLesson) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
   if (first) {
@@ -142,28 +204,33 @@ function readSection(chapter, part) {
     if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
     else intro.append(recall)
   }
-  if (lesson.remember) {
-    const bridge = el('p','bridge',lesson.remember)
+  if (lesson.remember || lesson.related) {
+    const bridge = el('p','bridge',lesson.remember ?? '')
     for (const target of [lesson.review,lesson.related]) {
       if (target) bridge.append(' ',revisit(target,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
     }
+    if (chartLesson) bridge.append(' ',lookup(db.chartLookup ??= {},save))
     intro.append(bridge)
   }
   intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
     el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  if (lesson.condition) intro.append(el('p','bench-formula',lesson.condition))
+  if (sketch) intro.append(sketch)
+  const replies = responses[id]?.[part]
   const instruction = el('p','instruction',lesson.action)
   const lab = el('div','lab')
   const outcome = el('div','measure outcome')
   const reason = el('details','reason')
-  const verdict = el('strong')
-  const explanation = el('p')
-  reason.append(el('summary','',lesson.remember ? '看完，核对刚才的猜想' : '看原因'),verdict,explanation,el('p','why',lesson.why))
+  reason.append(el('summary','','动手后，记住这一点'),el('p','why',lesson.why))
   let finalCase
   function updateReason() {
-    // 先猜，再展示算式和账户结果。四个自带猜题的控件自行分步揭晓。
-    const waiting = !lesson.integratedGuess && answers.guess == null
+    // 早期的作品卡和感受选择没有单独的开头题，续读时仍能直接看已做的部分。
+    const continuing = (lesson.activity==='listing' && Object.keys(record.art?.listing ?? {}).length>0) ||
+      (lesson.activity==='reaction' && record.art?.thought!=null)
+    const waiting = answers.guess == null && !continuing
     instruction.hidden = lab.hidden = outcome.hidden = waiting
     if (finalCase) finalCase.hidden = waiting
+    if (sketch) sketch.hidden = !waiting
     if (waiting) return
     if (lesson.remember) {
       outcome.hidden = !record.tried
@@ -172,38 +239,42 @@ function readSection(chapter, part) {
     if (lesson.activity === 'listing') {
       outcome.hidden = Object.keys(record.art?.listing ?? {}).length < works.length
     } else if (id === 'F2' && part === 4) {
-      outcome.hidden = Object.keys(record.art?.can ?? {}).length < 5
+      outcome.hidden = ![1,2,3,4].every(i=>record.art?.can?.[i]!=null)
     } else if (lesson.activity === 'reaction') {
       outcome.hidden = record.art?.later == null
     }
     if (lesson.activity === 'expectation') {
       const art = record.art
-      outcome.hidden = !art?.expectationRevealed?.[art?.expectationVariant ?? 0]
+      outcome.hidden = art?.expectationVariant===1 && !art.expectationRevealed?.[1]
       // 先留出比较两个数的机会，由读者自己点开原因。
       reason.open = false
       return
     }
-    if (!lesson.integratedGuess && answers.guess != null) {
-      const mark = feedback(lesson.guess,answers.guess)
-      verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
-      explanation.textContent = lesson.guess.why
-    }
-    if (record.tried && !lesson.integratedGuess) reason.open = true
+    if (record.tried) reason.open = true
   }
-  if (!lesson.integratedGuess) {
-    const guess = predict(lesson.guess,'guess',answers)
-    guess.addEventListener('change',() => { updateReason(); refreshBar() })
-    intro.append(guess)
-  }
+  const held = lesson.revealAtResult
+    ? delayedPrediction(lesson.guess,answers,replies,!!record.art?.tried)
+    : null
+  const guess = held?.box ?? predict(lesson.guess,'guess',answers,'guess',replies)
+  guess.addEventListener('change',() => {
+    updateReason()
+    refreshBar()
+    keepInView(guess)
+  })
+  intro.append(guess)
+  const foldGuess = chartLesson ? foldAnswered(intro,guess,lab,record,lesson.guess,save) : null
   intro.append(instruction)
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
   lab.append(activity(lesson,record,part,id))
+  if (held) lab.querySelector('.bench-result').after(held.anchor)
   function tried() {
     if (document.querySelector('.trade[open]')) return
     refreshBar()
     if (lesson.remember) {
       if (!record.art?.tried) return
+      foldGuess?.()
+      held?.reveal()
       if (record.tried) {
         reason.hidden = !!record.art.filling
         return
@@ -251,7 +322,7 @@ function readSection(chapter, part) {
   const index = parts.indexOf(part)
   const next = parts[index+1]
   const previous = parts[index-1]
-  const ending = storyPath(book.key)
+  const ending = id==='A8' ? '' : storyPath(book.key)
   if (!next && endings[id] && !ending) {
     page.append(outcome)
     finalCase = el('section','vignette')
@@ -289,15 +360,19 @@ function readStory(chapter,book) {
   const {id,title} = chapter
   const part = book.parts.at(-1)
   const record = progress(db,id,part)
-  rememberPlace(db,{id,part,story:true})
+  // 试算可随时从目录重开并续做，不挪动读课文的书签。
+  if (!isUsTrial(id) && !isObservation(id)) rememberPlace(db,{id,part,story:true})
   save()
   const page = el('article','vignette')
   const footer = el('nav','section-nav')
   footer.append(link(studyPath(id,part),'上一节','button-secondary'),
     link('exam/' + book.key,'做小考 →','button-primary'))
   page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
-    el('p','note','模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
-    vignette(record.ending ??= {}, save, endings[book.key]))
+    el('p','note',isUsTrial(id) ? chapterNote(id)+' · 约 3 至 5 分钟。只用题中人物的独立副本。' : id==='A1' ? trial+' · 约 3 至 5 分钟。只在纸上判断，不提交申请。' :
+      isTrial(id) ? trial+' · 约 3 至 5 分钟。换一组再试，不改变原账户。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
+    id==='F17' ? scoreSheet(record.ending ??= {},save) :
+      vignette(record.ending ??= {}, save, endings[book.key]))
+  if (id==='A5') page.querySelector('.art-vignette-content').before(roundingDetails())
   if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
   page.append(footer)
   return page
@@ -321,6 +396,10 @@ function render() {
   const reading = route === 'learn' || route === 'compare'
   const key = chapter?.volumes ? id+'/'+number : id
   const book = chapter && volumeByKey(key)
+  if (isTrial(chapter?.id) && !isObservation(chapter.id) && !db.aShare) {
+    db.aShare = {...initialAccount}
+    save()
+  }
   const start = route === '0'
   document.body.classList.toggle('start',start)
   cover.hidden = !start
@@ -333,6 +412,7 @@ function render() {
   } else {
     let page
     if (chapter && reading && Number.isInteger(part) && units[id].parts[part]) page = readSection(chapter,part)
+    else if (chapter && route === 'story' && id==='A8') page = watchStory(db,save)
     else if (chapter && route === 'story' && book && storyPath(key) && endings[key]) page = readStory(chapter,book)
     else if (chapter && route === 'exam' && book) page = exam(chapter,book)
     else if (chapter) page = chapterPage(chapter)
@@ -340,10 +420,17 @@ function render() {
     else if (route === 'desk') page = historyPage()
     else if (route === 'settings') page = settings()
     else page = mapPage(route === 'progress')
+    if ((route==='story'||route==='exam') && /^A(?:9|10|11|12)$/.test(id) && chapter?.sections.length) {
+      const shortcuts=el('div','chart-lookup')
+      shortcuts.append(lookup(db.chartLookup ??= {},save))
+      page.prepend(shortcuts)
+    }
     main.replaceChildren(page)
     showWindow(page,chapter,part,route,book)
     main.focus({preventScroll:true})
     restore(path)
+    const quantity = page.querySelector('.quantity-review')
+    if (quantity) keepInView(quantity)
     if (route === 'map' || route === 'progress') {
       const entry = document.getElementById('entry-' + sub)
       if (entry instanceof HTMLDetailsElement) entry.open = true
@@ -360,6 +447,7 @@ upgradeFoundation(db,partsOf)
 restoreTools(db)
 bindMenu()
 startSky(openMenu)
+startMusic()
 window.addEventListener('hashchange',render)
 window.addEventListener('pagehide',event => { if (!event.persisted) remember() })
 document.addEventListener('balancechange',refreshBar)

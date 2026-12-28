@@ -1,4 +1,132 @@
-import {el} from './dom.js'
+import {isUsTrial} from './us-trial.js'
+import {isTrial} from './entry-math.js'
+import {el,button} from './dom.js'
+
+// 美股第 1 章。逐条出处与适用范围见 docs/plan/U01.md。
+const accessSources = {
+  1:[
+    {label:'八部门整治方案',url:'https://www.csrc.gov.cn/csrc/c100028/c7634326/content.shtml'},
+    {label:'证监会说明',url:'https://www.csrc.gov.cn/csrc/c100028/c7634324/content.shtml'},
+    {label:'个人外汇管理办法',url:'https://www.safe.gov.cn/safe/2006/1225/5319.html'},
+    {label:'外汇管理实施细则',url:'https://www.safe.gov.cn/safe/2007/0105/5320.html'},
+    {label:'购汇通知',url:'https://www.safe.gov.cn/safe/2021/0402/18672.html'},
+    {label:'个人购汇申请书',url:'https://www.safe.gov.cn/safe/file/file/20210402/30fab7a9646f417ca9d2f67ff4c1e5f0.pdf'},
+    {label:'有效文件目录',url:'https://www.safe.gov.cn/safe/file/file/20260805/d2d0d6ce1441436eadc8bc600eb79c43.pdf'}
+  ],
+  2:[
+    {label:'监管局查询工具',url:'https://brokercheck.finra.org/'},
+    {label:'机构报告说明',url:'https://www.finra.org/investors/investing/working-with-investment-professional/about-brokercheck'},
+    {label:'冒名警示',url:'https://www.finra.org/investors/insights/broker-imposter-scams'}
+  ],
+  3:[
+    {label:'上交所跨境基金教材',url:'https://etf.sse.com.cn/fund/learning/download/c/10055615/files/a371f469feb8445291f9ed2624fa879a.pdf'},
+    {label:'教材目录',url:'https://etf.sse.com.cn/fund/learning/'},
+    {label:'美国证监会投教说明',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-24'}
+  ],
+  4:[
+    {label:'上交所跨境基金教材',url:'https://etf.sse.com.cn/fund/learning/download/c/10055615/files/a371f469feb8445291f9ed2624fa879a.pdf'}
+  ],
+  5:[
+    {label:'个人外国身份声明表',url:'https://www.irs.gov/forms-pubs/about-form-w-8-ben'},
+    {label:'表格原件',url:'https://www.irs.gov/pub/irs-pdf/fw8ben.pdf'},
+    {label:'填写说明',url:'https://www.irs.gov/instructions/iw8ben'}
+  ]
+}
+
+// 美股第 2 章。逐条出处与适用范围见 docs/plan/U02.md。
+const marketSources = {
+  1:[
+    {label:'纽交所各市场时段',url:'https://www.nyse.com/markets/hours-calendars'},
+    {label:'纽交所提前收盘日历',url:'https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx'},
+    {label:'纳斯达克时刻表',url:'https://www.nasdaq.com/market-activity/stock-market-holiday-schedule'},
+    {label:'时区数据库',url:'https://www.iana.org/time-zones'},
+    {label:'假日日历',url:'https://info.memxtrading.com/market-hours-and-holiday-schedule/'}
+  ],
+  2:[
+    {label:'时区数据库',url:'https://www.iana.org/time-zones'},
+    {label:'假日日历',url:'https://info.memxtrading.com/market-hours-and-holiday-schedule/'}
+  ],
+  3:[
+    {label:'纽交所各市场时段',url:'https://www.nyse.com/markets/hours-calendars'},
+    {label:'纽交所提前收盘日历',url:'https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx'},
+    {label:'电子市场上线',url:'https://www.nyse.com/extended-hours-trading'},
+    {label:'圣诞节时段',url:'https://www.nyse.com/publicdocs/nyse/NYSE_Extended_Hours_Trading_FAQ.pdf'},
+    {label:'纳斯达克通知',url:'https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2026-77'},
+    {label:'纳斯达克时刻表',url:'https://www.nasdaq.com/market-activity/stock-market-holiday-schedule'},
+    {label:'交易所运行回顾',url:'https://memx.com/insights/extended-hours-activity-climbs-on-ai-volatility-mx2-options-reaches-1-7-share'},
+    {label:'各市场时刻表',url:'https://www.cboe.com/about/hours/'},
+    {label:'延长时段通知',url:'https://www.cboe.com/notices/content/?id=62709'},
+    {label:'交易系统公告',url:'https://www-api.cboe.com/us/equities/notices/data/system/2026/'},
+    {label:'交易所监管通告',url:'https://equities.24exchange.com/api/media/file/RC-2026-08.pdf'},
+    {label:'全天连接说明',url:'https://equities.24exchange.com/24x-7-switch'},
+    {label:'盘外交易说明',url:'https://www.finra.org/investors/insights/extended-hours-trading'}
+  ],
+  4:[
+    {label:'时区数据库',url:'https://www.iana.org/time-zones'},
+    {label:'纽交所各市场时段',url:'https://www.nyse.com/markets/hours-calendars'}
+  ],
+  5:[
+    {label:'盘外交易说明',url:'https://www.finra.org/investors/insights/extended-hours-trading'},
+    {label:'盘外风险提示',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/2265'}
+  ]
+}
+
+// 美股第 4 章。逐条出处与适用范围见 docs/plan/U04.md。
+const settleSources = {
+  1:[
+    {label:'美证监会碎股投教',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/fractional'},
+    {label:'碎股交易说明',url:'https://www.finra.org/investors/insights/investing-fractional-shares'}
+  ],
+  2:[
+    {label:'现金账户如何付款',url:'https://www.finra.org/investors/insights/frequent-intraday-trading'},
+    {label:'两种账户',url:'https://www.finra.org/investors/investing/investment-accounts/brokerage-accounts'}
+  ],
+  3:[
+    {label:'批准令',url:'https://www.sec.gov/files/rules/sro/finra/2026/34-105226.pdf'},
+    {label:'新规与过渡期',url:'https://www.finra.org/rules-guidance/notices/26-10'},
+    {label:'新规解释',url:'https://www.finra.org/rules-guidance/notices/26-11'},
+    {label:'日内保证金问答',url:'https://www.finra.org/investors/insights/intraday-margin-requirements'},
+    {label:'规则 4210',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/4210'}
+  ],
+  4:[
+    {label:'交收周期原文',url:'https://www.sec.gov/files/rules/final/2023/34-96930.pdf'},
+    {label:'交收执行公告',url:'https://www.sec.gov/newsroom/press-releases/2023-29'},
+    {label:'交收日顺延',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11320'},
+    {label:'实施声明',url:'https://www.dtcc.com/press-releases/2024/ici-sifma-and-dtcc-comment-on-u.s.-move-to-t1'},
+    {label:'交易日归属',url:'https://www.finra.org/investors/insights/understanding-settlement-cycles'},
+    {label:'夜盘问答',url:'https://www.nyse.com/publicdocs/nyse/NYSE_Extended_Hours_Trading_FAQ.pdf'}
+  ],
+  5:[
+    {label:'未交收款周转',url:'https://www.finra.org/investors/insights/frequent-intraday-trading'},
+    {label:'搭便车交易',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/freeriding'}
+  ]
+}
+
+// 美股第 5 章。逐条出处与适用范围见 docs/plan/U05.md。
+const triggerSources = {
+  1:[
+    {label:'止损规则 5350',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/5350'},
+    {label:'两种止损卖单',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15'}
+  ],
+  2:[
+    {label:'止损与限价',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15'},
+    {label:'剧烈波动的风险',url:'https://www.finra.org/investors/insights/stop-orders-factors-consider-during-volatile-markets'}
+  ],
+  3:[
+    {label:'移动止损',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15'},
+    {label:'跟随方式',url:'https://www.finra.org/investors/investing/investment-products/stocks/order-types'}
+  ],
+  4:[
+    {label:'当日单',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/day-order'},
+    {label:'撤销前有效单',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/good-til-cancelled-order'},
+    {label:'订单有效期',url:'https://www.finra.org/investors/investing/investment-products/stocks/order-types'}
+  ],
+  5:[
+    {label:'触发规则与例外',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/5350'},
+    {label:'触发依据',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins-15'},
+    {label:'盘外交易说明',url:'https://www.finra.org/investors/insights/extended-hours-trading'}
+  ]
+}
 
 // 链接和核实日期来自 docs/sources.md。这里不发请求，也不加载外部内容。
 const listing = [
@@ -14,6 +142,99 @@ const mainland = [
   {label:'上交所 · 交易规则第 2.4、3.1、3.3 节',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
   {label:'深交所 · 交易规则第 3.1、3.3 节',url:'https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf'}
 ]
+// A 股第 1 章只用已逐条核实的原文，适用范围见 docs/plan/A01.md。
+const broker = {label:'证监会令第 204 号 · 经纪业务与实名开户',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=c285dc2210a044e0a79b9dcbbfffb062&body='}
+const shanghai = {label:'上交所 · 交易手续与科创板条件',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'}
+const szNotice = {label:'深交所 · 交易规则发布通知',url:'https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'}
+const shenzhen = {label:'深交所 · 交易规则附件一',url:'https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf'}
+const growth = {label:'深交所 · 创业板适当性办法',url:'https://www.szse.cn/disclosure/notice/general/t20200427_576495.html'}
+const growthNote = {label:'深圳证监局 · 创业板申请条件',url:'https://www.csrc.gov.cn/shenzhen/c105614/c7427330/content.shtml'}
+const beijing = {label:'北交所 · 个人条件与风险揭示',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=d2d9b56894f740779a8b29ad66f0ccbc&body='}
+const shCode = {label:'上交所 · 股票代码示例',url:'https://www.sse.com.cn/lawandrules/guide2025/stock/jyglywznylc/zn/c/c_20261217_10841120.shtml'}
+const szCode = {label:'深交所 · 证券代码区间表',url:'https://www.szse.cn/marketServices/technicalservice/doc/P020260306733846760075.pdf'}
+const szCodePage = {label:'深交所 · 技术服务页',url:'https://www.szse.cn/marketServices/technicalservice/index.html'}
+const bjCode = {label:'北交所 · 920 号段示例',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=d165399639c348709f0a79789c8f336d&body='}
+const entrySources = {
+  1:[broker,shanghai,szNotice,shenzhen,growth],
+  2:[shCode,szCode,szCodePage,bjCode],
+  3:[growth,growthNote],
+  4:[shanghai,szNotice,shenzhen,growth,growthNote,beijing],
+}
+
+// 交易规则 2026-07-06 施行。条款随问题列在各节的原文旁。
+function tradeRules(sh,sz) {
+  return [
+    {label:'上交所 · 交易规则 '+sh,url:shanghai.url},
+    {label:'深交所 · 交易规则 '+sz,url:shenzhen.url},szNotice
+  ]
+}
+const sessionSources = {
+  1:tradeRules('2.4、3.3.1','2.3、3.3.1'),
+  2:tradeRules('3.5.2、4.1.1 至 2','3.4.3、4.2.1 至 2'),
+  3:tradeRules('3.3.1','3.3.1 至 2'),
+  4:tradeRules('3.7.1 至 8','3.6.1 至 8')
+}
+
+const clearing = {label:'中国结算 · 结算规则第十、二十二、四十六条',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=b2c9a64778d6445ebe79de37f8b1ebef&body='}
+const resaleSources = {
+  1:[...tradeRules('2.4、3.1.4、3.1.5','2.3、3.1.4、3.1.5'),clearing],
+  2:tradeRules('3.1.4','3.1.4'),
+  3:[{label:'上交所 · 交易规则 3.2.9、3.2.10、3.3.1',url:shanghai.url}],
+  4:tradeRules('3.1.4、3.1.5','3.1.4、3.1.5')
+}
+
+const brokerFees = [
+  {label:'证监发〔2002〕21 号 · 佣金第一条',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=3&secFutrsLawId=b25a17fb262742f2aea99515380cf3bb&body='},
+  {label:'证监会令第 204 号 · 第二十八条',url:broker.url}
+]
+const transferFee = {label:'中国结算 · 股票交易过户费',url:'https://www.chinaclear.cn/zdjs/gszb/202204/837e3c5031104aa099d6597ba381342a.shtml'}
+const stampTax = {label:'财政部、税务总局 · 印花税减半',url:'https://szs.mof.gov.cn/zhengcefabu/202308/t20230827_3904226.htm'}
+const feeTables = [
+  {label:'中国结算 · 上海市场收费表',url:'https://www.chinaclear.cn/zdjs/fbzyls/202611/c060a1fbd0034fdc97d7564379aae8c1/files/上海市场证券登记结算业务收费及代收税费一览表.pdf'},
+  {label:'中国结算 · 深圳市场收费表',url:'https://www.chinaclear.cn/zdjs/fbzyls/202611/4e0a5452b1c64221b72de727bcb5a6d8/files/深圳市场证券登记结算业务收费及代收税费一览表.pdf'}
+]
+const quotesSources = {
+  1:tradeRules('5.3.1','5.3.1'),
+  2:tradeRules('5.2.2','5.2.2'),
+  3:[{label:'上交所 · 交易规则 3.2.9、3.3.1、3.5.3、5.2.2',url:shanghai.url}],
+  4:tradeRules('5.2.2','5.2.2')
+}
+
+const intradaySources = {
+  1:[{label:'上交所 · 交易规则 2.4.2、5.2.2、5.3.1',url:shanghai.url}],
+  2:[{label:'上交所 · 交易规则 5.2.2',url:shanghai.url},{label:'成交量加权均价的定义',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/volume-weighted-average-price-vwap'}],
+  3:[{label:'上交所 · 交易规则 5.2.2',url:shanghai.url}],
+  4:[],
+  5:[],
+  6:[{label:'上交所 · 交易规则 5.2.2',url:shanghai.url}]
+}
+
+const weekSources = {
+  1:[{label:'StockCharts · 周期与压缩',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/what-are-charts'},
+    {label:'上交所 · 交易规则 2.4.1、3.3.13、3.3.17',url:shanghai.url}],
+  2:[{label:'StockCharts · 周期与压缩',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/what-are-charts'}],
+  3:[{label:'StockCharts · 蜡烛图的部件、位置与合并',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'}],
+  4:[{label:'StockCharts · 蜡烛图的部件、位置与合并',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'}],
+  5:[{label:'StockCharts · 蜡烛图的部件、位置与合并',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'},
+    {label:'腾讯行情 · 上证综指 2022 至 2024 年日记录',url:'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000001,day,2022-01-01,2024-12-31,750,'},
+    {label:'Chang 与 An（2019）· 第 146 至 148 页表 1 及组合检验',url:'https://www.scienpress.com/Upload/JAFB%2fVol%209_5_8.pdf'}],
+}
+
+const watchSources = {
+  1:[{label:'上交所 · 交易规则 5.2.1、11.5 第六至八项、4.1.1 至 2',url:shanghai.url}],
+  2:[{label:'上交所 · 交易规则 3.2.9 至 10、3.3.1、3.5.5',url:shanghai.url}],
+  3:[{label:'上交所 · 交易规则 2.4.2',url:shanghai.url}],
+  4:[{label:'上交所 · 交易规则 2.4.2、3.3.1、4.1.3、5.2.1',url:shanghai.url}]
+}
+
+const chargesSources = {
+  1:tradeRules('3.3.8、6.7','3.3.8'),
+  2:brokerFees,
+  3:[transferFee,...feeTables],
+  4:[stampTax,...feeTables],
+  5:[...brokerFees,transferFee,stampTax,...feeTables,{label:'上交所 · 交易规则 3.3.11',url:shanghai.url}]
+}
+
 const dailyLimits = [
   ...mainland,
   {label:'上交所 · 主板 ST、*ST 新比例',url:'https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml'},
@@ -46,6 +267,51 @@ const candlesticks = {
 
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A1') return entrySources[part] ?? []
+  if (id === 'A2') return sessionSources[part] ?? []
+  if (id === 'A3') return resaleSources[part] ?? []
+  if (id === 'U1') return accessSources[part] ?? []
+  if (id === 'U2') return marketSources[part] ?? []
+  if (id === 'U4') return settleSources[part] ?? []
+  if (id === 'U5') return triggerSources[part] ?? []
+  if (id === 'A6') return quotesSources[part] ?? []
+  if (id === 'A7') return intradaySources[part] ?? []
+  if (id === 'A8') return watchSources[part] ?? []
+  if (id === 'A9') return weekSources[part] ?? []
+  if (id === 'A5') return chargesSources[part] ?? []
+  if (id === 'F17') {
+    if (part===1) return [
+      {label:'最大回撤',url:'https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp'}
+    ]
+    if (part===2) return [
+      {label:'胜率与赢输次数',url:'https://www.investopedia.com/terms/w/win-loss-ratio.asp'},
+      {label:'盈亏比',url:'https://www.investopedia.com/terms/p/profit_loss_ratio.asp'},
+      {label:'期望值',url:'https://www.investopedia.com/terms/e/expected-value.asp'}
+    ]
+    if (part===3) return [
+      {label:'回测的做法与局限',url:'https://www.investopedia.com/terms/b/backtesting.asp'}
+    ]
+    if (part===4) return [
+      {label:'Sullivan、Timmermann、White，1999 摘要',url:'https://ideas.repec.org/a/bla/jfinan/v54y1999i5p1647-1691.html'}
+    ]
+    if (part===5) return [
+      {label:'SEC、NASAA 和 FINRA 联合提醒',url:'https://www.finra.org/investors/insights/artificial-intelligence-and-investment-fraud'}
+    ]
+    if (part===6) return [
+      {label:'模拟交易的局限',url:'https://www.investopedia.com/terms/p/papertrade.asp'},
+      {label:'美国商品交易模拟业绩披露条文 4.41(b)',url:'https://www.law.cornell.edu/cfr/text/17/4.41'},
+      {label:'Barber、Odean，2000 摘要',url:'https://ideas.repec.org/a/bla/jfinan/v55y2000i2p773-806.html'}
+    ]
+  }
+  if (id === 'F16') {
+    if (part===1 || part===3) return [
+      {label:'FINRA，社交媒体与从众',url:'https://www.finra.org/investors/insights/following-crowd-investing-and-social-media'}
+    ]
+    if (part===2) return [
+      {label:'Arkes 与 Blumer，1985 摘要',url:'https://www.sciencedirect.com/science/article/abs/pii/0749597885900494'},
+      {label:'沉没成本定义',url:'https://www.investopedia.com/terms/s/sunkcost.asp'}
+    ]
+  }
   if (id === 'F15') {
     if (part===1 || part===2) return [
       {label:'StockCharts，移动平均线',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'}
@@ -199,16 +465,34 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['F1','F9','F10','F11','F12','F13','F14','F15'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
+  const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
+  if (links) notes.append(links)
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
     target.href = url
     target.rel = 'noreferrer'
     target.target = '_blank'
     target.setAttribute('aria-label',label + '，在新窗口打开')
-    notes.append(target,el('br'))
+    if (links) links.append(target)
+    else notes.append(target,el('br'))
+  }
+  // 一张回单只查一处市场。其他夜盘的资料另翻一页，保留所有原始出处。
+  if (links && id==='U2' && part===3) {
+    const strip = el('div','bench-actions')
+    const tabs = ['时段和权限','其他场所'].map((text,i)=>button(text,()=>select(i),'button-secondary'))
+    strip.setAttribute('role','group')
+    strip.setAttribute('aria-label','按资料用途查看')
+    strip.append(...tabs)
+    const anchors = Array.from(links.querySelectorAll('a'))
+    function select(page) {
+      tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===page)))
+      anchors.forEach((link,i)=>{link.hidden = Number(i>=5 && i<anchors.length-1)!==page})
+    }
+    links.before(strip)
+    select(0)
   }
   return notes
 }

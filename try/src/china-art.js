@@ -1,6 +1,6 @@
 import {confirmTrade} from './dialog.js'
 import {sessions} from './art-math.js'
-import {el} from './dom.js'
+import {el,keepInView} from './dom.js'
 import {chart, largeNumber, money, priceTag, setNumber, svg, tone} from './widgets.js'
 import {priceBounds, queueFront, recoveryPercent, tradeDelta} from './art-math.js'
 import {artAction, artChoices, artFrame, artSquares, artStepper, bounded, live, signedWhole, whole} from './stock-art.js'
@@ -70,7 +70,8 @@ function ruler(state, save) {
   })
   const price = artStepper('今天的价', direction => choose(current() + direction * base() / 100))
   const pos = value => (50 - (value / base() - 1) * (100 / 0.75)) + '%'
-  card.append(switches.node, instructions, plot, prior.node, price.node)
+  card.append(switches.node, plot, instructions, prior.node, price.node)
+  card.addEventListener('click',()=>keepInView(instructions))
   main.append(el('p', 'widget-note', '模拟数据。适用于这些板块正常设涨跌幅限制的股票和交易日。'))
 
   function referenceIndex() {
@@ -190,6 +191,8 @@ function buyQueue(state, save) {
   }, 'text')
   controls.append(next, mine, seller)
   card.append(heading, offers, tape, meta, info, controls, reset)
+  card.addEventListener('click',()=>keepInView(info))
+  card.addEventListener('tradeconfirmed',()=>keepInView(info))
 
   function buys() { return Math.max(0, state.buys ?? 0) }
 
@@ -276,6 +279,8 @@ function sellQueue(state, save) {
     save()
   })
   card.append(entryNote, arrivals.node, status, squares, note, action)
+  card.addEventListener('click',()=>keepInView(status))
+  card.addEventListener('tradeconfirmed',()=>keepInView(status))
 
   function reset() {
     state.day = 1
@@ -350,7 +355,8 @@ function newListing(state, save) {
     render()
     save()
   })
-  card.append(top, graphic, next)
+  card.append(graphic, top, next)
+  next.addEventListener('click',()=>keepInView(top))
   main.append(el('p', 'widget-note', '模拟数据。每根柱子从前一天的收盘价画到当天收盘价。首日以前的参考价为 10.00 元。'))
 
   function render() {

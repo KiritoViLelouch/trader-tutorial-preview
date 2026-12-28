@@ -1,3 +1,5 @@
+import {isUsTrial} from './us-trial.js'
+import {trialBalance,isTrial,isObservation} from './entry-math.js'
 import {calendar,feeTimeline,paydays,splitMoney} from './timing-math.js'
 import {shopLoss,demandLoss,settleBill} from './basket-math.js'
 import {ownedLots, shareCost, shopLedger, dayPrices, sessions, overnightPrices, intradayPrices} from './art-math.js'
@@ -80,6 +82,8 @@ const gapAmounts = {
 
 /** @returns {Balance | null} */
 export function lessonBalance(db,id,part) {
+  if (isTrial(id)) return trialBalance(db.aShare)
+  if (isUsTrial(id)) return {start:1000,now:1000,unit:id==='U1' && part===3?'元':'美元',note:'试算另记，练习账户不变'}
   const record = db.study?.[id+'/'+part] ?? {}
   const a = record.art ?? {}
   const given = gapAmounts[id+'/'+part]
@@ -160,6 +164,7 @@ export function lessonBalance(db,id,part) {
 }
 
 export function storyBalance(db,id) {
+  if (id==='A1' || isObservation(id)) return trialBalance(db.aShare)
   const model = endings[id]
   if (!model) return null
   const book = volumeByKey(id)

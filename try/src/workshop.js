@@ -1,3 +1,4 @@
+import {readAmount} from './tasks.js'
 import {money as formatMoney, answerNumber} from './numbers.js'
 import {compound, costs} from './math.js'
 import {depth} from './execution.js'
@@ -105,33 +106,44 @@ export function toolbox(selected = 'book') {
   const inputs = spec.fields.map(({label, start, min, max, step}, i) => {
     const wrap = el('label', '', label)
     const input = el('input')
-    input.type = 'number'
-    input.min = String(min)
-    input.max = String(max)
-    input.step = String(step)
+    // 浏览器的 number 输入框会丢弃带分组符的粘贴内容。金额和份数保留原稿。
+    const grouped = label.endsWith('（元）') || label==='份数'
+    if (grouped) input.inputMode = step===1 ? 'numeric' : 'decimal'
+    else {
+      input.type = 'number'
+      input.min = String(min)
+      input.max = String(max)
+      input.step = String(step)
+    }
     input.required = true
-    input.value = String(db[spec.key]?.[i] ?? start)
+    input.value = answerNumber(db[spec.key]?.[i] ?? start)
     wrap.append(input)
     controls.append(wrap)
     return input
   })
 
   function update() {
-    const bad = inputs.findIndex(input => !input.validity.valid)
+    const values = inputs.map(input => input.type==='number' ? input.valueAsNumber : readAmount(input.value))
+    const bad = inputs.findIndex((input,i) => {
+      const {min,max,step} = spec.fields[i]
+      const value = values[i]
+      // 金额和份数的步长分别是一分和一份，不舍入不合格的输入。
+      if (input.type==='number') return !input.validity.valid
+      return !Number.isFinite(value) || value<min || value>max || value !== Number(value.toFixed(step===1 ? 0 : 2))
+    })
     result.replaceChildren()
     if (bad >= 0) {
       const {label, min, max, step} = spec.fields[bad]
-      result.textContent = label + '须在 ' + answerNumber(min) + ' 至 ' + max + ' 之间，步长 ' + step + '。'
+      result.textContent = label + '须在 ' + answerNumber(min) + ' 至 ' + answerNumber(max) + ' 之间，步长 ' + step + '。'
       return
     }
-    const values = inputs.map(input => input.valueAsNumber)
     spec.draw(result, values)
     snapshot(spec.key, values)
   }
 
   controls.oninput = update
   controls.append(button('还原示范', () => {
-    inputs.forEach((input, i) => input.value = String(spec.fields[i].start))
+    inputs.forEach((input, i) => input.value = answerNumber(spec.fields[i].start))
     update()
   }))
   update()

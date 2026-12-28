@@ -44,7 +44,6 @@
 .reason, .terms, .sources, .outcome > .recall { border-block-end: 1px solid var(--line); }
 .reason[open], .terms[open], .sources[open] { padding-block-end: var(--tight); }
 .reason + .terms { margin-block-start: 0; }
-.reason[open] > strong + p { display: inline; }
 .why { margin-block-start: var(--tight); }
 .terms p { font-size: var(--nav); }
 .sources summary { color: var(--muted); font-size: var(--label); }
@@ -145,35 +144,322 @@ button.change-sign {
   }
 }
 
-
-/* 选完马上有回应：先看后果，再说对错 */
+/* 猜一猜：先展示选中的后果，再交代判断依据。 */
 .reply:empty { display: none; }
-.reply { margin-block-start: 10px; }
+.reply {
+  margin-block-start: var(--micro);
+  min-inline-size: 0;
+  color: var(--ink);
+  line-height: 1.25;
+}
 .reply-scene {
-  display: grid; justify-items: center; gap: 2px; padding: 10px 14px 12px; text-align: center;
-  background: var(--pan); box-shadow: 0 2px 9px rgba(20,30,40,.22), 0 0 0 1px var(--ln);
+  min-inline-size: 0;
+  padding: 6px var(--tight);
+  border: var(--card-line) solid var(--edge);
+  background: var(--control);
+  font-size: var(--label);
 }
-.reply-scene small { color: var(--g1); font-size: 13px; }
-.reply-scene b { font-size: 19px; font-weight: 700; color: var(--red); }
-.reply-scene > span { font-size: 15px; }
-.reply-blocks { display: grid; grid-template-columns: repeat(5,1fr); gap: 4px; width: 100%; margin-block-start: 4px; }
-.reply-blocks span { padding: 8px 0; font-size: 13px; background: var(--win); box-shadow: inset 0 0 0 1px var(--ln); font-variant-numeric: tabular-nums; }
-.reply-blocks .no { color: #fff; background: var(--red); font-weight: 700; box-shadow: none; }
-.dark .reply-blocks .no { color: var(--on-am); }
-.reply-say { margin-block-start: 12px; padding-inline-start: 38px; position: relative; font-size: 17px; line-height: 1.55; }
-.reply-say i {
-  position: absolute; left: 0; top: 0; width: 27px; height: 27px; border-radius: 50%; color: #fff;
-  display: grid; place-items: center; font-style: normal; font-weight: 700; font-size: 16px; line-height: 1;
+.reply-title {
+  margin: 0 0 3px;
+  font-size: var(--label);
+  font-weight: 500;
+  line-height: 1.2;
 }
-.reply-say .ok { background: #2A7FC4; } .reply-say .no { background: #C5352F; }
-.reply-say strong { margin-inline-end: 4px; }
-.reply.fresh .reply-scene { animation: open-out .32s cubic-bezier(.2,.8,.3,1); }
-.reply.fresh .reply-say { animation: arrive .3s ease-out .75s backwards; }
-.reply.fresh .reply-blocks span { animation: arrive .22s ease-out backwards; }
-.reply.fresh .reply-blocks span:nth-child(1) { animation-delay: .1s } .reply.fresh .reply-blocks span:nth-child(2) { animation-delay: .22s }
-.reply.fresh .reply-blocks span:nth-child(3) { animation-delay: .34s } .reply.fresh .reply-blocks span:nth-child(4) { animation-delay: .46s }
-.reply.fresh .reply-blocks span:nth-child(5) { animation-delay: .58s }
-@keyframes open-out { from { transform: scaleY(.06); opacity: .4; } }
-.lesson .short-options .widget-option.wrong { background: var(--win); color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
-.widget-option.wrong .widget-option-text::before { content: '✗ '; } .widget-option.right .widget-option-text::before { content: '✓ '; }
-.reply + .x, .predict:has(.reply:not(:empty)) + .instruction { border-block-start: 1px solid var(--line); padding-block-start: 14px; }
+
+.reply-notice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--tight);
+  padding-block-start: 3px;
+  border-block-start: var(--card-line) dashed var(--edge);
+}
+.reply-notice strong { font-size: var(--nav); }
+
+.reply-sequence,
+.reply-pair,
+.reply-split,
+.reply-plot-labels {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-inline-size: 0;
+}
+.reply-sequence,
+.reply-plot-labels {
+  padding: 0;
+  list-style: none;
+}
+.reply-steps { gap: var(--micro); }
+.reply-trail { gap: 1.15em; }
+.reply-step {
+  position: relative;
+  min-inline-size: 0;
+  text-align: center;
+}
+.reply-trail .reply-step {
+  align-content: center;
+  padding: var(--micro) 2px;
+  border-block: var(--card-line) solid var(--edge);
+}
+.reply-arrow {
+  position: absolute;
+  inset-inline-start: -1.15em;
+  inset-block-start: 50%;
+  inline-size: 1.15em;
+  transform: translateY(-50%);
+}
+.reply-steps .reply-step {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 2px 2px 3px;
+  background: var(--surface);
+  border-block-end: var(--card-line) solid var(--edge);
+}
+.reply-position { font-size: 0.75rem; }
+.reply-step-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.reply-step:has(strong) { border-block-end-color: var(--ink); }
+.reply-step strong,
+.reply-value strong {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.reply-pair .reply-reading {
+  min-inline-size: 0;
+  padding-inline: 5px;
+  text-align: center;
+}
+.reply-pair .reply-reading + .reply-reading {
+  border-inline-start: var(--card-line) solid var(--edge);
+}
+.reply-value { margin: 0; font-weight: 500; }
+.reply-label,
+.reply-value {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.reply-scene--ledger { padding-block: var(--micro); }
+.reply-ledger .reply-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--tight);
+  align-items: baseline;
+  border-block-start: var(--card-line) dotted var(--edge);
+  line-height: 1.17;
+}
+.reply-ledger .reply-value { text-align: end; }
+
+.reply-share {
+  display: flex;
+  block-size: 8px;
+  margin-block-end: var(--micro);
+  background: var(--surface);
+  outline: var(--card-line) solid var(--edge);
+}
+.reply-share > span,
+.reply-split .reply-label::before {
+  background: var(--ink);
+}
+.reply-share > span:nth-child(2),
+.reply-split .reply-reading:nth-child(2) .reply-label::before {
+  background: repeating-linear-gradient(
+    135deg, var(--ink) 0 2px, var(--control) 2px 4px
+  );
+}
+.reply-share > span:nth-child(3),
+.reply-split .reply-reading:nth-child(3) .reply-label::before {
+  background: var(--control);
+  box-shadow: inset 0 0 0 var(--card-line) var(--ink);
+}
+.reply-share-mark { outline: var(--card-line) solid var(--ink); }
+.reply-split { gap: var(--micro); text-align: center; }
+.reply-split .reply-label::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.65em;
+  block-size: 0.65em;
+  margin-inline-end: 0.3em;
+}
+
+.reply-plot-labels { text-align: center; }
+.reply-plot-labels li { min-inline-size: 0; overflow-wrap: anywhere; }
+.reply-plot-body {
+  position: relative;
+  block-size: 28px;
+  border-block-end: var(--card-line) solid var(--edge);
+}
+.reply-plot-body svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.reply-plot-body polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--rule);
+  vector-effect: non-scaling-stroke;
+}
+.reply-dot {
+  position: absolute;
+  inline-size: 6px;
+  block-size: 6px;
+  border: var(--card-line) solid currentColor;
+  border-radius: 50%;
+  background: var(--control);
+  transform: translate(-50%, -50%);
+}
+
+.reply-say {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--tight);
+  margin-block-start: 6px;
+  font-size: var(--nav);
+  line-height: 1.3;
+}
+.reply-verdict {
+  display: grid;
+  place-items: center;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  border: var(--card-line) solid currentColor;
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+}
+.reply-verdict--yes {
+  background: var(--btn);
+  border-color: var(--btn);
+  color: var(--onb);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reply-fresh .reply-notice,
+  .reply-fresh .reply-reading,
+  .reply-fresh .reply-step {
+    animation: reply-appear 160ms ease-out both;
+  }
+  .reply-fresh .reply-step:nth-child(2) { animation-delay: 75ms; }
+  .reply-fresh .reply-step:nth-child(3) { animation-delay: 150ms; }
+  .reply-fresh .reply-step:nth-child(4) { animation-delay: 225ms; }
+  .reply-fresh .reply-step:nth-child(5) { animation-delay: 300ms; }
+  .reply-fresh .reply-plot-body,
+  .reply-fresh .reply-share { animation: reply-trace 360ms ease-out both; }
+  .reply-say.reply-fresh { animation: reply-appear 160ms ease-out 510ms both; }
+  @keyframes reply-appear { from { opacity: 0; } }
+  @keyframes reply-trace {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+}
+
+@media (forced-colors: active) {
+  .reply-share > span,
+  .reply-split .reply-label::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .reply-share > span:nth-child(2),
+  .reply-split .reply-reading:nth-child(2) .reply-label::before {
+    background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
+  }
+  .reply-share > span:nth-child(3),
+  .reply-split .reply-reading:nth-child(3) .reply-label::before {
+    background: Canvas;
+    box-shadow: inset 0 0 0 var(--card-line) CanvasText;
+  }
+}
+
+.reply-hundred {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  align-items: center;
+  gap: 3px var(--tight);
+}
+.reply-hundred .art-squares { gap: 1px; }
+.reply-hundred .art-square { aspect-ratio: auto; block-size: 6px; }
+
+/* 猜一猜的缩略 K 线。价签引线和蜡烛共用同一条价格轴。 */
+.reply-candle { margin: 0; }
+.reply-candle-plot {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) clamp(48px, 20%, 100px) minmax(max-content, 1fr);
+  block-size: 44px;
+}
+.reply-candle-plot svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.reply-candle-left,
+.reply-candle-right {
+  display: grid;
+  align-items: start;
+}
+.reply-candle-tag {
+  position: relative;
+  grid-area: 1 / 1;
+  transform: translateY(-50%);
+  padding-inline: 3px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.reply-candle-left .reply-candle-tag { justify-self: end; }
+.reply-candle-right .reply-candle-tag { justify-self: start; }
+.reply-candle-left .reply-candle-ref {
+  font-weight: 700;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 0.12em;
+}
+.reply-candle-guide { fill: none; stroke: var(--edge); }
+.reply-candle-benchmark {
+  stroke: currentColor;
+  stroke-dasharray: 3 2;
+}
+.reply-candle-wick,
+.reply-candle-flat,
+.reply-candle-hollow,
+.reply-candle-solid { stroke: currentColor; }
+.reply-candle-flat { stroke-width: var(--rule); }
+.reply-candle-hollow { fill: var(--control); }
+.reply-candle-solid { fill: currentColor; }
+.reply-candle-caption {
+  margin-block-start: var(--micro);
+  padding-block-start: 2px;
+  border-block-start: var(--card-line) solid var(--edge);
+  font-size: var(--label);
+  line-height: 1.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reply-fresh .reply-candle-caption { animation: reply-appear 160ms ease-out 120ms both; }
+}
+@media (forced-colors: active) {
+  .reply-candle-plot svg { forced-color-adjust: none; color: CanvasText; }
+  .reply-candle-guide { stroke: CanvasText; }
+  .reply-candle-hollow { fill: Canvas; }
+}
+
+/* 需要等到故事走完的两道猜题。结果揭开时，把标签和批改放在同一处。 */
+.prediction-badge {
+  border-inline-start: 3px solid var(--edge);
+  padding-inline-start: var(--tight);
+  font-size: var(--label);
+  line-height: 1.45;
+  font-weight: 500;
+}
+.predict .reply:not(:has(*)) {
+  color: var(--muted);
+  font-size: var(--nav);
+}

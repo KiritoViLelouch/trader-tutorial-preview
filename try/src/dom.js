@@ -47,3 +47,17 @@ export function jump(node) {
     page.scrollTop += offset - (parseFloat(getComputedStyle(page).scrollPaddingTop) || 0)
   }
 }
+
+/** 只调课文窗，露出刚出现的文字。保留选项焦点和外层页面位置。
+ * @param {HTMLElement} node */
+export function keepInView(node) {
+  const pane = node.closest('#page')
+  if (!pane || !node.getClientRects().length) return
+  const bounds = pane.getBoundingClientRect()
+  const result = node.getBoundingClientRect()
+  const bottom = Math.min(bounds.bottom,window.visualViewport?.height ?? innerHeight)
+  const gap = 6
+  const move = result.bottom - bottom + gap
+  if (move>0) pane.scrollTop += Math.ceil(Math.min(move,result.top - bounds.top - gap))
+  else if (result.top<bounds.top) pane.scrollTop += Math.floor(result.top-bounds.top-gap)
+}

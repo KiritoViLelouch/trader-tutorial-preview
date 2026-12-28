@@ -1,3 +1,4 @@
+import {checked} from './entry-math.js'
 import {el, link} from './dom.js'
 import {ordinal, blockName} from './catalog.js'
 import {db, saveWindow} from './store.js'
@@ -27,6 +28,12 @@ export function showWindow(page,chapter,part,route,book) {
       kind = 'LESSON'
       title = chapter.sections[part-1]
       right = el('span','tag','第 ' + ordinal(chapter,part) + ' 节，共 ' + chapter.count + ' 节')
+    } else if (route === 'story' && id==='A8') {
+      kind = 'STORY'
+      title = chapter.task
+      left = link('chapter/A8','A8 · '+checked)
+      left.setAttribute('aria-label','回到'+chapterName+'，'+checked)
+      right = link('exam/A8','回到小考','tag')
     } else if (route === 'story' && book && endings[book.key]) {
       kind = 'STORY'
       title = endings[book.key].title

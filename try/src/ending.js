@@ -1,3 +1,17 @@
+import {weekStory} from './week-story.js'
+import {intradayStory} from './intraday-story.js'
+import {quotesStory} from './quotes-story.js'
+import {triggerStory} from './trigger-story.js'
+import {settleStory} from './settle-story.js'
+import {marketStory} from './market-story.js'
+import {accessStory} from './access-story.js'
+import {chargesStory} from './charges-story.js'
+import {resaleStory} from './resale-story.js'
+import {sessionStory} from './session-story.js'
+import {entryStory} from './entry-story.js'
+import {triggerAssumption} from './us.js'
+import {reportStory} from './methods-story.js'
+import {noonStory} from './habits-story.js'
 import {linesStory} from './lines-story.js'
 import {bulletinStory} from './bulletin.js'
 import {operatingStory} from './economy-story.js'
@@ -33,13 +47,13 @@ function shop(index, choices) {
   log.push('付出 ' + format(invested) + '，拥有茶铺的 ' + count + '%。')
   if (choices.length === 1) return {
     account:{start:invested,now:invested,note:'分红前'},
-    story:'第一年结束。店里决定拿 ' + format(perShare * 100) + ' 分给全部 100 股。你有 ' + count + ' 股。',
+    story:'第一年结束。店里决定拿 ' + format(perShare * 100) + '分给全部 100 股。你有 ' + count + ' 股。',
     prompt:'你能分到多少钱？',choices:[format(perShare),format(dividend)],log
   }
   log.push((choices[1] ? '算对了。' : '别只算一股。') + '每股 ' + format(perShare) + '，你共领到 ' + format(dividend) + '。')
   if (choices.length === 2) return {
     account:{start:invested,now:dividend+offer*count,note:'含分红，按出价算'},
-    story:'分完钱后，有人愿意每股出 ' + format(offer) + ' 买走你的股票。茶铺接下来可能赚，也可能赔。',
+    story:'分完钱后，有人愿意每股出 ' + format(offer) + '买走你的股票。茶铺接下来可能赚，也可能赔。',
     order:picked => picked === 2 ? null : {side:'sell',quantity:picked ? 1 : count,price:offer,name:'茶铺股票'},
     prompt:'现在怎么做？',choices:['全部卖掉','只卖 1 股','都留着'],log
   }
@@ -113,7 +127,7 @@ function sellInLine(index, choices) {
   const second = priceBounds(first,10).low
   const log = []
   if (!choices.length) return {
-    story:'你上周以每股 ' + format(paid) + ' 买了沪深主板的 100 股。昨天也收在 ' + format(paid) +
+    story:'你上周以每股 ' + format(paid) + '买了沪深主板的 100 股。昨天也收在 ' + format(paid) +
       '。今天一开盘就跌停，限制 10%。不计手续费和税。',
     prompt:'今天的最低卖价是多少？',choices:[format(first),format(second)],log
   }
@@ -137,7 +151,7 @@ function sellInLine(index, choices) {
     prompt:'按真正卖掉的价格，你一共亏了多少？',
     choices:[format(-tradeDelta(paid,first,100)),format(-tradeDelta(paid,second,100))],log
   }
-  log.push('按 ' + format(exit) + ' 卖掉，收回 ' + format(exit * 100) + '。')
+  log.push('按 ' + format(exit) + '卖掉，收回 ' + format(exit * 100) + '。')
   return {
     account:balance,
     story:(choices[2] === choices[1] ? '算对了。' : '先找成交的那一天。') +
@@ -154,14 +168,14 @@ function night(index, choices) {
   const planned = close - (choices[1] ? 2 : 1)
   const log = []
   if (!choices.length) return {
-    story:'收盘前，你按每股 ' + format(close,'美元') + ' 买入，股价没再变。这次先不算税费。',
+    story:'收盘前，你按每股 ' + format(close,'美元') + '买入，股价没再变。这次先不算税费。',
     order:picked => ({side:'buy',quantity:picked ? 20 : 5,price:close,unit:'美元'}),
     prompt:'带多少股过夜？',choices:['5 股','20 股'],log
   }
   log.push('买了 ' + count + ' 股，付出 ' + format(count*close,'美元') + '。')
   if (choices.length === 1) return {
     account:{start:count*close,now:count*close,day:1,unit:'美元'},
-    story:'你设好一个条件，明天只要到达或跌破指定价格，就开始卖出全部股票。',
+    story:'你设好一个条件，明天只要到达或跌破指定价格，就开始卖出全部股票。'+triggerAssumption,
     prompt:'哪一个价格启动卖出？',choices:[format(close-1,'美元'),format(close-2,'美元')],log
   }
   const balance = {start:count*close,now:count*open,day:2,unit:'美元'}
@@ -193,8 +207,21 @@ export const endings = {
   F13:operatingStory,
   F14:bulletinStory,
   F15:linesStory,
+  F16:noonStory,
+  F17:reportStory,
   F2:{title:'再开一次店',variants:['第一家店','换一家店'],steps:3,frame:shop},
   F4:{title:'哪一天卖？',variants:['第一段行情','换一段行情'],steps:3,frame:priceWalk},
+  A1:entryStory,
+  A2:sessionStory,
+  A3:resaleStory,
+  A9:weekStory,
+  A5:chargesStory,
+  A6:quotesStory,
+  A7:intradayStory,
   A4:{title:'哪天才轮到我？',variants:['每股 10 元','每股 20 元'],steps:3,frame:sellInLine},
+  U1:accessStory,
+  U2:marketStory,
+  U4:settleStory,
+  U5:triggerStory,
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

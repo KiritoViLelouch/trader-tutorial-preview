@@ -6,8 +6,8 @@ import {tones} from './city-tones.js'
 import {applySky, background, cameraX, skies, timeOfDay, travel} from './daylight.js'
 
 const body = document.body
-const cam = document.querySelector('.cam')
-const stars = document.querySelector('.live')
+const cam = /** @type {HTMLElement} */ (document.querySelector('.cam'))
+const stars = /** @type {HTMLElement} */ (document.querySelector('.live'))
 const wide = matchMedia('(min-aspect-ratio: 1/1)')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const start = () => body.classList.contains('start')
@@ -149,7 +149,7 @@ export function sceneChanged() {
 }
 
 const home = document.getElementById('home')
-const toTop = document.querySelector('.to-top')
+const toTop = /** @type {HTMLElement} */ (document.querySelector('.to-top'))
 const smooth = t => t*t*(3-2*t)
 const mix = (a,b,t) => a + (b-a)*smooth(Math.min(1,Math.max(0,t)))
 let zoom = 1
@@ -280,7 +280,7 @@ function shot() {
     x += (centred-x)*across
     body.style.setProperty('--leave',String(Math.min(1,screens/.2)))
     body.style.setProperty('--lift',(-home.scrollTop).toFixed(1)+'px')
-    const words = home.querySelector('.home-first')
+    const words = /** @type {HTMLElement} */ (home.querySelector('.home-first'))
     words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.14)/.28)))
     words.style.visibility = screens > .44 ? 'hidden' : ''
     toTop.hidden = p < .60

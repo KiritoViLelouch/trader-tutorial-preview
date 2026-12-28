@@ -1,6 +1,6 @@
-import {el, link} from './dom.js'
+import {el, link, keepInView} from './dom.js'
 import {numericInput,range} from './widgets.js'
-import {artFrame,artChoices,artAction,artStepper,live,yuan,signedWhole} from './stock-art.js'
+import {artFrame,artChoices,artAction,artStepper,live,yuan,whole,signedWhole} from './stock-art.js'
 import {envelopes,reserveBills,wholeAmount,runway,carMonth,repayOrInvest,lossRoom} from './cash-math.js'
 
 /** @typedef {{kept?:number[], cash?:string, monthly?:string, months?:number,
@@ -19,6 +19,7 @@ export function envelopesArt(state,save) {
     else kept.add(index)
     state.kept = [...kept]
     render()
+    keepInView(report)
     save()
   },'secondary'))
   card.append(safe,...controls,report)
@@ -31,7 +32,7 @@ export function envelopesArt(state,save) {
       button.setAttribute('aria-pressed',String(kept.has(i)))
     })
     report.textContent = unreserved
-      ? '还有 ' + yuan(unreserved) + ' 已经有了用途，暂时不能动。'
+      ? '还有 ' + yuan(unreserved) + '已经有了用途，暂时不能动。'
       : '三笔都留好了。余下 ' + yuan(free) + '，可以再决定怎么用，也可以先留着。'
     side.update([
       {label:'一共存了',value:'12,000 元'},
@@ -68,10 +69,11 @@ export function runwayArt(state,save) {
       save()
     }
   }
-  bind(monthly.input,'monthly','3000')
-  bind(cash.input,'cash','12000')
+  bind(monthly.input,'monthly','3,000')
+  bind(cash.input,'cash','12,000')
   outcome.append(sum,detail)
-  card.append(monthly.node,cash.node,duration.node,outcome)
+  card.append(monthly.node,cash.node,outcome,duration.node)
+  duration.node.addEventListener('change',()=>keepInView(outcome))
   function render() {
     const m = wholeAmount(monthly.input.value,false)
     const c = wholeAmount(cash.input.value)
@@ -105,6 +107,7 @@ export function debtArt(state,save) {
   const choices = artChoices('假设这一年投资的结果',['亏 200','持平','赚 100','赚 200'],i=>{
     state.change=i
     render()
+    keepInView(takeaway)
     save()
   })
   const both = live(el('div','art-two-readings'))
@@ -137,6 +140,7 @@ export function carArt(state,save) {
   const adjust = artStepper('本月送货次数',d=>{
     state.jobs = (state.jobs ?? 0)+d
     render()
+    keepInView(note)
     save()
   })
   const reading = live(el('strong','art-subnumber'))
@@ -166,6 +170,7 @@ export function sleepArt(state,save) {
   const next = artChoices('想象今天少掉一笔钱',examples.map(yuan),i=>{
     state.example = i
     show()
+    keepInView(reflect)
     save()
   })
   const reflect = live(el('p','art-explain'))
@@ -195,6 +200,7 @@ export function sleepArt(state,save) {
     state.limit = limit
     note.textContent = '已记在本机。第 7 章可以拿它做一次演算。'
     show()
+    keepInView(status)
     save()
   }
   card.append(el('span','widget-label','如果今天少了这么多钱'),next.node,reflect,form)
@@ -227,6 +233,7 @@ export function personalRisk(record,limit,save) {
   })
   const result = live(el('strong','art-subnumber'))
   const info = el('p','practice-detail')
+  card.addEventListener('click',()=>keepInView(info))
   card.append(budgets.node,el('p','art-explain','120 元买入，假设每股跌到'),choice.node,
     el('p','widget-label','按这次的假设，最多买'),result,info,
     link('learn/F1/6','回第 1 章改金额 →','text-link'))
@@ -237,11 +244,11 @@ export function personalRisk(record,limit,save) {
     const {shares,loss,oneMore} = lossRoom(budget,drop)
     budgets.sync(art.personal ? 1 : 0)
     choice.sync(selected)
-    result.textContent = shares+' 股'
-    info.textContent = '用 ' + yuan(budget) + ' 除以 ' + yuan(drop) + '，只取整股。' +
+    result.textContent = whole(shares)+' 股'
+    info.textContent = '用 ' + yuan(budget) + '除以 ' + yuan(drop) + '，只取整股。' +
       (shares ? '如果跌得更多，仍可能超出这个数。' : '连 1 股也会超过这个数，先不买也可以。')
     side.update([{label:'你选的金额',value:yuan(budget)},
-      {label:shares + ' 股会少',value:yuan(loss)},
+      {label:whole(shares) + ' 股会少',value:yuan(loss)},
       {label:'再多 1 股会少',value:yuan(oneMore),total:true}])
   }
   render()

@@ -1,10 +1,10 @@
-import {el,button} from './dom.js'
+import {el,button,keepInView} from './dom.js'
 import {feedback} from './tasks.js'
-import {numericInput,signedEntry} from './widgets.js'
+import {numericInput,signedEntry,tone} from './widgets.js'
 import {artAction,artChoices,live} from './stock-art.js'
 
 /** @typedef {import('./tasks.js').Task} Task */
-/** @typedef {{items:HTMLElement[], result:string, formula?:string}} Drawing */
+/** @typedef {{items:HTMLElement[], result:string, formula?:string, movement?:number}} Drawing */
 /** @typedef {{sample?:Record<string,any>, past?:Record<string,any>[], filling?:boolean,
  *    draft?:string, reply?:string, tried?:boolean}} Experiment */
 
@@ -54,6 +54,7 @@ export function missingNumber(task, state, save) {
     const mark = feedback(task,input.value)
     state.reply = reply.textContent = mark.text
     if (mark.missing) input.focus()
+    keepInView(reply)
     save()
   }
   form.append(el('strong','',task.prompt),el('p','note',task.hint),
@@ -66,8 +67,9 @@ export function missingNumber(task, state, save) {
  * @param {Experiment} state @param {()=>void} save @param {T} initial @param {Task} gap
  * @param {(sample:T,change:(patch:Partial<T>,focus?:string)=>void,
  *    preview:(patch:Partial<T>)=>void)=>Drawing} draw
- * @param {(sample:T)=>boolean} [ready] 看到关键结果，再揭晓先猜和练习。 */
-export function experiment(state,save,initial,gap,draw,ready = () => true) {
+ * @param {(sample:T)=>boolean} [ready] 看到关键结果，再开放讲解和练习。
+ * @param {{resultOnChart?:boolean}} [options] 图中已直接呈现结果时，保持图在原位。 */
+export function experiment(state,save,initial,gap,draw,ready = () => true,{resultOnChart=false} = {}) {
   const shell = el('section','widget-card art-card bench')
   const example = el('div','bench-example')
   const surface = el('div','bench-surface')
@@ -90,6 +92,15 @@ export function experiment(state,save,initial,gap,draw,ready = () => true) {
   const actions = el('div','bench-history')
   actions.append(back,reset)
   example.append(surface,formula,sentence,actions)
+  // 大多数操作只动一行。需要时只露出新的结果，不在拖动中抢走手势。
+  if (!resultOnChart) {
+    surface.addEventListener('click',event=>{
+      if (event.target instanceof Element && event.target.closest('button')) keepInView(sentence)
+    })
+    surface.addEventListener('change',()=>keepInView(sentence))
+    surface.addEventListener('lostpointercapture',()=>keepInView(sentence))
+  }
+  actions.addEventListener('click',()=>keepInView(sentence))
   shell.append(tabs.node,example,fill)
 
   function show() {
@@ -116,7 +127,7 @@ export function experiment(state,save,initial,gap,draw,ready = () => true) {
   function render(target = '', sample = state.sample ?? initial) {
     const active = document.activeElement
     const key = target || (active instanceof HTMLElement && surface.contains(active) ? active.dataset.focus : '')
-    const {items,result,formula:sum} = draw(/** @type {T} */ (sample),change,preview)
+    const {items,result,formula:sum,movement} = draw(/** @type {T} */ (sample),change,preview)
     // 只换发生变化的部分。拖动年份时保留滑块本身，避免浏览器中断手势。
     for (const [i,item] of items.entries()) {
       const current = surface.children[i]
@@ -127,9 +138,11 @@ export function experiment(state,save,initial,gap,draw,ready = () => true) {
     formula.hidden = !sum
     formula.textContent = sum ?? ''
     sentence.textContent = result
+    if (movement!=null) sentence.dataset.tone = tone(movement)
+    else sentence.removeAttribute('data-tone')
     back.setAttribute('aria-disabled',String(!past.length))
     if (key && (target || !surface.contains(active))) {
-      const all = Array.from(surface.querySelectorAll('button,input,[role=slider]'))
+      const all = Array.from(surface.querySelectorAll('button,input,select,[role=slider]'))
       const picked = all.find(n => n.getAttribute('data-focus')===key) ?? all[0]
       if (picked instanceof HTMLElement && picked!==active) picked.focus({preventScroll:true})
     }

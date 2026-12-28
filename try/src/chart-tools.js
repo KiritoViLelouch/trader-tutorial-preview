@@ -1,0 +1,78 @@
+import {el,button,keepInView} from './dom.js'
+import {action,row,switches} from './experiment.js'
+import {marketSketch} from './market-chart.js'
+import {reply} from './response-scenes.js'
+
+/** @param {string} title @param {import('./market-chart.js').ChartView} view
+ * @param {string} say @param {string} why */
+export function showChoice(title,view,say,why) {
+  return reply({kind:'custom',title,render:()=>marketSketch({...view,alt:view.alt??title+'。'+say})},say,why)
+}
+
+/** @template T
+ * @param {string} name @param {T[]} options @param {T} selected
+ * @param {(option:T)=>void} change @param {(item:T)=>string} [describe] */
+export function selectOne(name,options,selected,change,describe=String) {
+  const list=el('select','chart-select')
+  list.dataset.focus=name
+  list.setAttribute('aria-label',name)
+  for (const item of options) {
+    const option=el('option','',describe(item))
+    option.selected=item===selected
+    list.append(option)
+  }
+  list.onchange=()=>change(options[list.selectedIndex])
+  return list
+}
+
+/** @param {string} title @param {string|HTMLElement} text */
+export function more(title,text) {
+  const panel=el('details','chart-more')
+  panel.setAttribute('name','lesson-note')
+  panel.append(el('summary','',title),typeof text==='string'?el('p','note',text):text)
+  return panel
+}
+
+/** 不预报结局。一次只开一条，换路时从同一处重新分开。
+ * @param {number} sign @param {(value:number)=>void} pick */
+export function branches(sign,pick,period='下一天') {
+  return sign ? switches('换路',[1,-1,0],sign,pick,n=>n===1?'高收这条':n===-1?'低收这条':'盖回去') :
+    row(action('higher',period+'高收',()=>pick(1)),action('lower',period+'低收',()=>pick(-1)))
+}
+
+/** 第一次点猜题时保留全部选项和演示。开始动手后让出画图的位置，随时可原地改选。
+ * @param {HTMLElement} intro @param {HTMLElement} guess @param {HTMLElement} lab
+ * @param {import('./progress.js').SectionProgress} record
+ * @param {import('./tasks.js').Task} task @param {()=>void} save */
+export function foldAnswered(intro,guess,lab,record,task,save) {
+  const scene=intro.querySelector('p.scene')
+  const toggle=button('再看开头猜题',()=>{
+    const show=guess.hidden
+    record.guessOpen=show
+    update(show)
+    save()
+    if (show) keepInView(guess)
+  },'guess-toggle')
+  toggle.hidden=true
+  guess.before(toggle)
+  function update(show) {
+    toggle.hidden=false
+    toggle.setAttribute('aria-expanded',String(show))
+    const i=Number(record.guess)
+    const text=i===task.answer?'✓ ':'✗ '
+    toggle.textContent=show?'收起开头猜题':text+'你选了“'+task.options[i]+'” · 展开改选'
+    guess.hidden=!show
+    if (scene instanceof HTMLElement) scene.hidden=!show
+  }
+  if (record.tried && record.guess!=null) update(!!record.guessOpen)
+  return () => {
+    if (guess.hidden || record.guess==null) return
+    const pane=lab.closest('#page')
+    const top=lab.getBoundingClientRect().top
+    record.guessOpen=false
+    update(false)
+    // 保持手指下的按钮在同一个地方。
+    if (pane) pane.scrollTop+=lab.getBoundingClientRect().top-top
+    save()
+  }
+}

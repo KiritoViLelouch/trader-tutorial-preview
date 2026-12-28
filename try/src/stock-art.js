@@ -1,6 +1,6 @@
 import {whole} from './numbers.js'
 import {confirmTrade} from './dialog.js'
-import {button, el} from './dom.js'
+import {button, el, keepInView} from './dom.js'
 import {chart, largeNumber, ledger, money, setNumber, svg} from './widgets.js'
 import {closingClaims, closingPayout, financing, offers, ownedLots, shareCost, shopLedger} from './art-math.js'
 
@@ -271,6 +271,7 @@ function payouts(state, save) {
       function select(sold) {
         state.sold = sold
         update()
+        keepInView(hold)
         save()
       }
       if (state.sold === index) select(null)
@@ -312,7 +313,6 @@ function payouts(state, save) {
 }
 
 const claims = [
-  {label:'去店里免费拿一杯奶茶', answer:0, explanation:'你拥有店的一小份，买奶茶还是要付钱。'},
   {label:'店赚了钱，可能分到一点', answer:1, explanation:'店可能分钱，也可能留着经营。'},
   {label:'让店把 1,000 元退给你', answer:0, explanation:'店没有义务按买入价退钱。'},
   {label:'把这 1 份卖给别人', answer:1, explanation:'可以卖，但得有人肯买，还要谈得拢价格。'},
@@ -327,12 +327,14 @@ function rights(state, save) {
   card.remove()
   main.append(items, total)
   side.update([{label: '把份额换成钱', value: '有人肯买才行', detail: '买入时花了多少，和现在能卖多少，是两个数。'}])
-  const controls = claims.map(({label, answer, explanation}, index) => {
+  const controls = claims.map(({label, answer, explanation}, offset) => {
+    const index = offset + 1 // 奶茶题移到开头，后四行仍按原来的编号存档。
     const block = el('div', 'art-claim')
     const row = el('div', 'art-claim-row')
     const group = artChoices(String(label), ['能', '不能'], choice => {
       state.can = {...state.can, [index]: 1 - choice}
       render()
+      keepInView(feedback)
       save()
     })
     const feedback = live(el('p', 'widget-note'))
@@ -353,10 +355,10 @@ function rights(state, save) {
       if (value !== 0 && value !== 1) continue
       answered++
       if (value === answer) right++
-      feedback.textContent = (value === answer ? '对。' : '再想想。') + explanation
+      feedback.textContent = (value === answer ? '✓ ' : '✗ ') + explanation
     }
     side.node.hidden = answered < claims.length
-    total.textContent = answered ? '答对 ' + right + ' 件，已判断 ' + answered + ' / 5 件' : ''
+    total.textContent = answered ? '答对 ' + right + ' 件，已判断 ' + answered + ' / 4 件' : ''
   }
   render()
   return node
@@ -399,6 +401,7 @@ function closing(state, save) {
     const current = bounded(state.step, 0, 0, 4)
     state.step = current === 4 ? 0 : current + 1
     update()
+    keepInView(list)
     save()
   })
   card.append(sale.node, left, meter, list, owners, next)

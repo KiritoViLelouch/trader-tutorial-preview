@@ -14,7 +14,7 @@ function order(index, choices) {
   const {low,quantity,high,second} = counters[index]
   const log = []
   if (!choices.length) return {
-    story:'买家最高出 ' + format(low-1) + '。两位卖家分别要 ' + format(low) + ' 和 ' + format(high) +
+    story:'买家最高出 ' + format(low-1) + '。两位卖家分别要 ' + format(low) + '和 ' + format(high) +
       '。前一位卖 ' + quantity + ' 股，后一位卖 ' + second + ' 股。你想现在买。',
     prompt:'要买几股？这次只算股票的价钱。',choices:['4 股','6 股'],log
   }
@@ -31,7 +31,7 @@ function order(index, choices) {
   const bought = quantity+expensive
   const total = quantity*low+expensive*high
   const missing = wanted-bought
-  log.push('按 ' + format(low) + ' 买到 ' + quantity + ' 股，按 ' + format(high) + ' 买到 ' +
+  log.push('按 ' + format(low) + '买到 ' + quantity + ' 股，按 ' + format(high) + '买到 ' +
     expensive + ' 股。' + (missing ? '还有 ' + missing + ' 股没买到。' : '全部买齐。'))
   if (choices.length === 2) return {
     story:'没有新卖家来。只给已经买到的 ' + bought + ' 股算钱。第一笔是 ' + quantity + ' × ' + low +
@@ -65,7 +65,7 @@ function receipts(index, choices) {
   if (choices.length === 1) return {
     account:{start:1000, now:1000-paid+sale*qty, day:1, note:'卖出前'},
     story:'每股买价 10 元，加上分到的 ' + format(each) + '，回本价是 ' + format(breakEven) +
-      '。现在能以每股 ' + format(sale) + ' 卖出。假设等到明天又会回到 10 元。',
+      '。现在能以每股 ' + format(sale) + '卖出。假设等到明天又会回到 10 元。',
     order:picked => ({side:'sell',quantity:qty,price:picked ? 10 : sale,fee:3,
       description:picked ? '按题中假设的明日价格卖完。' : '今天卖完。'}),
     prompt:'这一轮何时卖完？',choices:['今天卖','等到明天再卖'],log
@@ -157,7 +157,7 @@ function resolve(index, choices) {
     prompt:'先把触发价写进计划。',choices:['90 元','80 元'],log
   }
   const trigger = choices[0] ? 80 : 90
-  log.push('定在 ' + format(trigger) + ' 尝试卖完。原来的 2 股共花 200 元。')
+  log.push('定在 ' + format(trigger) + '尝试卖完。原来的 2 股共花 200 元。')
   if (choices.length === 1) return {
     account:{start:400,now:390,floor:200+2*trigger},
     story:'刚买完，价钱就跌到 95 元。你想尽快回本。还没到写好的 ' + format(trigger) + '。',
@@ -173,15 +173,15 @@ function resolve(index, choices) {
   if (choices.length === 2) return {
     account:{start:400,now:400-spent+actual*shares,floor},
     story:'价格继续下跌，直接越过 ' + format(trigger) + '，跳到了 ' + format(actual) +
-      '。现在只找到愿按 ' + format(actual) + ' 买走你全部 ' + shares + ' 股的人。',
+      '。现在只找到愿按 ' + format(actual) + '买走你全部 ' + shares + ' 股的人。',
     order:picked => picked ? {side:'sell',quantity:shares,pending:true,description:'等到最后一笔再卖，价格还不知道。'} :
       {side:'sell',quantity:shares,price:actual},
-    prompt:'计划写的是到 ' + format(trigger) + ' 或更低时尝试卖完。你会怎么做？',choices:['照计划卖','再等等，最后再卖'],log
+    prompt:'计划写的是到 ' + format(trigger) + '或更低时尝试卖完。你会怎么做？',choices:['照计划卖','再等等，最后再卖'],log
   }
   const follow = actual*shares-spent
   const wait = final*shares-spent
   const result = choices[2] ? wait : follow
-  log.push('你按 ' + format(choices[2]?final:actual) + ' 卖完，' + outcome(result) + '。连同现金共有 ' + format(400+result) + '。')
+  log.push('你按 ' + format(choices[2]?final:actual) + '卖完，' + outcome(result) + '。连同现金共有 ' + format(400+result) + '。')
   return {
     account:{start:400,now:400+result,floor,note:'已卖出'},
     story:'最后每股值 ' + format(final) + '。按计划卖' + outcome(follow) + '，等到最后卖' + outcome(wait) +

@@ -87,6 +87,23 @@ html { height: 100%; overflow: hidden; }
   outline-color: var(--white); box-shadow: 0 0 0 6px var(--ol);
 }
 
+/* 背景音乐的开关：首页和菜单里在右上角圆按钮的下面，读课时收进标题栏右端，和菜单行前的圆点一个样子。 */
+.mb.sound { top: calc(var(--top) + var(--mb-top) + 52px); }
+.app:not(.start) > .sound { display: none; }
+.sound .off, .sound[aria-pressed="false"] .waves { display: none; }
+.sound[aria-pressed="false"] .off { display: inline; }
+.sound .waves { opacity: .5; }
+.sound.playing .waves { opacity: 1; }
+.mb.playing .waves path { animation: hum 2.6s ease-in-out infinite; }
+.mb.playing .waves path + path { animation-delay: .35s; }
+@keyframes hum { 50% { opacity: .3; } }
+.wt .sound {
+  position: absolute; right: 4px; top: 0; bottom: 0; margin: auto 0; width: 44px; height: min(44px,100%);
+  display: grid; place-items: center; color: var(--dg);
+  background: radial-gradient(circle, var(--disc) 14.5px, transparent 15.2px);
+}
+.wt .sound svg { width: 16px; height: 16px; }
+
 /* 首页 */
 #home { position: absolute; inset: var(--top) var(--right) var(--bottom) var(--left); }
 .ttl, .hint { position: absolute; left: 0; right: 0; text-align: center; color: var(--white); pointer-events: none; }
@@ -129,9 +146,9 @@ html { height: 100%; overflow: hidden; }
   top: calc(var(--top) + var(--reader-top)); bottom: calc(var(--bottom) + var(--reader-bottom));
   box-shadow: var(--sh);
 }
-.wt { flex: none; background: var(--pan); text-align: center; padding: 9px 12px 8px; border-bottom: 1px solid var(--ln); }
+.wt { position: relative; flex: none; background: var(--pan); text-align: center; padding: 9px 50px 8px; border-bottom: 1px solid var(--ln); }
 .wt .en { display: block; font-size: 14px; line-height: 1.1; color: var(--g1); }
-.wt h1 { font-weight: 500; font-size: clamp(16px, 4.9vw, 19px); line-height: 1.3; }
+.wt h1 { font-weight: 500; font-size: clamp(16px, 4.9vw, 19px); line-height: 1.3; text-wrap: balance; }
 .wb {
   position: relative;
   flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain;

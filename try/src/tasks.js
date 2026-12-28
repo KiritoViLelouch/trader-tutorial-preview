@@ -2,21 +2,28 @@ import {answerNumber} from './numbers.js'
 
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
- * @typedef {{prompt:string, answer:number, why:string, options?:string[], unit?:string, hint?:string, also?:Task[], columns?:string[]}} Task
+ * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], unit?:string, hint?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
  * @typedef {{first:Task, again:Task}} Variants
  * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean}} Mark
- * @typedef {{at:number, marks:Mark[], score:number}} Attempt
+ * @typedef {{at:number, marks:Mark[], score:number, selfCheck?:boolean[]}} Attempt
  * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string, secondNote?:string}} Paper
  */
 
 /** @returns {Task} */
-export function choice(prompt, options, answer, why, replies) {
-  return {replies, prompt, options, answer, why}
+export function choice(prompt, options, answer, why) {
+  return {prompt, options, answer, why}
 }
 
 /** @returns {Task} */
 export function amount(prompt, unit, answer, hint, why) {
   return {prompt, unit, answer, hint, why}
+}
+
+/** 简短名称也可以自己填。内部沿用题库序号，读者看到和输入的始终是名称。
+ * @param {string} prompt @param {string[]} words @param {number} answer
+ * @param {string} hint @param {string} why @returns {Task} */
+export function wordBlank(prompt,words,answer,hint,why) {
+  return {prompt,words,answer,hint,why,unit:'名称'}
 }
 
 /** @param {Variants} pair @param {number} turn */
@@ -26,8 +33,18 @@ export function variant(pair, turn) {
 
 /** @param {Task} task @param {string} draft */
 export function parseAnswer(task, draft) {
-  const normalized = draft.normalize('NFKC').trim().replace('−', '-')
-  if (task.options) return /^\d+$/.test(normalized) && task.options[Number(normalized)] ? Number(normalized) : NaN
+  if (task.words) {
+    const index = task.words.indexOf(draft.normalize('NFKC').trim())
+    return index<0 ? NaN : index
+  }
+  if (!task.options) return readAmount(draft)
+  const normalized = draft.normalize('NFKC').trim()
+  return /^\d+$/.test(normalized) && task.options[Number(normalized)] ? Number(normalized) : NaN
+}
+
+/** @param {string} value */
+export function readAmount(value) {
+  const normalized = value.normalize('NFKC').trim().replace('−', '-')
   if (!/^[+-]?(?:\d+|\d{1,3}(?:,\d{3})+)(?:\.\d+)?$/.test(normalized)) return NaN
   return Number(normalized.replaceAll(',', ''))
 }
@@ -36,10 +53,11 @@ export function parseAnswer(task, draft) {
 export function feedback(task, draft) {
   const n = parseAnswer(task, draft)
   if (!Number.isFinite(n)) {
+    if (task.words) return {ok:false,missing:true,text:'请填'+task.words.join('或')+'。'}
     return {ok:false, missing:true, text:task.options ? '请先选一个答案。' : '请填有效的数字，单位已写在右侧。'}
   }
   const ok = n === task.answer
-  const label = ok ? '答对了' : task.options ? '再看判断依据'
+  const label = ok ? '答对了' : task.options || task.words ? '再看判断依据'
     : n * task.answer < 0 ? '检查正负方向'
     : task.answer !== 0 && (Math.abs(n * 100 - task.answer) < 1e-8 ||
       Math.abs(n - task.answer * 100) < 1e-8) ? '检查单位'
@@ -115,6 +133,7 @@ export function retry(paper) {
 
 /** @param {Task} task @param {string} response */
 export function displayAnswer(task, response) {
+  if (task.words) return response.trim()
   if (task.options) return String.fromCharCode(65 + Number(response))
   return answerNumber(parseAnswer(task, response)) + ' ' + task.unit
 }
@@ -123,7 +142,7 @@ export function displayAnswer(task, response) {
  * @param {Task} task @param {Mark} [mark] */
 export function questionAnswer(task,mark) {
   return [task,...(task.also ?? [])].map((field,i)=>{
-    const value = mark ? (i===0 ? mark.draft : mark.otherDrafts?.[i-1] ?? '') : String(field.answer)
+    const value = mark ? (i===0 ? mark.draft : mark.otherDrafts?.[i-1] ?? '') : field.words?.[field.answer] ?? String(field.answer)
     return displayAnswer(field,value)
   }).join('、')
 }

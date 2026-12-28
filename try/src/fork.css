@@ -3,7 +3,7 @@
 .fork-stage { display: grid; gap: var(--route-gap); margin-block: var(--inset); }
 .fork-setup, .fork-history, .fork-receipt { min-width: 0; }
 .fork-history h2, .fork-receipt h2 { font-size: var(--body); margin-block-end: var(--subtle-gap); }
-.fork-setup .instruction, .race-verdict:not(:empty) { margin-top: var(--tight); }
+.fork-setup .instruction { margin-top: var(--tight); }
 .fork-page .race-assumptions summary { font-size: var(--label); }
 .race-log > p { color: var(--muted); }
 .race-log > :nth-child(2) { border-top: var(--rule) solid var(--ink); padding-top: var(--subtle-gap); }

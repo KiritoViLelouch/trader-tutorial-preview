@@ -45,6 +45,15 @@
   <link rel="stylesheet" href="./src/level-chart.css">
   <link rel="stylesheet" href="./src/pivot-chart.css">
   <link rel="stylesheet" href="./src/lines.css">
+  <link rel="stylesheet" href="./src/plan-slip.css">
+  <link rel="stylesheet" href="./src/limit-steps.css">
+  <link rel="stylesheet" href="./src/source-threads.css">
+  <link rel="stylesheet" href="./src/habits.css">
+  <link rel="stylesheet" href="./src/balance-path.css">
+  <link rel="stylesheet" href="./src/net-slips.css">
+  <link rel="stylesheet" href="./src/return-calendar.css">
+  <link rel="stylesheet" href="./src/forecast-slips.css">
+  <link rel="stylesheet" href="./src/methods.css">
   <link rel="stylesheet" href="./src/bulletin-chart.css">
   <script type="module" src="./src/reader.js"></script>
 </head>
@@ -87,6 +96,7 @@
       <path d="M3 5h14M3 10h14M3 15h14"/>
     </svg>
   </button>
+  <button type="button" class="mb sound" aria-label="背景音乐" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7.4h3.2L9.6 3.6v12.8L5.2 12.6H2z" fill="currentColor" stroke-linejoin="round" stroke-width="1.2"/><g class="waves" stroke-linecap="round"><path d="M12.6 7.2a4 4 0 0 1 0 5.6"/><path d="M15.2 4.7a7.6 7.6 0 0 1 0 10.6"/></g><path class="off" d="M13 7.5l5 5M18 7.5l-5 5" stroke-linecap="round"/></svg></button>
   <div id="home" hidden>
    <div class="home-first">
     <div class="ttl">
@@ -121,7 +131,7 @@
   </div>
   <button type="button" class="to-top" hidden><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M3 9.5L10 3l7 6.5M10 3.5V17"/></svg><span>回到顶部</span></button>
   <section class="win" hidden>
-    <div class="wt"><span class="en" aria-hidden="true"></span><h1 id="window-title"></h1></div>
+    <div class="wt"><span class="en" aria-hidden="true"></span><h1 id="window-title"></h1><button type="button" class="sound" aria-label="背景音乐" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7.4h3.2L9.6 3.6v12.8L5.2 12.6H2z" fill="currentColor" stroke-linejoin="round" stroke-width="1.2"/><g class="waves" stroke-linecap="round"><path d="M12.6 7.2a4 4 0 0 1 0 5.6"/><path d="M15.2 4.7a7.6 7.6 0 0 1 0 10.6"/></g><path class="off" d="M13 7.5l5 5M18 7.5l-5 5" stroke-linecap="round"/></svg></button></div>
     <main id="page" class="wb" tabindex="-1" aria-labelledby="window-title"></main>
     <div class="wf"></div>
   </section>
@@ -132,6 +142,7 @@
         <path d="M4 4l12 12M16 4L4 16"/>
       </svg>
     </button>
+    <button type="button" class="mb sound" aria-label="背景音乐" aria-pressed="true"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 7.4h3.2L9.6 3.6v12.8L5.2 12.6H2z" fill="currentColor" stroke-linejoin="round" stroke-width="1.2"/><g class="waves" stroke-linecap="round"><path d="M12.6 7.2a4 4 0 0 1 0 5.6"/><path d="M15.2 4.7a7.6 7.6 0 0 1 0 10.6"/></g><path class="off" d="M13 7.5l5 5M18 7.5l-5 5" stroke-linecap="round"/></svg></button>
     <div class="ttl" aria-hidden="true"><div><span>Kirito</span>投资小课堂</div><i></i></div>
     <div class="menu-frame">
       <nav class="ics" aria-label="菜单项目"></nav>

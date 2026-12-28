@@ -1,3 +1,5 @@
+import {isObservation} from './entry-math.js'
+import {isUsTrial,checkedPaper} from './us-trial.js'
 import {paperQuestions} from './units.js'
 import {el, link} from './dom.js'
 import {svg} from './widgets.js'
@@ -42,13 +44,20 @@ function status(chapter) {
   const size = partsOf(id).length
   const done = completed(db,chapter)
   const task = stageReview(db,id)
+  if (isUsTrial(id) || isObservation(id)) {
+    const paper = db.papers?.[id]
+    const checked = checkedPaper(paper,units[id].reflectionPoints.length)
+    if (checked) return task.passed ? '本章过关' : '小考通过，情景待核对'
+    if (paper?.attempts.some(attempt=>attempt.score===100)) return '客观题全对，待自查'
+    if (task.passed) return '情景通过，待做小考'
+  }
   if (size === count && volumes(chapter).every(book=>db.papers?.[book.key]?.attempts.some(attempt =>
     attempt.marks.length===paperQuestions(chapter,book).length && attempt.score===100))) {
     if (task) return task.passed ? '小考和综合任务通过' : '小考通过，综合任务待核对'
     return '小考通过'
   }
   if (task?.passed) return '综合任务通过，小考待完成'
-  if (done === count) return '已学完'
+  if (done === count) return (isUsTrial(id) || isObservation(id)) ? '已读完，待核对' : '已学完'
   if (done) return '已学 ' + done + ' 节'
   if (db.lastRead?.id === id) return '在读'
   return size === count ? '可以学' : '开放 ' + size + ' 节'
@@ -152,7 +161,7 @@ function opening(progress) {
   } else {
     const headline = el('h1')
     headline.append('先走一段共同的路，',el('br'),'再分成两条')
-    lead.append(headline,el('p','lead','已开放 ' + openChapters.length + ' 章、' + openSections + ' 节。' + chaptersIn('F').length + ' 章基础两边都用得上，之后只学一边也行。'))
+    lead.append(headline,el('p','lead','已开放 ' + openChapters.length + ' 章、' + openSections + ' 节。共同基础 ' + chaptersIn('F').length + ' 章全部可学，之后只学一边也行。'))
   }
   const resume = validPlace(db.lastRead) && units[db.lastRead.id]?.parts[db.lastRead.part]
   const id = resume ? db.lastRead.id : 'F1'
