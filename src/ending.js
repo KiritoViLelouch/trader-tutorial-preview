@@ -1,3 +1,4 @@
+import {noticesStory} from './notices-story.js'
 import {lockedStory} from './locked-story.js'
 import {fundsStory} from './funds-story.js'
 import {nightsStory} from './nights-story.js'
@@ -233,6 +234,7 @@ export const endings = {
   A15:turnsStory,
   A16:exitsStory,
   A17:lockedStory,
+  A18:noticesStory,
   A5:chargesStory,
   A6:quotesStory,
   A7:intradayStory,

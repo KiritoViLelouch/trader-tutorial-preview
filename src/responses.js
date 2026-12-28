@@ -1,3 +1,4 @@
+import {noticesReplies} from './notices-response.js'
 import {lockedReplies} from './locked-response.js'
 import {fundsReplies} from './funds-response.js'
 import {nightsReplies} from './nights-response.js'
@@ -84,5 +85,6 @@ export const responses = {
   A15:turnsReplies,
   A16:exitsReplies,
   A17:lockedReplies,
+  A18:noticesReplies,
   A5:chargesReplies
 }

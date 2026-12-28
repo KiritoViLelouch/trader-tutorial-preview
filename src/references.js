@@ -425,8 +425,30 @@ const lockedSources={
   5:[lockedRefs.trade]
 }
 
+const noticesRefs={
+  listing:{label:'上交所 · 股票上市规则附件一',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/stocks/mainipo/c/c_20260424_10816589.shtml'},
+  trade:{label:'上交所 · 交易规则附件一、三',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  audit:{label:'审计准则第 1502 号第九至十一条',url:'https://hkoffice.cicpa.org.cn/policy/202112/W020211221508402855220.pdf#page=4'},
+  change:{label:'上交所修订说明',url:'https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml'},
+  real:{label:'柏诚股份 2026-006 · 上市流通公告第 6 页',url:'https://big5.sse.com.cn/site/cht/www.sse.com.cn/disclosure/listedinfo/announcement/c/new/2026-04-03/601133_20260403_5KCF.pdf'},
+  sell:{label:'证监会 · 大股东减持办法现行文本',url:'https://neris.csrc.gov.cn/falvfagui/rdqsHeader/mainbody?navbarId=1&secFutrsLawId=9da8b0e7910e44c4a693073ee3b926c9'},
+  revision:{label:'证监会 · 修订决定及第 357 页起全文',url:'https://www.csrc.gov.cn/csrc/c101953/c7547341/7547341/files/%E9%99%84%E4%BB%B61%EF%BC%9A%E3%80%8A%E5%85%B3%E4%BA%8E%E4%BF%AE%E6%94%B9%E9%83%A8%E5%88%86%E8%AF%81%E5%88%B8%E6%9C%9F%E8%B4%A7%E8%A7%84%E7%AB%A0%E7%9A%84%E5%86%B3%E5%AE%9A%E3%80%8B.pdf#page=357'},
+  concert:{label:'收购管理办法 · 一致行动人',url:'https://www.csrc.gov.cn/csrc/c106256/c1653983/1653983/files/166-7%E3%80%8A%E4%B8%8A%E5%B8%82%E5%85%AC%E5%8F%B8%E6%94%B6%E8%B4%AD%E7%AE%A1%E7%90%86%E5%8A%9E%E6%B3%95%E3%80%8B.pdf#page=45'},
+  purchase:{label:'财政部 · 企业会计准则第 20 号',url:'https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46228.htm'},
+  impairment:{label:'财政部 · 企业会计准则第 8 号',url:'https://kjs.mof.gov.cn/zt/kjzzss/kuaijizhunzeshishi/200806/t20080618_46240.htm'}
+}
+const noticesSources={
+  1:[noticesRefs.listing,noticesRefs.trade],
+  2:[noticesRefs.listing,noticesRefs.audit,noticesRefs.trade,noticesRefs.change],
+  3:[noticesRefs.listing],
+  4:[noticesRefs.listing,noticesRefs.real],
+  5:[noticesRefs.sell,noticesRefs.revision,noticesRefs.concert],
+  6:[noticesRefs.purchase,noticesRefs.impairment,noticesRefs.listing]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A18') return noticesSources[part] ?? []
   if (id === 'A17') return lockedSources[part] ?? []
   if (id === 'U7') return fundsSources[part] ?? []
   if (id === 'U6') return nightsSources[part] ?? []

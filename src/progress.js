@@ -1,3 +1,4 @@
+import {noticesPassed} from './notices-math.js'
 import {lockedPassed} from './locked-math.js'
 import {fundPassed} from './fund-math.js'
 import {nightPassed} from './night-math.js'
@@ -95,6 +96,7 @@ export function stageReview(db,id) {
   const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
   if (id==='A15') return {label:chapter.task,passed:photosPassed(routes)}
   if (id==='A17') return {label:chapter.task,passed:lockedPassed(routes)}
+  if (id==='A18') return {label:chapter.task,passed:noticesPassed(routes)}
   if (id==='A16') return {label:chapter.task,passed:exitsPassed(routes)}
   if (id==='U6') return {label:chapter.task,passed:nightPassed(routes)}
   if (id==='U7') return {label:chapter.task,passed:fundPassed(routes)}
