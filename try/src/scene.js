@@ -179,11 +179,18 @@ export function createScene(canvas, sheet) {
     set = {name, wide, far:texture(far,gl.MIRRORED_REPEAT), clear:clear && texture(clear,gl.MIRRORED_REPEAT), castle:texture(castle), cloud:texture(cloud), pillar:texture(pillar)}
     drop(old)
   }
-  /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面和各种材料的底色。 */
-  function deepen(name, {shape, views, tone, dome}) {
-    if (set?.name !== name) return
-    if (shape) city.shape(shape)
-    set.views = views.map(view => texture(view)); set.tone = tone; set.dome = dome ? texture(dome,gl.MIRRORED_REPEAT) : set.far
+  /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面和各种材料的底色。一样一样往显卡里搬，中间让画面先走一帧，手机上不会顿住。 */
+  async function deepen(name, {shape, views, tone, dome}) {
+    const now = set, made = [], rest = () => new Promise(done => setTimeout(done,40))
+    if (now?.name !== name) return
+    if (shape) { city.shape(shape); await rest() }
+    for (const image of [...views,...(dome ? [dome] : [])]) {
+      // 搬到一半换了天色，这几张就不要了
+      if (set !== now) { made.forEach(id => gl.deleteTexture(id)); return }
+      made.push(texture(image,image === dome ? gl.MIRRORED_REPEAT : undefined)); await rest()
+    }
+    if (set !== now) { made.forEach(id => gl.deleteTexture(id)); return }
+    now.dome = dome ? made.pop() : now.far; now.tone = tone; now.views = made
   }
   function use(program, time, power, H, aspect) {
     gl.useProgram(program.id)
