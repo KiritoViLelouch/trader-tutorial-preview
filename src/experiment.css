@@ -8961,3 +8961,62 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
   .reply-fresh .conditions-guess [data-flip]:nth-child(3) { animation-delay: .10s; }
   .reply-fresh .conditions-guess [data-flip]:nth-child(4) { animation-delay: .20s; }
 }
+
+.credit-panel { gap: 3px; }
+.credit-facts { gap: 3px 5px; padding-block: 2px; }
+.credit-cell { min-inline-size: 0; overflow-wrap: anywhere; }
+.credit-split { position: relative; margin-inline: 4px; }
+.credit-split[data-market]::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  box-sizing: border-box;
+  inline-size: var(--credit-market);
+  border: 1px solid var(--guide);
+  content: '';
+}
+.credit-split > .leverage-segment { position: relative; }
+.credit-days {
+  display: grid;
+  grid-template-columns: repeat(10,minmax(0,1fr));
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+}
+.credit-days > li { border-block-end: 1px solid var(--line); padding-block: 1px; }
+.credit-days > [data-below] { border-block-end: 1px dashed var(--guide); background: var(--surface); }
+.credit-ruler { display: grid; gap: 2px; }
+.credit-ruler-track {
+  position: relative;
+  block-size: 24px;
+  margin-inline: 7px;
+}
+.credit-ruler-track::after {
+  position: absolute;
+  inset: 12px 0 auto;
+  border-block-start: 1px solid var(--guide);
+  content: '';
+}
+.credit-ruler-mark { position: absolute; z-index: 1; }
+.credit-ruler-mark[data-line=floor] { inset-block: 5px 1px; border-inline-start: 2px dashed var(--ink); }
+.credit-ruler-mark[data-line=target] { inset-block: 5px 1px; border-inline-start: 2px solid var(--ink); }
+.credit-ruler-mark[data-line=ratio] {
+  inset-block-start: 0;
+  inline-size: 9px;
+  block-size: 7px;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0,100% 0,50% 100%);
+  background: var(--ink);
+}
+.credit-chart { --market-plot-height: 83px; --market-dates-height: 19px; }
+.credit-positions { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.credit-positions:has(> :only-child) { grid-template-columns: minmax(0,1fr); }
+.credit-position { grid-template-columns: minmax(0,1fr); padding: 2px 4px; }
+.credit-position[data-selected] { box-shadow: inset 0 -2px var(--focus); }
+.credit-guess .credit-facts { border: 0; padding-block: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .reply-fresh .credit-guess .leverage-segment, .reply-fresh .credit-guess [data-kind=debt] {
+    animation: screen-stamp .25s ease-out both;
+  }
+}

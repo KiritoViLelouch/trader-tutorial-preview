@@ -1,3 +1,4 @@
+import {creditReplies} from './credit-response.js'
 import {conditionsReplies} from './conditions-response.js'
 import {gridReplies} from './grid-response.js'
 import {rulesReplies} from './rules-response.js'
@@ -117,6 +118,7 @@ export const responses = {
   A30:rulesReplies,
   A31:gridReplies,
   A32:conditionsReplies,
+  A33:creditReplies,
   A22:rotationReplies,
   A5:chargesReplies
 }

@@ -1,3 +1,4 @@
+import {creditLab} from './credit-art.js'
 import {conditionsLab} from './conditions-art.js'
 import {gridLab} from './grid-art.js'
 import {rulesLab} from './rules-art.js'
@@ -221,6 +222,7 @@ function activity(lesson, record, part, id, example=false) {
     return gridLab[part](record.art ??= {},save)
   }
   if (spec === 'conditions') return conditionsLab[part](record.art ??= {},save)
+  if (spec === 'credit') return creditLab[part](record.art ??= {},save)
   if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
@@ -287,6 +289,26 @@ function readSection(chapter, part) {
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
+  // 已经在另一地完成同一笔净额练习，先给一句回想，仍能独立展开这里的原题。
+  const otherMarket=id==='A33'?'U9':id==='U9'?'A33':null
+  if (otherMarket&&part===1&&db.study?.[otherMarket+'/1']?.done&&!record.openedLoan&&answers.guess==null) {
+    const recap=el('header','measure')
+    const show=button('展开原题',()=>{
+      record.openedLoan=true
+      save()
+      render()
+      const choice=document.querySelector('.lesson .predict input[name=guess]')
+      if (choice instanceof HTMLInputElement) choice.focus()
+    })
+    show.dataset.loan='full'
+    recap.append(el('small','note',lesson.notice),el('h2','section-title',lesson.question),
+      el('p','scene','还掉借来的钱，股价变动造成的差额都留给自己。'),
+      revisit({id:otherMarket,part:1,label:'回看'+(otherMarket==='U9'?'美股':'A 股')+'的那笔账'},'第 '+id.slice(1)+' 章第 1 节'))
+    const actions=el('nav','section-nav')
+    actions.append(show,link(studyPath(id,2),'接着查'+(id==='A33'?'沪市':'美股')+'的规则','button-primary next-section'))
+    page.append(recap,actions)
+    return page
+  }
   const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):id==='A11'?tradesQuestion(part):null
   const chartLesson = /^A(?:9|10|11|12|13|14|15|16)$/.test(id)
   const compactExperiment=chartLesson || (id==='A8' && part===2) || (isObservation(id) && Number(id.slice(1))>=17) ||

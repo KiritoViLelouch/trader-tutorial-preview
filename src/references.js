@@ -708,8 +708,42 @@ const conditionsSources={
   5:[conditionsRefs.saying,conditionsRefs.exchange]
 }
 
+/** 只有 HTTP 原件的五份资料按篇名和条款查找，逐条原址记在 docs/sources.md。 */
+export const creditIndex=[
+  {label:'深交所 2026-05-22 通知',section:'股票期权业务指南，发布日实施'},
+  {label:'附件一证券公司指南',section:'第三章一（一），个人投资者'},
+  {label:'深交所期权专栏',section:'按品种查公告'},
+  {label:'中金所适当性办法',section:'第 5 至 7 条和第 22 条'},
+  {label:'操作指引',section:'中金所适当性操作指引第 3 至 8 条和第 16 条'}
+]
+
+const creditRefs={
+  guide:{label:'证监会令第 117 号，两融业务管理办法',url:'https://www.csrc.gov.cn/csrc/c106256/c1654005/1654005/files/348d63279bf04b8cb224718d26a4f73c.pdf'},
+  trade:{label:'上证发〔2023〕41 号，融资融券细则',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/specific/margin/c/c_20250616_10782015.shtml'},
+  start:{label:'全面注册制首批主板新股上市日期',url:'https://www.csrc.gov.cn/shanghai/c105566/c7402810/content.shtml'},
+  directory:{label:'上交所，融资融券标的与调整',url:'https://www.sse.com.cn/services/tradingservice/margin/home/'},
+  rules:{label:'上交所交易规则附件一',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  ratio:{label:'上证发〔2026〕108 号，融资保证金比例',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/specific/margin/c/c_20261122_10838633.shtml'},
+  short:{label:'上证发〔2024〕98 号，融券保证金比例',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/specific/margin/c/c_20250616_10782021.shtml'},
+  limit:{label:'上证发〔2023〕157 号，限制股份',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/specific/margin/c/c_20250616_10782023.shtml'},
+  pause:{label:'证监会，2024 年 7 月 10 日转融券通报',url:'https://www.csrc.gov.cn/csrc/c100028/c7493852/content.shtml'},
+  study:{label:'Bian 等，2021 年 3 月作者稿',url:'https://zhiguohe.net/wp-content/uploads/2023/12/b6441-china_leverage.pdf'},
+  sh:{label:'上证发〔2017〕35 号，适当性管理',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/option/c/c_20250610_10781453.shtml'},
+  shGuide:{label:'上证函〔2026〕1929 号，证券公司指南',url:'https://www.sse.com.cn/lawandrules/guide2025/options/c/c_20260609_10821179.shtml'},
+  spec:{label:'上交所，股票期权合约规格',url:'https://www.sse.com.cn/assortment/options/contract/'}
+}
+const creditSources={
+  1:[creditRefs.guide,creditRefs.trade],
+  2:[creditRefs.guide,creditRefs.trade,creditRefs.start,creditRefs.directory,creditRefs.ratio],
+  3:[creditRefs.guide,creditRefs.trade],
+  4:[creditRefs.guide,creditRefs.trade,creditRefs.rules,creditRefs.study],
+  5:[creditRefs.trade,creditRefs.short,creditRefs.limit,creditRefs.pause],
+  6:[creditRefs.sh,creditRefs.shGuide,creditRefs.spec]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A33') return creditSources[part] ?? []
   if (id === 'A32') return conditionsSources[part] ?? []
   if (id === 'A31') return gridSources[part] ?? []
   if (id === 'A30') return rulesSources[part] ?? []
@@ -935,7 +969,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -990,6 +1024,29 @@ export function references(id,part = 1) {
     if (part===1||part===2||part===5) notes.append(el('p','note','转载只供核对这句话流传的写法，不据此认定出处或推荐原文。没有找到按这里的门槛、先后次序和费用验证其效果的研究。'))
     if (part===1||part===3||part===4||part===5) notes.append(el('p','note','开盘价没有另给时就取前一天的收盘价。图中最高、最低只在开盘和收盘间取，成交量每天 10 百股。这是编写例子的约定。'))
     if (part===3||part===4||part===5) notes.append(el('p','note','每笔成交扣 5 元是试算条件。余股用同一个收盘价估值，不预扣卖出费用。'))
+  }
+  if (id==='A33') {
+    if (part===2) notes.append(el('p','note','普通个人还要足额提供资料、能承担风险、无重大违约等。该券商股东及关联人等受限。通过适当性审查，签合同和风险揭示书后才开信用账户。'),
+      el('p','note','注册制首发股上市首日可列入，风险警示当日调出。每日还要查券商名单、是否暂停、单户额度和能否集中在这一只。既有借款看原合同。'),
+      el('p','note','新融资按上证发〔2026〕108 号第一、二、四项，从 2026 年 11 月 30 日起最低 80%。存量可按规定下调，异常交易可从严。'))
+    if (part===3) notes.append(el('p','note','第 44 条把最低线和补足要求交双方约定。融资融券期限和每次展期均不超过 6 个月，展期要申请并评估。利费按合同，年率、计息基准、两条线和期限都是模拟条件。'))
+    if (part===4) notes.append(el('p','note','卖单与成交按 2026 年 7 月 6 日施行的交易规则附件一 3.3.13、3.3.17、3.5.1 至 3.5.3。提取见两融细则第 45 条。处置所得不够还债，差额仍要清偿。'),
+      el('p','note','真实研究 · Bian 等观察 2015 年 5 月至 7 月中国市场的券商和场外配资账户，临近借款约束时既有主动提前卖出，也有被迫卖出。样本处在剧烈震荡期，不能拿来估个人被卖的概率，也没有本课合同扣费后的净回报。见摘要和第 2.1 节。'))
+    if (part===5) notes.append(el('p','note','上证发〔2024〕98 号第一、二项自 2024 年 7 月 22 日起执行，旧约展期按新标准。上证发〔2023〕157 号第二、九项的限制股份条款从 2023 年 10 月 16 日起施行，限售和战略配售等限制期内关联方也要查。'),
+      el('p','note','转融券暂停见 2024 年 7 月 10 日证监会通报首段，存量最迟当年 9 月 30 日了结。券商库存另查。本例不跨分红，略去现货手续费。'))
+    if (part===6) notes.append(el('p','note','沪市适当性管理办法第 7、22 至 24 条自 2017 年 7 月 1 日施行。第 7 条写开户前 20 个交易日日均。2026 年 6 月 9 日起的证券公司指南“投资者准入条件的认定”个人第 1 项写上一交易日日终或当天。两处写法不同，例子每天相同，实际向机构核实。'),
+      el('p','note','深交所 2026 年 5 月 22 日通知发布日起实施。附件一第三章一（一）列资产认定、视同符合和模拟经历的特例，已有沪市合约账户等情况另核。品种查交易所合约规格和品种公告。'),
+      el('p','note','中金所适当性办法第 5 至 7、22 条和操作指引第 3 至 8、16 条自 2019 年 12 月 23 日施行。仿真指境内期货或期权合约，实际成交还可含符合条件的集中清算其他衍生品，豁免另核。课堂试算不属于认可的模拟经历。'))
+    if (part===1||part===2||part===3||part===4||part===5) notes.append(el('p','note','按沪市常规主板。上证发〔2023〕41 号自 2023 年 4 月 10 日施行，第 12 条第三款暂不实施。业务和担保见第 2、6 至 8、11 至 18、22 至 25、29 至 35、39 至 45、60 至 63 条。39、40 条只取公式，比例按后来通知。'))
+    if (part===1||part===2||part===3||part===4) notes.append(el('p','note','证监会令第 117 号自 2015 年 7 月 1 日施行，见第 12 至 16、21、24 至 27 条。只持有上市证券公司 5% 以下流通股份的股东例外见第 12 条，专业机构另核。'))
+  }
+  if (id==='A33'&&part===6) {
+    const index=el('details','terms')
+    index.append(el('summary','','深交所和中金所的原文索引'))
+    for (const item of creditIndex) {
+      index.append(el('p','note',item.label+' · '+item.section))
+    }
+    notes.append(index)
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {
