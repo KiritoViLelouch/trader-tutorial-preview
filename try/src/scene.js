@@ -18,10 +18,10 @@ in vec2 p; uniform vec4 box; uniform float depth; out vec2 q;
 void main() { q = p; vec2 s = mix(box.xy, box.zw, p); gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., depth, 1); }`
 
 const skyShader = common + `
-uniform sampler2D far, clear; uniform float part, veil, stars, low, sink; uniform vec4 view;
+uniform sampler2D far, clear; uniform float part, veil, stars, low, sink; uniform vec4 view; uniform vec3 haze;
 void main() {
-  vec2 w = mix(view.xy, view.zw, q); w.y -= sink; // 升得越高，远处的雪山越往地平线下沉；降下来时再慢慢升起
-  vec2 s = w; float shine = 0.;
+  // 立体的山接手以后，画里的山藏到地平线下面
+  vec2 w = mix(view.xy, view.zw, q), s = w; if (w.y < H) s.y -= sink * max(0., 1. - (H - w.y) / .46); float shine = 0.;
   if (w.y > H) { vec4 r = wave(w); s += r.xy * power; s.y = max(s.y, H + .0008); shine = r.z * smoothstep(0., .25, r.w); }
   vec3 c = texture(far, s, -.6).rgb;
   if (veil > 0.) {
@@ -29,6 +29,7 @@ void main() {
     float n = N(vec2(w.x * .9 * aspect + t * .004, y * 1.9 - w.x * .5)).b;
     c = mix(texture(clear, s, -.6).rgb, c, smoothstep(part * 1.5 - .5, part * 1.5, n));
   }
+  if (sink > 0.) c = mix(c, haze, min(1., sink * 7.) * max(.72 * exp(-abs(w.y - H) / (w.y < H ? .030 : .012)), exp(-abs(w.y - H) / .0035)));
   float l = dot(c, vec3(.3, .59, .11));
   c += mix(c, vec3(l), .45) * shine * .40 * power * smoothstep(.10, .55, l);
   if (stars > 0. && w.y < H) c *= 1. + stars * power * (1. - smoothstep(low * .75, low, w.y)) * smoothstep(.42, .85, l) * (N(w * vec2(aspect, 1.) * 9. + t * .05).r - .5);
@@ -94,8 +95,8 @@ const looks = {
 }
 // 天空图里海平线的高度，浮空城的中心、上沿和宽度
 export const stage = {
-  phone: {day:.6215, dusk:.6170, night:.6180, castle:[.633,.2600,.63], ratio:9/16},
-  desktop: {day:.6600, dusk:.6620, night:.6560, castle:[.752,.1930,.300], ratio:3/2}
+  phone: {day:.6215, dusk:.6170, night:.6180, castle:[.633,.2600,.63], ratio:9/16, peak:.150},
+  desktop: {day:.6600, dusk:.6620, night:.6560, castle:[.752,.1930,.300], ratio:3/2, peak:.202}
 }
 
 export function createScene(canvas, sheet) {
@@ -167,10 +168,10 @@ export function createScene(canvas, sheet) {
     drop(old)
   }
   /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面、脚下的大地和各种材料的底色。 */
-  function deepen(name, {shape, views, plate, broad, tone}) {
+  function deepen(name, {shape, land, views, plate, tone}) {
     if (set?.name !== name) return
     if (shape) city.shape(shape)
-    set.views = views.map(view => texture(view)); set.plate = texture(plate,gl.MIRRORED_REPEAT); set.broad = broad; set.tone = tone
+    set.views = views.map(view => texture(view)); set.plate = texture(plate,gl.MIRRORED_REPEAT); set.tone = tone; city.terrain(land)
   }
 
   function use(program, time, power, H, aspect) {
@@ -198,8 +199,9 @@ export function createScene(canvas, sheet) {
     const pan = Math.atan2(shot.from[0],shot.from[2])*focus*.45, sx = mix(x+(w-broad)*.5*turn,(width-broad)/2+Math.max(-1,Math.min(1,pan/((broad-width)/2+1)))*(broad-width)/2,turn), sy = horizon-H*tall
     use(sky,time,power,H,ratio)
     gl.uniform1f(sky.at.depth,0); gl.uniform4f(sky.at.box,0,0,1,1)
-    gl.uniform4f(sky.at.view,-sx/broad,-sy/tall,(width-sx)/broad,(height-sy)/tall)
-    gl.uniform1f(sky.at.part,ramp(.12,.97,part)); gl.uniform1f(sky.at.veil,set.clear ? 1 : 0); gl.uniform1f(sky.at.stars,look.stars); gl.uniform1f(sky.at.low,look.low); gl.uniform1f(sky.at.sink,deepened() ? .150*ramp(.070,.120,part)*(1-ramp(.24,.45,part)) : 0)
+    const view = [-sx/broad,-sy/tall,(width-sx)/broad,(height-sy)/tall]
+    gl.uniform4f(sky.at.view,...view)
+    gl.uniform1f(sky.at.part,ramp(.12,.97,part)); gl.uniform1f(sky.at.veil,set.clear ? 1 : 0); gl.uniform1f(sky.at.stars,look.stars); gl.uniform1f(sky.at.low,look.low); gl.uniform1f(sky.at.sink,deepened() ? place.peak*ramp(.012,.050,part)*(1-ramp(.50,.60,part)) : 0); gl.uniform3fv(sky.at.haze,look.haze)
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,set.far); gl.uniform1i(sky.at.far,1)
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,set.clear || set.far); gl.uniform1i(sky.at.clear,2)
     gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
@@ -243,9 +245,8 @@ export function createScene(canvas, sheet) {
     }
 
     // 立体的城、云海，和绕着城的云
-    const gather = ramp(.03,.125,part), gone = ramp(.40,.64,part)
     if (solo < 1 && deepened()) {
-      city.drawGround(cam,set,time,gather,gone,flat)
+      city.drawGround({view, H, rise:portrait.focus*cw*ratio, up:city.altitude(shot.from[1])},set,look,flat)
       city.drawCity(cam,part,set,look,time,power,1-ramp(.03,.12,part),0)
       city.drawClouds(cam,part,set,look,time,power)
       dress(); many()

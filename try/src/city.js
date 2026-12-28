@@ -4,7 +4,7 @@ import {axes, lens, pose} from './voyage.js'
 export const shots = ['top','mid','up','under','below']
 // 五张画的镜头停在航线的哪里
 const stops = [.15,.49,.75,.845,1]
-const scale = 27000, near = .02, far = 60, level = -.24, ground = -4, top = .206, stretch = .96
+const scale = 27000, near = .02, far = 60, level = -.24
 // 云图里八朵云的分工：大的当主心骨，小的、薄的围在旁边
 const big = [0,1,2,3,1], small = [3,7,4,5,7,2,5]
 
@@ -33,18 +33,33 @@ void main() {
   if (mist > 0.) { float n = texture(noise, model.xz * .9 + t * .006).b * .08; c = mix(c, cloud, mist * .7 * smoothstep(foot - .02, foot - .16, model.y - n)); }
   o = vec4(c, 1);
 }`
-// 脚下的山和湖：一张从高处往下看的画，铺在城下很远的平面上；降到低处时化开，换成第一屏那片水面
+// 脚下的湖和地：一张俯视的画铺在很远的平面上。取景和天空那张画一致，镜头一升高，地面就从地平线下面展开；贴着镜头的地方是第一屏那片水。
 const seaVertex = `#version 300 es
 in vec2 p; out vec2 q; void main() { q = p; gl_Position = vec4(p.x * 2. - 1., 1. - p.y * 2., 0, 1); }`
-const seaShader = `#version 300 es
+const landCommon = `#version 300 es
 precision highp float;
-uniform sampler2D plate, noise; uniform mat4 eye; uniform vec3 from, X, Y, Z; uniform vec4 frame; uniform float gone, gather, t; in vec2 q; out vec4 o;
+uniform vec4 view, frame; uniform float H, up, high, rise; const float near0 = 2.5, near1 = 4.1;
+vec2 onPlate(float u, float s) { return vec2((u - frame.x) / (frame.y - frame.x), frame.z + frame.w * s); }`
+const seaShader = landCommon + `
+uniform sampler2D plate, noise; uniform vec3 haze; in vec2 q; out vec4 o;
 void main() {
-  vec3 d = Z + X * (q.x - frame.x) * frame.z + Y * (frame.y - q.y) * frame.w; if (d.y > -.0004) discard;
-  vec3 w = from + d * min((${ground}. - from.y) / d.y, 4000.); vec4 e = eye * vec4(w, 1); vec2 u = vec2(e.x, -e.y) / max(e.w, .001) * .5 + .5; u.y = max(${top} + (u.y - .1735) * ${stretch}, ${top} + .004);
-  vec3 c = texture(plate, u, -.5).rgb; float open = max(gone, 1. - gather), n = texture(noise, q * vec2(.7, .5) + .2).b;
-  o = vec4(c, 1) * (1. - smoothstep(n * .5, n * .5 + .5, open)) * smoothstep(.0004, .012, -d.y / length(d));
+  vec2 w = mix(view.xy, view.zw, q); float s = (w.y - H) / rise; if (s < .0004) discard;
+  float d = up / s, n = texture(noise, vec2(w.x * 2.2, d * .11)).b;
+  vec3 c = mix(texture(plate, onPlate(w.x, s * high / up), -.5).rgb, haze, max(.72 * exp(-s / .035), exp(-s / .009)));
+  o = vec4(c, 1) * smoothstep(near0, near1, d - (n - .5) * 1.4) * smoothstep(.0004, .010, s);
 }`
+// 山：正面和第一屏画里的山脊线对齐，每一座都真的立在地上。升高以后换成俯视那张画的颜色，山的位置不变。
+const landVertex = landCommon + `
+layout(location=0) in vec3 p; out vec2 front, above; out float solid, low, away;
+void main() {
+  away = 1. - exp(-max(p.y - 16., 0.) / 60.);   low = 1. - smoothstep(.06, .17, p.z / p.y); float h = p.z, d = p.y, y = H + (up - h) / d * rise; vec2 s = (vec2(p.x, y) - view.xy) / (view.zw - view.xy);
+  front = vec2(p.x, min(H - h / d * rise, H - .0012)); above = onPlate(p.x, (high - h) / d); solid = smoothstep(.01, .10, h) * smoothstep(near0, near1, d);
+  gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., 0, 1);
+}`
+const landShader = `#version 300 es
+precision highp float;
+uniform sampler2D far, plate; uniform float turn, foot; uniform vec3 haze; in vec2 front, above; in float solid, low, away; out vec4 o;
+void main() { o = vec4(mix(texture(far, front, -.6).rgb, texture(plate, above, -.5).rgb, max(turn, low * foot)), 1) * solid; o.rgb = mix(o.rgb, haze * o.a, away * .62 * turn); }`
 // 一朵朵独立的云：各在各的位置，有大有小，几朵一团；往下滑时先后散开，并向两边让
 const cloudVertex = `#version 300 es
 layout(location=0) in vec2 p; layout(location=1) in vec4 place; layout(location=2) in vec4 src; layout(location=3) in vec4 more;
@@ -103,10 +118,8 @@ function scatter(sheet) {
 }
 
 export function createCity(gl, program, noise, sheet) {
-  const city = program(cityShader,cityVertex), sea = program(seaShader,seaVertex), puff = program(cloudShader,cloudVertex), eyes = stops.map(s => { const p = pose(s), l = lens(p.fov); return matrix(p,l*16/9,l) })
-  // 脚下的大地有竖、横两张画，从同一个镜头看过去
-  const over = [16/9,9/16].map(shape => { const p = pose(stops[0]), l = lens(p.fov); return matrix(p,l*shape,l) })
-  let body = null
+  const city = program(cityShader,cityVertex), sea = program(seaShader,seaVertex), hill = program(landShader,landVertex), puff = program(cloudShader,cloudVertex), eyes = stops.map(s => { const p = pose(s), l = lens(p.fov); return matrix(p,l*16/9,l) })
+  let body = null, land = null
   const field = scatter(sheet), flock = gl.createVertexArray(), many = field.length/12
   gl.bindVertexArray(flock)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,new Float32Array([0,0,1,0,0,1,1,1]),gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,2,gl.FLOAT,false,0,0)
@@ -122,6 +135,20 @@ export function createCity(gl, program, noise, sheet) {
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,order,gl.STATIC_DRAW)
     gl.bindVertexArray(null)
   }
+  /** 地形：每个方向上由远到近一排点，先画远的，近的自然盖住它。 */
+  function terrain(raw) {
+    const [cols,rows] = new Uint32Array(raw,0,2), [u0,u1,d0,d1,peak,high,...frame] = new Float32Array(raw,8,10), heights = new Uint16Array(raw,48), points = new Float32Array(cols*rows*3), order = new Uint16Array((cols-1)*(rows-1)*6)
+    for (let r = 0, i = 0; r < rows; r++) for (let c = 0, d = d0*(d1/d0)**(r/(rows-1)); c < cols; c++, i++) { points[i*3] = u0+(u1-u0)*c/(cols-1); points[i*3+1] = d; points[i*3+2] = heights[i]/65535*peak }
+    for (let r = rows-2, n = 0; r >= 0; r--) for (let c = 0; c < cols-1; c++) { const i = r*cols+c; order.set([i,i+1,i+cols,i+1,i+cols+1,i+cols],n); n += 6 }
+    if (land) { gl.deleteVertexArray(land.id); land.held.forEach(id => gl.deleteBuffer(id)) }
+    land = {id:gl.createVertexArray(), held:[gl.createBuffer(),gl.createBuffer()], count:order.length, high, frame}
+    gl.bindVertexArray(land.id)
+    gl.bindBuffer(gl.ARRAY_BUFFER,land.held[0]); gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.FLOAT,false,0,0)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,land.held[1]); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,order,gl.STATIC_DRAW)
+    gl.bindVertexArray(null)
+  }
+  /** 镜头离地多高：跟着航线升降，低处平缓地贴回水面。 */
+  const altitude = y => { y = Math.max(0,y); return (land?.high || 0)*y*y/(y+.12)*1.061 }
   const bind = (unit,id,at) => { gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,id); gl.uniform1i(at,unit) }
 
   /** 这一刻的镜头。focus 是焦距（像素），middle 是城轴的画面中心。 */
@@ -149,13 +176,12 @@ export function createCity(gl, program, noise, sheet) {
     gl.bindVertexArray(body.id); gl.drawElements(gl.TRIANGLES,body.count,gl.UNSIGNED_INT,0)
     gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST)
   }
-  /** 脚下的山和湖，画在城的后面。 */
-  function drawGround(cam, set, time, gather, gone, flat) {
-    if (gather <= 0 || gone >= 1) return
-    gl.useProgram(sea.id); const at = sea.at
-    gl.uniformMatrix4fv(at.eye,false,over[set.broad ? 1 : 0]); gl.uniform3fv(at.from,cam.from); gl.uniform3fv(at.X,cam.x); gl.uniform3fv(at.Y,cam.y); gl.uniform3fv(at.Z,cam.z)
-    gl.uniform4f(at.frame,cam.cx*.5+.5,.5-cam.cy*.5,2/cam.fx,2/cam.fy); gl.uniform1f(at.gone,gone); gl.uniform1f(at.gather,gather)
-    bind(0,noise,at.noise); bind(1,set.plate,at.plate); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+  /** 脚下的湖、地和山，画在城的后面。view 是画面对着天空图的哪一块，rise 是每单位斜率占多少画高。 */
+  function drawGround({view, H, rise, up}, set, look, flat) {
+    if (up < .02 || !land) return
+    const dress = at => { gl.uniform4f(at.view,...view); gl.uniform4f(at.frame,...land.frame); gl.uniform1f(at.H,H); gl.uniform1f(at.rise,rise); gl.uniform1f(at.up,up); gl.uniform1f(at.high,land.high); gl.uniform3fv(at.haze,look.haze); bind(1,set.plate,at.plate) }
+    gl.useProgram(sea.id); dress(sea.at); bind(0,noise,sea.at.noise); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+    gl.useProgram(hill.id); dress(hill.at); bind(2,set.far,hill.at.far); gl.uniform1f(hill.at.turn,smooth(.10,.55,up/land.high)); gl.uniform1f(hill.at.foot,smooth(.004,.07,up/land.high)); gl.bindVertexArray(land.id); gl.drawElements(gl.TRIANGLES,land.count,gl.UNSIGNED_SHORT,0)
   }
   /** 城脚周围的云，一次画完。 */
   function drawClouds(cam, part, set, look, time, power) {
@@ -166,5 +192,5 @@ export function createCity(gl, program, noise, sheet) {
     bind(0,noise,at.noise); bind(1,set.cloud,at.tex); gl.enable(gl.DEPTH_TEST); gl.depthMask(false)
     gl.bindVertexArray(flock); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,many); gl.depthMask(true); gl.disable(gl.DEPTH_TEST)
   }
-  return {shape, camera, locate, drawCity, drawGround, drawClouds, ready:() => Boolean(body)}
+  return {shape, terrain, altitude, camera, locate, drawCity, drawGround, drawClouds, ready:() => Boolean(body)}
 }

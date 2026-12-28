@@ -198,9 +198,9 @@ async function dress(sky) {
 // 往下滑才用得到的立体城，第一屏出来以后再取。没到齐之前，画面停在第一屏等它；取不到或浏览器太旧，就退回静态图，照样能滑到底。
 async function deepen(sky) {
   if (!('DecompressionStream' in window)) throw Error('旧浏览器')
-  const broad = innerWidth > innerHeight*.62
-  const [shape,plate,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),picture((broad ? 'ground-wide-' : 'ground-') + sky),...shots.map(name => picture('view-' + name + '-' + sky))])
-  scene.deepen(sky,{shape, plate, broad, views, tone:new Float32Array(tones[sky].flat().map(v => v/255))})
+  const kind = wide.matches ? 'desktop' : 'phone', name = dressed
+  const [shape,land,plate,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),fetch('./public/bg/land-' + kind + '.bin').then(r => r.arrayBuffer()),picture((kind === 'desktop' ? 'ground-wide-' : 'ground-') + sky),...shots.map(name => picture('view-' + name + '-' + sky))])
+  if (dressed === name) scene.deepen(sky,{shape, land, plate, views, tone:new Float32Array(tones[sky].flat().map(v => v/255))})
 }
 
 const alive = () => Boolean(scene?.ready()) && !still && start() && !document.hidden && !reduced.matches
