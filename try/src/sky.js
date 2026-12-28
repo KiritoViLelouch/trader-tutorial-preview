@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {svg} from './widgets.js'
-import {createScene} from './scene.js'
+import {createScene, flight} from './scene.js'
 import {applySky, background, cameraX, skies, timeOfDay, travel} from './daylight.js'
 
 const body = document.body
@@ -149,21 +149,16 @@ const smooth = t => t*t*(3-2*t)
 const mix = (a,b,t) => a + (b-a)*smooth(Math.min(1,Math.max(0,t)))
 let zoom = 1
 
-/** 首页的镜头：先推近浮空城，再落到水面，看见整座城和倒影。数字都是占画面的比例。 */
+/** 首页背后的天空：城由 scene.js 的航线带着走，天空只慢慢往下，落到水面时才追上来。数字都是占画面的比例。 */
 function homeShot() {
-  const vh = home.clientHeight || innerHeight
-  const vw = innerWidth
-  const p = Math.min(1, home.scrollTop / Math.max(1,home.scrollHeight - vh))
+  const vh = home.clientHeight || innerHeight, screens = home.scrollTop/vh
+  const p = alive() ? glide : Math.min(1, home.scrollTop / Math.max(1,home.scrollHeight - vh))
   const base = cam.offsetHeight / innerHeight
-  const ratio = wide.matches ? 1.5 : 9/16
-  const cap = wide.matches ? 9 : 2.62*vw/innerHeight
-  const end = Math.max(base, Math.min(wide.matches ? 1.24 : 1.3, cap))
-  const near = Math.max(end, Math.min(wide.matches ? 1.62 : 1.56, cap))
-  const view = p < .5 ? mix(base,near,p/.5) : mix(near,end,(p-.5)/.5)
-  const centre = wide.matches ? .44 : .455
-  const middle = Math.min(1,Math.max(0,(centre*near-.5)/Math.max(.01,near-1)))
-  const y = p < .5 ? mix(0,middle,p/.5) : mix(middle,1,(p-.5)/.5)
-  return {p, y, zoom:view/base, across:mix(0,1,p/.45), ratio}
+  const cap = wide.matches ? 9 : 2.62*innerWidth/innerHeight
+  const near = Math.max(base, Math.min(1.42, cap)), end = Math.max(base, Math.min(wide.matches ? 1.24 : 1.3, cap))
+  const view = p < .5 ? mix(base,near,p/.17) : mix(near,end,(p-.78)/.2)
+  const y = p < .76 ? mix(0,.40,(p-.12)/.64) : mix(.40,1,(p-.76)/.21)
+  return {p, y, screens, zoom:view/base, across:mix(0,1,p/.17)}
 }
 
 // 活的首页：图层到齐才显示画布，别的页面用静态图，省电也不分心。
@@ -174,6 +169,7 @@ let scene
 let dressed = ''
 let running = 0
 let clockTime = 0
+let glide = 0
 let shown = 0
 let power = 0
 const picture = name => new Promise((done,fail) => {
@@ -191,10 +187,11 @@ async function dress(sky) {
   try {
     scene ??= createScene(canvas,sheet)
     if (!scene) return
-    const [far,clear,castle,cloud] = await Promise.all([picture('layer-' + key),sky === 'dusk' ? picture('layer-' + key + '-clear') : null,picture('castle-' + sky),picture('clouds')])
+    const [pillar,depth,far,clear,castle,cloud] = await Promise.all([picture('pillar-' + sky),picture('castle-depth'),picture('layer-' + key),sky === 'dusk' ? picture('layer-' + key + '-clear') : null,picture('castle-' + sky),picture('clouds')])
     if (dressed !== key) return
-    scene.load({name:sky, wide:key.startsWith('desktop'), far, clear, castle, cloud})
+    scene.load({name:sky, wide:key.startsWith('desktop'), far, clear, castle, cloud, pillar, depth})
     wake()
+    picture('detail-' + sky).then(image => scene.refine(sky,image),() => {})
   } catch { dressed = '' /* 图层没到齐就留着静态图。 */ }
 }
 
@@ -210,16 +207,22 @@ function live(now) {
   running = 0
   if (!alive()) return wake()
   running = requestAnimationFrame(live)
-  if (!frame && now-shown < 30) return
+  const part = home.scrollTop/Math.max(1,home.scrollHeight-home.clientHeight)
+  if (!frame && Math.abs(part-glide) < .0004 && now-shown < 30) return
   const dt = Math.min(.1,(now-shown)/1000)
+  // 镜头跟着手指走，但往下最快也只是缓缓地降；回到顶部时可以快一些
+  const gap = part-glide, fastest = gap > 0 ? .115 : .55
+  glide += Math.sign(gap)*Math.min(Math.abs(gap)*(1-Math.exp(-dt/.16)),fastest*dt)
+  if (isHome() && Math.abs(gap) > .0002) aim(60)
   shown = now
   clockTime += dt
   power = Math.min(1,power+dt/1.4)
   scene.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,Math.sqrt(3.2e6/(innerWidth*innerHeight))))
   const w = cam.offsetWidth*zoom, h = cam.offsetHeight*zoom
   scene.draw({x:across*(innerWidth-w), y:position*(innerHeight-h), w, h, width:innerWidth, height:innerHeight,
-    part:home.scrollTop/Math.max(1,home.scrollHeight-home.clientHeight), time:clockTime, power})
+    part:glide, time:clockTime, power})
   box.classList.add('alive')
+  home.classList.add('long')
 }
 
 let across = 0
@@ -231,7 +234,7 @@ let tau = 130
 
 function target() {
   if (reduced.matches) return 0
-  if (isHome()) return home.scrollTop > 1 ? homeShot().y : .25 * Math.min(1, drag/55)
+  if (isHome()) return home.scrollTop > 1 || alive() && glide > .001 ? homeShot().y : .25 * Math.min(1, drag/55)
   const menu = body.classList.contains('menu-open')
   const pane = document.querySelector(menu ? '#menu [data-origin]' : '#page')
   return pane instanceof HTMLElement
@@ -242,17 +245,18 @@ function target() {
 function shot() {
   let x = cameraX(position, wide.matches)
   if (isHome()) {
-    const {p,across} = homeShot()
+    const {p,across,screens} = homeShot()
     const W = cam.offsetWidth*zoom
     const castle = wide.matches ? .755 : .633
     const centred = Math.min(1,Math.max(0,(innerWidth*(wide.matches ? .56 : .5) - castle*W)/Math.min(-1,innerWidth-W)))
     x += (centred-x)*across
-    body.style.setProperty('--leave',String(Math.min(1,p/.3)))
+    body.style.setProperty('--leave',String(Math.min(1,screens/.5)))
     const words = home.querySelector('.home-first')
-    words.style.opacity = String(1-Math.min(1,Math.max(0,(p-.16)/.26)))
-    words.style.visibility = p > .42 ? 'hidden' : ''
-    toTop.hidden = p < .62
-  } else toTop.hidden = true
+    words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.22)/.36)))
+    words.style.visibility = screens > .6 ? 'hidden' : ''
+    toTop.hidden = p < .60
+    stars.style.opacity = String(1-flight(p).near)
+  } else { toTop.hidden = true; stars.style.opacity = '' }
   across = x
   if (cam instanceof HTMLElement) {
     cam.style.transformOrigin = '0 0'
@@ -297,7 +301,7 @@ export function startSky(openMenu) {
   })
   document.fonts.addEventListener('loadingdone',startTimer)
   document.addEventListener('visibilitychange',() => { watch(); startTimer(); wake() })
-  reduced.addEventListener('change',() => { nightSky(currentSky()); aim(); wake() })
+  reduced.addEventListener('change',() => { home.classList.toggle('long',!reduced.matches && Boolean(scene?.ready())); nightSky(currentSky()); aim(); wake() })
   document.addEventListener('scroll',() => aim(),{passive:true,capture:true})
   toTop.addEventListener('click',() => home.scrollTo({top:0,behavior:reduced.matches ? 'auto' : 'smooth'}))
   let finger

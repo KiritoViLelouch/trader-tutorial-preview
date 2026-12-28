@@ -35,7 +35,8 @@
 #home::-webkit-scrollbar { display: none; }
 .app.start { touch-action: pan-y pinch-zoom; }
 .home-first { position: relative; height: 100%; }
-.home-view { height: 125%; }
+.home-view { height: 190%; }
+#home.long .home-view { height: 560%; }
 .app.start .hp { opacity: calc(1 - var(--leave,0)); }
 /* 手势提示：闪两下出现，跳三次，箭头从上往下依次点亮，再闪着落下去消失。每秒不超过三次明暗，照顾怕闪的人。 */
 .hint .wave { animation: hello .7s linear both, hop 1.15s cubic-bezier(.3,.05,.35,1) .7s 3; transform-origin: 50% 100%; }
