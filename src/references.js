@@ -492,8 +492,21 @@ const leadersSources={
   5:[leadersRefs.market,leadersRefs.research]
 }
 
+const rotationRefs={
+  exchange:{label:'上交所 · 交易规则附件一、三',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  study:{label:'2015 年沪深 A 股月度组合研究 · 样本与组合比较',url:'https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0137892'}
+}
+const rotationSources={
+  1:[],
+  2:[],
+  3:[],
+  4:[rotationRefs.exchange,rotationRefs.study],
+  5:[rotationRefs.study]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []
   if (id === 'A20') return sentimentSources[part] ?? []
   if (id === 'A19') return climateSources[part] ?? []

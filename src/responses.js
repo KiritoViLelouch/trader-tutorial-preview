@@ -1,3 +1,4 @@
+import {rotationReplies} from './rotation-response.js'
 import {leadersReplies} from './leaders-response.js'
 import {sentimentReplies} from './sentiment-response.js'
 import {climateReplies} from './climate-response.js'
@@ -92,5 +93,6 @@ export const responses = {
   A19:climateReplies,
   A20:sentimentReplies,
   A21:leadersReplies,
+  A22:rotationReplies,
   A5:chargesReplies
 }

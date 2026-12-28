@@ -1,3 +1,4 @@
+import {rotationPassed} from './rotation-math.js'
 import {leadersPassed} from './leaders-math.js'
 import {sentimentPassed} from './sentiment-math.js'
 import {climatePassed} from './climate-math.js'
@@ -103,6 +104,7 @@ export function stageReview(db,id) {
   if (id==='A19') return {label:chapter.task,passed:climatePassed(routes)}
   if (id==='A20') return {label:chapter.task,passed:sentimentPassed(routes)}
   if (id==='A21') return {label:chapter.task,passed:leadersPassed(routes)}
+  if (id==='A22') return {label:chapter.task,passed:rotationPassed(routes)}
   if (id==='A16') return {label:chapter.task,passed:exitsPassed(routes)}
   if (id==='U6') return {label:chapter.task,passed:nightPassed(routes)}
   if (id==='U7') return {label:chapter.task,passed:fundPassed(routes)}
