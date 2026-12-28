@@ -191,9 +191,10 @@ function readSection(chapter, part) {
   else reason.append(el('summary','',lesson.remember ? '看完，核对刚才的猜想' : '看原因'),verdict,explanation,el('p','why',lesson.why))
   let finalCase
   function updateReason() {
-    // 先猜，再展示算式和账户结果。四个自带猜题的控件自行分步揭晓。
-    const continuing = lesson.activity==='listing' && !!Object.keys(record.art?.listing ?? {}).length
-    const waiting = !lesson.integratedGuess && answers.guess == null && !continuing
+    // 早期的作品卡和感受选择没有单独的开头题，续读时仍能直接看已做的部分。
+    const continuing = (lesson.activity==='listing' && Object.keys(record.art?.listing ?? {}).length>0) ||
+      (lesson.activity==='reaction' && record.art?.thought!=null)
+    const waiting = answers.guess == null && !continuing
     instruction.hidden = lab.hidden = outcome.hidden = waiting
     if (finalCase) finalCase.hidden = waiting
     if (waiting) return
@@ -215,22 +216,20 @@ function readSection(chapter, part) {
       reason.open = false
       return
     }
-    if (!replies && !lesson.integratedGuess && answers.guess != null) {
+    if (!replies && answers.guess != null) {
       const mark = feedback(lesson.guess,answers.guess)
       verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
       explanation.textContent = lesson.guess.why
     }
-    if (record.tried && !lesson.integratedGuess) reason.open = true
+    if (record.tried) reason.open = true
   }
-  if (!lesson.integratedGuess) {
-    const guess = predict(lesson.guess,'guess',answers,'guess',replies)
-    guess.addEventListener('change',() => {
-      updateReason()
-      refreshBar()
-      if (replies) keepInView(guess)
-    })
-    intro.append(guess)
-  }
+  const guess = predict(lesson.guess,'guess',answers,'guess',replies)
+  guess.addEventListener('change',() => {
+    updateReason()
+    refreshBar()
+    if (replies) keepInView(guess)
+  })
+  intro.append(guess)
   intro.append(instruction)
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')

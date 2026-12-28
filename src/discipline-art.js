@@ -1,5 +1,5 @@
 import {confirmTrade} from './dialog.js'
-import {el} from './dom.js'
+import {el, keepInView} from './dom.js'
 import {planOutcome, parseTrigger, reaction} from './discipline.js'
 import {artAction, artChoices, live, signedWhole, yuan} from './stock-art.js'
 import {chart, numericInput, svg, textInput} from './widgets.js'
@@ -67,6 +67,7 @@ export function disciplineArt(state, save) {
     state.route = index
     render()
     save()
+    keepInView(results.hidden ? prompt : results)
   }, true)
   replay.append(scenarios.node, prompt, buttons, results)
   card.append(editor, replay)
@@ -107,6 +108,7 @@ export function disciplineArt(state, save) {
     render()
     save()
     prompt.focus({preventScroll: true})
+    keepInView(results.hidden ? prompt : results)
   })
 
   /** @returns {Plan|null} */
@@ -128,6 +130,7 @@ export function disciplineArt(state, save) {
     render()
     save()
     prompt.focus({preventScroll: true})
+    keepInView(results.hidden ? prompt : results)
   }
 
   function renderSavedPlan() {
@@ -179,12 +182,14 @@ export function reactionArt(state, save) {
     delete state.later
     show()
     save()
+    keepInView(action)
   })
   const action = live(el('p','art-explain'))
   const next = artChoices('第二天的价格',['第二天到 6 元','第二天到 12 元'],index => {
     state.later = index
     show()
     save()
+    keepInView(report)
   })
   const report = live(el('p','practice-detail'))
   card.append(thought.node, action, next.node, report)

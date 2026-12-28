@@ -1,5 +1,5 @@
 import {confirmTrade} from './dialog.js'
-import {el, button} from './dom.js'
+import {el, button, keepInView} from './dom.js'
 import {replay, stopSale} from './simulation.js'
 import {db, snapshot} from './store.js'
 
@@ -53,7 +53,7 @@ export function depth() {
     update()
   })
   actions.append(next, back, reset)
-  box.append(caption, label, table, actions, log, status)
+  box.append(caption, label, table, actions, status, log)
 
   function update() {
     const {buy, sell, fills, requested} = replay('base', order.limit)
@@ -93,6 +93,7 @@ export function depth() {
     next.disabled = fills.length === order.index
     back.disabled = !order.index
     snapshot(key, order)
+    keepInView(status)
   }
   update()
   return box
@@ -135,7 +136,7 @@ export function stopDemo() {
     summary.textContent = '模拟卖出 ' + r.qty + ' 股。只看触发后的第一笔可用报价，假设它能覆盖全部股数。'
     snapshot(key, scenario.value)
   }
-  scenario.onchange = show
+  scenario.onchange = () => { show(); keepInView(text) }
   show()
   return panel
 }

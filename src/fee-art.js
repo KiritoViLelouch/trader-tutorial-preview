@@ -1,4 +1,4 @@
-import {el} from './dom.js'
+import {el, keepInView} from './dom.js'
 import {artAction, artFrame, live, yuan, whole} from './stock-art.js'
 import {roundTrips} from './fee-math.js'
 import {setNumber, largeNumber} from './widgets.js'
@@ -21,6 +21,7 @@ export function tripsArt(state, save) {
     count = state.rounds = value
     render()
     save()
+    keepInView(report)
   }
   function render() {
     const {trades,cost,balance:cash} = roundTrips(count)

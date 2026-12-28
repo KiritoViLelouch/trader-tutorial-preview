@@ -1,4 +1,4 @@
-import {button, el} from './dom.js'
+import {button, el, keepInView} from './dom.js'
 import {largeNumber, ledger, money, radioOptions, range, setNumber} from './widgets.js'
 
 /** @typedef {{label:string, value:number, text:string, tone?:string}} Bar */
@@ -88,7 +88,16 @@ export function practice(spec, state, save) {
     onInput: select
   })
   const reset = button('恢复起始值', () => select(start), 'practice-reset')
-  card.append(result, visualization, controls ?? slider.node, detail, reset)
+  card.append(visualization, result, controls ?? slider.node, detail, reset)
+  // 拖动中不滚动课文。选定后把数值和紧邻控件的说明放进同一屏。
+  function reveal() {
+    keepInView(result)
+    keepInView(detail)
+  }
+  card.addEventListener('change',reveal)
+  card.addEventListener('click',event=>{
+    if (event.target instanceof Element && event.target.closest('button')) reveal()
+  })
   outer.append(card, side.node)
 
   function normalize(value) {

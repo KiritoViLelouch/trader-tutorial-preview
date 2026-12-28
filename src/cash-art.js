@@ -233,6 +233,7 @@ export function personalRisk(record,limit,save) {
   })
   const result = live(el('strong','art-subnumber'))
   const info = el('p','practice-detail')
+  card.addEventListener('click',()=>keepInView(info))
   card.append(budgets.node,el('p','art-explain','120 元买入，假设每股跌到'),choice.node,
     el('p','widget-label','按这次的假设，最多买'),result,info,
     link('learn/F1/6','回第 1 章改金额 →','text-link'))

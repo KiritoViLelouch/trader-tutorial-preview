@@ -1,4 +1,4 @@
-import {el} from './dom.js'
+import {el, keepInView} from './dom.js'
 import {quote} from './simulation.js'
 import {chart, largeNumber, ledger, money, priceTag, range, setNumber, svg} from './widgets.js'
 
@@ -68,7 +68,10 @@ export function limitOrder(state, save) {
     stepper: true, showValue: false, onInput: update
   })
   const explanation = el('p', 'widget-note')
-  card.append(result, diagram, limitControl.node)
+  card.append(diagram, result, limitControl.node)
+  limitControl.node.addEventListener('change',()=>keepInView(result))
+  limitControl.node.addEventListener('click',()=>keepInView(result))
+  tag.addEventListener('lostpointercapture',()=>keepInView(result))
   main.append(card, el('p', 'widget-note', '模拟数据。上下拖动价格牌，或用滑块和加减按钮调价。只在一个实际给出的报价上成交。'), quoteTable(firstBook))
   receipt.node.append(explanation)
   outer.append(main, receipt.node)

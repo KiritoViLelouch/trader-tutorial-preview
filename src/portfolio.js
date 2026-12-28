@@ -1,4 +1,4 @@
-import {button, el} from './dom.js'
+import {button, el, keepInView} from './dom.js'
 import {averagingOrders, config, position} from './simulation.js'
 import {chart, largeNumber, ledger, money, range, setNumber, svg, tone} from './widgets.js'
 
@@ -119,7 +119,8 @@ export function portfolio(state, save) {
     }
   })
   stats.append(worth.node, balance.node, breakEven.node)
-  card.append(result.node, plot.node, slider.node, stats)
+  card.append(plot.node, result.node, slider.node, stats)
+  slider.input.addEventListener('change',()=>keepInView(result.node))
   main.append(card, el('p', 'widget-note', '模拟数据。买入和一次全部卖出各收 3 元佣金，练习不计税费。'))
   outer.append(main, side.node)
 
@@ -365,6 +366,8 @@ export function averaging(state, save) {
   stats.append(invested.node, cash.node)
   summary.append(el('div', 'widget-label', '按此方案，每股回本价约为'), breakLine, bars.node, stats)
   plan.append(fields, summary)
+  breakLine.setAttribute('aria-live','polite')
+  fields.addEventListener('change',()=>keepInView(warning.textContent ? warning : breakLine))
   planMain.append(plan, el('p', 'widget-note', '一格是一股，摆在买入价格上。三角标出回本价。假设每次买入和最后一次卖出各收 3 元。'))
   planRow.append(planMain, receiptDetails('核对三笔买入和回本算式', purchases.node))
 
@@ -416,10 +419,13 @@ export function compareAveraging(state, save) {
     value:state.future ?? 150, format:priceText, showValue:false, onInput:choose
   })
   const prices = scenarioChart(choose)
+  slider.input.addEventListener('change',()=>keepInView(result.node))
+  prices.node.addEventListener('click',()=>keepInView(result.node))
   const {valid, custom} = averagingOrders(state)
   const toggle = button('',() => {
     state.useExample = !state.useExample
     update()
+    keepInView(result.node)
     save()
   },'practice-reset')
   card.append(description,result.node,comparison,slider.node,prices.node)
