@@ -8575,3 +8575,12 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 }
 .leverage-fund-rows > .leverage-cell:last-child { background: var(--control); }
 .leverage-fund[data-page="2"] .leverage-fund-start { border-inline-start: 2px solid var(--focus); }
+
+.bench-surface > .candidate-note-input {
+  min-height: var(--target);
+  padding: var(--tight);
+}
+.bench-surface > .candidate-reasons {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}

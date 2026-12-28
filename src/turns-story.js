@@ -3,9 +3,9 @@ import {photograph,recordToday} from './turn-math.js'
 import {money} from './numbers.js'
 import {amount,choice} from './tasks.js'
 
-const help={id:'A15',part:1,label:'回看严格过线'}
+const help={id:'A15',part:1,label:'回看越过才算'}
 const timing={id:'A15',part:5,label:'回看证据到来那天'}
-const rules=['碰到中间价就记下','严格走过才记下']
+const rules=['碰到中间价就记下','越过才记下']
 const deadlines=['只到第 7 天','再看第 8 天']
 const later=['后来转向','只是歇一下']
 const decisions=['今天第一次记下','今天不记','前面已经记过']
@@ -38,7 +38,7 @@ export const turnsStory={
       prompt:'点两次之间折回的地方。锁住哪一个价？',choices:['第 4 天的 '+price(level),'两次都到的 '+price(extreme)],
       gate:{correct:0,message:'两次同价的中间，只有第 4 天折回到 '+price(level)+'。重新锁一次。',help}}
     log.push('锁住 '+price(level)+'。')
-    if (basis==null) return {log,figure,story:'碰到也记，可以早一点留意。给图形盖章仍要严格走过。',
+    if (basis==null) return {log,figure,story:'碰到也记，可以早一点留意。给图形盖章要等收盘越过线，相等不算。',
       prompt:'你自己的那一列，怎么记？',choices:rules}
     log.push(rules[basis]+'。')
     if (long==null) return {log,figure,story:'只记第一次。没发生之前，日期和距离都空着。',
@@ -61,16 +61,16 @@ export const turnsStory={
     const correct=strict?strict.day-6:strictChoices.length-1
     if (path.length===until-1) return {log,figure,count:until,
       story:deadline+'你的记录是'+(current?date(current.day):'空白')+'。',
-      prompt:'现在另核严格那一列。最早哪天收盘'+(group?'高过 ':'低过 ')+price(level)+'？',choices:strictChoices,
-      gate:{correct,message:gateReason+'严格那一列不能只碰到。',help:timing}}
-    log.push('严格核对，'+strictChoices[correct]+'。')
+      prompt:'现在改成越过才算。最早哪天收盘'+(group?'高过 ':'低过 ')+price(level)+'？',choices:strictChoices,
+      gate:{correct,message:gateReason+'只碰到还不算越过。',help:timing}}
+    log.push('按越过算，'+strictChoices[correct]+'。')
     const question=current?amount('按你选的办法，记下当天离原'+(group?'低':'高')+'处几元？','元',current.away,
       '取第一次登记的收盘与 '+price(extreme)+' 的差，取正数，填整数元。记录日收 '+price(current.close)+'。',
       price(current.close)+' 和 '+price(extreme)+' 相差 '+price(current.away)+'。'):
       choice('这一列的距离怎么填？',['留空','填 0 元'],0,'没发生就没有距离，不能记作零。')
     const stamp=strict?'符合'+(group?'双底':'双顶'):'还不能给图形盖章'
     return {log,figure,step:until,count:until,choices:[],story:deadline+stamp+'。',prompt:'核对第一次记下时的距离。',
-      checks:[question],help:[help],findings:['碰到也记 · '+description(early)+'。','严格走过 · '+description(strict)+'。'],
-      conclusion:'用碰到的办法找一次碰线却没转向，再用严格的办法找一次多看一天才过线。两次都核对当时的距离。'}
+      checks:[question],help:[help],findings:['碰到也记 · '+description(early)+'。','越过才记 · '+description(strict)+'。'],
+      conclusion:'用碰到的办法找一次碰线却没转向，再用越过才记的办法找一次多看一天才过线。两次都核对当时的距离。'}
   }
 }

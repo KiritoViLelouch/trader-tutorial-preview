@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
-import {action,experiment,switches} from './experiment.js'
+import {action,experiment,row,switches} from './experiment.js'
 import {more,selectOne} from './chart-tools.js'
 import {rankingsGaps} from './rankings.js'
 import {boards,rankTest,seatRows,flowLedger,rankDays,rankTrade,rankTotal} from './rankings-math.js'
@@ -33,36 +33,45 @@ const threeDays='普通主板连续三个交易日内累计偏离达到 +20 或 
 
 /** @type {import('./story.js').Lab} */
 function rankGate(state,save) {
-  const initial={board:0,metric:0,changed:false,cases:/** @type {Record<string,Partial<RankInputs>>} */ ({})}
+  const initial={step:0,board:0,metric:0,changed:false,cases:/** @type {Record<string,Partial<RankInputs>>} */ ({})}
   return experiment(state,save,initial,rankingsGaps[1],(s,change)=>{
-    const key=s.board+'/'+s.metric
-    const current={...startingInputs(s.board,s.metric),...s.cases[key]}
+    const step=s.step??(s.metric?2:0)
+    const metric=step===2?s.metric:0
+    const key=s.board+'/'+metric
+    const current={...startingInputs(s.board,metric),...s.cases[key]}
     const result=rankTest(current)
     const {value,threshold,rank,qualified,selected}=result
     const main=s.board<2
     const edit=patch=>change({changed:true,cases:{...s.cases,[key]:{...s.cases[key],...patch}}})
-    const inputs=s.metric===0?(main?[{label:'个股涨跌幅',value:pct(current.stock)},
+    const inputs=metric===0?(main?[{label:'个股涨跌幅',value:pct(current.stock)},
       {label:s.board===0?'上证 A 股指数':'深证 A 股指数',value:pct(current.index)}]:
-      [{label:'个股涨跌幅',value:pct(current.stock)}]):s.metric===1?
+      [{label:'个股涨跌幅',value:pct(current.stock)}]):metric===1?
       [{label:'最高',value:current.high==null?'缺资料':yuan(current.high)},{label:'最低',value:current.low==null?'缺资料':yuan(current.low)}]:
       [{label:'当天成交',value:current.volume==null?'缺资料':shares(current.volume)},
         {label:'无限售流通股数',value:current.float==null?'缺资料':shares(current.float)}]
-    const items=[rankingGate({board:boards[s.board],metric:reads[s.metric],value,threshold,rank,qualified,selected,fields:inputs}),
-      switches('在哪个板块',[0,1,2,3],s.board,board=>change({board,changed:true}),i=>boards[i]),
-      switches('按哪一项查',[0,1,2],s.metric,metric=>change({metric,changed:true}),i=>'查'+reads[i]),
-      switches('前面有几家',[0,1,3,4,5],current.ahead,ahead=>edit({ahead}),n=>'前面 '+n+' 家')]
-    if (s.metric===0) items.push(main?selectOne('改对应指数',s.board===0?[1,2,null]:[-1,-2,null],current.index,
-      index=>edit({index}),n=>n==null?'指数资料缺失':'指数 '+pct(n)):
-      selectOne('改个股收盘幅度',[8,15,null],current.stock,stock=>edit({stock}),n=>n==null?'个股资料缺失':'个股 '+pct(n)))
-    else if (s.metric===1) items.push(selectOne('可用的最低价',[20,null],current.low,low=>edit({low}),n=>n==null?'最低价资料缺失':yuan(n)))
-    else items.push(selectOne('可用的流通股数',[10000,null],current.float,float=>edit({float}),n=>n==null?'流通股数资料缺失':shares(n)))
-    items.push(more('为什么有三天合在一起？',threeDays))
-    const units=s.metric===0&&main?' 个百分点':'%'
-    const basis=s.metric===0?(main?'偏离值＝个股涨跌幅减对应指数涨跌幅。':'这一项按个股本身的收盘涨跌幅。'):
-      s.metric===1?'振幅＝（最高价 − 最低价）÷ 最低价 × 100%。':'换手率＝成交股数 ÷ 无限售流通股数 × 100%。'
-    return {items,formula:basis+(s.metric===1&&s.board===3?'昨收 22 元，不用它作分母。':'达到门槛后查前五。'),
+    const items=[rankingGate({board:boards[s.board],metric:reads[metric],value,threshold,rank,qualified,selected,fields:inputs})]
+    if (step===1) {
+      items.push(switches('在哪个板块',[0,1,2,3],s.board,board=>change({board,changed:true}),i=>boards[i]),
+        row(action('rank-previous','回到名次和指数',()=>change({step:0},'前面有几家')),
+          action('rank-metrics','再查另外两项',()=>change({step:2},'按哪一项查'+s.metric),true)))
+    } else {
+      if (step===2) items.push(selectOne('按哪一项查',[0,1,2],s.metric,metric=>change({metric,changed:true}),i=>'查'+reads[i]))
+      items.push(selectOne('前面有几家',[0,1,3,4,5],current.ahead,ahead=>edit({ahead}),n=>'前面 '+n+' 家'))
+      if (metric===0) items.push(main?selectOne('改对应指数',s.board===0?[1,2,null]:[-1,-2,null],current.index,
+        index=>edit({index}),n=>n==null?'指数资料缺失':'指数 '+pct(n)):
+        selectOne('改个股收盘幅度',[8,15,null],current.stock,stock=>edit({stock}),n=>n==null?'个股资料缺失':'个股 '+pct(n)))
+      else if (metric===1) items.push(selectOne('可用的最低价',[20,null],current.low,low=>edit({low}),n=>n==null?'最低价资料缺失':yuan(n)))
+      else items.push(selectOne('可用的流通股数',[10000,null],current.float,float=>edit({float}),n=>n==null?'流通股数资料缺失':shares(n)))
+      if (step===0) items.push(action('rank-board','接着换板块',()=>change({step:1},'在哪个板块'+s.board),true))
+      else items.push(action('rank-previous','回到板块',()=>change({step:1},'在哪个板块'+s.board)),
+        more('为什么有三天合在一起？',threeDays))
+    }
+    const units=metric===0&&main?' 个百分点':'%'
+    const basis=metric===0?(main?'偏离值＝个股涨跌幅减对应指数涨跌幅。':'这一项按个股本身的收盘涨跌幅。'):
+      metric===1?'振幅＝（最高价 − 最低价）÷ 最低价 × 100%。':'换手率＝成交股数 ÷ 无限售流通股数 × 100%。'
+    return {items,formula:basis+(metric===1&&s.board===3?'昨收 22 元，不用它作分母。':'达到门槛后查前五。'),
       result:value==null?'资料不齐，这一路待查。':
-        '按'+reads[s.metric]+'看，算得 '+(s.metric===0?signed(value):money(value,0))+units+'，'+(qualified?'达到':'未到')+'门槛，排第 '+rank+' 名，这一路'+(selected?'入选。':'未入选。')}
+        '按'+reads[metric]+'看，算得 '+(metric===0?signed(value):money(value,0))+units+'，'+(qualified?'达到':'未到')+'门槛，排第 '+rank+' 名，这一路'+(selected?'入选。':'未入选。')}
   },s=>s.changed)
 }
 
@@ -70,19 +79,21 @@ const perspectives=['榜单一行','机构专用','沪股通专用','模拟后�
 
 /** @type {import('./story.js').Lab} */
 function compareSeats(state,save) {
-  const initial={group:0,face:/** @type {'buy'|'sell'} */ ('buy'),seat:1,original:1,mode:0,split:false,flipped:false}
+  const initial={step:0,group:0,face:/** @type {'buy'|'sell'} */ ('buy'),seat:1,original:1,mode:0,split:false,flipped:false}
   return experiment(state,save,initial,rankingsGaps[2],(s,change)=>{
+    const step=s.step??(s.mode?2:0)
     const rows=seatRows(s.group)
-    const menu=selectOne('想核对什么',[0,1,2,3,4],s.mode,mode=>change({mode}),i=>perspectives[i])
-    if (s.mode===3) {
+    const menu=selectOne('想核对什么',[0,1,2,3,4],s.mode,mode=>change({mode,step:mode?2:0},mode?'想核对什么':'翻看榜单哪一面'+(s.face==='buy'?0:1)),i=>perspectives[i])
+    const back=action('seat-previous','回到选榜',()=>change({step:1},'选哪张榜'+s.group))
+    if (step===2&&s.mode===3) {
       const total=rows.reduce((sum,row)=>sum+row.buy,0)
       const original=rows.find(item=>item.id===s.original)
       const pick=selectOne('核哪一张底单',rows.map(item=>item.id),s.original,original=>change({original}),id=>id+' 号底单')
-      return {items:[rankingSeat({face:s.face,total}),menu,pick],
+      return {items:[rankingSeat({face:s.face,total}),menu,pick,back],
         formula:original.label+'，买 '+yuan(original.buy)+'，卖 '+yuan(original.sell)+'。',
         result:'模拟后台全场买、卖各 '+yuan(total)+'。共 5,500 股，每股 27 元。公开表只列其中几行。'}
     }
-    if (s.mode!==0) return {items:[menu],result:s.mode===1?'机构专用是规则规定的显示名，不能凭这一行查个人名单。':
+    if (step===2&&s.mode!==0) return {items:[menu,back],result:s.mode===1?'机构专用是规则规定的显示名，不能凭这一行查个人名单。':
       s.mode===2?'沪股通专用指经香港交易通道汇来的沪股通交易，这里没有个人名单。':
         '两个名字相同但没有编号，先分开留着，不能把两条记录硬合成一行。'}
     const field=s.face==='buy'?'buyRank':'sellRank'
@@ -96,12 +107,20 @@ function compareSeats(state,save) {
     }
     const split=s.split&&row.id===1
     const missing=row[field]>5
-    const items=[rankingSeat({row,face:s.face,split,missing}),menu,
-      switches('选哪张榜',[0,1,2],s.group,changeGroup,i=>groups[i]),
-      switches('翻看榜单哪一面',/** @type {('buy'|'sell')[]} */ (['buy','sell']),s.face,
+    const items=[rankingSeat({row,face:s.face,split,missing})]
+    if (step===0) {
+      const available=displayed.map(r=>r.id)
+      if (missing) available.unshift(s.seat)
+      items.push(switches('翻看榜单哪一面',/** @type {('buy'|'sell')[]} */ (['buy','sell']),s.face,
         face=>change({face,flipped:s.flipped||face==='sell'}),i=>i==='buy'?'买入前五':'卖出前五'),
-      switches('这面看哪个行号',displayed.map(r=>r.id),s.seat,seat=>change({seat}),i=>i+' 号')]
-    if (row.id===1) items.push(action('split',s.split?'把两张小票合回':'把 27,000 元分成两张客户小票',()=>change({split:!s.split})))
+        selectOne('这面看哪个行号',available,s.seat,seat=>change({seat}),i=>i+' 号'+(missing&&i===s.seat?'（保留原行）':'')))
+      if (row.id===1) items.push(action('split',s.split?'把两张小票合回':'把 27,000 元分成两张客户小票',()=>change({split:!s.split})))
+      items.push(action('seat-board','接着换榜单',()=>change({step:1},'选哪张榜'+s.group),true))
+    } else if (step===1) {
+      items.push(switches('选哪张榜',[0,1,2],s.group,changeGroup,i=>groups[i]),
+        action('seat-previous','回到买卖和行号',()=>change({step:0},'翻看榜单哪一面'+(s.face==='buy'?0:1))),
+        action('seat-details','再查显示名和总数',()=>change({step:2},'想核对什么'),true))
+    } else items.push(menu,back)
     const formula='买 '+yuan(row.buy)+' − 卖 '+yuan(row.sell)+' ＝ '+signed(row.net)+' 元。'
     const trail=missing?'这一行没进这面的前五，保留同一份原行。没列名不能算作零。':''
     return {items,formula,result:trail+(split?'示意小票 16,200 元和 10,800 元，合起来仍是 27,000 元。':

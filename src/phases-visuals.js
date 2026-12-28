@@ -194,7 +194,7 @@ export function phaseReview({bars,part,lower,upper}) {
   const highs=[...bars.map(bar=>bar.high),...thresholds.map(line=>line.price)]
   const min=Math.floor(Math.min(...lows))-.25
   const max=Math.ceil(Math.max(...highs))+.25
-  const chart=marketChart({bars,part,selected:Math.max(0,bars.length-1),title:'只看已揭的报价',
+  const chart=marketChart({bars,part,selected:Math.max(0,bars.length-1),title:'目前看到的报价',
     alt:'复查收盘和约定价位，未揭处没有价格',note:simulation,volume:false,
     baselines:thresholds.map(line=>({price:line.price,label:line.label+' '+yuan(line.price)})),
     reads:part==='high'?['high','close']:part==='low'?['low','close']:['close'],

@@ -225,7 +225,7 @@ function unusual(state,save) {
 
 const groups=['甲','乙','丙']
 const boundary='前四天收盘都在 '+rule.low+' 到 '+rule.high+' 元之间，含两端。第四天成交至少是前三天平均的两倍。'
-const decision='后面两天只看最后一天收盘，严格高过 51 元才计入。'
+const decision='后面两天只看最后一天收盘，高过 51 元才计入，刚好 51 元不算。'
 
 /** @type {import('./story.js').Lab} */
 function records(state,save) {

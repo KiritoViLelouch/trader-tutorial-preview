@@ -19,7 +19,7 @@ const note=t=>el('p','note',t)
 const receipt=()=>more('翻开旧买单','50 × 200 ＋ 6 ＝ 10,006 元，加上现金 206 元，起初共 10,212 元。今天 9,206 元，比当初少 1,006 元。旧买费不再扣。')
 const branches=['原股后来收高','原股后来收低']
 const basis=['比今天','比买价']
-const dates=['今天','明天开盘','末日收盘']
+const dates=['今天','明天开盘','最后一天收盘']
 const accountItems=['查钱','查股','查费']
 function accountBook() {
   const body=el('div','')
@@ -95,7 +95,7 @@ const allocation=(state,save)=>{
       reference:{label:end?'同日没动':'今天动手前',total:206+price*200}}),
       switches('怎么放两份',salePlans,s.missed?-1:s.plan,decide,n=>sellLabels[salePlans.indexOf(n)])]
     if (chosen) {
-      items.push(switches('看末日',[0,1],s.path,path=>change({path,lower:false}),i=>branches[i]))
+      items.push(switches('看最后一天',[0,1],s.path,path=>change({path,lower:false}),i=>branches[i]))
       if (end) {
         items.push(action('cut',s.lower?'恢复最后一天收盘价':'再差 1 元会怎样',()=>change({lower:!s.lower})))
       }
@@ -134,7 +134,7 @@ const reentry=(state,save)=>experiment(state,save,
       bars:last?.stock,selected:2})]
     if (!s.fresh) {
       items.push(switches('明早开价',[0,1,2,3,4],s.opening,opening=>change({opening,end:false}),i=>openLabels[i]))
-      if (order&&path>=0) items.push(action('close',last?'回开盘':order.bought?'这几天仍少了多少？':'到末日再比',()=>change({end:!s.end}),true))
+      if (order&&path>=0) items.push(action('close',last?'回开盘':order.bought?'这几天仍少了多少？':'到最后一天再比',()=>change({end:!s.end}),true))
     }
     items.push(action('fresh',s.fresh?'改回可卖旧股':'今天没有旧股',()=>change({fresh:!s.fresh,opening:-1,end:false,audit:-1})))
     inspect(items,s,change,s.fresh?'现金 206 元没动。':'卖后 4,700 元。买入支出 '+yuan(order?.spent??0)+'，剩 '+yuan(cash)+'。',
@@ -146,7 +146,7 @@ const reentry=(state,save)=>experiment(state,save,
     const result=gap==null?why+'没接回，比没动少 100 股。'+(last?'和同日没动比，少 '+yuan(-last.final.againstHolding)+'。':'股数不同，先不比现金。'):
       '已接回。同为 200 股，'+(gap===0?'现金和没动一样多':'现金比没动'+relative(gap))+'。'
     const formula=gap==null?'没买，不再付费。':'（45 − '+money(opening)+'）× 100 − 12 ＝ '+signed(gap)+'。'
-    return {items,formula,result:result+(last?'末日收 '+money(last.stock[2].close)+' 元，从今天起总值'+relative(last.final.fromToday)+'。':
+    return {items,formula,result:result+(last?'最后一天收 '+money(last.stock[2].close)+' 元，从今天起总值'+relative(last.final.fromToday)+'。':
       (path<0?'这张回单只给到开盘。':''))}
   },s=>s.fresh||s.opening>=0)
 
@@ -186,7 +186,7 @@ const swap=(state,save)=>{
     }
     if (end) items.push(action('check','另试开价 46 元',()=>buy(46)))
     if (sold) items.push(action('return','回今天重新试',()=>change({stage:0,open:40})))
-    items.push(audit((end?'同一末日，没换是 206 ＋ 200 × '+stock[2].close+' ＝ '+yuan(final.reference)+'。':'')+
+    items.push(audit((end?'同在最后一天，没换是 206 ＋ 200 × '+stock[2].close+' ＝ '+yuan(final.reference)+'。':'')+
       (newShares?'9,200 − 8,006 ＝ 1,194 元。':'现金 '+yuan(cash)+'。'),
       '原股 '+slip.shares+' 股，备选股 '+(order?.alternative??0)+' 股。','从今天起成交 '+(order?.tickets??slip.tickets)+' 单，共付 '+yuan(order?.fees??slip.tickets*fee)+'。'))
     if (!sold) return {items,result:'今天有 200 股原股，现金 206 元。先卖，等到账再看能不能换。'}
@@ -241,7 +241,7 @@ const reserve=(state,save)=>{
       '今天起共成交 '+order.tickets+' 单，付 '+yuan(order.fees)+'。原买费已经付过。'))
     const cash=shortfall==null?message:shortfall?'明天现金差 '+yuan(shortfall)+'。':'明天现金够。'
     const history=s.open?'比当初的 '+yuan(slip.principal)+relative(final.fromPurchase)+'。'+(s.oldPrice===52?'原本金也多算了 400 元。':''):''
-    return {items,result:cash+'末日比今天 9,206 元'+relative(final.fromToday)+'。'+history,
+    return {items,result:cash+'最后一天比今天 9,206 元'+relative(final.fromToday)+'。'+history,
       formula:'原股明天开盘 '+money(stock[1].open)+' 元，最后一天收盘 '+money(stock[2].close)+' 元。'+
         (s.plan===3?'备选股明天开盘 40.00 元，最后一天收盘 '+money(alternative[2].close)+' 元。':'')+
         (s.plan===1?(order.bought?'接回 100 股。':'开价没低于卖价，没有接回。'):'')}

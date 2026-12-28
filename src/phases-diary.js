@@ -18,6 +18,15 @@ const choices=[0,1,2]
 const yuan=n=>money(n,Number.isInteger(n)?0:2)+' 元'
 const note=text=>el('p','note',text)
 
+/** 三份课堂原稿只供回看，各日的决定与示范回单对得上。 */
+export function exampleDiaries() {
+  const judgments=[[0,4,1,2,2,3,3,3],[0,4,3,3,4,3,3,4],[0,4,1,2,2,1,1,1]]
+  return Object.fromEntries(judgments.map((days,group)=>{
+    const rows=preset(group,group===1?3:0)
+    return [group,days.map((view,i)=>({view,condition:i===4?0:2,action:rows[i+1]?.order??'留'}))]
+  }))
+}
+
 /** @param {Receipt} receipt */
 export function receiptLine(receipt) {
   const side=receipt.order==='买'?'买入':'卖出'

@@ -255,7 +255,7 @@ function bands(state,save) {
     const items=[indicatorBand({...t,original,face:boll?'boll':'cci'}),
 
       switches('前两天各挪 1 元',[0,1],s.sample,sample,n=>n?'前两天收盘 47 和 51':'前两天收盘 48 和 50'),
-      row(action('still','三天全 50',()=>sample(2)),action('low','把末日换到低处',()=>sample(3))),
+      row(action('still','三天全 50',()=>sample(2)),action('low','把最后一天换到低处',()=>sample(3))),
       row(action('flip',boll?'翻面看 CCI':'回到带子',()=>change({face:boll?'cci':'boll',step:0}),true),
         pencil(boll?bandSteps(t):distanceSteps(t),s.step,change)),
       branches(s.sign,sign=>change({sign}))]

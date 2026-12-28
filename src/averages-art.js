@@ -84,10 +84,10 @@ function sorting(state,save) {
     }))
     items.push(selectOne('原串停在第几日',stops,s.limit,limit=>change({...reset,limit,day:limit,sign:0}),n=>'第 '+n+' 日'))
     if (s.limit<12) items.push(branches(s.sign,sign=>change({...reset,sign,day:s.limit+(sign?1:0)})))
-    items.push(more('相等时怎样记？','今天相等，既不算穿过也不算严格排列。昨天相等，今天短线严格高过或低过长线，分别算上穿或下穿。'))
+    items.push(more('相等时怎样记？','今天相等，既不算穿过也不算排齐。昨天相等，今天短线高过或低过长线，分别算上穿或下穿。'))
     if (day<4) return {items,result:'凑齐四天，才能一起查三条线。'}
     const order=data.order==='多头'?'短、中、长从上到下，叫多头排列。':
-      data.order==='空头'?'长、中、短从上到下，叫空头排列。':'三条还没严格排齐。'
+      data.order==='空头'?'长、中、短从上到下，叫空头排列。':'三条还没排齐。'
     if (mode===2) return {items,formula:'最大值减最小值，不超过 0.50 元，本题叫粘合。比昨天宽，叫发散。',
       result:'最远隔 '+money(data.spread)+' 元。'+(data.closeTogether?'粘合。':'')+
         (data.wider==null?'昨天还不够三条。':data.wider>0?'比昨天宽，正在发散。':data.wider<0?'比昨天窄。':'和昨天一样宽。')+after(prices,s.sign)}

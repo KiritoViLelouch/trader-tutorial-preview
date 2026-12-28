@@ -239,16 +239,16 @@ const highs=(state,save)=>{
       const correct=s.missing?2:Number(!checked.high)
       const answered=s.verdict===correct
       if(day===3&&firm===0)items.push(action('missing',s.missing?'补回旧记录':'若缺昨天记录',()=>change({missing:!s.missing,verdict:-1})))
-      items.push(options('严格超过',['创了新高','没有新高','缺资料'],s.verdict,verdict=>change.answer({verdict})))
+      items.push(options('要超过，持平不算',['创了新高','没有新高','缺资料'],s.verdict,verdict=>change.answer({verdict})))
       if(answered&&!s.missing)items.push(action('record-high',day===4?'记下第 4 天':'记下，再看一天',()=>{
         const known=s.known.slice()
         known[firm]=day
         const next=day===4?known.findIndex(n=>n<4):firm
         change({known,firm:next<0?0:next,verdict:-1})
       },true))
-      return {items,result:prompt+(s.missing?'昨天那页缺失，旧高无法确认。':'今天收盘要严格高于以前每一个收盘。'),
+      return {items,result:prompt+(s.missing?'昨天那页缺失，旧高无法确认。':'今天要收得比哪天都高，平了也不算。'),
         judgment:s.verdict<0?undefined:judged(answered,s.missing?'先补齐昨天。':checked.high?'超过了自己的旧高。':'没有超过旧高。',
-          s.missing?'昨天可能收得更高。':'别和别人比，等于自己旧高也不算。','严格超过'+s.verdict)}
+          s.missing?'昨天可能收得更高。':'别和别人比，等于自己旧高也不算。','要超过，持平不算'+s.verdict)}
     }
     const totals=firms.map((key,i)=>key+' '+rows.slice(0,4).filter(r=>r.checks[i].high).length+' 次').join('，')
     const original='第 4 天涨幅第一是晴虎，晴虎和桥臂都创收盘新高。'

@@ -28,7 +28,7 @@ import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
  * @typedef {{guess?:string, guessOpen?:boolean, value?:number, draft?:string, message?:string, done?:boolean,
  *   otherDrafts?:string[], turn?:number, recall?:string, recallDraft?:string, note?:string, art?:Record<string,any>,
- *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
+ *   example?:SectionProgress, ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
  */
 

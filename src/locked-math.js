@@ -20,7 +20,7 @@ function day(label,open,high,low,close) {
 }
 const firstDay=price=>day('今天',price,price+1,price-1,price)
 const quote=(open,high,low,close)=>day('明天',open,high,low,close)
-const end=(open,high,low,close)=>day('末日',open,high,low,close)
+const end=(open,high,low,close)=>day('最后一天',open,high,low,close)
 
 // 只给图传已走到的日期；选开盘时不交出这一天的日线。
 const original=[

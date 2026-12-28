@@ -143,7 +143,7 @@ export function horizon(bottom,continued,k,count) {
   return {points,overview,days,pointDays,extreme,level,hit,actual,lag:actual?actual.day-pointDays[4]:null}
 }
 
-/** 一页最多十二日，保留上一页的末日。只还原第 7 到第 8 点这一段。 */
+/** 一页最多十二日，保留上一页的最后一天。只还原第 7 到第 8 点这一段。 */
 export function zoomPage(series,k,page) {
   const start=6*k
   const pages=Math.ceil(k/11)

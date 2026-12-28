@@ -1,7 +1,7 @@
 import {difference,withPrevious} from './chart-data.js'
 import {account,buyPrice,date,downFill,session} from './exit-math.js'
 
-/** 分批的每张回单各自扣费。没到两个目标时，末日对余股只报一张单。
+/** 分批的每张回单各自扣费。没到两个目标时，最后一天对余股只报一张单。
  * @typedef {import('./exit-math.js').Fill} Fill
  * @typedef {import('./chart-data.js').Day} Day */
 function sequence(closes,overrides={}) {

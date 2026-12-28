@@ -19,7 +19,7 @@ function riskQuestion(price,shares,limit) {
     ['不能，最多损失余股现值','能，原有股数都会跌到零'],0,note+'已卖回来的现金留在原处。')
   const why='用 '+shares+' 股乘每股少掉的钱。'+usd(high)+'或更低都能超过承受额。'
   return {...amount('写一个会超过承受额的开价','美元',high,
-    '实留 '+shares+' 股 ×（'+usd(price)+' − 开价）要严格大于 '+usd(limit)+'。填 0 或正数，最多两位小数。',why),
+    '实留 '+shares+' 股 ×（'+usd(price)+' − 开价）要超过 '+usd(limit)+'，相等不算。填 0 或正数，最多两位小数。',why),
     accepts:raw=>inputNumber(raw,0,high)!=null}
 }
 

@@ -4,8 +4,8 @@ import {action,experiment,switches} from './experiment.js'
 import {more,selectOne} from './chart-tools.js'
 import {phasesGaps} from './phases.js'
 import {bursts,crossed,diariesReady,highDays,phaseBars,phaseName,phaseRanges,phaseRun,preset,reviewBars,statement} from './phases-math.js'
-import {phaseBursts,phaseChart,phaseComparison,phaseReceipts,phaseReview} from './phases-visuals.js'
-import {currentMarks,diaryLab,ledgers,receiptLine} from './phases-diary.js'
+import {phaseBalance,phaseBursts,phaseChart,phaseComparison,phaseReceipts,phaseReview} from './phases-visuals.js'
+import {currentMarks,diaryLab,exampleDiaries,ledgers,receiptLine} from './phases-diary.js'
 
 /** @typedef {import('./experiment.js').Experiment} Experiment */
 /** @typedef {import('./phases-diary.js').PhaseDiary} PhaseDiary */
@@ -99,12 +99,14 @@ function unfinished(state,save,part) {
   }),()=>false)
 }
 
-/** @param {Experiment} state @param {()=>void} save @param {PhaseDiary} [source] */
-function reviewDiary(state,save,source) {
-  const diaries=source?.diaries
-  if (!diariesReady(diaries)) return unfinished(state,save,4)
+/** @param {Experiment} state @param {()=>void} save @param {PhaseDiary} [source] @param {boolean} [showDemo] */
+function reviewDiary(state,save,source,showDemo=false) {
+  const personal=diariesReady(source?.diaries)
+  if (!personal&&!showDemo) return unfinished(state,save,4)
+  const diaries=personal?source.diaries:exampleDiaries()
+  const origin=note(personal?'你的三份原稿':'示范记录 · 三份课堂日记')
   const initial={group:0,short:false,day:5,volumes:false,mark:/** @type {Mark|null} */ (null)}
-  return experiment(state,save,initial,phasesGaps[4],(s,change)=>{
+  const lab=experiment(state,save,initial,phasesGaps[4],(s,change)=>{
     const cutoff=s.short?5:8
     const day=Math.min(s.day,cutoff)
     const entries=diaries[s.group].slice(0,cutoff)
@@ -115,7 +117,7 @@ function reviewDiary(state,save,source) {
     const acted=entries[day-1]
     const changeGroup=group=>change({group,mark:null})
     const high=s.volumes?highDays(s.group,cutoff):[]
-    const items=[phaseChart({bars,day:cutoff,selected:day,marks,ranges:s.short?undefined:phaseRanges(s.group),
+    const items=[origin,phaseChart({bars,day:cutoff,selected:day,marks,ranges:s.short?undefined:phaseRanges(s.group),
       bursts:s.volumes?{threshold:3000,marked:Array.from({length:cutoff},(_,i)=>high.includes(i+1))}:undefined,
       onMark:mark=>change({mark,day:mark.day}),onDay:day=>change({day,mark:null})}),
       switches('对照哪份原稿',[0,1,2],s.group,changeGroup,i=>ledgers[i]),
@@ -146,27 +148,46 @@ function reviewDiary(state,save,source) {
       '没有'+(mark.action==='买'?'买到':'卖掉')+'。'
     return {items,formula:written,result:start+end}
   },s=>s.short||s.mark!==null)
+  lab.dataset.recordSource=personal?'personal':'demo'
+  return lab
 }
 
 const exits=['第 5 天决定走，没成再报','第 6 天才决定走','一直留到结尾']
 
-/** @param {Experiment} state @param {()=>void} save @param {PhaseDiary} [source] */
-function reconcile(state,save,source) {
-  if (!diariesReady(source?.diaries)) return unfinished(state,save,5)
-  const initial={plan:-1,day:3,fees:false,group:0}
-  return experiment(state,save,initial,phasesGaps[5],(s,change)=>{
+/** @param {Experiment} state @param {()=>void} save @param {PhaseDiary} [source] @param {boolean} [showDemo] */
+function reconcile(state,save,source,showDemo=false) {
+  const personal=diariesReady(source?.diaries)
+  if (!personal&&!showDemo) return unfinished(state,save,5)
+  const diaries=personal?source.diaries:exampleDiaries()
+  const initial={plan:-2,day:3,fees:false,group:0,originalDay:1,originalGroup:0}
+  const originalReceipt=(group,day,fees)=>phaseRun(group,diaries[group].slice(0,day-1).map(entry=>entry.action),fees?5:0).at(-1)
+  const lab=experiment(state,save,initial,phasesGaps[5],(s,change)=>{
+    const choosePlan=selectOne('怎么离场',[-2,-1,0,1,2],s.plan,plan=>change({plan,day:plan===-1?3:s.day}),
+      plan=>plan===-2?(personal?'看本人回单':'看示范回单'):plan===-1?'先固定第 3 天买入':exits[plan])
+    const chooseFees=switches('这次每笔扣多少',[false,true],s.fees,fees=>change({fees}),on=>on?'每笔扣 5 元':'先不扣费')
+    if (s.plan===-2) {
+      const group=s.originalGroup??0
+      const receipt=originalReceipt(group,s.originalDay??1,s.fees)
+      const {day,status,shares,cash,total}=receipt
+      /** @type {HTMLElement[]} */
+      const items=[note(personal?'你的三份原始回单':'示范记录 · 三份课堂回单'),phaseBalance({shares,cash,total}),choosePlan,chooseFees,
+        selectOne('查哪份回单',[0,1,2],group,originalGroup=>change({originalGroup,originalDay:1}),i=>ledgers[i])]
+      if (day<8&&status!=='不足') items.push(action('original-next','翻到第 '+(day+1)+' 天的回单',
+        ()=>change({originalDay:day+1},day===7?'original-back':'original-next'),true))
+      if (day>1) items.push(action('original-back','翻回上一张',()=>change({originalDay:day-1},day===2?'original-next':'original-back')))
+      return {items,formula:receiptLine(receipt),result:status==='不足'?'加上费用后这笔钱不够，回放停在第 '+day+' 天。可以关掉费用重看原稿。':
+        ledgers[group]+' · 第 '+day+' 天 · 累计费用 '+yuan(receipt.fees)+'。'}
+    }
     const records=[0,2].map(group=>preset(group,s.plan<0?2:s.plan,s.fees?5:0).slice(0,s.day))
     const left=records[0].at(-1)
     const right=records[1].at(-1)
     const focused=records[s.group===0?0:1]
     const receipt=focused.at(-1)
-    const items=[phaseComparison({left,right}),
-      selectOne('怎么离场',[-1,0,1,2],s.plan,plan=>change({plan,day:plan<0?3:s.day}),
-        plan=>plan<0?'先挑离场办法':exits[plan]),
-      switches('这次每笔扣多少',[false,true],s.fees,fees=>change({fees}),on=>on?'每笔扣 5 元':'先不扣费')]
+    const items=[note(personal?'课堂对照 · 固定第 3 天买入':'示范记录 · 固定第 3 天买入'),
+      phaseComparison({left,right}),choosePlan,chooseFees]
     if (s.plan<0) return {items,formula:receiptLine(receipt),
       result:'第 3 天按 23.10 元买入 100 股。两份记录买入日相同。'}
-    items.push(switches('查哪份回单',[0,2],s.group,group=>change({group}),i=>ledgers[i]))
+    items.push(selectOne('查哪份回单',[0,2],s.group,group=>change({group}),i=>ledgers[i]))
     if (s.day<8) items.push(action('next','翻到第 '+(s.day+1)+' 天的回单',()=>change({day:s.day+1},s.day===7?'back':'next'),true))
     if (s.day>3) items.push(action('back',s.day===8?'回到买入那张':'翻回上一张',
       ()=>change({day:s.day===8?3:s.day-1},'next')))
@@ -177,7 +198,14 @@ function reconcile(state,save,source) {
       '账上 '+yuan(receipt.total)+'，累计费用 '+yuan(receipt.fees)+'。'}
     items.push(phaseReceipts({rows:[{label:'第 '+s.day+' 天',value:line,note:receipt.status==='成交'?'本笔费用 '+yuan(receipt.fee)+'。':'没有成交就没有卖款或卖费。'}]}))
     return {items,result:chosen+'今天查 '+ledgers[s.group]+' 的回单。'}
-  },s=>s.day===8)
+  },s=>{
+    if (s.plan!==-2) return s.day===8
+    if (s.originalDay!==8) return false
+    const receipt=originalReceipt(s.originalGroup,s.originalDay,s.fees)
+    return receipt.day===8&&receipt.status!=='不足'
+  })
+  lab.dataset.recordSource=personal?'personal':'demo'
+  return lab
 }
 
 /** @satisfies {Record<number,import('./story.js').Lab>} */

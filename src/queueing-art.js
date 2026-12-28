@@ -4,13 +4,13 @@ import {numericInput} from './widgets.js'
 import {readAmount} from './tasks.js'
 import {action,row,experiment,judged,switches} from './experiment.js'
 import {confirmTrade} from './dialog.js'
-import {more} from './chart-tools.js'
+import {more,selectOne} from './chart-tools.js'
 import {queueingGaps} from './queueing.js'
 import {tapeDay,queueError,queueStep,queueDetail,settleQueue,queuePool,indexDiff,oppositeBars,oppositeTrade} from './queueing-math.js'
 import {queueTape,queueLine,queueCompare,queueSummary,queueAverages,queueOpposite} from './queueing-visuals.js'
 
 /** @typedef {import('./experiment.js').Experiment} Experiment */
-/** @typedef {{filled:number,paid:number,cash:number}} QueueReceipt */
+/** @typedef {import('./queueing-math.js').QueueReceipt} QueueReceipt */
 /** @typedef {{receipts?:Partial<Record<number,QueueReceipt>>}} QueueArchive */
 
 const groups=['甲','乙','丙','丁','戊']
@@ -53,7 +53,7 @@ function snapshot(row) {
 }
 
 /** @param {QueueArchive|undefined} source */
-function fourReceipts(source) {
+export function fourReceipts(source) {
   return four.every(group=>{
     const saved=source?.receipts?.[group]
     const expected=queueStep(group,endStep(group))
@@ -174,19 +174,25 @@ function sameSummary(state,save) {
   },s=>s.finished,{resultOnChart:true})
 }
 
-/** @param {Experiment} state @param {()=>void} save @param {QueueArchive} [source] */
-function comparePools(state,save,source) {
+/** @param {Experiment} state @param {()=>void} save @param {QueueArchive} [source] @param {boolean} [showDemo] */
+function comparePools(state,save,source,showDemo=false) {
+  const personal=fourReceipts(source)
+  const receipts=personal?source.receipts:showDemo?Object.fromEntries(four.map(group=>[group,snapshot(queueStep(group,endStep(group)))])):null
+  const origin=el('p','note',personal?'你的四张排队回单':'示范记录 · 四张课堂回单')
   const initial={revealed:0,scope:0,open:/** @type {'left'|'right'|null} */ (null),account:false,fee:false}
-  return experiment(state,save,initial,queueingGaps[4],(s,change)=>{
-    if (!fourReceipts(source)) return {items:[link('learn/A28/2','回第 2 节补齐四张回单','review-link')],
+  const lab=experiment(state,save,initial,queueingGaps[4],(s,change)=>{
+    if (!receipts) return {items:[link('learn/A28/2','回第 2 节补齐四张回单','review-link')],
       result:'四次排队尚未全部核完。先把成交和未成留在各自的回单，再看第二天。'}
     const shown=four.slice(0,s.revealed)
-    const matching=shown.filter(group=>s.scope?tapeDay(group,4).sealed:source.receipts[group].filled>0)
-    const left=queuePool(shown,s.fee?5:0),right=queuePool(matching,s.fee?5:0)
-    const rightLabel=s.scope?'收盘还封着的':'我买到的'
-    const items=[queueAverages({left,right,leftLabel:'全部碰过',rightLabel,open:s.open,account:s.account,
+    const matching=shown.filter(group=>s.scope?tapeDay(group,4).sealed:receipts[group].filled>0)
+    const fee=s.fee?5:0
+    const left=queuePool(shown,fee,receipts),right=queuePool(matching,fee,receipts)
+    const scopeName=i=>i?'收盘还封着的':personal?'我买到的':'示范买到的'
+    const rightLabel=scopeName(s.scope)
+    const pickScope=scope=>change({scope,open:null})
+    const items=[origin,queueAverages({left,right,leftLabel:'全部碰过',rightLabel,open:s.open,account:s.account,
       onPick:side=>change({open:s.open===side?null:side})}),
-      switches('右侧比较谁',[0,1],s.scope,scope=>change({scope,open:null}),i=>i?'收盘还封着的':'我买到的')]
+      s.account?selectOne('右侧比较谁',[0,1],s.scope,pickScope,scopeName):switches('右侧比较谁',[0,1],s.scope,pickScope,scopeName)]
     if (s.revealed<4) items.push(action('next','揭'+groups[s.revealed]+'的次日开盘',()=>change({revealed:s.revealed+1},s.revealed===3?'account':'next'),true))
     else items.push(action('account',s.account?'换回按各自昨收比较':'换实际买入价对账',()=>change({account:!s.account,scope:0,open:null,fee:false})))
     if (s.account) items.push(switches('每次成交费用',[false,true],s.fee,fee=>change({fee}),v=>v?'每次成交扣 5 元':'先不扣费'))
@@ -196,6 +202,8 @@ function comparePools(state,save,source) {
       '从各自昨收算，全部碰过'+shownMean(left)+'，'+rightLabel+shownMean(right)+'。'
     return {items,formula:s.account?'逐张算（实际卖价−买入价）×成交股数，再扣已成交的费用。甲、丁没成交，不加收益。':undefined,result}
   },s=>s.revealed===4&&s.account)
+  if (receipts) lab.dataset.recordSource=personal?'personal':'demo'
+  return lab
 }
 
 const indexes=[980,1000,1010]

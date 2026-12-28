@@ -7,7 +7,7 @@ import {emptyEntry,labEntry} from './lab-entry.js'
 import {closeBars} from './averages-math.js'
 import {payoutGaps} from './payout.js'
 import {entitlement,taxSlip,fillBars,fillValue,evidenceBars,testClaim,reboundBars,reboundTicket} from './payout-math.js'
-import {payoutLedger,payoutCalendar,payoutChart,payoutFill,payoutEvidence,payoutRebound} from './payout-visuals.js'
+import {payoutLedger,dividendDate,payoutCalendar,payoutChart,payoutFill,payoutEvidence,payoutRebound} from './payout-visuals.js'
 
 const note=text=>el('p','note',text)
 const yuan=n=>money(n,Number.isInteger(n)?0:2)+' 元'
@@ -73,7 +73,7 @@ function holdDates(state,save) {
     const slip=taxSlip(index)
     const items=[payoutCalendar({slip,index,net:s.shown&&!s.shares})]
     if (!s.shares) {
-      items.push(note('取得日 2025-03-10，股权登记日 2025-03-20。最后持有日是转让交割日前一天。'),
+      items.push(note((index>=2?'2025 年 ':'')+'3 月 10 日取得，3 月 20 日登记。持有算到交割前一天。'),
         switches('哪天转让交割',[0,1,2,3],s.cashIndex,cashIndex=>change({cashIndex,shown:false}),i=>spans[i]),
         action('net',s.shown?'盖住最终留下的钱':'再揭净额',()=>change({shown:!s.shown,opened:true})),
         action('shares','换成送股',()=>change({shares:true},'cash')))
@@ -82,7 +82,7 @@ function holdDates(state,save) {
     const formula=band+'计税基数 '+yuan(slip.base)+' × 计入 '+pct(slip.portion*100)+' × 税率 20% ＝ '+yuan(slip.tax)+'。'
     const paid=slip.tax?'在题给交割时补扣 '+yuan(slip.tax)+'。':'持有超过一年，这笔红利暂免。'
     const result=s.shares?'只送 20 股，持两个月。按每股面额 1 元计税，补扣 '+yuan(slip.tax)+'。':
-      '最后持有日是 '+slip.last+'。'+paid+(s.shown?'这笔现金最终留下 '+yuan(slip.net)+'。':'')
+      '最后持有日是 '+dividendDate(slip.last)+'。'+paid+(s.shown?'这笔现金最终留下 '+yuan(slip.net)+'。':'')
     return {items,formula,result}
   },s=>s.opened)
 }
@@ -164,8 +164,8 @@ function rebound(state,save) {
       return {items:[payoutChart({bars:closeBars(prices),title:'独立比较例子',reads:['close','change']}),
         switches('另看什么形状',[0,1,2],s.example,example=>change({example}),i=>['一路涨','一路跌','一路平'][i]),
         action('back','回原来的回单',()=>change({examples:false},'example'))],
-        result:prices[2]>prices[1]?'今天收盘严格高过昨天。单靠这一句仍不能认定是谁控制了价格。':
-          '今天收盘没有严格高过昨天。单靠这一句仍不能认定是谁控制了价格。'}
+        result:prices[2]>prices[1]?'今天收盘高过昨天。单靠这一句仍不能认定是谁控制了价格。':
+          '今天收盘没有高过昨天。单靠这一句仍不能认定是谁控制了价格。'}
     }
     const bars=reboundBars(s.tail)
     const row=bars.at(-1)
@@ -194,7 +194,7 @@ function rebound(state,save) {
       const formula='第 2 天排在 500 股之后，无人撤单。只成交队首 200 股，你这笔收市作废。'
       return {items,formula,result:!chosen?'回到第三天开盘，这时有买方。要不要重报？':
         sold?'已在第 3 天开盘按 17 元卖清，实际拿到 '+yuan(ticket.cash)+'。后来的涨跌不再改变卖款。':
-          '这次没有重报。实际还拿着 '+shares(ticket.shares)+'，按已揭收盘估值 '+yuan(ticket.total)+'。'}
+          '这次没有重报。实际还拿着 '+shares(ticket.shares)+'，按现在的收盘价估值 '+yuan(ticket.total)+'。'}
     }
     const from=s.compare===0?row.previous:20
     const point=s.compare===0?'前一交易日':'急跌前'

@@ -64,6 +64,12 @@ export function payoutLedger({data,stage='complete',late=false}) {
   return node
 }
 
+/** 同年只标月日，取得股票后的第二年再补出年。 */
+export function dividendDate(value) {
+  const [year,month,day]=value.split('-').map(Number)
+  return (year===2025?'':year+' 年 ')+month+' 月 '+day+' 日'
+}
+
 const boundaries=[['2025-04-09','2025-04-10'],['2026-03-09','2026-03-10']]
 const tiers=[['含一个月','已经超过一个月'],['含一年','已经超过一年']]
 
@@ -77,14 +83,14 @@ export function payoutCalendar({slip,index,net=false}) {
   const range=slip.last.startsWith('2025')?0:1
   const dates=el('div','payout-date-edge')
   for (const [i,day] of boundaries[range].entries()) {
-    const edge=cell(tiers[range][i],day)
+    const edge=cell(tiers[range][i],dividendDate(day))
     if (day===slip.last) {
       edge.dataset.selected=''
       edge.append(el('span','payout-active-date','最后持有日'))
     }
     dates.append(edge)
   }
-  node.append(dates,line([['转让交割日',slip.settled],['本次分红税',yuan(slip.tax)]]))
+  node.append(dates,line([['转让交割日',dividendDate(slip.settled)],['本次分红税',yuan(slip.tax)]]))
   if (net&&slip.net!=null) node.append(cell('分红扣税后留下',yuan(slip.net)))
   return node
 }
@@ -92,7 +98,7 @@ export function payoutCalendar({slip,index,net=false}) {
 /** 共用 F14 图，不接收未来价格，selected 和 onPick 都按传入图的零起下标。
  * @param {ChartDetails & {bars:readonly Bar[],selected?:number|null,references?:readonly Reference[],
  * volume?:boolean,onPick?:(index:number)=>void,title?:string}} view */
-export function payoutChart({bars,selected,part,measure,pins,references,volume=false,reads,onPick,title='已见日线'}) {
+export function payoutChart({bars,selected,part,measure,pins,references,volume=false,reads,onPick,title='到今天为止的日线'}) {
   const baselines=references?.map(({price,label})=>({price,label:/\d\s*元/u.test(label)?label:label+' '+yuan(price)}))
   const node=marketChart({bars,selected: selected===undefined?bars.length-1:selected,part,measure,pins,
     baselines,volume,reads:reads??(volume?['close','volume','change']:['close','change']),title,

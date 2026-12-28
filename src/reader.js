@@ -6,7 +6,7 @@ import {diariesReady} from './phases-math.js'
 import {tracesLab} from './traces-art.js'
 import {payoutLab} from './payout-art.js'
 import {rankingsLab} from './rankings-art.js'
-import {queueingLab} from './queueing-art.js'
+import {queueingLab,fourReceipts} from './queueing-art.js'
 import {rotationLab} from './rotation-art.js'
 import {leadersLab} from './leaders-art.js'
 import {sentimentLab} from './sentiment-art.js'
@@ -29,7 +29,7 @@ import {patternsQuestion} from './patterns-response.js'
 import {weekQuestion} from './week-response.js'
 import {weekLab} from './week-art.js'
 import {watchStory} from './watch-story.js'
-import {watchLab} from './watch-art.js'
+import {watchLab,reconnectCheck} from './watch-art.js'
 import {intradayLab} from './intraday-art.js'
 import {quotesLab} from './quotes-art.js'
 import {triggerLab} from './trigger-art.js'
@@ -50,7 +50,7 @@ import {tryMany} from './forecast-art.js'
 import {compareReport} from './report-art.js'
 import {checkNext} from './self-art.js'
 import {scoreSheet} from './score-sheet.js'
-import {el, link, jump, keepInView} from './dom.js'
+import {el, button, link, jump, keepInView} from './dom.js'
 import {db, save, snapshot} from './store.js'
 import {chapterPage, historyPage} from './outline.js'
 import {forkPage} from './fork.js'
@@ -129,7 +129,7 @@ function settings() {
 
 /** @param {import('./story.js').Section} lesson
  * @param {import('./progress.js').SectionProgress} record @param {number} part */
-function activity(lesson, record, part, id) {
+function activity(lesson, record, part, id, example=false) {
   const spec = lesson.activity
   if (typeof spec === 'function') return spec(record.art ??= {},save)
   if (spec === 'access') return accessLab(part,record.art ??= {},save)
@@ -191,7 +191,7 @@ function activity(lesson, record, part, id) {
     return candidateLab[part](record.art ??= {},save)
   }
   if (spec === 'phases') {
-    if (part===4||part===5) return phasesLab[part](record.art ??= {},save,db.study?.['A24/3']?.art)
+    if (part===4||part===5) return phasesLab[part](record.art ??= {},save,db.study?.['A24/3']?.art,example)
     return phasesLab[part](record.art ??= {},save)
   }
   if (spec === 'traces') return tracesLab[part](record.art ??= {},save)
@@ -203,7 +203,7 @@ function activity(lesson, record, part, id) {
     return rankingsLab[part](record.art ??= {},save)
   }
   if (spec === 'queueing') {
-    if (part===4) return queueingLab[4](record.art ??= {},save,db.study?.['A28/2']?.art)
+    if (part===4) return queueingLab[4](record.art ??= {},save,db.study?.['A28/2']?.art,example)
     return queueingLab[part](record.art ??= {},save)
   }
   if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
@@ -239,15 +239,26 @@ function readSection(chapter, part) {
   const book = volumeFor(id,part)
   const unit = bookUnit(book)
   const lesson = unit.parts[part]
-  // 日记是这两节要核对的材料。直达回看页也先保护尚未看到的收盘和分段。
-  if (id==='A24' && part>=4 && !diariesReady(db.study?.['A24/3']?.art?.diaries)) {
+  const own = progress(db,id,part)
+  // 只有本人完成的资料才用于正式回放。示范有自己的作答、进度和图，不生成前一节的记录。
+  const diary = id==='A24' && part>=4 && !diariesReady(db.study?.['A24/3']?.art?.diaries)
+  const queue = id==='A28' && part===4 && !fourReceipts(db.study?.['A28/2']?.art)
+  const example = diary || queue
+  if (example && !own.example) {
     const gate=el('article','lesson measure')
-    gate.append(el('h2','section-title','先留下三份自己的判断'),
-      el('p','scene','第 3 节的三段记录，每段有八天。每天先写下当时的想法，走完再回来对照，免得提前看见后面的价格。'),
-      link(studyPath(id,3),'回到第 3 节写日记','button-primary'))
+    const view=button(diary?'用准备好的三份记录往下看':'用算好的四张回单往下看',()=>{
+      own.example={}
+      save()
+      render()
+    },'button-primary')
+    view.dataset.example='start'
+    gate.append(el('h2','section-title',diary?'要对照哪三份日记？':'要对照哪四张回单？'),
+      el('p','scene',diary?'可以先写完三份八天的日记，也可以先看示范。':'可以先走完四次排队，也可以先看示范。'),
+      el('p','note','示范记录另存。自己做完后，这里就会用你的记录。'),view,
+      link(studyPath(id,diary?3:2),diary?'回到第 3 节写日记':'回第 2 节补齐四张回单','button-secondary'))
     return gate
   }
-  const record = progress(db,id,part)
+  const record = example ? own.example : own
   const answers = answerRecord(db,id,part,record)
   // 旧版奶茶题在股东权利清单的第 0 行，原值 1 表示“能”。
   if (id==='F2' && part===4 && answers.guess==null && [0,1].includes(record.art?.can?.[0])) {
@@ -264,7 +275,7 @@ function readSection(chapter, part) {
   const page = el('article','lesson')
   const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):id==='A11'?tradesQuestion(part):null
   const chartLesson = /^A(?:9|10|11|12|13|14|15|16)$/.test(id)
-  const compactExperiment=chartLesson || (isObservation(id) && Number(id.slice(1))>=17) ||
+  const compactExperiment=chartLesson || (id==='A8' && part===2) || (isObservation(id) && Number(id.slice(1))>=17) ||
     (isUsTrial(id) && Number(id.slice(1))>=6)
   if (compactExperiment) page.classList.add('chart-lesson')
   const intro = el('header','measure')
@@ -289,6 +300,10 @@ function readSection(chapter, part) {
   }
   intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
     el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  if (example) intro.prepend(el('p','note','示范记录 · 与你自己的记录分开'))
+  if (id==='A33' && part===6 && available('U10')) {
+    intro.querySelector('.scene').append(' ',revisit({id:'U10',part:1,label:'先看期权是什么'},'第 33 章第 6 节'))
+  }
   if (lesson.condition) intro.append(el('p','bench-formula',lesson.condition))
   if (sketch) intro.append(sketch)
   const replies = responses[id]?.[part]
@@ -341,7 +356,7 @@ function readSection(chapter, part) {
   intro.append(instruction)
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
-  lab.append(activity(lesson,record,part,id))
+  lab.append(activity(lesson,record,part,id,example))
   // 同图换经过时，第四次搭配只开放练习。把收起猜题提前到“合上两种经过”，避免挪动报价。
   const compareStories=lesson.activity==='traces' && part===3
   function foldBeforeComparison() {
@@ -401,6 +416,7 @@ function readSection(chapter, part) {
   if (sources) outcome.append(sources)
   const exercise=independent(lesson.exercise,answers,record)
   outcome.append(exercise)
+  if (id==='A8' && part===2) outcome.append(reconnectCheck(record.art ??= {},save))
   if (compactExperiment) {
     page.classList.add('worked-lesson')
     foldWorkedExample(lab,exercise)

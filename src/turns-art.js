@@ -60,7 +60,7 @@ function twoPeaks(state,save) {
     }
     if (s.count===5) {
       items.push(action('six',s.bottom?'先回升 2 元':'先退 2 元',()=>change({...reset,count:6}),true))
-      return {items,judgment:judged(true,'中间价找对了。',''),result:'线在 '+price(level)+'。往后只看收盘有没有严格'+cross+'这条线。'}
+      return {items,judgment:judged(true,'中间价找对了。',''),result:'线在 '+price(level)+'。往后只看收盘有没有'+cross+'这条线，碰到不算。'}
     }
     const names=['后来转向',s.bottom?'接着往下':'接着往上','先碰线']
     items.push(switches('从第 6 天分开',[0,1,2],s.count<7?null:s.route,route=>change({...reset,route,count:7}),i=>names[i]))
@@ -99,7 +99,7 @@ function shouldersLab(state,save) {
     const formula='原来选“'+picks[s.firstPick]+'”。三次离横线 '+depths.join('、')+' 元。'
     if (s.count===7) {
       items.push(action('touch','只回到 50',()=>change({...reset,count:8}),true))
-      return {items,judgment:judged(true,'三次折回比对了。',''),formula,result:'看起来像'+name+'。还要有一天收盘严格'+over+' 50 元。'}
+      return {items,judgment:judged(true,'三次折回比对了。',''),formula,result:'看起来像'+name+'。还要有一天收盘'+over+' 50 元。'}
     }
     items.push(switches('接第 9 天',[false,true],s.count>8?s.failed:null,
       failed=>change({...reset,failed,count:9,firstDay:-1,originalDay:-1}),n=>n?'第三次后掉头':s.top?'再低 1 元':'再多 1 元'))
@@ -107,12 +107,12 @@ function shouldersLab(state,save) {
     const chosen=hit?9:0
     if (s.firstDay!==chosen) {
       items.push(switches('第一次够条件',[8,9,0],s.firstDay,firstDay=>change.answer({firstDay,originalDay:s.originalDay<0?firstDay:s.originalDay}),n=>n?day(n):'还没有'))
-      return {items,judgment:s.firstDay<0?undefined:judged(false,'','再查第一次够条件的日期。','第一次够条件'+[8,9,0].indexOf(s.firstDay)),formula,result:'第 9 天收 '+price(bars[8].close)+'。'+(s.firstDay<0?'选最早严格走过横线的一天。':'第 8 天只碰到，查下一天收盘是否'+over+' 50 元。')}
+      return {items,judgment:s.firstDay<0?undefined:judged(false,'','再查第一次够条件的日期。','第一次够条件'+[8,9,0].indexOf(s.firstDay)),formula,result:'第 9 天收 '+price(bars[8].close)+'。'+(s.firstDay<0?'选最早越过横线的一天。':'第 8 天只碰到，查下一天收盘是否'+over+' 50 元。')}
     }
     if (s.count===9) items.push(action('ten','揭第 10 天',()=>change({...reset,count:10})))
     else items.push(changeDay(s.sign,sign=>change({sign,index:-1})))
     const detail=hit?'第 9 天收 '+price(hit.close)+'，离'+(s.even?'最低处':'头')+' '+price(hit.away)+
-      (s.even?'。':'，离右肩 '+price(fromShoulder)+'。'):'还没有严格走过横线，日期留空。'
+      (s.even?'。':'，离右肩 '+price(fromShoulder)+'。'):'还没越过横线，日期留空。'
     const guess=s.originalDay===chosen?'':'最早那天，你先选了“'+(s.originalDay?day(s.originalDay):'还没有')+'”。'
     return {items,judgment:s.count===9?judged(true,'判断和这条线对上了。',''):undefined,formula:formula+guess,result:detail+(s.count===10?'最后一天收盘 '+price(bars[9].close)+'。':'')+lastText(bars,s.sign)}
   },s=>s.count>7)
@@ -136,7 +136,7 @@ function turningTime(state,save) {
       const full=timer(spec,s.failed,12)
       const positions=[0,data.start,length-1]
       const sparse=positions.map(i=>full.bars[i])
-      // 略去中间日时只给收盘，不能从末日的开盘倒推出昨天。
+      // 略去中间日时只给收盘，不能从最后一天的开盘倒推出昨天。
       const onlyCloses=sparse.map(b=>({...b,previous:null,open:b.close,high:b.close,low:b.close}))
       return {items:[status('只摘三个收盘'),turnPaper({bars:onlyCloses,positions,slots:12,axis,mode:'overview',
         marks:onlyCloses.map((b,index)=>({index,label:price(b.close)}))}),modes,
@@ -272,7 +272,7 @@ function differentClocks(state,save) {
     if (s.scope) return {items,result:markText+'只能说它是三点里最'+word+'的一处，不能替整段下结论。'}
     if (s.count<11) items.push(switches('第 8 点两种后来',[false,true],s.count===7?null:s.continued,
       continued=>change({...reset,count:8,continued}),v=>v?'接着原方向':'换个方向'))
-    if (s.count===7) return {items,judgment:s.index===4?judged(true,'位置对了。',''):undefined,result:markText+'第 7 点比它'+(s.bottom?'高':'低')+'，还只是可能。等收盘严格'+
+    if (s.count===7) return {items,judgment:s.index===4?judged(true,'位置对了。',''):undefined,result:markText+'第 7 点比它'+(s.bottom?'高':'低')+'，还只是可能。等收盘'+
       (s.bottom?'高于 ':'低于 ')+price(level)+'。'}
     items.push(row(action('zoom','还原其中一段',()=>change({...reset,zoom:true,page:0},'overview')),
       s.count<11?action('later','揭到第 11 点',()=>change({...reset,count:11},'cover')):
@@ -282,7 +282,7 @@ function differentClocks(state,save) {
       if (s.sign) {
         const last=series.days.at(-1)
         const next=oneLater(last.close,s.sign,300,day(series.days.length+1))
-        items.push(turnPaper({bars:[last,next],mode:'candles',selected:1,axis,scale:'另看末日和次日 · 一格一天',
+        items.push(turnPaper({bars:[last,next],mode:'candles',selected:1,axis,scale:'另看最后一天和次日 · 一格一天',
           marks:[{index:0,label:last.label+' 收 '+price(last.close)}]}))
       }
     }

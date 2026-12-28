@@ -8,7 +8,7 @@ import {standings,orders,floatOf,fillOrder,evidence} from './candidate-math.js'
 import {
   candidateBoard,candidateOrders,candidateFloat,candidateEvidence,candidateAccounts,candidateRecord
 } from './candidate-visuals.js'
-import {emptyNote,sealNote,proofText,noteSlip,noteEntry} from './candidate-note.js'
+import {emptyNote,draftReason,sealNote,proofText,noteSlip,noteEntry} from './candidate-note.js'
 
 /** @typedef {import('./experiment.js').Experiment} Experiment */
 /** @typedef {import('./candidate-note.js').SealedNote} SealedNote */
@@ -37,21 +37,24 @@ function firstLook(state,save) {
         by=>change({by}),by=>by==='rate'?'只按涨幅排':'只按成交股数排')]
     if (drafting&&chosen) {
       const submit=()=>{
-        const reason=state.sample?.reason??s.reason
-        if (!reason.trim()) return change({warning:'编号已保留。还缺一句理由。'},'candidate-reason')
+        const reason=draftReason({...s,...state.sample},chosen)
+        if (!reason.trim()) return change({editing:true,warning:'编号已保留。还缺一句理由。'},'candidate-reason')
         if (!s.proof) return change({warning:'编号和理由已保留。再点一项当天的凭据。'},'留哪项当天的凭据0')
         // 封存页独立于 experiment 的撤回栈和重置。
         const key=archive.first?'later':'first'
         archive[key]??=sealNote(chosen,reason,s.proof)
         change({...emptyNote(),selected:chosen.id,extra:false})
       }
-      items.push(...noteEntry(s,proof=>change({proof,warning:''}),reason=>{
-        state.sample={...s,reason,warning:''}
+      items.push(...noteEntry(s,chosen,proof=>change({proof,warning:''}),reason=>{
+        state.sample={...s,reason,preset:null,warning:''}
         save()
-      },submit,archive.first?'存下另记一条':'存下第一天'))
+      },(editing,preset)=>change({editing,preset:preset??(state.sample??s).preset,warning:''},
+        editing?(preset!=null?'candidate-choose':'candidate-reason'):'选一句理由0'),
+      submit,archive.first?'存下另记一条':'存下第一天'))
       if (archive.first) items.push(action('cancel','收起另记的草稿',()=>change({extra:false,warning:''})))
     } else if (archive.first&&!archive.later) {
-      items.push(action('extra','另外记一条',()=>change({selected:chosen?.id??archive.first.id,extra:true},'candidate-reason')))
+      items.push(action('extra','另外记一条',()=>change({selected:chosen?.id??archive.first.id,extra:true},
+        (s.editing??Boolean(s.reason))?'candidate-reason':'选一句理由0')))
     }
     if (archive.first&&!drafting) items.push(noteSlip('第一天已封存',archive.first))
     if (archive.later&&!drafting) items.push(more('查看后来另记的一条',noteSlip('另记',archive.later)))
@@ -219,18 +222,20 @@ function review(state,save,firstState={}) {
       const items=[candidateBoard({rows,selected:picked?.id,onPick:selected=>change({selected,warning:''}),day:1})]
       if (picked) {
         const saveNote=()=>{
-          const reason=state.sample?.reason??s.reason
-          if (!reason.trim()) return change({warning:'编号已保留。还缺一句理由。'},'candidate-reason')
+          const reason=draftReason({...s,...state.sample},picked)
+          if (!reason.trim()) return change({editing:true,warning:'编号已保留。还缺一句理由。'},'candidate-reason')
           if (!s.proof) return change({warning:'再点一项凭据，留下当时的数。'},'留哪项当天的凭据0')
           const paper=sealNote(picked,reason,s.proof)
           if (s.replay) (state.replays??={})[s.group]??=paper
           else state.secondNote??=paper
           change({...emptyNote(),view:'all'})
         }
-        items.push(...noteEntry(s,proof=>change({proof,warning:''}),reason=>{
-          state.sample={...s,reason,warning:''}
+        items.push(...noteEntry(s,picked,proof=>change({proof,warning:''}),reason=>{
+          state.sample={...s,reason,preset:null,warning:''}
           save()
-        },saveNote,s.replay?'封存重放纸条':'存下第二组第一天'))
+        },(editing,preset)=>change({editing,preset:preset??(state.sample??s).preset,warning:''},
+          editing?(preset!=null?'candidate-choose':'candidate-reason'):'选一句理由0'),
+        saveNote,s.replay?'封存重放纸条':'存下第二组第一天'))
       }
       return {items,formula:originalRule,result:s.warning||
         (s.replay?'十只都在。另写一张重放纸条，原日期和原选仍保留。':'第二组先看十只。写下新理由再开封后四天。')}

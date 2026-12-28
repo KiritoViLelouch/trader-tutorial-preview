@@ -88,7 +88,7 @@ const heat=(state,save)=>experiment(state,save,
     items.push(options('观察范围',['从大组里找','单独追这一组'],Number(s.alone),i=>change({alone:!!i})))
     const first='第 '+s.day+' 天，小组自己有 '+now.count+' 家过线。'
     if(!s.shown) {
-      items.push(note('有几家严格超过零？'),options('今天涨几家',['0 家','1 家','2 家','3 家'],s.pick,pick=>change.answer({pick})))
+      items.push(note('涨幅高过零的有几家？'),options('今天涨几家',['0 家','1 家','2 家','3 家'],s.pick,pick=>change.answer({pick})))
       if(ready)items.push(action('mean','翻出组平均',()=>change({shown:true}),true))
       return {items,result:ready?first:'大盘是零，收平的不算涨。先只数小组。',
         judgment:s.pick<0?undefined:judged(ready,'数清了小组。','只数检测三家里高过零的。','今天涨几家'+s.pick)}
@@ -152,7 +152,7 @@ function caption(account) {
 }
 const noteOf=entry=>entry.missed?'卖旧股后，食品 1 号排不到。':
   entry.filled?'买入'+nameOf(entry.actual.stock)+'。':'继续拿着'+nameOf(entry.actual.stock)+'。'
-const guide='每组只买卖 1 号，每次 100 股。2、3 号始终收平，组平均＝1 号相对昨收的涨跌幅 ÷ 3。这里排第一也可能跌，并列不换。换股先卖旧的，卖不成停下。空仓才买，钱不够就不买。两份账户分开，末日按实际收盘估值。'
+const guide='每组只买卖 1 号，每次 100 股。2、3 号始终收平，组平均＝1 号相对昨收的涨跌幅 ÷ 3。这里排第一也可能跌，并列不换。换股先卖旧的，卖不成停下。空仓才买，钱不够就不买。两份账户分开，最后一天按实际收盘估值。'
 const hidden='只按昨天的两组排名试单。今天还没揭收盘，新榜先空着。'
 const dayButton=(d,run)=>action('go'+d,'走到第 '+d+' 天',()=>run(d))
 const onEnd=entry=>entry.actual.stock??entry.target??0

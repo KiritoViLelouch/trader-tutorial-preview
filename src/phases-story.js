@@ -33,7 +33,7 @@ export const phasesStory={
     const bought=rows[wait]
     log.push('第 '+bought.day+' 天开盘按 '+money(bought.price)+' 元买 100 股，扣 5 元。')
     if (path.length===1) return {log,story:log[0]+holdings(two)+'第 2 天最低 20 元，收盘 20 元。今天能卖 '+two.available+' 股。',
-      figure:figure(rows),work:[amount('写下条件。明天收盘低于几元就重看？','元',20,'用今天最低价，填到分。','今天最低 20 元，明天收盘严格低于它才提醒。')],
+      figure:figure(rows),work:[amount('写下条件。明天收盘低于几元就重看？','元',20,'用今天最低价，填到分。','今天最低 20 元，明天收得更低才提醒，正好 20 元不算。')],
       checkWork:true,prompt:'提醒只用来复查。另记明天的动作。',choices:['明早离场','继续拿']}
     log.push('第 2 天晚上决定'+(stay?'继续拿。':'离场。')+'第 3 天'+sale(three))
     const notice=three.bar.close<20?'低于 20 元，提醒重看。':'没有低于 20 元。'

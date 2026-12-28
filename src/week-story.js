@@ -35,7 +35,7 @@ export const weekStory={
       choices:['展开前一周','只拿这张图']}
     log.push(position+'。')
     const lead=prior?(group?'从 59 跌到 50 元，':'从 41 涨到 50 元，')+name+'。':'前情待查，不硬起位置名。'
-    if (!ended) return {log,figure,story:ticket+lead,prompt:'下个交易日会比所选末日收得高，还是低？',
+    if (!ended) return {log,figure,story:ticket+lead,prompt:'下个交易日会比所选最后一天收得高，还是低？',
       choices:['猜高收','猜低收']}
     const hit=guess===(diff>0?0:1)
     log.push((guess?'猜低收，':'猜高收，')+(hit?'猜中。':'没猜中。'))

@@ -1,6 +1,7 @@
 import {withPrevious} from './chart-data.js'
 
 /** @typedef {ReturnType<typeof queueStep>} Queue */
+/** @typedef {{filled:number,paid:number,cash:number}} QueueReceipt */
 const ceiling=22
 const cents=n=>Math.round(n*100)
 const printed=(time,price,volume)=>({time,price,volume})
@@ -80,13 +81,13 @@ const mornings=[bar(24.2,24.2,23,23,14),bar(23.1,23.5,22,22.5,16),
 export function queueNext(group) {
   return {...mornings[group],label:names[group]+'次日',previous:tapeDay(group).bar.close}
 }
-/** @param {number[]} groups @param {number} [fee] */
-export function queuePool(groups,fee=0) {
+/** @param {number[]} groups @param {number} [fee] @param {Record<number,QueueReceipt>} [receipts] */
+export function queuePool(groups,fee=0,receipts) {
   const rows=groups.map(group=>{
     const {open,previous:close}=queueNext(group)
-    const {filled}=queueStep(group,5)
+    const {filled,paid}=receipts?receipts[group]:queueStep(group,5)
     const percent=(cents(open)-cents(close))*100/cents(close)
-    const net=filled?((cents(open)-cents(ceiling))*filled-2*cents(fee))/100:0
+    const net=filled?(cents(open)*filled-cents(paid)-2*cents(fee))/100:0
     return {group,close,open,percent,filled,net}
   })
   const average=rows.length?rows.reduce((sum,r)=>sum+r.percent,0)/rows.length:0

@@ -203,7 +203,7 @@ export function lockedReserve({cash,need,shortfall,shares,asset,total,basis,rece
   else node.append(cashRuler(cash,need,shortfall))
   const positions=[]
   if (shares!=null) positions.push(cell(asset?asset+'持股':'持股',units(shares),'shares'))
-  if (total!=null) positions.push(cell('末日账户总值',yuan(total),'total'))
+  if (total!=null) positions.push(cell('最后一天账户总值',yuan(total),'total'))
   if (positions.length) node.append(strip(...positions))
   if (basis) node.append(priceRule(basis))
   if (slip) node.append(receipt(slip))

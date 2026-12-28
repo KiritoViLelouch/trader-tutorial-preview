@@ -42,9 +42,9 @@ export const leadersStory={
       const correct=companies(row)
       const place=day===1?group:day===2?1-group:reference
       const other=correct==='左、中'?'左、中、右':'左、中'
-      const lead=day===1?'试算 · 先固定三家。组平均和至少两家都要上涨、严格高过大盘，才续一天。两组和两个截止日都要走，遇一次两边成交都增加。':line(day-1,ledger[day-2])
+      const lead=day===1?'试算 · 先固定三家。组平均和至少两家都要上涨、涨幅超过大盘，才续一天。两组和两个截止日都要走，遇一次两边成交都增加。':line(day-1,ledger[day-2])
       return {log,count,story:book.name+' · '+lead,figure:daily(ledger,day,true),
-        prompt:'第 '+day+' 天，哪几家既为正又严格高过大盘？',choices:place?[other,correct]:[correct,other],
+        prompt:'第 '+day+' 天，哪几家上涨且涨幅超过大盘？',choices:place?[other,correct]:[correct,other],
         gate:gate(place,'逐家核对两条线，等于任何一条都不算。')}
     }
     if(long&&n>=5)log.push(line(3,last))

@@ -253,7 +253,7 @@ export function thirdTicket(group) {
   return {first:buy1.charge.net,second:buy2.charge.net,before,quote:bill(second.morning*lotSize),receipt:buy3}
 }
 
-/** 从原始决定重放，验证时刻、可卖股数、费用、末日总额。拒单、亏钱和不动都允许。
+/** 从原始决定重放，验证时刻、可卖股数、费用、最后一天总额。拒单、亏钱和不动都允许。
  * @param {Run} run */
 export function reconciled(run) {
   if (!run || !Object.hasOwn(prices,run.group) || !Array.isArray(run.days) || run.days.length!==3) return false

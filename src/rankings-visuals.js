@@ -181,7 +181,7 @@ export function rankingTrade({bars,time,day,receipt,board,bid,events=[]}) {
   const name=typeof board==='number'?boardNames[board]:board
   const limit=bid===1?27:bid===2?29.7:undefined
   if (bars.length) {
-    const chart=marketChart({bars,selected:bars.length-1,title:name?name+' · 已见价格':'已见价格',
+    const chart=marketChart({bars,selected:bars.length-1,title:name?name+' · 到今天为止的价格':'到今天为止的价格',
       volume:false,reads:['close','change'],alt:'只包含已经揭开的日线。价格单位元。',
       baselines:limit!=null&&day>0?[{price:limit,label:'委托上限 '+yuan(limit),from:1}]:undefined})
     chart.classList.add('ranking-chart')

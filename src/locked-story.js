@@ -52,25 +52,25 @@ export const lockedStory={
       gate:{correct:order.reason,message:check+'还没记买费。',help:help(plan===3?4:3)},
       order:i=>i===0&&order.bought?{side:'buy',price:order.opening,quantity:order.bought,
         name:order.alternative?'备选股':'原股',fee,description:'只按开盘价试一次。'}:null}
-    const last='末日收盘，原股 '+price(stock[2].close)+'，备选股 '+price(alternative[2].close)+'。'
-    const history='相对原始本金 '+yuan(slip.principal)+'，末日变化 '+diff(final.fromPurchase)+'。'
+    const last='最后一天收盘，原股 '+price(stock[2].close)+'，备选股 '+price(alternative[2].close)+'。'
+    const history='相对原始本金 '+yuan(slip.principal)+'，最后一天变化 '+diff(final.fromPurchase)+'。'
     const outcome=positions(order)+'从今天起付费 '+yuan(order.fees)+'。'
     if (origin==null) return {log,story:check+outcome+last,
       prompt:'今天总值 '+yuan(slip.start)+'。要看接下来这几天的变化，起点用哪个？',choices:base,
       gate:{correct:0,message:history+'这包括最初买入时付的费。换回今天再算。',help:help(5)}}
     const other=journey(group,plan,1-path,{fresh:!!fresh})
-    const explain='末日 '+yuan(final.total)+'减今天 '+yuan(slip.start)+' ＝ '+diff(final.fromToday)+'。'
+    const explain='最后一天 '+yuan(final.total)+'减今天 '+yuan(slip.start)+' ＝ '+diff(final.fromToday)+'。'
     return {log,story:outcome+last,
       figure:compared=>lockedSwap({cash:order.cash,shares:order.shares,asset:order.alternative?'备选股':'原股',
         original:stock,candidate:alternative,total:compared?final.total:undefined}),
-      prompt:'今天总值 '+yuan(slip.start)+'。没卖掉的按末日收盘计，不再加一笔卖费。',choices:[],
-      checks:[amount('末日总值比今天变了多少？','元',final.fromToday,
+      prompt:'今天总值 '+yuan(slip.start)+'。没卖掉的按最后一天收盘计，不再加一笔卖费。',choices:[],
+      checks:[amount('最后一天总值比今天变了多少？','元',final.fromToday,
         '现金加剩余股数乘对应的收盘价，再减今天总值。少了填负数，精确到元。',explain)],
       findings:[plans[plan]+'。'+explain,history],
       alternative:{label:'对照另一种后来',text:paths[1-path]+'。'+condition(other.slip,other.order)+positions(other.order)+
-        '末日原股 '+price(other.stock[2].close)+'，备选股 '+price(other.alternative[2].close)+'。总值 '+yuan(other.final.total)+'，比今天 '+diff(other.final.fromToday)+'。'},
+        '最后一天原股 '+price(other.stock[2].close)+'，备选股 '+price(other.alternative[2].close)+'。总值 '+yuan(other.final.total)+'，比今天 '+diff(other.final.fromToday)+'。'},
       help:[help(5)],notePrompt:'看完两种后来，从今天起你更担心哪种变化？写一句，留给自己。',
       passedText:'账对上了。换一种后来，看看还剩什么。',
-      conclusion:'过关要遇到三次不同的情况。缺可卖旧股，卖完后买入差钱，低价接回却仍比今天少。每次都要核对末日的账。'}
+      conclusion:'过关要遇到三次不同的情况。缺可卖旧股，卖完后买入差钱，低价接回却仍比今天少。每次都要核对最后一天的账。'}
   }
 }
