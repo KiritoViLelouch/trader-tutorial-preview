@@ -1,4 +1,4 @@
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {revisit} from './revisit.js'
@@ -172,13 +172,15 @@ function leftSide(state,save) {
     const picked=t.guess<0?'':('你猜'+directions[t.guess]+'。')
     const outcome=reveal?(s.real?'这个交易日之后收 '+money(record.next)+' 点，'+moveText(difference(record.next,record.close),'点'):
       '这条编的路次日收 '+money(endings[t.shown].close)+' 元，'+moveText(endings[t.shown].close-pin.close))+
-      (t.guess===t.shown?'，猜中了。':'，没猜中。'):''
+      '。':''
+    // 揭不同的后来只是对照演示，切换路径不再警告。
+    const judgment=reveal?judged(t.guess===t.shown,'这条路猜中了。','这条路没猜中。'):undefined
     const seen=[...new Set(t.history.map(h=>directions[h.shown]))]
     const todo=[0,1].find(i=>!seen.includes(directions[i]))
     const other=s.tickets[s.path===1?'sample2':'sample1']
     const ready=[0,1].every(i=>other?.history.some(h=>h.shown===i))
     const guide=todo!=null?'还可试'+directions[todo]+'。':ready?'两段都看过一涨一跌了。':'再换另一段前情。'
-    return {items,result:label+picked+outcome,formula:!s.real&&seen.length?'已看过'+seen.join('、')+'。'+guide:undefined}
+    return {items,judgment,result:label+picked+outcome,formula:!s.real&&seen.length?'已看过'+seen.join('、')+'。'+guide:undefined}
   },s=>['sample1','sample2'].every(id=>[0,1].every(n=>s.tickets[id]?.history.some(h=>h.shown===n))))
 }
 

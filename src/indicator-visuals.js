@@ -1,3 +1,4 @@
+import {keyed} from './legend.js'
 import {action, row} from './experiment.js'
 import {el} from './dom.js'
 import {money} from './numbers.js'
@@ -27,6 +28,16 @@ function heading(title, ...values) {
   header.append(el('strong','',title))
   for (const value of values.filter(Boolean)) header.append(el('span','indicator-reading',value))
   return header
+}
+
+/** @param {string} title @param {...string} values */
+function lineHeading(title,...values) {
+  const node=heading(title,...values)
+  const entries=Array.from(node.querySelectorAll('.indicator-reading'))
+  entries.slice(0,2).forEach((entry,i)=>{
+    if (entry instanceof HTMLElement) keyed(entry,i?'dashed':'solid')
+  })
+  return node
 }
 
 /** @param {number|null|undefined} movement */
@@ -189,7 +200,20 @@ function seriesRow(root,series,view,selected) {
   root.append(heading(series.label + ' · 指标刻度'),plot.node)
   const values = el('div','indicator-values')
   const compared = view.compare ?? (selected > 0 ? [selected - 1,selected] : [selected])
-  for (const index of compared) {
+  // 跨日比较只看两个指定日期。两端各自相对前一天的方向在这里没有意义。
+  const [from,to] = compared
+  const first=series.values[from],last=series.values[to]
+  const pair=compared.length===2 && to>from+1 && first!=null && last!=null
+  if (pair) {
+    const difference=last-first
+    const dates=bars[from].label+' 到 '+bars[to].label
+    const label=el('span','indicator-pair',read(first)+' → '+read(last)+' '+arrow(difference))
+    label.dataset.tone=tone(difference)
+    label.setAttribute('role','img')
+    label.setAttribute('aria-label',series.label+' 从 '+read(first)+' 到 '+read(last)+'，'+direction(difference))
+    values.append(el('span','',dates),label)
+  }
+  for (const index of pair?[]:compared) {
     if (!bars[index]) continue
     const entry = rowText(series,bars,index)
     const label = entry.label + ' ' + series.label + ' ' + direction(entry.movement) + ' ' + read(entry.value)
@@ -497,7 +521,7 @@ export function indicatorDifference(view) {
   const slowPrice = slow[selected]
   if (bar && fastPrice != null && slowPrice != null)
     measureFromAverage(prices,selected,slowPrice,fastPrice)
-  root.append(heading('股价尺 · 元','快线 ' + read(fastPrice),'慢线 ' + read(slowPrice)),prices.node)
+  root.append(lineHeading('股价尺 · 元','快线 ' + read(fastPrice),'慢线 ' + read(slowPrice)),prices.node)
   if (stage > 0) {
     const difference = plotFrame(view.differenceAxis ?? {min:-1,max:1,ticks:[-1,-.5,0,.5,1]},
       bars.length,selected,0,'difference')
@@ -516,7 +540,7 @@ export function indicatorDifference(view) {
       if (currentBar != null) quotes.push('零线' + (currentBar > 0 ? '上' : currentBar < 0 ? '下' : '处') +
         ' · 柱 ' + money(currentBar,2,true))
     }
-    root.append(heading('差值尺 · 以 0 为中线',...quotes),difference.node)
+    root.append(lineHeading('差值尺 · 以 0 为中线',...quotes),difference.node)
     if (stage === 2 && currentDif != null && currentDea != null) {
       root.append(el('p','indicator-measure-note','从差的平均 ' + read(currentDea) +
         ' 量到今天的差 ' + read(currentDif)))

@@ -1,3 +1,5 @@
+import {keyed} from './legend.js'
+import {changeText} from './market-chart.js'
 import {action} from './experiment.js'
 import {el} from './dom.js'
 import {money} from './numbers.js'
@@ -159,16 +161,18 @@ function drawEdge(paper,edge,i,inline=false) {
   const reading = typeof edge.reading === 'number' ? price(edge.reading) : edge.reading
   if (inline) {
     const label = el('strong','trend-inline-label',edge.label)
-    const t = i === 0 ? .64 : .74
+    const end=!!paper.track.dataset.outside
+    const t = end ? 1 : i===0 ? .64 : .74
     const upper=edge.label==='上边'||edge.label==='近线'
     label.dataset.placement = upper ? 'above' : 'below'
     label.dataset.side = placement
     label.style.setProperty('--trend-anchor',x1 + (x2 - x1) * t + '%')
+    if (end) label.dataset.placement='outside'
     label.style.top = y1 + (y2 - y1) * t + '%'
     label.setAttribute('aria-hidden','true')
     paper.track.append(label)
   }
-  tag.append(el('strong','',edge.label),el('span','',move))
+  tag.append(keyed(el('strong','',edge.label),edge.dashed?'dashed':'solid'),el('span','',move))
   if (reading) tag.append(el('span','',reading))
   return tag
 }
@@ -334,6 +338,10 @@ function endpoint(root,paper,drag) {
   at(handle,x,y)
   anchor.dataset.side = handle.dataset.side = drag.side
   handle.dataset.focus = 'trend-drag-' + drag.side
+  const double=svg('svg',{viewBox:'0 0 18 20',width:18,height:20,'aria-hidden':'true'})
+  double.append(svg('path',{d:'M4 7 L9 2 L14 7 M9 2 V18 M4 13 L9 18 L14 13',
+    fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round'}))
+  handle.append(double)
   handle.tabIndex = 0
   handle.setAttribute('role','slider')
   handle.setAttribute('aria-orientation','vertical')
@@ -409,8 +417,7 @@ function dayReading(paper,{bars}) {
     const bar=bars[index]
     if (!bar) return
     const delta=bar.previous==null?null:bar.close-bar.previous
-    const change=delta==null?'缺昨收':delta===0?'平 0.00 元':
-      (delta>0?'涨 ':'跌 ')+money(Math.abs(delta))+' 元'
+    const change=changeText(delta,'元')
     const tag=el('strong','',change)
     if (delta!=null) tag.dataset.tone=tone(delta)
     value.replaceChildren('收 '+price(bar.close)+'　',tag)
@@ -440,6 +447,10 @@ export function trendPaper(view,previous) {
   drawBars(paper,view)
   const edges = el('div','trend-edge-tags')
   const lines = view.lines ?? []
+  // 通道右端留独立的名字栏，价格点和日期轴仍在同一列。
+  const outside=lines.some(edge=>edge.label==='上边' && edge.to.index===6)
+  root.classList.toggle('trend-channel',outside)
+  if (outside) paper.track.dataset.outside='yes'
   lines.forEach((edge,index)=>edges.append(drawEdge(paper,edge,index,true)))
   const above = pointRail(paper,view,'high')
   const below = pointRail(paper,view,'low')

@@ -41,7 +41,7 @@ function strengthSteps(data,i,name) {
   const totals=i===2?'两次一共涨 4 元、跌 2 元。各除以 2。':
     '昨天平均涨 '+money(old.up)+' 元、跌 '+money(old.down)+' 元。各和今天相应一栏取平均。'
   return [
-    '比前一天涨 '+money(Math.max(t.delta,0))+' 元，跌 '+money(Math.max(-t.delta,0))+' 元。只在有变动的那栏加金额。',
+    (t.delta?'比前一天'+moveText(t.delta):'和昨收一样')+'。只在有变动的那栏加金额。',
     totals+'平均涨 '+money(t.up)+' 元，平均跌 '+money(t.down)+' 元。',
     '两栏合计 '+money(t.up+t.down)+' 元。涨栏除以合计，再乘 100，得到 '+read(t.rsi)+'。若两栏全空或全为零就暂不算。'
   ]
@@ -51,7 +51,7 @@ function strengthSteps(data,i,name) {
 function strength(state,save) {
   /** @type {HTMLElement|undefined} */
   let chart
-  const initial={count:3,selected:2,high:57,close:53,mode:'high',name:'RSI',step:0,sign:0}
+  const initial={count:3,selected:2,high:57,close:53,mode:'high',name:'RSI',step:0,sign:0,editedHigh:false,editedClose:false}
   return experiment(state,save,initial,indicatorsGaps[1],(s,change,preview)=>{
     const fourth=s.count===4, start=s.mode==='start'
     const bars=editFourth(s.high,s.close).slice(0,s.count)
@@ -60,7 +60,10 @@ function strength(state,save) {
     const i=Math.min(s.selected,bars.length-1)
     const today=data[i]
     const pick=(selected,name)=>change({selected,name:name??s.name,step:0})
-    const edit=(patch)=>change({...patch,selected:3,step:0,sign:0})
+    // 旧档案可能已经在第二或第三步，恢复时不把已经用过的入口藏起来。
+    const moved=s.editedHigh || s.high!==57 || s.mode!=='high' || !!s.sign
+    const finished=s.editedClose || s.close!==53 || !!s.sign
+    const edit=patch=>change({editedHigh:moved,editedClose:finished,...patch,selected:3,step:0,sign:0})
     if (start) {
       const first=indicators(bars,3).at(-1),other=indicators(bars,3,true).at(-1)
       const steps=[
@@ -75,7 +78,7 @@ function strength(state,save) {
         result:'先取三笔平均为 '+money(first.rsi)+'，从第一笔起算为 '+money(other.rsi)+'。两日时这两种起步在第 3 天都是 66.67。'}
     }
     const wick=fourth&&s.mode==='high'&&!s.sign?{
-      index:3,min:53,max:57,onChange:high=>edit({high}),
+      index:3,min:53,max:57,onChange:high=>edit({high,editedHigh:moved || high!==57}),
       onPreview:high=>preview(high==null?{}:{high,selected:3,step:0})
     }:undefined
     chart=indicatorChart({bars,selected:i,priceAxis:axis,rows:[series(data,'rsi'),series(data,'k')],
@@ -84,9 +87,13 @@ function strength(state,save) {
     const items=[chart]
     if (!fourth) items.push(action('tomorrow','再看一天',()=>edit({count:4}),true))
     else {
-      items.push(switches('一次只改一项',['high','close'],s.mode,mode=>edit({mode,high:57,close:53}),
-        key=>key==='high'?'只改最高':'锁高改收盘'))
-      if (s.mode==='close') items.push(switches('收盘价（元）',[51,52,53,54,55,56,57],s.close,close=>edit({close}),c=>String(c)))
+      if (!moved) items.push(note('先改最高。拖短上影，或点「最高只到 53」。'))
+      else if (s.mode==='high') items.push(action('lock','锁高改收盘',()=>edit({mode:'close',high:57,close:53}),true))
+      else {
+        items.push(action('unlock','回去改最高',()=>edit({mode:'high',high:57,close:53})))
+        items.push(switches('收盘价（元）',[51,52,53,54,55,56,57],s.close,
+          close=>edit({close,editedClose:finished || close!==53}),c=>String(c)))
+      }
     }
     const where=today.rsv==null?'最近三天还没收齐。两行暂不算。':
       '三天最高 '+money(today.high)+' 元，收在全高的 '+read(today.rsv)+'%。'
@@ -98,10 +105,11 @@ function strength(state,save) {
         pencil(strengthSteps(data,i,s.name),s.step,change))
       items.push(work)
     }
-    if (fourth) {
+    if (fourth && finished) {
       const options=el('div','indicator-more')
       options.append(action('start','换成三日查起点',()=>edit({mode:'start',high:57,close:53})))
       if (s.high===57&&s.close===53) options.append(branches(s.sign,sign=>change({sign,selected:sign?4:3,step:0})))
+      else options.append(action('original','回原图看下一天',()=>edit({mode:'high',high:57,close:53})))
       items.push(options)
     }
     return {items,result,formula:i<2?undefined:'RSI '+read(today.rsi)+'　K '+read(today.k)}

@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {answerNumber,money} from './numbers.js'
-import {experiment,action,row,switches} from './experiment.js'
+import {judged,experiment,action,row,switches} from './experiment.js'
 import {triggerGaps} from './trigger.js'
 import {openings,fixedStop,followBids,follows,trailAt,validity,firstHit,events} from './trigger-math.js'
 import {pairedStops,shareStubs,trailPlot,expiryTicket,triggerCard} from './trigger-visuals.js'
@@ -99,9 +99,11 @@ function trailing(state,save) {
       trailPlot(points,hiding?null:line,example===3 && count===3)]
     if (hiding) {
       const choices=percent?[18,20.7,21.6]:distance===1?[19,22,23]:[18,21,22]
-      items.push(switches('补出触发线',choices,trial,v=>change({trial:v},v===line?'next':''),v=>v+' 美元'))
-      return {items,result:trial?'✗ 回到设单后的最高价再减，线不会跟着回落。':'价格回落了。点出线该停的位置。'}
+      items.push(switches('补出触发线',choices,trial,v=>change.answer({trial:v},v===line?'next':''),v=>v+' 美元'))
+      return {items,judgment:trial?judged(false,'','这条线的位置不对。','补出触发线'+choices.indexOf(trial)):undefined,
+        result:trial?'回到设单后的最高价再减，线不会跟着回落。':'价格回落了。点出线该停的位置。'}
     }
+    const judgment=count===3 && trial===line ? judged(true,'线的位置对了。','') : undefined
     const formula='最高 '+high+' 美元，'+(percent?high+' × 90%':high+' − '+distance)+' ＝ '+answerNumber(line)+' 美元。'
     if (sold) {
       items.push(action('next','从设单重看',()=>change({...start,example})))
@@ -110,12 +112,12 @@ function trailing(state,save) {
     }
     if (hit!=null) {
       items.push(action('next','看成交回单',()=>change({sale:true}),true))
-      return {items,formula,result:hit+' 美元已经启动，线停在 '+line+' 美元。等实际成交。'}
+      return {items,formula,judgment,result:hit+' 美元已经启动，线停在 '+line+' 美元。等实际成交。'}
     }
     const end=count===prices.length
     items.push(end?action('next','从设单重看',()=>change({...start,example})):
       action('next',example===3 && count===2?'过一夜看开盘':'下一笔',()=>change({count:count+1},count===2?'补出触发线0':'next'),true))
-    return {items,formula,result:'线在 '+line+' 美元。'+(end?'最新 22 美元，未触发，仍持有 1 股。':'还没启动，继续跟。')}
+    return {items,formula,judgment,result:'线在 '+line+' 美元。'+(end?'最新 22 美元，未触发，仍持有 1 股。':'还没启动，继续跟。')}
   },s=>s.count>=3 && s.trial===trailAt(s.example,s.count).line)
 }
 
@@ -144,12 +146,12 @@ function expiry(state,save) {
       switches('周二撤余单',['未撤','处理中','已确认'],cancel,c=>change({cancel:c,guess:-1}),c=>c==='未撤'?'不撤单':c==='处理中'?'撤单处理中':'撤销已确认'))
     if (ticket.active===null) return {items,result:'撤单申请处理中，余量先查结果，别另发重复单。'}
     if (point===2) {
-      items.push(switches('周二仍挂几股',[0,1,2],guess,n=>change({guess:n}),n=>'挂 '+n+' 股'))
+      items.push(switches('周二仍挂几股',[0,1,2],guess,n=>change.answer({guess:n}),n=>'挂 '+n+' 股'))
       if (hidden) return {items,result:'翻开前先猜，周二还挂几股？'}
     }
-    const correct=point===2?(ticket.active===guess?'✓ ':'✗ 持有和挂着分开数。'):''
-    const result=correct+ticket.status+'。还持有 '+ticket.held+' 股，这张单还管 '+ticket.active+' 股。'
-    return {items,result}
+    const judgment=point===2?judged(ticket.active===guess,'余单股数对了。','持有和挂着分开数。','周二仍挂几股'+guess):undefined
+    const result=ticket.status+'。还持有 '+ticket.held+' 股，这张单还管 '+ticket.active+' 股。'
+    return {items,result,judgment}
   },s=>s.point===1 || s.point===3 || s.point===2 && s.guess>=0)
 }
 

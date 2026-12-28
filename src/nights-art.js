@@ -1,7 +1,7 @@
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {numericInput,signedEntry} from './widgets.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {selectOne,more} from './chart-tools.js'
 import {revisit} from './revisit.js'
 import {sourceList} from './references.js'
@@ -82,14 +82,20 @@ function expectations(state,save) {
       const names=lines.map(line=>line.label).concat('昨收')
       const buttons=names.map((label,i)=>{
         const yes=s.picked.includes(i)
-        const item=action('pick-'+i,label,()=>change(i===3?{quote:true}:{picked:yes?s.picked.filter(j=>i!==j):[...s.picked,i]}))
+        const item=action('pick-'+i,label,()=>{
+          if (i===3) return change.answer({quote:true})
+          if (yes) return change({picked:s.picked.filter(j=>i!==j),quote:false})
+          change.answer({picked:[...s.picked,i],quote:false})
+        })
         item.setAttribute('aria-pressed',String(yes))
         return item
       })
       if (s.picked.length<3) {
         items.push(row(...buttons))
         if (s.quote) items.push(note('昨收移到报价栏。它是上个交易日的收盘价。'))
-        return {items,result:s.quote?'昨收属于价格，不能填进业绩。还缺 '+(3-s.picked.length)+' 行。':'选出三项可以和这次业绩逐一比较的数。已选 '+s.picked.length+' 项。'}
+        const judgment=s.quote?judged(false,'','昨收属于价格，不能填进业绩。','pick-3'):
+          s.picked.length?judged(true,'可以拿来比。','', 'pick-'+s.picked.at(-1)):undefined
+        return {items,judgment,result:s.quote?'还缺 '+(3-s.picked.length)+' 行。':'选出三项可以和这次业绩逐一比较的数。已选 '+s.picked.length+' 项。'}
       }
       const values=expected(s.scene)
       const drafts=s.draft.slice()
@@ -119,7 +125,7 @@ function expectations(state,save) {
         if (checked.error) change({error:checked.error,draft:drafts.slice()},'forecast-'+checked.index)
         else change({sealed:checked.values,draft:drafts.slice(),line:0,error:'',market:false})
       },true))
-      return {items,result:s.error||'收入可填零，每股收益可填负数。最多两位小数，封好以后保留原稿。'}
+      return {items,judgment:s.error?undefined:judged(true,'三项都找到了。',''),result:s.error||'收入可填零，每股收益可填负数。最多两位小数，封好以后保留原稿。'}
     }
     const {line:i,market}=s
     const data=compareLine(s.scene,i,s.sealed,market,s.noGuide)
@@ -182,21 +188,22 @@ function excerpt(state,save) {
         const {node,input}=numericInput('本季 GAAP','美元','gaap')
         input.dataset.focus='gaap'
         input.value=s.draft
-        input.oninput=()=>{state.sample={...s,draft:input.value};save()}
+        input.oninput=()=>{state.sample={...s,draft:input.value,error:''};save()}
         const check=()=>{
           const actual=inputNumber(input.value,0)
-          if (actual===gaap) change({checked:true,draft:input.value,error:''})
-          else change({draft:input.value,error:actual===adjusted?'抄到调整后那行了。':actual===year?'抄到全年了。':'查第四季 GAAP 表，填到分。'},'gaap')
+          if (actual===gaap) change.answer({checked:true,draft:input.value,error:''})
+          else change.answer({draft:input.value,error:actual===adjusted?'抄到调整后那行了。':actual===year?'抄到全年了。':'查第四季 GAAP 表，填到分。'},'gaap')
         }
         input.onkeydown=e=>{if(e.key==='Enter') {e.preventDefault();check()}}
         items.push(row(node,action('check','核对便签',check,true)),
           action('copy',s.copy?'盖住摘数':'看本地摘数',()=>change({copy:!s.copy})))
-        return {items,result:s.error||'请补本季这一行。可以查原文，也可先看本地摘数。'}
+        const judgment=s.error && inputNumber(s.draft,0)!=null ? judged(false,'',s.error,'gaap') : undefined
+        return {items,judgment,result:judgment?'先查本季，再沿着 GAAP 这一列读。':s.error||'请补本季这一行。可以查原文，也可先看本地摘数。'}
       }
       items.push(switches('换列或算法',[0,1,2],s.basis,basis=>change({basis}),i=>names[i]),
         action('outlook','找下一季的估计',()=>change({line:2}),true))
-      return {items,formula:'你的便签 · 本季 GAAP 稀释每股 '+usd(gaap)+'。',
-        result:['期间、单位和算法对上了。','这是调整后的数，可能剔除了部分项目。','同为 GAAP，这一列却合了全年。'][s.basis]}
+      return {items,judgment:s.basis===0?judged(true,'期间、单位和算法对上了。',''):undefined,formula:'你的便签 · 本季 GAAP 稀释每股 '+usd(gaap)+'。',
+        result:['换一列看看数值为什么不同。','这是调整后的数，可能剔除了部分项目。','同为 GAAP，这一列却合了全年。'][s.basis]}
     }
     paper({locator:'Outlook',heading:'预计收入',period:s.scope?'2027 财年第一季':'下一季',basis:'公司预计',
       value:money(next,1),unit:'十亿美元',note:'这项估计没有计入来自中国的数据中心计算业务收入。'})
@@ -241,10 +248,10 @@ function dates(state,save) {
         items.push(action('cover','盖回同一张表',()=>change({covered:true}),true))
         return {items,result:'按刚才的模拟交易，今天真有 '+simulation+' 股。'}
       }
-      items.push(switches('只看表能确认的今天持仓',[0,800,-1],s.guess,n=>change({guess:n}),n=>n<0?'未知':whole(n)+' 股'),
+      items.push(switches('只看表能确认的今天持仓',[0,800,-1],s.guess,n=>change.answer({guess:n}),n=>n<0?'未知':whole(n)+' 股'),
         action('again','再换一种后来',()=>change({sold:null,covered:false,guess:null})))
-      return {items,formula:'只凭这张表能确认今天持有几股？',
-        result:s.guess==null?'已经盖住后来的记录。':s.guess===-1?'对。表上只有季末的 800 股，今天未知。':'这是一种可能。表上没有写季末以后的事。'}
+      return {items,judgment:s.guess==null?undefined:judged(s.guess===-1,'对。','这只是一种可能。','只看表能确认的今天持仓'+[0,800,-1].indexOf(s.guess)),formula:'只凭这张表能确认今天持有几股？',
+        result:s.guess==null?'已经盖住后来的记录。':s.guess===-1?'表上只有季末的 800 股，今天未知。':'表上没有写季末以后的事。'}
     }
     const given=changeNotice(s.day,null,s.award)
     const last=given.days.at(-1)
@@ -317,7 +324,7 @@ function sleepOnIt(state,save) {
       action('return','换个做法',()=>change({locked:false,missed:false,open:null})),limits())
     if (s.open==null) return {items,result:'实卖 '+balance.sold+' 股，过夜 '+balance.shares+' 股。选一种开盘再估值。'}
     return {items,formula:usd(balance.cash)+' ＋ '+balance.shares+' 股 × '+usd(s.open)+' ＝ '+usd(balance.total)+'。',
-      result:'过夜 '+balance.shares+' 股。比做决定时变化 '+signed(balance.difference)+' 美元。只看这一次开盘。'}
+      result:'过夜 '+balance.shares+' 股。'+(balance.difference?'比做决定时变化 '+signed(balance.difference)+' 美元':'和做决定时一样')+'。只看这一次开盘。'}
   },s=>s.open!=null||s.n===0)
 }
 

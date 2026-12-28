@@ -91,8 +91,8 @@ export function delayedPrediction(task,answers,replies,opened) {
     const i = Number(answers.guess)
     const value = options[i]
     anchor.hidden = !value
-    const sign = i===task.answer ? '✓ ' : '✗ '
-    badge.textContent = value ? (opened ? sign : '')+'你猜：'+value : ''
+    plate(badge,opened && value ? i===task.answer : null)
+    badge.textContent = value ? '你猜：'+value : ''
   }
   box.addEventListener('change',()=>{
     if (!box.contains(message)) box.append(message)

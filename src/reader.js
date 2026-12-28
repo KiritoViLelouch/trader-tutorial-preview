@@ -341,7 +341,7 @@ function readSection(chapter, part) {
   if (sources) outcome.append(sources)
   const exercise=independent(lesson.exercise,answers,record)
   outcome.append(exercise)
-  if (['A13','A14','A15','A16','U6','U7'].includes(id)) {
+  if (['A11','A13','A14','A15','A16','U6','U7'].includes(id)) {
     page.classList.add('worked-lesson')
     foldWorkedExample(lab,exercise)
   }

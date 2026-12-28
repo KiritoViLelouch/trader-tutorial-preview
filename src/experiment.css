@@ -3320,13 +3320,6 @@ button.entry-day-cell {
   align-items: center;
   gap: var(--micro);
 }
-.market-line-label::before {
-  content: '';
-  inline-size: 13px;
-  border-block-start: var(--rule) solid currentColor;
-}
-.market-line-label[data-series="1"]::before, .market-line-label[data-series="3"]::before { border-block-start-style: dashed; }
-.market-line-label[data-series="2"]::before { border-block-start-style: dotted; }
 @media (hover: hover) {
   .market-step:not([aria-disabled="true"]):hover { box-shadow: inset 0 -2px var(--market-ink); }
 }
@@ -4086,14 +4079,6 @@ button.minute-layers-volume-pick { cursor: pointer; }
   stroke-width: 1.5;
 }
 .indicator-histogram[data-negative="true"] { fill-opacity: 0; }
-.indicator-difference .indicator-reading:nth-child(3)::before {
-  display: inline-block;
-  content: '';
-  inline-size: 9px;
-  margin-inline-end: 4px;
-  border-block-start: 2px dashed var(--indicator-alternate);
-  vertical-align: middle;
-}
 
 .indicator-sieve-slots, .indicator-window-grid {
   display: grid;
@@ -4328,13 +4313,6 @@ button.minute-layers-volume-pick { cursor: pointer; }
   gap: 0 4px;
   min-inline-size: 0;
 }
-.trend-edge-tag::before {
-  content: '';
-  flex: 0 0 13px;
-  align-self: center;
-  border-block-start: 2px solid var(--trend-edge-ink);
-}
-.trend-edge-tag[data-dashed]::before { border-block-start-style: dashed; }
 .trend-edge-tag > span { white-space: nowrap; }
 .trend-inline-label {
   position: absolute;
@@ -4474,12 +4452,13 @@ button.minute-layers-volume-pick { cursor: pointer; }
   cursor: ns-resize;
 }
 .trend-endpoint[data-side="upper"] { transform: translate(calc(-50% - 68px), -50%); }
-.trend-endpoint::before {
-  content: '↕';
+.trend-endpoint > svg {
   display: grid;
   place-items: center;
-  inline-size: 17px;
-  block-size: 17px;
+  inline-size: 22px;
+  block-size: 24px;
+  box-sizing: border-box;
+  padding: 1px;
   color: var(--trend-ink);
   background: var(--trend-paper);
   border: 1px solid var(--trend-ink);
@@ -4640,10 +4619,11 @@ button.minute-layers-volume-pick { cursor: pointer; }
 .turn-mark[data-status="chosen"] { background: var(--turn-ink); }
 .turn-mark[data-status="seen"] { border-width: 1px; }
 .turn-gap-touch {
-  inline-size: 8px;
-  block-size: 8px;
-  border-color: var(--turn-guide);
+  inline-size: 15px;
+  block-size: 2px;
+  border: 0;
   border-radius: 0;
+  background: var(--turn-ink);
 }
 .turn-possible-dot {
   inline-size: 9px;
@@ -4737,7 +4717,7 @@ button.minute-layers-volume-pick { cursor: pointer; }
   align-items: center;
   gap: 4px;
 }
-.turn-gap-label::before, .turn-level-label::before, .turn-mark-label::before {
+.turn-gap-label::before, .turn-mark-label::before {
   content: '';
   flex: 0 0 11px;
   border-block-start: 2px dashed var(--turn-guide);
@@ -4760,7 +4740,9 @@ button.minute-layers-volume-pick { cursor: pointer; }
   min-block-size: 44px;
 }
 .turn-date-picker select { max-inline-size: 100%; }
-.turn-date-picker button[aria-pressed="true"] { font-weight: 700; border-color: var(--turn-ink); }
+.turn-date-picker button[aria-pressed="true"] {
+  font-weight: 700; border-color: var(--btn); background: var(--btn); color: var(--onb);
+}
 .turn-date-picker :is(button,select):focus-visible {
   outline: 2px solid var(--turn-ink);
   outline-offset: 2px;
@@ -5190,15 +5172,6 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   border-inline: 1px solid var(--night-tone,var(--night-guide));
   border-block-end: 1px solid var(--night-tone,var(--night-guide));
 }
-.night-value[data-source]::before {
-  align-self: center;
-  flex: 0 0 9px;
-  block-size: 4px;
-  content: '';
-  box-sizing: border-box;
-}
-.night-value[data-source="actual"]::before { background: var(--night-ink); }
-.night-value[data-source="reference"]::before { border: 1px dashed var(--night-guide); }
 
 .night-locator { overflow-wrap: anywhere; text-decoration: underline; text-underline-offset: 3px; }
 .night-source-tag { font-size: .76rem; }
@@ -5254,10 +5227,6 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   border-inline-start-width: 2px;
   background: var(--night-bg);
 }
-.night-value[data-source="cash"]::before {
-  background: repeating-linear-gradient(135deg,var(--night-guide) 0 2px,var(--night-bg) 2px 4px);
-}
-.night-value[data-source="stocks"]::before { background: var(--night-ink); }
 .night-balance-origin {
   box-sizing: border-box;
   min-inline-size: 0;
@@ -5686,3 +5655,37 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   .fund-paper { --fund-bg: Canvas; --fund-ink: CanvasText; --fund-guide: CanvasText; --fund-line: CanvasText; }
   .fund-paper :is(.fund-contribution-piece,.fund-dollar-piece,.fund-extracted-piece,.fund-direct-piece,.fund-tracking-arrow) { border: 1px solid CanvasText; }
 }
+
+/* 一组由样线、名称和读数组成。组间留白明显大于组内留白。 */
+.series-name { display: inline-flex; align-items: center; gap: 4px; white-space: nowrap; }
+.series-sample {
+  display: inline-block; flex: 0 0 13px; box-sizing: border-box;
+  border-block-start: 2px solid currentColor;
+}
+.series-sample[data-style=dashed] { border-block-start-style: dashed; }
+.series-sample[data-style=dotted] { border-block-start-style: dotted; }
+.series-sample:is([data-style=block],[data-style=stripe],[data-style=outline]) {
+  block-size: 7px; flex-basis: 11px; background: currentColor; border: 0;
+}
+.series-sample[data-style=stripe] {
+  background: repeating-linear-gradient(135deg,currentColor 0 2px,transparent 2px 4px);
+}
+.series-sample[data-style=outline] { background: transparent; border: 1px dashed currentColor; }
+.indicator-heading .series-sample[data-style=dashed] { color: var(--indicator-alternate); }
+.trend-edge-tags .series-sample { color: var(--trend-edge-ink); }
+:is(.indicator-heading,.trend-edge-tags,.market-annotations,.night-values,.turn-readings):has(.series-name) { column-gap: 1.25em; }
+.trend-edge-tags .trend-edge-tag, .night-values .night-value[data-source] { align-items: center; }
+.trend-channel .trend-frame { margin-inline-end: calc(2.4em + 9px); }
+.trend-inline-label[data-placement=outside] {
+  inset-inline-start: calc(100% + 3px);
+  max-inline-size: none; transform: translateY(-50%); white-space: nowrap; padding: 0;
+}
+.indicator-pair { font-weight: 700; white-space: nowrap; }
+
+/* 岛形的 10 元纵轴占绘图区 74%，相隔 1 元时留出 21 像素。 */
+.turn-paper.turn-shore .turn-track { block-size: 286px; }
+.turn-shore .turn-tip-label::before { block-size: 2px; border: 0; border-radius: 0; inline-size: 10px; }
+.bench-surface:has(> .turn-paper) { grid-template-columns: repeat(2,minmax(0,1fr)); }
+.bench-surface:has(> .turn-paper) > :not(button) { grid-column: 1 / -1; }
+.bench-surface .turn-navigation { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.bench-surface .turn-navigation > :only-child { grid-column: 1 / -1; }

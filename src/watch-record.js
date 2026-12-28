@@ -1,3 +1,4 @@
+import {tint,verdict} from './alert.js'
 import {button,el,link} from './dom.js'
 import {trial} from './entry-math.js'
 import {references} from './references.js'
@@ -121,7 +122,7 @@ export function shelf(archive,act) {
 }
 
 /** @param {Run} run @param {Act} act */
-function saleCheck(run,act) {
+function saleCheck(run,act,fresh=false) {
   const {day,time,opening,before,own}=saleRecord(run)
   const sample=own?'翻出你第 '+day+' 天 '+time+' 被拒的卖单。':'借一个例子。第一天上午买入 100 股，14:50 想卖。'
   const box=el('section','watch-review')
@@ -131,16 +132,20 @@ function saleCheck(run,act) {
   for (const shares of [0,100]) {
     const item=pick('sale-'+shares,shares+' 股',()=>act('sale',String(shares)))
     item.setAttribute('aria-pressed',String(run.answers.sale===shares))
+    if (run.answers.sale===shares) tint(item,shares===0)
     options.append(item)
   }
-  if (run.answers.sale!=null) box.append(el('p','watch-check',run.answers.sale===0?
-    '✓ 当时可卖 0 股。今天新买的不能加进来，原来能卖的也没有剩。':
-    '✗ 先查今天一早有多少股，再减去今天已卖的。新买的不能当天卖。'))
+  if (run.answers.sale!=null) {
+    const ok=run.answers.sale===0
+    const mark=el('p','watch-check answer-mark',ok?'当时可卖 0 股。':'再查一早的股数，减去今天已卖的。')
+    verdict(mark,ok,fresh)
+    box.append(mark,line('今天新买的不能当天卖，原来能卖的也没有剩。'))
+  }
   return box
 }
 
 /** @param {Run} run @param {Act} act */
-function fundsCheck(run,act) {
+function fundsCheck(run,act,fresh=false) {
   const box=el('section','watch-review')
   const options=el('div','watch-tools-row')
   box.append(el('h2','','假如第一天早晚都买，第二天上午再买一手，哪组钱不够？'),
@@ -153,10 +158,14 @@ function fundsCheck(run,act) {
   for (const group of ['甲','乙']) {
     const item=pick('funds-'+group,group+'组',()=>act('funds',group))
     item.setAttribute('aria-pressed',String(run.answers.funds===group))
+    if (run.answers.funds===group) tint(item,group==='乙')
     options.append(item)
   }
   if (!run.answers.funds) return box
-  box.append(el('p','watch-check',run.answers.funds==='乙'?'✓ 乙组现金不够，没买成，也没扣费。':'✗ 再比第三笔前的现金和含费实付。'))
+  const ok=run.answers.funds==='乙'
+  const mark=el('p','watch-check answer-mark',ok?'乙组现金不够。':'再比第三笔前的现金和含费实付。')
+  verdict(mark,ok,fresh)
+  box.append(mark,line('钱不够的这一笔没买成，也没扣费。'))
   const pair=el('div','watch-pair')
   for (const group of /** @type {const} */ (['甲','乙'])) {
     const {before,quote,receipt}=thirdTicket(group)
@@ -172,7 +181,7 @@ function fundsCheck(run,act) {
 }
 
 /** @param {Archive} archive @param {Act} act */
-export function review(archive,act) {
+export function review(archive,act,fresh='') {
   const run=archive.runs[archive.group]
   const {group,stage,answers}=run
   const box=el('section','watch-review')
@@ -192,11 +201,11 @@ export function review(archive,act) {
         el('p','note','不看赚亏来评分。接下来只核对能不能卖、钱够不够。'),next('核对能卖的股数'))
       break
     case 'sale':
-      box.append(saleCheck(run,act))
+      box.append(saleCheck(run,act,fresh==='sale'))
       if (answers.sale===0) box.append(next('核对第三笔买单'))
       break
     case 'funds':
-      box.append(fundsCheck(run,act))
+      box.append(fundsCheck(run,act,fresh==='funds'))
       if (answers.funds==='乙') box.append(next('完成核对'))
       break
     case 'done': {

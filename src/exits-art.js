@@ -1,7 +1,7 @@
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {numericInput} from './widgets.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {selectOne,more} from './chart-tools.js'
 import {oneLater} from './chart-data.js'
 import {revisit} from './revisit.js'
@@ -111,22 +111,24 @@ function reasons(state,save) {
       input.value=s.draft
       input.dataset.focus='slip'
       input.oninput=()=>{
-        state.sample={...s,draft:input.value}
+        state.sample={...s,draft:input.value,error:''}
         save()
       }
       const check=()=>{
         const value=input.value.trim().normalize('NFKC')
         const valid=/^\d+(?:\.\d{1,2})?$/.test(value)
         if (!valid||Number(value)!==plan.line) {
-          change({draft:input.value,error:!valid?'先填一个有效数字。':'还差一步。'+hint(s.rule,s.limit)},'slip')
+          change.answer({draft:input.value,error:!valid?'先填一个有效数字。':'还差一步。'},'slip')
           return
         }
-        change({...initial,draft:input.value,front:false,error:''})
+        change.answer({...initial,draft:input.value,front:false,error:''})
       }
       input.onkeydown=e=>{if (e.key==='Enter') {e.preventDefault();check()}}
       items.push(text(hint(s.rule,s.limit)),row(node,action('reverse','翻面查卖点',check,true)))
-      return {items,formula:s.rule===3||s.rule===4?'前一天高 50、低 47 元，买入日高 50、低 48 元。':'买入 100 股付 5,006 元，每张成交单收 6 元。',
-        result:s.error||'只用买入时已知的条件。先写价或日，再看后来的记录。'}
+      const judgment=s.error && /^\d+(?:\.\d{1,2})?$/.test(s.draft.trim().normalize('NFKC')) ?
+        judged(false,'','还差一步。','slip') : undefined
+      return {items,judgment,formula:s.rule===3||s.rule===4?'前一天高 50、低 47 元，买入日高 50、低 48 元。':'买入 100 股付 5,006 元，每张成交单收 6 元。',
+        result:judgment?hint(s.rule,s.limit):s.error||'只用买入时已知的条件。先写价或日，再看后来的记录。'}
     }
     const count=plan.day?plan.day+Number(s.later):3
     const shown=plan.bars.slice(0,count)
@@ -142,10 +144,11 @@ function reasons(state,save) {
         action('forget','收起上张纸条',()=>change({pair:null})))
     } else items.push(action('pin','钉住这张，另选一张',()=>change({...start,pair:record,rule:(s.rule+1)%6})))
     items.push(action('again','重写纸条',()=>change({...initial,front:true,draft:'',later:false})))
-    if (!plan.day) return {items,result:'第 3 天收回 50.00 元。条件没触发，100 股还在手里。'+ended(shown,s)}
+    const judgment=!s.later && Number(s.draft.trim().normalize('NFKC'))===plan.line ? judged(true,'和纸条约定相符。','') : undefined
+    if (!plan.day) return {items,judgment,result:'第 3 天收回 50.00 元。条件没触发，100 股还在手里。'+ended(shown,s)}
     const formula=(time?'第 3 天仍收在 50 元下。':'给价差留 '+price(Math.round(5000-plan.line*100))+'。')+
       fillLabel(plan.day,plan.price)+'，到手 '+price(plan.received)+'。'
-    return {items,formula,result:'两单共付 12.00 元。净盈亏 '+signed(plan.net)+'。'+
+    return {items,judgment,formula,result:'两单共付 12.00 元。净盈亏 '+signed(plan.net)+'。'+
       (s.later?'下一收 '+price(plan.next)+'。':'')+ended(shown,s)}
   },s=>!s.front)
 }
@@ -192,7 +195,7 @@ function waiting(state,save) {
     }
     items.push(another(s,change))
     const formula=(s.fresh?'':'可卖 100 股。')+record.bars[bar].label+'卖在 '+price(record.price)+(record.gap?'，比计划低 '+price(record.gap)+'。':'，和计划一样。')
-    return {items,formula,result:'按线亏 212 元，实际亏 '+price(-record.net)+'，多亏 '+price(record.extra)+'。'+ended(record.bars,s)}
+    return {items,formula,result:'按线亏 212 元，实际亏 '+price(-record.net)+(record.extra?'，多亏 '+price(record.extra):'，和计划一样')+'。'+ended(record.bars,s)}
   },s=>s.fresh!=null&&(!s.fresh||s.mode==='open'||s.bids>=200&&s.bids===s.later))
 }
 

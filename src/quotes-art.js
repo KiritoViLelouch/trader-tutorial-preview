@@ -5,7 +5,7 @@ import {indexQuote,companyPrices,comparison,differenceText,bids,asks,depth,
   replayBook,companies,ranked,rankColumns} from './quotes-math.js'
 import {quotePair,quoteBook,changedBook,quoteRanks} from './quotes-visuals.js'
 
-const direction=n=>n===0?'持平 0%':(n>0?'涨 ':'跌 ')+money(Math.abs(n),0)+'%'
+const direction=n=>n===0?'和昨收一样':(n>0?'涨 ':'跌 ')+money(Math.abs(n),0)+'%'
 
 /** @type {import('./story.js').Lab} */
 function commonLine(state,save) {

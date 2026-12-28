@@ -60,7 +60,7 @@ export const trendsStory={
       prompt:'往后查几次收盘？',choices:deadlines}
     log.push(deadlines[later]+'。')
     const report='第 6 天盘中最远 '+gap(intraday)+'，收盘 '+gap(gaps[0])+'。'
-    if (tail==null) return {log,figure,story:report+'向外距离用'+basis+'，正数在外。',
+    if (tail==null) return {log,figure,count:later?7:6,story:report+'向外距离用'+basis+'，正数在外。',
       prompt:verdict==='当天未过'?'按收盘，当天未过。后面只旁观，不补记。':'按“'+bases[byClose]+'”，另选一段后来。',choices:['下一收在外','下一收在内']}
     const readings=gaps.map((n,i)=>day(5+i)+'收 '+money(bars[5+i].close)+' 元（向外 '+gap(n)+'）')
     log.push(readings[1])
@@ -78,7 +78,7 @@ export const trendsStory={
     const check=group?choice('如果第 7 天收低到线外，为什么也不能改写第 6 天？',
       ['后一天可以重选起点','只在第 6 天按约定判断是否越过'],1,why):
       choice('这次消息说到哪天为止？',['第 7 天','第 8 天'],later,'截止日要在看到后面价格之前定好。')
-    return {log,figure,story,step:7,choices:[],prompt:'改好的消息 · '+deadline+'，'+verdict+'。',
+    return {log,figure,story,step:later?7:6,count:later?7:6,choices:[],prompt:'改好的消息 · '+deadline+'，'+verdict+'。',
       checks:[check],help:[help],findings:[why],conclusion:'上图固定同一种记法和同一条后来，找出多等一天就改口的一路，两个期限分别核对。下图再按收盘记一次，解释第 7 天为什么不能补记。'}
   }
 }

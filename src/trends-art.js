@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money,numericInput} from './widgets.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {oneLater} from './chart-data.js'
 import {trendsGaps} from './trends.js'
@@ -16,7 +16,7 @@ const point=(index,price)=>({index,price})
 /** @param {number} index @param {import('./trend-visuals.js').Side} part
  * @param {import('./trend-visuals.js').Mark['state']} [state] */
 const mark=(index,part,state='chosen')=>({index,part,state,label:day(index)+(part==='high'?'高':'低')})
-const direction=n=>n===0?'平':(n>0?'升':'降')+(Math.abs(n)===.5?'半元':Math.abs(n)+' 元')
+const direction=n=>n===0?'平':(n>0?'升':'降')+(Math.abs(n)===.5?'半元':' '+Math.abs(n)+' 元')
 const segment=(label,at,start,end,dashed=false)=>({
   label,from:point(start,at(start)),to:point(end,at(end)),dashed,
   direction:motion(at(end)-at(start))
@@ -75,7 +75,8 @@ function twoLines(state,save) {
       const nearby=part==='high'||!trough(bars,index)
       const error=nearby?lowHint(bars,index,part==='high'):''
       const points=nearby?s.points:togglePoint(s.points,index)
-      change({points,cursor:index,error,nearby,extend:false})
+      const apply=s.points.includes(index)&&!nearby?change:change.answer
+      apply({points,cursor:index,error,nearby,extend:false})
     }
     const canExtend=picked&&(!s.recent||picked.first===3&&picked.last===5)
     const lines=[]
@@ -107,7 +108,7 @@ function twoLines(state,save) {
         action('next','后一个低点',()=>cursor(1))))
       items.push(note('指到'+day(s.cursor)+'低 '+price(bars[s.cursor].low)+'。再点已选的点可取消。'))
       if (s.extend) {
-        const submit=value=>change(s.recent?{count:8,lastGuess:value}:{count:6,firstGuess:value},'reveal')
+        const submit=value=>change.answer(s.recent?{count:8,lastGuess:value}:{count:6,firstGuess:value},'reveal')
         items.push(report(target+1,submit))
         result='每天抬高 '+price(picked.step)+'，从后一个低点再走两天。'
       } else if (canExtend) {
@@ -133,7 +134,10 @@ function twoLines(state,save) {
         result+='和左右两天比，这一次也折回了。'
       }
     }
-    return {items,formula,result}
+    const judgment=selecting ? s.error?judged(false,'','这里还不能连线。'):
+      !s.extend && s.points.includes(s.cursor)?judged(true,'这里比两旁都低。',''):undefined :
+      judged((s.recent?s.lastGuess:s.firstGuess)===picked.at(target),'线价算对了。','再按每天抬高的数算一次。')
+    return {items,judgment,formula,result}
   },s=>s.count>=6)
 }
 
@@ -216,7 +220,7 @@ function twoEdges(state,save) {
       group.prepend(el('strong','',side))
       return group
     }
-    return {items:[paper,controls(true),controls(false),tomorrow(s.sign,sign=>change({sign,refused:false}))],
+    return {items:[paper,note('两端的双箭头能上下拖，也能点下面的按钮。'),controls(true),controls(false),tomorrow(s.sign,sign=>change({sign,refused:false}))],
       formula:s.refused?'开口超出 2 至 8 元，换慢一点。刚才的两条边还在。':'第 5 天，'+money(shape.upper(4))+' − '+money(shape.lower(4))+' ＝ '+price(shape.widths[4])+'。',
       result:'上边'+motion(s.u)+'，下边'+motion(s.v)+(shape.widths[4]===6?'。开口一直是 6 元。':'。开口从 6 元变成 '+price(shape.widths[4])+'。')+shape.shape+'。'+after(bars,s.sign)}
   })

@@ -42,7 +42,7 @@ const prices={
 }
 
 export const yuan=cents=>money(cents/100)+' 元'
-export const changeText=cents=>!cents?'持平 0.00 元':(cents>0?'涨 ':'跌 ')+money(Math.abs(cents)/100)+' 元'
+export const changeText=cents=>!cents?'和昨收一样':(cents>0?'涨 ':'跌 ')+money(Math.abs(cents)/100)+' 元'
 
 /** @returns {Balance} 只取起始快照，不读读者当前的账户。 */
 export function startBalance() {

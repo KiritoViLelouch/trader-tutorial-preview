@@ -52,7 +52,7 @@ export const trades={
   parts:{
     1:{
       activity:'trades',notice:chartNotice,remember:'一笔 100 股的成交，量柱就添 100 股。',review:{id:'A10',part:3,label:'量缺口'},related:{id:'F14',part:4,label:'成交量'},
-      question:'同样涨 2 元，成交却差很多？',
+      question:'同样涨 2 元，怎么有时成交得多，有时又少？',
       scene:'同样收在 52 元，朋友指着更高的量柱说，今天买的股数肯定比卖的多。',
       guess:ask(1,'今天共成交 600 股，卖出去几股？',['300 股','600 股','1,200 股'],'600 股','一笔成交同时有买家和卖家。'),
       action:'先不动收盘，换三张量票。再留着 600 股换收盘。试着替买卖双方各说一句。',

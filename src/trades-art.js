@@ -3,7 +3,7 @@ import {money,whole} from './numbers.js'
 import {marketChart,marketSketch} from './market-chart.js'
 import {oneLater,withPrevious,moveText} from './chart-data.js'
 import {minuteLayers} from './minute-layers.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {branches,more} from './chart-tools.js'
 import {revisit} from './revisit.js'
 import {tradesGaps} from './trades.js'
@@ -173,7 +173,7 @@ const threshold=cutoff(priorVolumes,0,3).threshold
 
 /** @type {import('./story.js').Lab} */
 function unusual(state,save) {
-  const initial={pinned:false,card:0,shown:false,guess:-1,low:false,price:-1,size:-1,sign:0,day:3}
+  const initial={pinned:false,card:0,shown:false,guess:-1,low:false,price:-1,size:-1,lastRuler:'',sign:0,day:3}
   return experiment(state,save,initial,tradesGaps[4],(s,change)=>{
     if (s.low) {
       const {prices,volumes,days}=lowDays(lowSet)
@@ -183,14 +183,17 @@ function unusual(state,save) {
       const items=[marketChart({bars:later(lowSet,s.sign),selected:s.day,title:'五天一起比 · 两样都靠低',
         emphasis:matches,reads:['close','volume']},day=>change({day}))]
       items.push(note('从小到大，各点第二个数。等于它的也算。'))
-      items.push(switches('收盘价',[0,1,2,3,4],s.price,price=>change({price}),i=>prices[i]+' 元'))
-      items.push(switches('成交量',[0,1,2,3,4],s.size,size=>change({size}),i=>volumes[i]+' 股'))
+      items.push(switches('收盘价',[0,1,2,3,4],s.price,price=>change.answer({price,lastRuler:'price'}),i=>prices[i]+' 元'))
+      items.push(switches('成交量',[0,1,2,3,4],s.size,size=>change.answer({size,lastRuler:'size'}),i=>volumes[i]+' 股'))
       items.push(row(action('back','回到三倍线',()=>change({low:false,day:3,sign:0})),
         action('four','对比第 4 天',()=>change({day:3}))))
       if (ready) items.push(branches(s.sign,sign=>change({sign,day:3})))
       const text=ready?'界线是 '+prices[1]+' 元、'+volumes[1]+' 股。第 '+days.join('、')+' 天都不超过这两条线。':
         [s.price,s.size].some(x=>x>=0&&x!==1)?'从左边最小的数开始，往右数到第二格。':'点两把尺，找出两样都靠低的日子。'
-      return {items,formula:ready?'第 4 天比第 3 天多成交 '+compare.volumeDiff+' 股，收盘涨 '+compare.change+' 元，仍是'+compare.name+'。':'',
+      const last=s.lastRuler==='price'?s.price:s.size
+      const judgment=s.lastRuler ? judged(last===1,ready?'两把尺都对了。':'这一把对了。','要从小到大数第二格。',
+        (s.lastRuler==='price'?'收盘价':'成交量')+last) : undefined
+      return {items,judgment,formula:ready?'第 4 天比第 3 天多成交 '+compare.volumeDiff+' 股，收盘涨 '+compare.change+' 元，仍是'+compare.name+'。':'',
         result:text+tail(52,s.sign)}
     }
     const volume=amounts[s.card]
@@ -203,7 +206,7 @@ function unusual(state,save) {
       return {items,result:'前三天平均 300 股。先定规则，再翻今天的记录。这是本题的约定。'}
     }
     if (!s.shown) {
-      items.push(row(...['圈','不圈'].map((label,guess)=>action('decide'+guess,label+'，揭开量柱',()=>change({guess,shown:true})))))
+      items.push(row(...['圈','不圈'].map((label,guess)=>action('decide'+guess,label+'，揭开量柱',()=>change.answer({guess,shown:true})))))
       return {items,formula:'（400 ＋ 400 ＋ 100）÷ 3 × 3 ＝ '+whole(threshold)+' 股。',
         result:'第 '+(s.card+1)+' 张票上写了 '+whole(volume)+' 股，到了线就圈。你来判断。'}
     }
@@ -214,7 +217,8 @@ function unusual(state,save) {
     items.push(action('low','找价格和量都靠低的日子',()=>change({low:true,sign:0})))
     items.push(branches(s.sign,sign=>change({sign})))
     return {items,formula:whole(volume)+' ÷ '+whole(test.average)+' ＝ '+money(test.times)+' 倍。',
-      result:(good?'✓ ':'✗ ')+'事先定的是 '+whole(threshold)+' 股，今天'+(test.hit?'达到，圈。':'没到，不圈。')+tail(50,s.sign)}
+      judgment:judged(good,'和事先的约定一致。','再看这张票有没有到线。'),
+      result:'事先定的是 '+whole(threshold)+' 股，今天'+(test.hit?'达到，圈。':'没到，不圈。')+tail(50,s.sign)}
   },s=>s.shown)
 }
 

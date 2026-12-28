@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {oneLater} from './chart-data.js'
 import {turnPaper} from './turn-visuals.js'
 import {twins,shoulders,timer,island,horizon,zoomPage} from './turn-math.js'
@@ -55,12 +55,12 @@ function twoPeaks(state,save) {
       return {items,result:'两个'+name+'处像字母 '+(s.bottom?'W':'M')+'，还缺后面的收盘。'+(s.bottom?flipText:'')}
     }
     if (!locked) {
-      items.push(switches('选中间价',[level,extreme],s.choice,n=>change({choice:n,guess:s.guess||n}),n=>n+' 元'))
-      return {items,result:s.choice?'那是两个'+name+'处的价格。看它们中间折回的第 4 天。':'先锁住中间一次折回的收盘，作为检验线。'}
+      items.push(switches('选中间价',[level,extreme],s.choice,n=>change.answer({choice:n,guess:s.guess||n}),n=>n+' 元'))
+      return {items,judgment:s.choice?judged(false,'','没选到中间的价。','选中间价1'):undefined,result:s.choice?'那是两个'+name+'处的价格。看它们中间折回的第 4 天。':'先锁住中间一次折回的收盘，作为检验线。'}
     }
     if (s.count===5) {
       items.push(action('six',s.bottom?'先回升 2 元':'先退 2 元',()=>change({...reset,count:6}),true))
-      return {items,result:'线在 '+price(level)+'。往后只看收盘有没有严格'+cross+'这条线。'}
+      return {items,judgment:judged(true,'中间价找对了。',''),result:'线在 '+price(level)+'。往后只看收盘有没有严格'+cross+'这条线。'}
     }
     const names=['后来转向',s.bottom?'接着往下':'接着往上','先碰线']
     items.push(switches('从第 6 天分开',[0,1,2],s.count<7?null:s.route,route=>change({...reset,route,count:7}),i=>names[i]))
@@ -83,7 +83,7 @@ function shouldersLab(state,save) {
     const ranked=enough&&s.pick===(s.even?1:0)
     const who=s.top?'最高':'最深'
     const over=s.top?'低于':'高于'
-    const measures=ranked?bends.map((n,i)=>({index:2*i+2,from:50,to:n,label:price(depths[i])})):[]
+    const measures=ranked?bends.map((n,i)=>({index:2*i+2,from:50,to:n})):[]
     const items=[status(!enough?'只有两次':!ranked?'哪一次'+who+'？':(hit&&s.firstDay===9?'符合':'像')+name),
       ...plot(bars,11,s,change,{measures,lines:[line(50,'两次折回的横线')],
         marks:bends.map((n,i)=>({index:2*i+2,label:day(3+i*2)+' '+price(n)}))})]
@@ -93,28 +93,28 @@ function shouldersLab(state,save) {
     if (!enough) return {items,result:'还没有第三处折回，不能比较三次的深浅。'}
     const picks=['正中'+who,'三次相同','第一次'+who]
     if (!ranked) {
-      items.push(switches('比较三处',[0,1,2],s.pick,pick=>change({pick,firstPick:s.firstPick<0?pick:s.firstPick}),n=>picks[n]))
-      return {items,result:s.pick<0?'只比第 3、5、7 天各自离 50 元有多远。':'再把三个收盘对齐，看有没有一个特别突出。'}
+      items.push(switches('比较三处',[0,1,2],s.pick,pick=>change.answer({pick,firstPick:s.firstPick<0?pick:s.firstPick}),n=>picks[n]))
+      return {items,judgment:s.pick<0?undefined:judged(false,'','深浅没排对。','比较三处'+s.pick),result:s.pick<0?'只比第 3、5、7 天各自离 50 元有多远。':'再把三个收盘对齐，看有没有一个特别突出。'}
     }
     const formula='原来选“'+picks[s.firstPick]+'”。三次离横线 '+depths.join('、')+' 元。'
     if (s.count===7) {
       items.push(action('touch','只回到 50',()=>change({...reset,count:8}),true))
-      return {items,formula,result:'看起来像'+name+'。还要有一天收盘严格'+over+' 50 元。'}
+      return {items,judgment:judged(true,'三次折回比对了。',''),formula,result:'看起来像'+name+'。还要有一天收盘严格'+over+' 50 元。'}
     }
     items.push(switches('接第 9 天',[false,true],s.count>8?s.failed:null,
       failed=>change({...reset,failed,count:9,firstDay:-1,originalDay:-1}),n=>n?'第三次后掉头':s.top?'再低 1 元':'再多 1 元'))
     if (s.count===8) return {items,formula,result:'第 8 天只回到线上。相等还差一步。'}
     const chosen=hit?9:0
     if (s.firstDay!==chosen) {
-      items.push(switches('第一次够条件',[8,9,0],s.firstDay,firstDay=>change({firstDay,originalDay:s.originalDay<0?firstDay:s.originalDay}),n=>n?day(n):'还没有'))
-      return {items,formula,result:'第 9 天收 '+price(bars[8].close)+'。'+(s.firstDay<0?'选最早严格走过横线的一天。':'第 8 天只碰到，查下一收是否'+over+' 50 元。')}
+      items.push(switches('第一次够条件',[8,9,0],s.firstDay,firstDay=>change.answer({firstDay,originalDay:s.originalDay<0?firstDay:s.originalDay}),n=>n?day(n):'还没有'))
+      return {items,judgment:s.firstDay<0?undefined:judged(false,'','再查第一次够条件的日期。','第一次够条件'+[8,9,0].indexOf(s.firstDay)),formula,result:'第 9 天收 '+price(bars[8].close)+'。'+(s.firstDay<0?'选最早严格走过横线的一天。':'第 8 天只碰到，查下一收是否'+over+' 50 元。')}
     }
     if (s.count===9) items.push(action('ten','揭第 10 天',()=>change({...reset,count:10})))
     else items.push(changeDay(s.sign,sign=>change({sign,index:-1})))
     const detail=hit?'第 9 天收 '+price(hit.close)+'，离'+(s.even?'最低处':'头')+' '+price(hit.away)+
       (s.even?'。':'，离右肩 '+price(fromShoulder)+'。'):'还没有严格走过横线，日期留空。'
     const guess=s.originalDay===chosen?'':'最早那天，你先选了“'+(s.originalDay?day(s.originalDay):'还没有')+'”。'
-    return {items,formula:formula+guess,result:detail+(s.count===10?'末收 '+price(bars[9].close)+'。':'')+lastText(bars,s.sign)}
+    return {items,judgment:s.count===9?judged(true,'判断和这条线对上了。',''):undefined,formula:formula+guess,result:detail+(s.count===10?'末收 '+price(bars[9].close)+'。':'')+lastText(bars,s.sign)}
   },s=>s.count>7)
 }
 
@@ -197,8 +197,10 @@ function twoShores(state,save) {
     const marks=touches.filter(m=>m.index===2?ready:m.index===5?visible:s.marked.includes(m.index)).map(m=>({...m,
       label:day(m.index+1)+' '+price(bars[m.index][m.part])}))
     const days=plusDay(bars,s.sign)
+    // 上下翻面都只占 10 元。刻度不随右岸出现而改变。
+    const range=s.top?{min:44,max:54,ticks:[44,47,50,53]}:{min:46,max:56,ticks:[46,49,52,55]}
     const items=[status(!visible?'还缺右岸':space.band?'符合岛形反转':'中间没有隔开'),
-      turnPaper({bars:days,axis,slots:8,mode:'candles',cover:Math.max(0,7-days.length),
+      turnPaper({bars:days,axis:range,shore:true,slots:8,mode:'candles',cover:Math.max(0,7-days.length),
         band,marks,pinned:s.marked,picks:[3,4],onPick:pick}),
       action('flip',s.top?'翻回下方':'翻到上方',()=>change({...start,top:!s.top}))]
     if (!ready) return {items,result:'请在图上点第 4、5 天。'+(s.marked.length?'已经选了'+day(s.marked[0]+1)+'。':'把这两天当一整块。')}
@@ -231,8 +233,11 @@ function dailyWindow(s,change,series) {
   if (s.page>0) buttons.push(action('prev','上一页',()=>jump(s.page-1)))
   if (s.page<pages-1) buttons.push(action('next','下一页',()=>jump(s.page+1)))
   if (pages>2) buttons.push(action('middle','去中间一页',()=>jump(Math.floor(pages/2))))
-  if (buttons.length) items.push(row(...buttons))
-  items.push(action('overview','回总览',()=>change({...reset,zoom:false})))
+  const candle=items.pop()
+  const navigation=row(action('overview','回总览',()=>change({...reset,zoom:false})),...buttons)
+  if (candle) navigation.prepend(candle)
+  navigation.classList.add('turn-navigation')
+  items.push(navigation)
   const formula='第 5 点在'+day(series.pointDays[4])+'。本页从'+day(offset+1)+'到'+day(offset+bars.length)+'。'
   const result=revealed?day(actual.day)+'才有证据，收 '+price(actual.close)+'。已离开 '+price(actual.away)+
     '，中间过了 '+whole(series.lag)+' 个交易日。':s.page<pages-1?'本页还没走过线，往后找。':'这一段没有走过线。'
@@ -247,7 +252,7 @@ function differentClocks(state,save) {
     if (s.zoom) return dailyWindow(s,change,series)
     const {overview,pointDays,extreme,level,hit}=series
     const points=overview.map((bar,i)=>({...bar,label:'第 '+(i+1)+' 点'}))
-    const pin=i=>change({marked:s.marked||i===4,error:!s.marked&&i!==4,index:i})
+    const pin=i=>s.marked?change({index:i}):change.answer({marked:i===4,error:i!==4,index:i})
     const i5=s.scope?1:4
     const mark=s.marked?[{index:i5,label:'第 5 点 '+price(extreme)}]:[]
     const word=s.bottom?'低':'高'
@@ -260,13 +265,13 @@ function differentClocks(state,save) {
       scale:'每格 '+s.k+' 个交易日',selected,slots:s.scope?3:11,cover:s.scope?0:11-s.count,
       lines:s.marked&&!s.scope?[line(level,'第 6 点')]:[],
       picks:s.marked?undefined:[3,4,5],onPick:s.scope?undefined:pin}),times]
-    if (!s.marked) return {items,result:s.error?'再看两旁。要圈出第 5 点。':'现在只看到七个收盘点。先点第 5 点，圈出这轮的'+word+'处。'}
+    if (!s.marked) return {items,judgment:s.error?judged(false,'','这个点不合条件。'):undefined,result:s.error?'再看两旁。要圈出第 5 点。':'现在只看到七个收盘点。先点第 5 点，圈出这轮的'+word+'处。'}
     items.push(row(action('flip','把高低翻过来',()=>change({...start,k:s.k,bottom:!s.bottom,marked:true})),
       action('scope',s.scope?'看整段':'只看第 4 至 6 点',()=>change({scope:!s.scope,index:-1}))))
     if (s.scope) return {items,result:markText+'只能说它是三点里最'+word+'的一处，不能替整段下结论。'}
     items.push(switches('第 8 点两种后来',[false,true],s.count===7?null:s.continued,
       continued=>change({...reset,count:8,continued}),v=>v?'接着原方向':'换个方向'))
-    if (s.count===7) return {items,result:markText+'第 7 点比它'+(s.bottom?'高':'低')+'，还只是可能。等收盘严格'+
+    if (s.count===7) return {items,judgment:s.index===4?judged(true,'位置对了。',''):undefined,result:markText+'第 7 点比它'+(s.bottom?'高':'低')+'，还只是可能。等收盘严格'+
       (s.bottom?'高于 ':'低于 ')+price(level)+'。'}
     items.push(row(action('zoom','还原其中一段',()=>change({...reset,zoom:true,page:0})),
       s.count<11?action('later','揭到第 11 点',()=>change({...reset,count:11})):

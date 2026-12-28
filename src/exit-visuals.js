@@ -279,7 +279,7 @@ function receiptSides(receipt,face) {
   if (face !== 'plan') {
     const {net} = receipt
     const label = net == null ? '盈亏待核' :
-      (net > 0 ? '✓ 赚 ' : net < 0 ? '× 亏 ' : '＝ 持平 ') + yuan(Math.abs(net))
+      net === 0 ? '持平' : (net > 0 ? '赚 ' : '亏 ') + yuan(Math.abs(net))
     const item = el('span','exit-receipt-mark',label)
     if (net != null) item.dataset.tone = tone(net)
     list.append(item)

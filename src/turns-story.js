@@ -44,7 +44,7 @@ export const turnsStory={
     if (long==null) return {log,figure,story:'只记第一次。没发生之前，日期和距离都空着。',
       prompt:'约好查到哪天。',choices:deadlines}
     log.push(deadlines[long]+'。')
-    if (continued==null) return {log,figure,story:rules[basis]+'，查到'+date(until)+'。',prompt:'给照片接上哪段后来？',choices:later}
+    if (continued==null) return {log,figure,count:until,story:rules[basis]+'，查到'+date(until)+'。',prompt:'给照片接上哪段后来？',choices:later}
     log.push(later[continued]+'。')
     const recorded=path.slice(4,until-1)
     for (const [i,pick] of recorded.entries()) log.push(date(i+6)+'收 '+price(bars[5+i].close)+'。'+decisions[pick]+'。')
@@ -69,7 +69,7 @@ export const turnsStory={
       price(current.close)+' 和 '+price(extreme)+' 相差 '+price(current.away)+'。'):
       choice('这一列的距离怎么填？',['留空','填 0 元'],0,'没发生就没有距离，不能记作零。')
     const stamp=strict?'符合'+(group?'双底':'双顶'):'还不能给图形盖章'
-    return {log,figure,step:8,choices:[],story:deadline+stamp+'。',prompt:'核对第一次记下时的距离。',
+    return {log,figure,step:until,count:until,choices:[],story:deadline+stamp+'。',prompt:'核对第一次记下时的距离。',
       checks:[question],help:[help],findings:['碰到也记 · '+description(early)+'。','严格走过 · '+description(strict)+'。'],
       conclusion:'用碰到的办法找一次碰线却没转向，再用严格的办法找一次多看一天才过线。两次都核对当时的距离。'}
   }

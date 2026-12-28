@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {branches,more,selectOne} from './chart-tools.js'
 import {averagesGaps} from './averages.js'
 import {clips} from './average-pieces.js'
@@ -80,7 +80,7 @@ function sorting(state,save) {
       if (kept.includes(n)) return change(reset)
       const rest=periods.filter(i=>!kept.includes(i))
       const correct=rest.every(i=>apart(windowAt(prices,n,day),windowAt(prices,i,day))>=0)
-      change({picked:correct?[...kept,n]:kept,wrong:correct?0:n},'clip-'+n)
+      change.answer({picked:correct?[...kept,n]:kept,wrong:correct?0:n},'clip-'+n)
     }))
     items.push(selectOne('原串停在第几日',stops,s.limit,limit=>change({...reset,limit,day:limit,sign:0}),n=>'第 '+n+' 日'))
     if (s.limit<12) items.push(branches(s.sign,sign=>change({...reset,sign,day:s.limit+(sign?1:0)})))
@@ -94,8 +94,9 @@ function sorting(state,save) {
     const formula=mode===1?(data.last===null?'昨天缺线':'昨天短减长 '+money(data.last,2,true)+' 元')+
       '，今天 '+money(data.delta,2,true)+' 元。':
       s.wrong?'第 '+day+' 日，'+s.wrong+' 日线的上面还有没点的夹子。':
-        picked.length?'已点 '+picked.join('、')+' 日线。'+(picked.length===3?'顺序对了。':'同高的先点哪条都行。'):'先点最高的一条，再点下一条。'
-    return {items,formula,result:(mode===1?'':order)+crossText(data)+after(prices,s.sign)}
+        picked.length?'已点 '+picked.join('、')+' 日线。'+(picked.length===3?'':'同高的先点哪条都行。'):'先点最高的一条，再点下一条。'
+    const judgment=mode===0 && (s.wrong||picked.length) ? judged(!s.wrong,picked.length===3?'顺序对了。':'这条排对了。','上面还有一条。') : undefined
+    return {items,judgment,formula,result:(mode===1?'':order)+crossText(data)+after(prices,s.sign)}
   },s=>s.limit>4)
 }
 

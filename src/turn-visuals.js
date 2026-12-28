@@ -1,3 +1,4 @@
+import {keyed} from './legend.js'
 import {action} from './experiment.js'
 import {el} from './dom.js'
 import {money, whole} from './numbers.js'
@@ -16,7 +17,7 @@ import {svg, tone} from './widgets.js'
  * mode?:'line'|'candles'|'overview',selected?:number,candle?:number,onPick?:(index:number)=>void,
  * picks?:readonly number[],pinned?:readonly number[],lines?:readonly Rule[],marks?:readonly Mark[],band?:Band|null,
  * measures?:readonly Measure[],volume?:boolean,scale?:string,note?:string,
- * shortLabels?:readonly string[],wicksOnly?:boolean
+ * shortLabels?:readonly string[],wicksOnly?:boolean,shore?:boolean
  * }} TurnView
  */
 /** @typedef {{index:number,slot:number,bar:Bar}} Visible */
@@ -189,7 +190,7 @@ function rules(paper,lines) {
     segment(paper,'level',from,height,to,height)
     if (line.label) {
       const tag = el('span','turn-level-label')
-      tag.append(el('span','',line.label),el('strong','',yuan(line.price)))
+      tag.append(keyed(el('span','',line.label),'dashed'),el('strong','',yuan(line.price)))
       paper.readings.append(tag)
     }
   }
@@ -212,21 +213,22 @@ function drawBand(paper,band,shown) {
   paper.art.prepend(svg('rect',{class:'turn-empty-fill',x:left,y:top,width:right-left,height:bottom-top}))
   segment(paper,'empty-edge',left,top,right,top)
   segment(paper,'empty-edge',left,bottom,right,bottom)
-  for (const touch of touches) point(paper,touch.slot,touch.price,'gap-touch')
+  // 端点只画一次，由标过的高低价签画短横。
   paper.readings.append(el('strong','turn-gap-label',band.label ?? '共同空白 ' + yuan(band.upper-band.lower)))
 }
 
 /** @param {Paper} paper @param {readonly Visible[]} shown @param {TurnView} view */
-function annotate(paper,shown,{marks=[],measures=[],selected,mode,candle,volume,note}) {
+function annotate(paper,shown,{marks=[],measures=[],selected,mode,candle,volume,note,shore}) {
   for (const mark of marks) {
     const item = shown.find(item=>item.index === mark.index)
     if (!item) continue
     const field = mark.part ?? 'close'
     const value = item.bar[field]
-    const dot = point(paper,item.slot,value,'mark')
+    const dot = point(paper,item.slot,value,shore?'gap-touch':'mark')
     dot.dataset.status = mark.status ?? 'check'
     const read = el('span','turn-mark-label',mark.label ?? item.bar.label + ' ' + names[field] + ' ' + yuan(value))
     read.dataset.status = dot.dataset.status
+    if (shore) read.classList.add('turn-tip-label')
     paper.readings.append(read)
   }
   for (const {index,from,to,label} of measures) {
@@ -380,6 +382,7 @@ function drawPaper(view) {
   const count = Math.min(12,Math.max(1,view.slots ?? 0,last+1+(view.cover ?? 0)))
   const cover = Math.max(0,Math.min(view.cover ?? 0,count-last-1))
   const paper = start(chartAxis(view,shown),count)
+  if (view.shore) paper.root.classList.add('turn-shore')
   paper.root.setAttribute('aria-label',view.mode === 'candles' ? '模拟数据 K 线图' :
     view.mode === 'overview' ? '模拟数据收盘总览' : '模拟数据收盘走势')
   mask(paper,last+1,cover)

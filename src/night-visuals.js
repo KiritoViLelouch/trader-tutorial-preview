@@ -1,3 +1,4 @@
+import {keyed} from './legend.js'
 import {action} from './experiment.js'
 import {el} from './dom.js'
 import {money, whole} from './numbers.js'
@@ -33,6 +34,13 @@ function valueItem(title,value,cls='night-value') {
   const item = el('span',cls)
   item.append(el('span','',title),el('strong','',value))
   return item
+}
+
+/** @param {HTMLElement} item @param {'actual'|'reference'|'cash'|'stocks'} source */
+function showSource(item,source) {
+  item.dataset.source=source
+  const label=item.firstElementChild
+  if (label instanceof HTMLElement) keyed(label,source==='cash'?'stripe':source==='reference'?'outline':'block')
 }
 
 /** @param {number} value @param {string} unit @param {boolean} [quote] */
@@ -125,12 +133,12 @@ export function nightCompare({label,actual,reference,referenceLabel='事前预�
   const values = el('div','night-values')
   if (actual != null) {
     const item = valueItem(actualLabel,money(actual))
-    item.dataset.source = 'actual'
+    showSource(item,'actual')
     values.append(item)
   }
   if (reference != null) {
     const item = valueItem(referenceLabel,money(reference))
-    item.dataset.source = 'reference'
+    showSource(item,'reference')
     values.append(item)
   }
   if (actual != null && reference != null && difference != null) values.append(shift(difference,unit))
@@ -233,9 +241,9 @@ export function nightBalance({cash,shares,price,position,baseline,total,differen
   strip.append(cashBlock,shareBlock,marker)
   const values = el('div','night-values night-balance-values')
   const left = valueItem('固定现金',dollars(cash))
-  left.dataset.source = 'cash'
+  showSource(left,'cash')
   const right = valueItem('过夜持股',accessibleShareCount(shares))
-  right.dataset.source = 'stocks'
+  showSource(right,'stocks')
   values.append(left,right)
   if (price != null) values.append(valueItem('开盘价',dollars(price)))
   root.append(values,strip)
@@ -246,7 +254,7 @@ export function nightBalance({cash,shares,price,position,baseline,total,differen
   }
   const results = el('div','night-values night-balance-summary')
   if (price != null && total != null) results.append(valueItem('账面合计',dollars(total)))
-  if (price != null && difference != null) results.append(shift(difference,'美元'))
+  if (price != null && difference != null) results.append(difference ? shift(difference,'美元') : valueItem('合计','和做决定时一样'))
   if (results.childElementCount) root.append(results)
   if (note) root.append(el('p','night-note',note))
   return root

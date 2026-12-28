@@ -127,7 +127,7 @@ export function watchStory(db,save) {
       case 'retain':if (!retainRun(archive)) return;break
       default:return
     }
-    draw(focus)
+    draw(focus,key)
     save()
   }
 
@@ -153,8 +153,8 @@ export function watchStory(db,save) {
     },act)
   }
 
-  function draw(focus='') {
-    const view=run.stage==='today'?desk():panel?replacement(archive,panel,act):review(archive,act)
+  function draw(focus='',fresh='') {
+    const view=run.stage==='today'?desk():panel?replacement(archive,panel,act):review(archive,act,fresh)
     node.replaceChildren(view)
     if (!node.isConnected) return
     const control=focus?node.querySelector('[data-focus="watch-'+focus+'"]'):null

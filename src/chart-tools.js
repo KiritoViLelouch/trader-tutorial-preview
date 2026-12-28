@@ -1,3 +1,4 @@
+import {plate} from './alert.js'
 import {el,button,keepInView} from './dom.js'
 import {action,row,switches} from './experiment.js'
 import {marketSketch} from './market-chart.js'
@@ -59,9 +60,8 @@ export function foldAnswered(intro,guess,lab,record,task,save) {
     toggle.hidden=false
     toggle.setAttribute('aria-expanded',String(show))
     const i=Number(record.guess)
-    const text=i===task.answer?'✓ ':'✗ '
-    toggle.dataset.verdict=show?'':i===task.answer?'yes':'no'
-    toggle.textContent=show?'收起开头猜题':text+'你选了“'+task.options[i]+'” · 展开改选'
+    plate(toggle,show?null:i===task.answer)
+    toggle.textContent=show?'收起开头猜题':'你选了“'+task.options[i]+'” · 展开改选'
     guess.hidden=!show
     if (scene instanceof HTMLElement) scene.hidden=!show
     const lead=intro.querySelector('p.lead')

@@ -2,7 +2,7 @@ import {el,keepInView} from './dom.js'
 import {numericInput} from './widgets.js'
 import {money} from './numbers.js'
 import {readAmount} from './tasks.js'
-import {experiment,action,row,switches} from './experiment.js'
+import {judged,experiment,action,row,switches} from './experiment.js'
 import {chargesGaps} from './charges.js'
 import {buyTicket,roundTrip} from './charges-math.js'
 import {foldedSlip} from './charges-visuals.js'
@@ -64,8 +64,8 @@ export function fillSlip(state,save) {
         else if (value!==ticket.net/100) {
           message = sell ? '再核一遍三项扣款，用本张卖单的印花税。' : '把佣金和过户费都加到股款上。'
         }
-        if (message) change({error:message},'answer')
-        else change({done:{...done,[key]:true},error:''},sell?'return':'switch')
+        if (message) change.answer({error:message},'answer')
+        else change.answer({done:{...done,[key]:true},error:''},sell?'return':'switch')
         keepInView(/** @type {HTMLElement} */ (panel.querySelector('.bench-result')))
       }
       items.push(form)
@@ -74,11 +74,15 @@ export function fillSlip(state,save) {
     if (sell) controls.unshift(action('return','看买入面',()=>change({sell:false,error:''})))
     else if (done.buy) controls.unshift(action('switch','换到卖出面',()=>change({sell:true,error:''}),true))
     items.push(row(...controls))
-    if (!done[key]) return {items,formula:hint+rounding,result:error||initial}
-    if (!sell) return {items,formula:'1,000 ＋ 5 ＋ 0.01 ＝ '+yuan(bought.net),
-      result:'实付核对通过。翻面后沿用同一档佣金。'}
+    if (!done[key]) {
+      const judgment=error && Number.isFinite(readAmount(drafts[key]??'')) ?
+        judged(false,'',sell?'实收还没对上。':'实付还没对上。','answer') : undefined
+      return {items,judgment,formula:hint+rounding,result:error||initial}
+    }
+    if (!sell) return {items,judgment:judged(true,'实付核对通过。',''),formula:'1,000 ＋ 5 ＋ 0.01 ＝ '+yuan(bought.net),
+      result:'翻面后沿用同一档佣金。'}
     const outcome = profit===0?'这次刚好打平':(profit<0?'亏':'赚')+' '+yuan(Math.abs(profit))
-    return {items,formula:rounding+money(sold.net/100)+' − '+money(bought.net/100)+' ＝ '+money(profit/100,2,true)+' 元。',
+    return {items,judgment:judged(true,'实收核对通过。',''),formula:rounding+money(sold.net/100)+' − '+money(bought.net/100)+' ＝ '+money(profit/100,2,true)+' 元。',
       result:'买入实际花了 '+yuan(bought.net)+'，卖出实际拿到 '+yuan(sold.net)+'。算完这两张单，'+outcome+'。'}
   },s=>s.sell && !!s.done[String(s.price)])
   return panel

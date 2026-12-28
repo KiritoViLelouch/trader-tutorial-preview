@@ -131,10 +131,10 @@ export function fundReceipt({rows},previous) {
     if (showChange) {
       const text = row.change == null || row.close == null ? '—' : percent(row.change,true)
       const arrow = row.change > 0 ? '↑ ' : row.change < 0 ? '↓ ' : '＝ '
-      const delta = el('td','',text === '—' ? text : arrow+text)
+      const delta = el('td','',text === '—' ? text : row.change ? arrow+text : '持平')
       if (text !== '—') {
         const name = row.change > 0 ? '上涨' : row.change < 0 ? '下跌' : '持平'
-        delta.setAttribute('aria-label',name + ' ' + percent(Math.abs(row.change)))
+        delta.setAttribute('aria-label',row.change ? name + ' ' + percent(Math.abs(row.change)) : name)
         delta.dataset.tone = tone(row.change)
       }
       record.append(delta)
@@ -225,7 +225,7 @@ export function fundContributions({method,rows,selected,onPick,joined=false,tota
     const track = el('div','fund-total-track')
     track.append(marker('fund-zero',x(0)),marker('fund-final',x(total)))
     const values = el('div','fund-values fund-contribution-result')
-    const outcome = item('指数合计',percent(total,true))
+    const outcome = item('指数合计',total ? percent(total,true) : '和昨天一样')
     outcome.dataset.tone = tone(total)
     values.append(outcome)
     if (previous != null) {
@@ -257,11 +257,11 @@ export function fundPriceRuler({start,end,previous,delta,percent:change,min=star
   const values = el('div','fund-values')
   values.append(item('合计起点',dollars(start)))
   if (delta != null) {
-    const moved = item('合计变动',money(delta,2,true)+' 美元')
+    const moved = item('合计变动',delta ? money(delta,2,true)+' 美元' : '和昨收一样')
     moved.dataset.tone = tone(delta)
     values.append(moved)
   }
-  if (change != null) values.append(item('指数变化',percent(change,true)))
+  if (change != null) values.append(item('指数变化',change ? percent(change,true) : '和昨天一样'))
   if (previous != null) {
     const older = previous === end ? '终点重合' : '上个终点'
     values.append(item(older,dollars(previous)))

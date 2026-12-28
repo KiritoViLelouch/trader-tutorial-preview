@@ -1,8 +1,9 @@
+import {plate} from './alert.js'
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {readAmount} from './tasks.js'
 import {numericInput,signedEntry} from './widgets.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {selectOne,more} from './chart-tools.js'
 import {sourceList} from './references.js'
 import {fundRoster,fundNotice,fundReceipt,fundContributions,fundPriceRuler,fundExposure,fundTracking} from './fund-visuals.js'
@@ -14,7 +15,7 @@ const note=t=>el('p','note',t)
 const usd=n=>money(n)+' 美元'
 const signed=n=>money(n,2,true)
 const pct=n=>signed(n)+'%'
-const move=n=>(n>0?'上涨 ':n<0?'下跌 ':'持平 ')+money(Math.abs(n))+'%'
+const move=n=>!n?'和昨天一样':(n>0?'上涨 ':'下跌 ')+money(Math.abs(n))+'%'
 const guide=()=>more('三份标准版怎样分？','标普 500 按公众可交易部分调整后的市值算。纳斯达克 100 从市值出发再调整大权重。道指按每股价格算。这三份标准版都不默认等权。这里只比算法，不算官方点位。')
 
 /** @type {import('./story.js').Lab} */
@@ -43,14 +44,15 @@ function membership(state,save) {
     const items=[companyMenu,tabs,fundRoster({...current,company:'美国大公司 · '+company.name,
       verdict:!data?'insufficient':picked==null?undefined:reason?'excluded':'check'})]
     if (!data) return {items:[...items,real],result:'资料不足。还要查'+(!company.industry?'行业':'上市地')+'，不能据此写进入选名单。'}
-    items.push(switches('只按这条范围判断',[0,1],picked,i=>change({answers:{...s.answers,[key]:i},choice:i}),
+    items.push(switches('只按这条范围判断',[0,1],picked,i=>change.answer({answers:{...s.answers,[key]:i},choice:i}),
       i=>i?'还要查正式名单':'被这条排除'),real)
     const matched=rosters.filter((_,i)=>s.answers[s.company+'/'+i]===(data.reasons[i]?0:1)).length
     const sum=matched===3?'还有 '+data.remaining+' 份要查当天名单。':'已对上 '+matched+' 份。再翻一份页眉。'
     if (matched===3) items.push(guide())
     if (picked==null) return {items,result:'先看'+current.name+'的范围。只判断这条条件能否排除它。'}
-    const outcome=reason?current.name+'排除了它。'+reason:'没有被这条排除，还不能说已入选。'
-    return {items,result:(picked===correct?'对。':'再看条件。')+outcome+(picked===correct?sum:'请再选一次。')}
+    const outcome=reason?current.name+(/\d$/.test(current.name)?' ':'')+'排除了它。'+reason:'没有被这条排除，还不能说已入选。'
+    const judgment=judged(picked===correct,'对。','再看条件。','只按这条范围判断'+picked)
+    return {items,judgment,result:outcome+(picked===correct?sum:'请再选一次。')}
   },s=>s.notice>=0||s.choice!=null)
 }
 
@@ -90,7 +92,7 @@ function weightLab(state,save) {
     const changeSlip=row(action('flip',s.reversed?'换回原回单':'涨跌对调',()=>change({reversed:!s.reversed,joined:false,previous:null})))
     if (method===1) changeSlip.append(action('missing','缺一项昨价',()=>change({problem:1})),action('empty','计入股数全为零',()=>change({problem:2})))
     items.push(controls,chart,changeSlip,more('和真的指数一样吗？',details[method]+' 课堂不算官方点位。'))
-    if (!s.joined) return {items,formula:current.id+' 的分子取 '+numerator+'。占 '+current.numerator+' ÷ '+current.denominator+' ＝ '+money(current.weight)+'%。',
+    if (!s.joined) return {items,formula:current.id+'的分子取 '+numerator+'。占 '+current.numerator+' ÷ '+current.denominator+' ＝ '+money(current.weight)+'%。',
       result:'把份量乘这家的涨跌幅。它给合计带来 '+signed(current.amount)+' 个百分点，这段叫贡献。'}
     const who=list.heaviest.length===3?'三家并列。1 号和 3 号正好抵消。':
       list.heaviest[0].id+'最重，贡献 '+signed(list.heaviest[0].amount)+' 个百分点。'
@@ -116,6 +118,8 @@ function priceLab(state,save) {
       switches('同样改多少',[false,true],s.dollar,dollar=>swap({dollar}),d=>direction+(d?'1 美元':'10%')),
       row(less,note(money(s.step*n,0,true)+unit),plus),
       more('为什么一直除以 70？','两股昨价合计 70 美元。算指数点数用的换算数叫除数。今天它不变，算涨跌幅时约掉了。换成分可能调整除数，不能这样跨日算。')]
+    if (!data.delta) return {items,formula:'两股昨价合计 70 美元，今天仍是 70 美元。',
+      result:'两家的股价都没动。按价格加权，指数和昨天一样。'}
     return {items,formula:'合计变化 '+signed(data.delta)+' 美元 ÷ 70 美元 × 100%。',
       result:(s.which?'3':'1')+' 号每股变 '+signed(data.delta)+' 美元，另一家没动。按价格加权，'+move(data.percent)+'。',movement:data.percent}
   })
@@ -217,16 +221,19 @@ function compareLab(state,save) {
       input.dataset.focus='spread'
       input.value=s.drafts[key]??''
       const draft=()=>({...s.drafts,[key]:input.value})
-      input.oninput=()=>{state.sample={...s,drafts:draft()};save()}
+      input.oninput=()=>{state.sample={...s,drafts:draft(),error:''};save()}
       const check=()=>{
         const answer=readAmount(input.value)
-        if (answer===data.difference) change({drafts:draft(),checked:{...s.checked,[key]:true},error:''})
-        else change({drafts:draft(),error:!Number.isFinite(answer)?'填一个数字。':answer*data.difference<0?
+        if (answer===data.difference) change.answer({drafts:draft(),checked:{...s.checked,[key]:true},error:''})
+        else change.answer({drafts:draft(),error:!Number.isFinite(answer)?'填一个数字。':answer*data.difference<0?
           '方向反了。先写基金回报，再减指数。':'看两个终点。费用已经扣过，别再减一次。'},'spread')
       }
       input.onkeydown=e=>{if (e.key==='Enter') {e.preventDefault();check()}}
       items.push(row(signedEntry(node,input),action('check','核对差值',check,true)),faults)
-      return {items,formula:rule,result:s.error||'从指数终点量到基金，少了填负数，保留两位小数。'}
+      const answer=readAmount(s.drafts[key]??'')
+      const judgment=s.error && Number.isFinite(answer) ?
+        judged(false,'',answer*data.difference<0?'方向反了。':'差值还没对上。','spread') : undefined
+      return {items,judgment,formula:rule,result:s.error?.replace(/^方向反了。/,'')||'从指数终点量到基金，少了填负数，保留两位小数。'}
     }
     items.push(row(action('other',s.other?'收起其他影响':'翻看其他影响',()=>change({other:!s.other})),
       action('year',year?'回到第一年':'换到下跌的一年',()=>change({...reset,year:1-year}))),faults,study)
@@ -237,8 +244,14 @@ function compareLab(state,save) {
       return {items,formula:'年费率＝'+data.expense+' ÷ 10,000 × 100% ＝ '+money(data.costRate)+'%。',result:why}
     }
     const nearer=Math.abs(annual(year,0).difference)<Math.abs(annual(year,1).difference)?0:1
-    const compare=done?(nearer?'第二只':'第一只')+'更接近零。'+(s.guess===nearer?'和你原先猜的一样。':'和你原先猜的不同。'):'再对另一只。'
-    return {items,formula:pct(data.fund)+' −（'+pct(data.index)+'）＝ '+signed(data.difference)+' 个百分点。',
+    const compare=done?(nearer?'第二只':'第一只')+'更接近零。':'再对另一只。'
+    if (done) {
+      const prediction=note(s.guess===nearer?'和你原先猜的一样。':'和你原先猜的不同。')
+      prediction.classList.add('answer-mark')
+      plate(prediction,s.guess===nearer)
+      items.push(prediction)
+    }
+    return {items,judgment:judged(true,'差值对了。',''),formula:pct(data.fund)+' −（'+pct(data.index)+'）＝ '+signed(data.difference)+' 个百分点。',
       result:'基金比指数'+(data.difference>0?'多':'少')+' '+money(Math.abs(data.difference))+' 个百分点。期初每 100 美元相差 '+usd(Math.abs(data.difference))+'。'+compare}
   },s=>Object.keys(s.checked).length>0)
 }

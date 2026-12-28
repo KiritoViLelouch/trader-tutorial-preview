@@ -5,7 +5,19 @@ import {numericInput,signedEntry,tone} from './widgets.js'
 import {artAction,artChoices,live} from './stock-art.js'
 
 /** @typedef {import('./tasks.js').Task} Task */
-/** @typedef {{items:HTMLElement[], result:string, formula?:string, movement?:number}} Drawing */
+/** @typedef {{ok:boolean,text:string,field?:string}} Judgment */
+/** @typedef {{items:HTMLElement[], result:string, formula?:string, movement?:number, judgment?:Judgment}} Drawing */
+/** @template T
+ * @typedef {(patch:Partial<T>,focus?:string)=>void} Apply */
+/** @template T
+ * @typedef {Apply<T> & {answer:Apply<T>}} Change */
+
+/** 把批改和说明分开。保存的只有操作，重看时重新算，绝不根据文案或颜色猜对错。
+ * @param {boolean} ok @param {string} yes @param {string} no @param {string} [field]
+ * @returns {Judgment} */
+export function judged(ok,yes,no,field) {
+  return {ok,text:ok?yes:no,field}
+}
 /** @typedef {{sample?:Record<string,any>, past?:Record<string,any>[], filling?:boolean,
  *    draft?:string, reply?:string, tried?:boolean}} Experiment */
 
@@ -74,7 +86,7 @@ export function missingNumber(task, state, save) {
 /** 存操作前的选择，不把推导值写进档案。两种例子共用一块课文窗。
  * @template {Record<string,any>} T
  * @param {Experiment} state @param {()=>void} save @param {T} initial @param {Task} gap
- * @param {(sample:T,change:(patch:Partial<T>,focus?:string)=>void,
+ * @param {(sample:T,change:Change<T>,
  *    preview:(patch:Partial<T>)=>void)=>Drawing} draw
  * @param {(sample:T)=>boolean} [ready] 看到关键结果，再开放讲解和练习。
  * @param {{resultOnChart?:boolean}} [options] 图中已直接呈现结果时，保持图在原位。 */
@@ -110,6 +122,12 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
     surface.addEventListener('lostpointercapture',()=>keepInView(sentence))
   }
   actions.addEventListener('click',()=>keepInView(sentence))
+  surface.addEventListener('input',event=>{
+    const field=event.target
+    if (!(field instanceof HTMLInputElement) || !field.dataset.verdict) return
+    tint(field,null)
+    sentence.textContent='新答案待核对。'
+  })
   shell.append(tabs.node,example,fill)
 
   function show() {
@@ -117,7 +135,9 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
     fill.hidden = !state.filling
     tabs.sync(state.filling ? 1 : 0)
   }
-  function change(patch,focus = '') {
+  // 只有题目的提交动作带这个标记。换例、拖动、退一步和刷新都只还原牌子。
+  const updates = Object.assign(change,{answer:(patch,focus='')=>change(patch,focus,true)})
+  function change(patch,focus = '',submitted = false) {
     const previous = state.sample ?? initial
     const next = {...previous,...patch}
     if (JSON.stringify(previous)!==JSON.stringify(next)) {
@@ -126,17 +146,17 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
     }
     state.sample = next
     if (ready(/** @type {T} */ (next))) state.tried = true
-    render(focus)
+    render(focus,next,submitted)
     save()
   }
   // 手指移动时只借用临时值重画。松手才存一笔，取消时用空补丁还原。
   function preview(patch) {
     render('',{...(state.sample ?? initial),...patch})
   }
-  function render(target = '', sample = state.sample ?? initial) {
+  function render(target = '', sample = state.sample ?? initial, submitted = false) {
     const active = document.activeElement
     const key = target || (active instanceof HTMLElement && surface.contains(active) ? active.dataset.focus : '')
-    const {items,result,formula:sum,movement} = draw(/** @type {T} */ (sample),change,preview)
+    const {items,result,formula:sum,movement,judgment} = draw(/** @type {T} */ (sample),updates,preview)
     // 只换发生变化的部分。拖动年份时保留滑块本身，避免浏览器中断手势。
     for (const [i,item] of items.entries()) {
       const current = surface.children[i]
@@ -147,6 +167,19 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
     formula.hidden = !sum
     formula.textContent = sum ?? ''
     sentence.textContent = result
+    if (judgment) {
+      const mark = el('span','answer-mark',judgment.text)
+      verdict(mark,judgment.ok,submitted)
+      sentence.prepend(mark)
+      // 按钮下面先见批改，再看算式。操作已被下一步替换时不给新按钮上色。
+      if (sentence.previousElementSibling!==surface) surface.after(sentence)
+      if (judgment.field) {
+        const picked = Array.from(surface.querySelectorAll('[data-focus]'))
+          .find(n=>n.getAttribute('data-focus')===judgment.field)
+        if (picked instanceof HTMLElement) tint(picked,judgment.ok)
+      }
+      if (submitted) keepInView(mark)
+    } else if (sentence.previousElementSibling!==formula) formula.after(sentence)
     if (movement!=null) sentence.dataset.tone = tone(movement)
     else sentence.removeAttribute('data-tone')
     back.setAttribute('aria-disabled',String(!past.length))
