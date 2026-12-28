@@ -1947,7 +1947,10 @@ button.entry-day-cell {
 
 .trigger-controls .trigger-play {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+}
+@media (max-width: 374px) {
+  .trigger-controls .trigger-play { grid-template-columns: minmax(0, 1fr); }
 }
 .trigger-controls .trigger-sample {
   inline-size: 100%;

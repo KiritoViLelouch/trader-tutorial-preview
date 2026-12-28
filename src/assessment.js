@@ -154,12 +154,13 @@ export function independent(task, record, section = record) {
         label.textContent = '已完成'
       }
     }
-    record.message = mark.text + (mark.ok ? ' 本节已完成。' : '')
+    record.message = mark.text.trimEnd() + (mark.ok ? '本节已完成。' : '')
     result.textContent = record.message
     if (missing<0 || !more.length) keepInView(result)
     save()
   }
-  result.textContent = record.message ?? ''
+  // 旧存档里也有带空格的完成语，只修复显示。
+  result.textContent = (record.message ?? '').replace(/\s+本节已完成。$/, '本节已完成。')
   form.setAttribute('aria-label','换个数字，自己试试')
   if (more.length) {
     form.append(check,result)

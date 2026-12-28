@@ -2,7 +2,7 @@ import {el} from './dom.js'
 import {money} from './numbers.js'
 import {experiment,action,row,switches} from './experiment.js'
 import {marketGaps} from './market.js'
-import {newYork,cityZones,deviceZone,zoneName,sampleDays,hm,schedule,localSession,awake,
+import {earlyDay,arcaEnd,newYork,cityZones,deviceZone,zoneName,sampleDays,hm,schedule,localSession,awake,
   reminderMinutes,clockChanges} from './market-clock.js'
 import {phaseAt,orderAccess,ticketOrder} from './market-math.js'
 import {calendarPair,pinnedAlarm,venueStamp,wakingStrip,bedtimeSlider,askTickets} from './market-visuals.js'
@@ -24,24 +24,27 @@ function calendars(state,save) {
     if (!zone) return {items,result:'没有识别到设备时区。请手选一个地点，不猜所在地。'}
     const local = localSession(date,zone)
     const ny = localSession(date,newYork)
+    const normal = action('normal','回到正常全日',()=>change({date:january,revealed:false,answer:0}))
     if (!local) {
-      items.push(action('normal','回到正常全日',()=>change({date:january,revealed:false,answer:0})))
-      return {items,result:date+' '+schedule(date).kind+'。'+(date==='2026-04-03'?'这天没有开收盘，不生成提醒。':
-        '不能沿用 16:00。先查当日交易所日历，再按实际收盘时间换算。')}
+      items.push(normal)
+      return {items,result:date+' '+schedule(date).kind+'。这天没有开收盘，不生成提醒。'}
     }
+    const early = date===earlyDay
     const closing = side==='收盘'
     const page = closing?local.close:local.open
     const eastern = closing?ny.close:ny.open
+    const day = Number(date.slice(-2))
     items.push(calendarPair(eastern,page,revealed),
       switches('看哪一刻',['开盘','收盘'],side,v=>change({side:v,revealed:false,answer:0})))
     if (closing) {
-      items.push(switches('先猜收盘是哪天',[14,15],answer,n=>change({answer:n,revealed:true}),n=>n+' 日'))
+      items.push(switches('先猜收盘是哪天',[day,day+1],answer,n=>change({answer:n,revealed:true}),n=>n+' 日'))
     } else items.push(action('flip',revealed?'盖住本地日期':'翻到我这里',()=>change({revealed:!revealed}),true))
-    items.push(row(action('holiday','试休市日',()=>change({date:'2026-04-03'},'normal')),
-      action('short','试提前收盘日',()=>change({date:'2026-12-24'},'normal'))))
+    items.push(row(action('holiday','试休市日',()=>change({date:'2026-04-03',revealed:false,answer:0},'normal')),
+      early ? normal : action('short','试提前收盘日',()=>change({date:earlyDay,side:'收盘',revealed:false,answer:0},'normal'))))
     const judgment = closing?(answer===Number(page.iso.slice(-2))?'✓ 日期对了。':'✗ 再看本地日期。'):''
-    const result = revealed ? judgment+'纽约 '+eastern.date+side+'，'+page.city+'是'+page.label+'。' :
-      '2026 年 1 月 14 日，纽约正常全日。'+(closing?'先猜'+page.city+'的收盘日期。':'先翻到'+page.city+'。')
+    const intro = early ? '纽约提前收盘，旗下电子市场（Arca）盘后到美东 '+hm(arcaEnd)+'。' : ''
+    const result = revealed ? judgment+'纽约 '+eastern.date+side+'，'+page.city+'是'+page.label+'。'+intro :
+      '2026 年 '+ny.open.date+'。'+(early?intro:'纽约正常全日。')+(closing?'先猜'+page.city+'的收盘日期。':'先翻到'+page.city+'。')
     return {items,result}
   },s=>s.revealed)
 }
@@ -84,7 +87,7 @@ function alarms(state,save) {
 const stamps = [239,240,570,961,1230,1260]
 const exceptions = [
   {label:'周五',date:'2026-12-18',minute:1290}, {label:'周日',date:'2026-12-20',minute:1290},
-  {label:'24 日',date:'2026-12-24',minute:1020}, {label:'27 日',date:'2026-12-27',minute:1260}
+  {label:'24 日',date:earlyDay,minute:arcaEnd}, {label:'27 日',date:'2026-12-27',minute:1260}
 ]
 /** @type {Record<string,string>} */
 const phaseInfo = {
@@ -96,7 +99,7 @@ const phaseInfo = {
   周末休市:'正常周五 20:00 后不接周五夜盘。',
   假日休市:'12 月 24 日盘后只到 17:00。下一场夜盘从 27 日周日 21:00 开始。',
   信息不足:'请查当天该市场的时刻表。',
-  主市场常规时段以外:'主市场不照搬旗下电子市场的时刻表。'
+  常规时段以外:'主市场不照搬旗下电子市场的时刻表。'
 }
 
 /** @type {import('./story.js').Lab} */

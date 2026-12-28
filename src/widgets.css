@@ -249,7 +249,13 @@ button.widget-step {
   font: var(--widget-entry-size) / 1.05 var(--num);
   text-align: end;
 }
-.widget-number-field:focus-within { border-color: var(--ink); }
+/* 标签、输入和单位合为一格。并排时也不盖住上方的标签。 */
+.widget-number-field:focus-within {
+  border-color: var(--focus);
+  outline: 3px solid var(--focus);
+  outline-offset: -1px;
+}
+.widget-number-field .widget-number-input:focus { outline: none; }
 .widget-number-unit { white-space: nowrap; }
 .widget-text-field { display: grid; gap: var(--tight); }
 .widget-text-input {

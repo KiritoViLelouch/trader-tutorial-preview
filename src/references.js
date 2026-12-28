@@ -37,6 +37,7 @@ const accessSources = {
 const marketSources = {
   1:[
     {label:'纽交所各市场时段',url:'https://www.nyse.com/markets/hours-calendars'},
+    {label:'纽交所提前收盘日历',url:'https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx'},
     {label:'纳斯达克时刻表',url:'https://www.nasdaq.com/market-activity/stock-market-holiday-schedule'},
     {label:'时区数据库',url:'https://www.iana.org/time-zones'},
     {label:'假日日历',url:'https://info.memxtrading.com/market-hours-and-holiday-schedule/'}
@@ -47,6 +48,7 @@ const marketSources = {
   ],
   3:[
     {label:'纽交所各市场时段',url:'https://www.nyse.com/markets/hours-calendars'},
+    {label:'纽交所提前收盘日历',url:'https://ir.theice.com/press/news-details/2025/NYSE-Group-Announces-2026-2027-and-2028-Holiday-and-Early-Closings-Calendar/default.aspx'},
     {label:'电子市场上线',url:'https://www.nyse.com/extended-hours-trading'},
     {label:'圣诞节时段',url:'https://www.nyse.com/publicdocs/nyse/NYSE_Extended_Hours_Trading_FAQ.pdf'},
     {label:'纳斯达克通知',url:'https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2026-77'},

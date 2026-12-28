@@ -36,8 +36,8 @@ export function fixedStop({held=2,qty=2,cost=52,stop=48,minimum=null,last,bid}) 
 }
 
 export const openings=[
-  {label:'跳空',last:41,bid:40},{label:'碰线一',last:48,bid:48},
-  {label:'碰线二',last:48,bid:47},{label:'碰线三',last:48,bid:46},
+  {label:'跳空',last:41,bid:40},{label:'刚碰线，有人出 48',last:48,bid:48},
+  {label:'刚碰线，有人出 47',last:48,bid:47},{label:'刚碰线，有人出 46',last:48,bid:46},
   {label:'没碰线',last:49,bid:48},{label:'无买家',last:41,bid:null}
 ]
 

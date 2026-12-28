@@ -28,7 +28,7 @@ function compare(state,save) {
   const select=el('select','trigger-sample')
   select.setAttribute('aria-label','换一组行情')
   for (const {label} of openings) {
-    const option=el('option','','行情 · '+label)
+    const option=el('option','',label.startsWith('刚碰线') ? label : '行情 · '+label)
     option.value=label
     select.append(option)
   }

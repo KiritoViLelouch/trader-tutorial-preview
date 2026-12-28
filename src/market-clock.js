@@ -6,6 +6,10 @@ export const london = 'Europe/London'
 export const losAngeles = 'America/Los_Angeles'
 export const cityZones = {北京:beijing,悉尼:sydney,伦敦:london,纽约:newYork,洛杉矶:losAngeles}
 export const sampleDays = ['2026-01-14','2026-03-18','2026-04-01','2026-07-15','2026-10-14','2026-10-28','2026-12-16']
+// 仅示范这一个已核实的提前收盘日，不把它当作每年的固定规则。
+export const earlyDay = '2026-12-24'
+export const earlyClose = 13*60
+export const arcaEnd = 17*60
 const day = 1440
 const ms = 60000
 const two = n=>String(n).padStart(2,'0')
@@ -33,9 +37,17 @@ export function deviceZone(detect=()=>Intl.DateTimeFormat().resolvedOptions().ti
 }
 
 export function zoneName(zone) {
-  if (!zone) return '手选地点'
-  return Object.keys(cityZones).find(city=>cityZones[city]===zone) ??
-    (zone==='UTC'?'协调世界时':zone)
+  const city = Object.keys(cityZones).find(city=>cityZones[city]===zone)
+  if (city) return city
+  if (zone==='UTC') return '协调世界时'
+  if (zone==='Asia/Tokyo') return '东京'
+  if (!zone) return '你这里'
+  try {
+    const parts = new Intl.DateTimeFormat('zh-CN',{timeZone:zone,timeZoneName:'longGeneric'}).formatToParts()
+    const name = parts.find(p=>p.type==='timeZoneName')?.value
+    if (name && /[\u3400-\u9fff]/.test(name) && !/[a-z/]/i.test(name)) return name
+  } catch { /* 不支持的时区或语言保留中文称呼。 */ }
+  return '你这里'
 }
 
 /** 在给定瞬间读当地年月日和时分。钟面值只用于比较，不能直接当成真实瞬间。 */
@@ -78,9 +90,9 @@ export function localPage(instant,zone,marketDay) {
 export function schedule(date) {
   const dayOfWeek = new Date(midnight(date)*ms).getUTCDay()
   if (!dayOfWeek || dayOfWeek===6 || ['2026-04-03','2026-12-25'].includes(date)) return {kind:'休市'}
-  if (date==='2026-12-24') return {kind:'提前收盘'}
-  return {kind:sampleDays.includes(date)?'正常全日':'假设正常全日',
-    open:possibleTimes(date,570,newYork)[0],close:possibleTimes(date,960,newYork)[0]}
+  const early = date===earlyDay
+  return {kind:early?'提前收盘':sampleDays.includes(date)?'正常全日':'假设正常全日',
+    open:possibleTimes(date,570,newYork)[0],close:possibleTimes(date,early?earlyClose:960,newYork)[0]}
 }
 
 export function localSession(date,zone) {

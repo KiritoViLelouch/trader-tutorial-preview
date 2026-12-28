@@ -1,4 +1,4 @@
-import {beijing,newYork,localPage,possibleTimes,localSession} from './market-clock.js'
+import {earlyDay,earlyClose,arcaEnd,beijing,newYork,localPage,possibleTimes,localSession} from './market-clock.js'
 
 /** 按美东时刻判定题中场所接受撮合的时段。区间左闭右开，不给边界的成交归类。
  * 只处理题给的 2026 年 12 月样例。 */
@@ -7,15 +7,13 @@ export function phaseAt(date,minute,main=false) {
       date>'2026-12-27' || !Number.isFinite(Date.parse(date))) return '信息不足'
   const weekday = new Date(date+'T12:00Z').getUTCDay()
   if (date==='2026-12-06' && minute<1260) return '信息不足'
-  if (date==='2026-12-25' || (date==='2026-12-24' && minute>=1020) ||
+  if (date==='2026-12-25' || (date===earlyDay && minute>=arcaEnd) ||
       (date==='2026-12-27' && minute<1260)) return '假日休市'
   if (weekday===6 || weekday===0 && minute<1260 || weekday===5 && minute>=1200) return '周末休市'
-  if (date==='2026-12-24') {
-    if (!main && minute>=960) return '盘后'
-    return '请查假日时刻表'
-  }
-  if (minute>=570 && minute<960) return '常规'
-  if (main) return '主市场常规时段以外'
+  const close = date===earlyDay ? earlyClose : 960
+  if (minute>=570 && minute<close) return '常规'
+  if (main) return '常规时段以外'
+  if (date===earlyDay) return minute>=close ? '盘后' : '请查假日时刻表'
   if (minute<240 || minute>=1260) return '夜盘'
   if (minute<570) return '盘前'
   return minute<1200?'盘后':'空档'
