@@ -477,8 +477,24 @@ const sentimentSources={
   6:[sentimentRefs.exchange,sentimentRefs.research]
 }
 
+const leadersRefs={
+  market:{label:'财联社 · 5 月 13 日复盘用语',url:'https://m.cls.cn/detail/1674719'},
+  industry:{label:'工信部 · 2023 年 10 月 20 日印发通知',url:'https://www.miit.gov.cn/jgsj/kjs/wjfb/art/2023/art_50316f76a9b1454b898c7bb2a5846b79.html'},
+  robot:{label:'《人形机器人创新发展指导意见》第 4 页',url:'https://www.miit.gov.cn/cms_files/filemanager/1226211233/attach/20248/50f3ebcf5d4f4cdfab8e753056ff1f09.pdf#page=4'},
+  research:{label:'张越艳等 · 行业动量与反转研究，第 3、8 至 11 页',url:'https://www.cfrn.com.cn/uploads/fileupload/3178/paper/1009180515567683.pdf'},
+  total:{label:'上交所 · 每日股票情况',url:'https://www.sse.com.cn/market/stockdata/overview/day/'}
+}
+const leadersSources={
+  1:[leadersRefs.market],
+  2:[leadersRefs.industry,leadersRefs.robot],
+  3:[leadersRefs.market,leadersRefs.research],
+  4:[leadersRefs.total],
+  5:[leadersRefs.market,leadersRefs.research]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A21') return leadersSources[part] ?? []
   if (id === 'A20') return sentimentSources[part] ?? []
   if (id === 'A19') return climateSources[part] ?? []
   if (id === 'A18') return noticesSources[part] ?? []

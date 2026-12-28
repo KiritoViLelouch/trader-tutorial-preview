@@ -8,7 +8,7 @@ import {plate,tint,verdict} from './alert.js'
 import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
-/** @typedef {{story:string, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
+/** @typedef {{story:string, pin?:{key:string,line:string}, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
  * notePrompt?:string, alternative?:{label:string,text:string},
  * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
  * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
@@ -18,7 +18,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], chooseAtStart?:boolean, steps:number, frame:(variantIndex:number, choices:number[], initial?:string[])=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean,note?:string}} Review */
-/** @typedef {{variantIndex?:number, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
+/** @typedef {{variantIndex?:number, originals?:Record<string,string>, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
 
 /** @param {NonNullable<StoryFrame['comparison']>} pair */
 function comparePrices(pair) {
@@ -193,6 +193,12 @@ export function vignette(state, save, model) {
     const ended = !frame.choices.length
     status.textContent = ended ? '已走完这个情境' : '第 ' + (frame.step ?? choices.length + 1) + ' 步，共 ' + (frame.count ?? model.steps) + ' 步'
     narrative.textContent = frame.story
+    // 相同题组、相同截止日才带回第一次落笔的内容，免得较早的步骤读到后一天。
+    if (frame.pin) {
+      const originals=state.originals??={}
+      const first=originals[frame.pin.key]??=frame.pin.line
+      if (first!==frame.pin.line) narrative.append(el('span','note',' 第一次落笔 · '+first))
+    }
     const path = [index,...choices]
     const key = path.join('/')+(frame.reviewKey==null?'':'|'+frame.reviewKey)
     const answers = frame.work ? ((state.workings ??= {})[key] ??= []) : []
