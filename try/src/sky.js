@@ -4,7 +4,7 @@ import {createScene, leaving} from './scene.js'
 import {shots, unpack} from './city.js'
 import {tones} from './city-tones.js'
 import {cue, flight} from './vista.js'
-import {bars, length, pose} from './voyage.js'
+import {bars, hold, length} from './voyage.js'
 import {applySky, background, cameraX, skies, timeOfDay, travel} from './daylight.js'
 
 const body = document.body
@@ -232,8 +232,11 @@ let running = 0
 let clockTime = 0
 let glide = 0
 let pace = 0
-let bank = 0
-let heading = 0
+let dawn = 0
+// 画面的精细程度，按档调，免得每一帧都重设画布；手机从省的一档起步
+let detail = innerWidth < 760 ? .6 : .8
+const fine = () => Math.round(detail*8)/8
+let beat = 16
 let shown = 0
 let power = 0
 let rest = 0
@@ -277,10 +280,11 @@ function fetchDeep() {
 async function deepen(sky) {
   if (!('DecompressionStream' in window)) throw Error('旧浏览器')
   const kind = wide.matches ? 'desktop' : 'phone', name = dressed
-  const [shape,land,open,plate,between,closer,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),fetch('./public/bg/land-' + kind + '.bin').then(r => r.arrayBuffer()),picture('open-' + kind + '-' + sky),...['ground-','between-','closer-'].map(name => picture(name + (kind === 'desktop' ? 'wide-' : '') + sky)),...shots.map(name => picture('view-' + name + '-' + sky))])
+  // 竖屏的天太窄，镜头一转就到头，飞起来以后改用横屏那张
+  const [shape,dome,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),kind === 'phone' ? picture('layer-desktop-' + sky) : null,...shots.map(name => picture('view-' + name + '-' + sky))])
   // 镜头正在飞的时候不往显卡里搬大图，免得顿一下
   while (phase === 'fly') await new Promise(done => { landed = done })
-  if (dressed === name) scene.deepen(sky,{shape, land, plate, between, closer, open, views, tone:new Float32Array(tones[sky].flat().map(v => v/255))})
+  if (dressed === name) scene.deepen(sky,{shape, dome, views, tone:new Float32Array(tones[sky].flat().map(v => v/255))})
 }
 
 const alive = () => Boolean(phase ? scene?.vista.ready() : scene?.ready()) && !still && inView() && !document.hidden && !reduced.matches
@@ -300,7 +304,7 @@ function live(now) {
   if (phase) return opening(now)
   if (!frame && !cruise && Math.abs(home.scrollTop-seat) < 1.5 && Math.abs(seat/Math.max(1,home.scrollHeight-home.clientHeight)-glide) < .0004 && Math.abs(pace) < .0004 && now-shown < 30) return
   const dt = Math.min(.1,(now-shown)/1000)
-  const part = Math.min(scene.deep() ? 1 : .02,drive(dt,scene.deep()))
+  const part = Math.min(scene.deep() ? 1 : hold,drive(dt,scene.deep()))
   // 镜头像架在沉沉的机臂上：慢慢起步，缓缓停稳，手滑得再快，往下也只比平常快一倍；回到顶部时可以快一些
   for (let left = dt; left > 0; left -= 1/120) {
     const tick = Math.min(left,1/120), gap = part-glide, push = gap*26-pace*10.2, most = gap > 0 ? .20 : 1.2
@@ -309,11 +313,6 @@ function live(now) {
   }
   if (Math.abs(part-glide) < .0002 && Math.abs(pace) < .0004) { glide = part; pace = 0 }
   else if (isHome()) aim(60)
-  // 绕着城转的时候，机身往转弯的一侧轻轻倾一点
-  const {from, roll} = pose(glide), next = Math.atan2(from[0],from[2]), lean = dt > 0 ? (next-heading)/dt : 0
-  heading = next
-  bank += (Math.max(-.026,Math.min(.026,lean*.16))-bank)*(1-Math.exp(-dt/.7))
-  tilt(bank+roll*Math.min(1,Math.abs(pace)*30))
   // 飞起来以后上下收成宽银幕，和开场一样；停到水面上再放开
   box.style.setProperty('--bars',bars(glide).toFixed(3))
   shown = now
@@ -322,18 +321,24 @@ function live(now) {
   // 停在菜单时城浮得最明显；首页第一屏有标题，浮得轻一些
   rest += ((menuOpen() ? 1 : .25)-rest)*(1-Math.exp(-dt/.9))
   drift += dt*(1+1.6*rest)
-  scene.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,Math.sqrt(2.6e6/(innerWidth*innerHeight))))
+  // 开场的雾蓝色在落地以后几秒里慢慢散掉，天露出本来的蓝
+  dawn = Math.max(0,dawn-dt/7*(glide > .01 ? 3 : 1))
+  // 画得慢就把云海画粗一点，画得快再细回来
+  beat += (Math.min(60,dt*1000)-beat)*.06
+  if (beat > 21.5) detail = Math.max(.42,detail*.985); else if (beat < 17.6) detail = Math.min(1,detail*1.003)
+  const density = sharp()
   const w = cam.offsetWidth*zoom, h = cam.offsetHeight*zoom
   scene.draw({x:across*(innerWidth-w), y:position*(innerHeight-h), w, h, width:innerWidth, height:innerHeight,
-    part:glide, time:clockTime, power, rest, drift})
+    part:glide, time:clockTime, power, rest, drift, dawn, grain:Math.min(.6,Math.sqrt((wide.matches ? 5.2e5 : 3e5)*fine()/(innerWidth*innerHeight))/density), steps:Math.round(52+22*fine())})
   box.classList.add('alive')
   home.classList.add('long')
 }
 
-/** 整张画布歪一点点，同时放大一点点，四角不露边。 */
-function tilt(angle) {
-  const size = Math.max(innerWidth/innerHeight,innerHeight/innerWidth)
-  canvas.style.transform = Math.abs(angle) < .0003 ? '' : 'rotate(' + angle.toFixed(5) + 'rad) scale(' + (1+Math.abs(Math.sin(angle))*size).toFixed(5) + ')'
+/** 画布每个点有多细。返回一个屏幕像素画几个点。 */
+function sharp() {
+  const density = Math.min(devicePixelRatio,Math.sqrt(2.6e6*Math.min(1,.45+.7*fine())/(innerWidth*innerHeight)))
+  scene.resize(innerWidth,innerHeight,density)
+  return density
 }
 
 // 开场的每一帧。首页的图没到齐时，镜头停在云最厚的地方等。
@@ -345,10 +350,11 @@ function opening(now) {
   power = Math.min(1,power+dt/1.4)
   drift += dt
   if (phase === 'fly') flown = Math.min(flown+dt*(hurry ? 3.2 : 1),scene.ready() ? cue.end : cue.hold)
-  scene.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,Math.sqrt(2.6e6/(innerWidth*innerHeight))))
+  sharp()
+  dawn = 1
   const w = cam.offsetWidth, h = cam.offsetHeight, shot = flight(flown), {travel} = flight(flown-.03)
   scene.arrive({shot, speed:flown > 0 ? (shot.travel-travel)/.03 : 0, x:across*(innerWidth-w), y:position*(innerHeight-h), w, h, width:innerWidth, height:innerHeight,
-    part:0, time:clockTime, power, rest:rest = .25, drift})
+    part:0, time:clockTime, power, rest:rest = .25, drift, dawn})
   box.classList.add('alive')
   // 首页的字和按钮趁全白的时候先排好，露出来时就不会顿一下
   if (shot.home && body.classList.contains('far')) body.classList.add('near')

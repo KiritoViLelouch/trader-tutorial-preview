@@ -1,23 +1,29 @@
-// 首页往下滑是一个长镜头：从首页那张画起步，升到城顶上空，绕着城俯冲下来，钻过云层，从城底仰望，最后贴着水面退远，看见整座城和倒影。
+// 首页往下滑是一个长镜头。第一段还是首页那张画：镜头往前推，钻进迎面的云；钻出来已经在云海上空，后面全程都在同一个立体的世界里（world.js）。
+// 贴着云海冲向城，沿城身拔高到塔尖，翻过去往下看，贴着城壁俯冲，从两条长臂之间穿过去，扎进云海；出来在城的正下方，最后掠着水面退远，云散开，整座城露出来。
 // 城立在原点不动，长度的单位是城的长臂。每一行是摄影机的一个记号：
-// 第几秒；云和雾走到哪；方位角、离轴心多远、多高；看向轴上哪个高度、偏右多少；上下视角；机身倾斜几度；离地多高（0 贴着水面）；云有多浓
+// 第几秒；方位角、离轴心多远、多高；看向轴上哪个高度、偏右多少；上下视角；机身倾斜几度；云海有多满；从中间散开到多远
 const marks = [
-  [0,    0,     0,    2.400, 0,     0,    0,    52.95, 0,    0,    0],
-  [1.2,  .040,  .5,   2.350, .10,   .01,  0,    54,    0,    .01,  0],
-  [3.6,  .150,  3,    1.980, 1.10,  .21,  .10,  63,   -1.8,  1,    0],
-  [5.0,  .240,  6,    1.780, 1.30,  .22,  .42,  66,   -1.2,  1.08, 0],
-  [6.6,  .400,  1,    1.480, .82,   .40,  .22,  71,    1.6,  .60,  0],
-  [8.2,  .560, -9,    1.300, .22,   .20, -.10,  76,    2.4,  .16,  0],
-  [9.4,  .680, -15,   1.260, -.24,  .04, -.10,  78,    1.0,  .01,  .80],
-  [10.6, .790, -14,   1.330, -.72, -.02,  0,    77,   -1.4,  0,    0],
-  [12.2, .930, -3,    1.130, -1.28,-.62,  0,    76,   -1.0,  0,    0],
-  [13.6, 1,     5,    1.080, -1.48,-.84,  0,    74,    .4,   0,    0],
-  [15.6, 1.12,  2,    2.350, -1.42,-.78,  0,    66,    0,    0,    0],
-  [17.8, 1.25, -5,    4.000, -1.33,-.74,  0,    60,    0,    0,    0]
+  [1.3,  -56, 2.70, -.04,  .16, -.10, 60,  -5,  1,   0],
+  [3.0,  -52, 1.95,  .00,  .26, -.06, 64,  -6,  1,   0],
+  [4.8,  -46, 1.22,  .52,  .62, -.02, 70,  -2,  1,   0],
+  [6.4,  -40, .62,  1.34,  .72,  .00, 76,   3,  1,   0],
+  [7.7,  -34, .44,  1.60, -.10,  .00, 82,   6,  1,   0],
+  [9.0,  -27, .74,  1.02, -.90,  .00, 86,   6,  1,   0],
+  [10.2, -21, .88,  .30, -1.10,  .00, 88,   3,  1,   0],
+  [11.1, -19, .92, -.20,  -.70,  .00, 88,  -1,  1,   0],
+  [11.9, -18, .95, -.60,  -.38,  .00, 86,  -3,  1,   0],
+  [12.6, -17, .98, -.92,  -.32,  .00, 85,  -3,  1,   2.0],
+  [13.3, -15, 1.08,-1.12, -.30,  .00, 84,  -2,  .95, 2.3],
+  [14.4, -13, 1.40,-1.27, -.32,  .00, 81,  -1,  .76, 2.8],
+  [15.8, -10, 2.25,-1.30, -.46,  .00, 75,   0,  .40, 3.9],
+  [17.6,  -6, 3.60,-1.28, -.76,  .00, 68,   0,  .0,  6.0]
 ]
-/** 全程多少秒。 */
+/** 全程多少秒；第几秒从首页那张画换进立体的世界，那一刻云最厚。 */
 export const length = 18.8
-const rate = 20, heavy = .62
+export const swap = 1.45
+/** 立体的世界还没取到时，镜头停在云最厚的地方等。 */
+export const hold = 1.32/length
+const rate = 20, heavy = .55
 // 记号之间先走直线，再整条抹圆：没有一处急转，也没有一处停顿，像架在沉沉的机臂上
 const raw = t => { let i = 1; while (i < marks.length-1 && marks[i][0] < t) i++; const a = marks[i-1], b = marks[i], s = Math.min(1,Math.max(0,(t-a[0])/(b[0]-a[0]))); return a.map((v,c) => v+(b[c]-v)*s) }
 const film = Array.from({length:Math.round(length*rate)+1},(_,n) => {
@@ -25,27 +31,27 @@ const film = Array.from({length:Math.round(length*rate)+1},(_,n) => {
   for (let k = -40; k <= 40; k++) { const w = Math.exp(-((k/16)**2)*1.28); all += w; raw(t+k*heavy/16).forEach((v,c) => { sum[c] += v*w }) }
   return sum.map(v => v/all)
 })
-// 第一帧必须和首页那张画一模一样，最后一帧停稳
-const first = film[0].map((v,c) => marks[0][c]-v)
-film.forEach((row,n) => { const k = Math.max(0,1-n/rate/1.6), s = k*k*(3-2*k); first.forEach((v,c) => { row[c] += v*s }) })
 
-/** 走到 part（0 到 1）时镜头在哪里。aspect 是画面的宽除以高：宽屏上城可以偏得更开，最后也站得更近。 */
-export function pose(part, aspect = 1) {
-  const x = Math.min(1,Math.max(0,part))*(film.length-1), i = Math.min(film.length-2,Math.floor(x)), s = x-i, at = c => film[i][c]+(film[i+1][c]-film[i][c])*s
-  const broad = Math.min(1,Math.max(0,(aspect-.5)/1)), last = Math.max(0,at(1)-1)/.25
-  const turn = at(2)*Math.PI/180, away = at(3)*(1-.22*broad*last), side = at(6)*(.35+.65*broad)
-  return {from:[Math.sin(turn)*away,at(4),Math.cos(turn)*away], to:[Math.cos(turn)*side,at(5),-Math.sin(turn)*side], fov:at(7), part:at(1), roll:at(8)*Math.PI/180, up:at(9), white:at(10)}
+/** 走到 part（0 到 1）时镜头在哪里。aspect 是画面的宽除以高。 */
+export function pose(part, aspect = .46) {
+  const at = Math.min(1,Math.max(0,part))*(film.length-1), n = Math.min(film.length-2,Math.floor(at)), k = at-n
+  const [,turn,away,up,aim,side,fov,roll,cover,open] = film[n].map((v,c) => v+(film[n+1][c]-v)*k), a = turn*Math.PI/180
+  const wide = Math.max(0,Math.min(1,(aspect-.6)/.9)), near = away*(1+.06*wide*ease(.72,.92,part)), from = [Math.sin(a)*near,up,Math.cos(a)*near]
+  return {from, to:[-Math.cos(a)*side,aim,Math.sin(a)*side], fov:fov-wide*8, roll:roll*Math.PI/180, cover, open, spin:(turn+6)*.6*Math.PI/180}
 }
 
 const ease = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x) }
+/** 首页那张画往前推的程度，和迎面那朵云有多白。 */
+export const push = part => { const u = Math.min(1,Math.max(0,part*length/swap)); return u*u*u }
+export const white = part => { const t = part*length; return Math.max(ease(.45,1.30,t)*(1-ease(1.60,2.9,t)), .30*ease(8.6,9.8,t)*(1-ease(10.8,11.6,t)), .86*ease(11.3,12.15,t)*(1-ease(12.35,13.3,t))) }
 /** 上下两道黑边收进来多少：飞起来以后是宽银幕，停到水面上再放开。 */
-export const bars = part => ease(.05,.14,part)*(1-ease(.86,.96,part))
+export const bars = part => ease(.03,.09,part)*(1-ease(.87,.96,part))
 
 /** 镜头的三个方向：右、上、前。 */
-export function axes({from,to}) {
-  const f = to.map((v,i) => v-from[i]), n = Math.hypot(...f), z = f.map(v => v/n), m = Math.hypot(z[0],z[2])
-  const x = [-z[2]/m,0,z[0]/m], y = [-z[1]*z[0]/m,m,-z[1]*z[2]/m]
-  return {x,y,z}
+export function axes({from, to, roll = 0}) {
+  const f = to.map((v,i) => v-from[i]), n = Math.hypot(...f), z = f.map(v => v/n), m = Math.max(1e-4,Math.hypot(z[0],z[2]))
+  const x = [-z[2]/m,0,z[0]/m], y = [-z[1]*z[0]/m,m,-z[1]*z[2]/m], c = Math.cos(roll), s = Math.sin(roll)
+  return {x:x.map((v,i) => v*c+y[i]*s), y:y.map((v,i) => v*c-x[i]*s), z}
 }
 
 /** 视角换算成焦距，单位是半个画面高。 */

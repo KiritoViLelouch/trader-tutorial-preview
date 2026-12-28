@@ -1,8 +1,9 @@
-// 首页的活背景。第一屏是天、海、浮空城和云各一层；往下滑时换成立体的城（city.js），镜头沿 voyage.js 的航线走。
+// 首页的活背景。第一屏是天、海、浮空城和云各一层；往下滑时镜头钻进迎面的云，出来换成立体的世界（world.js），沿 voyage.js 的航线走。
 // 没有 WebGL2，或系统要求减少动态时不启动，静态图照常显示。
 import {createCity} from './city.js'
-import {bars, lens, pose} from './voyage.js'
+import {bars, length, lens, pose, push, swap, white} from './voyage.js'
 import {createVista} from './vista.js'
+import {createWorld, sea} from './world.js'
 
 const common = `#version 300 es
 precision highp float;
@@ -19,32 +20,33 @@ in vec2 p; uniform vec4 box, spin; uniform float depth; out vec2 q;
 void main() { q = p; vec2 s = mix(box.xy, box.zw, p), e = (s - spin.yz) * vec2(spin.w, 1.); s += spin.x * vec2(-e.y / max(spin.w, .001), e.x); gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., depth, 1); }`
 
 const skyShader = common + `
-uniform sampler2D far, clear, open; uniform float part, veil, stars, low, sink, bare, rise, mist; uniform vec4 view; uniform vec2 strip, glow; uniform vec3 haze, foam, sun;
+uniform sampler2D far, clear; uniform float veil, stars, low, mist; uniform vec4 view; uniform vec3 foam;
 void main() {
-  // 整片天作为一块往下移，形状不变；只拉长靠近地平线的一段，星空就会被扯开
-  vec2 w = mix(view.xy, view.zw, q), s = w; if (w.y < H) s.y -= sink; float shine = 0.;
+  vec2 w = mix(view.xy, view.zw, q), s = w; float shine = 0.;
   if (w.y > H) { vec4 r = wave(w); s += r.xy * power; s.y = max(s.y, H + .0008); shine = r.z * smoothstep(0., .25, r.w); }
   vec3 c = texture(far, s, -.6).rgb;
   if (veil > 0.) {
     float y = w.y > H ? 2. * H - w.y : w.y;
     float n = N(vec2(w.x * .9 * aspect + t * .004, y * 1.9 - w.x * .5)).b;
-    c = mix(texture(clear, s, -.6).rgb, c, smoothstep(part * 1.5 - .5, part * 1.5, n));
+    c = mix(texture(clear, s, -.6).rgb, c, smoothstep(-.5, 0., n));
   }
-  // 离开水面以后，雪山都由立体的那一份来画，天空换成没有山的
-  if (bare > 0. && w.y < H) c = mix(c, texture(open, vec2(s.x, (s.y - strip.x) / (strip.y - strip.x)), -.6).rgb, bare * smoothstep(strip.x, strip.x + .02, s.y));
   float far0 = abs(w.y - H);
-  if (rise > 0.) c = mix(c, haze, rise * max(.72 * exp(-far0 / (w.y < H ? .030 : .012)), exp(-far0 / .0035)));
+  // 海越远越淡，到海平线和它正上方那一段天同色，水天之间没有一条线
+  vec3 edge = textureLod(far, vec2(w.x, H - .022), 5.).rgb; c = mix(c, edge, (w.y < H ? .62 : .86) * exp(-far0 / (w.y < H ? .008 : .020)));
   if (mist > 0.) { // 水天相接处的雾：慢慢飘，有厚有薄
     float n = N(vec2(w.x * aspect * .75 + t * .005, w.y * 2.3)).b * .62 + N(vec2(w.x * aspect * 1.9 - t * .008, w.y * 5.1 + .3)).r * .38;
-    c = mix(c, foam, mist * (w.y < H ? .62 : .46) * smoothstep(.12, .95, exp(-far0 / (w.y < H ? .085 : .060)) * (.35 + 1.3 * n)));
+    c = mix(c, foam, mist * .54 * smoothstep(.12, .95, exp(-far0 / (w.y < H ? .085 : .060)) * (.35 + 1.3 * n)));
     if (w.y < H) { float k = N(vec2(w.x * aspect * .38 + t * .003, w.y * 1.25 + .6)).b * .6 + N(vec2(w.x * aspect * .9 - t * .005, w.y * 2.7)).r * .4; c = mix(c, foam, mist * .66 * smoothstep(.34, .74, k + .16 * smoothstep(.22, .04, far0)) * smoothstep(.44, .08, far0)); }
   }
-  vec2 g = (w - glow) * vec2(aspect, 1.); c += sun * exp(-dot(g, g) * 13.);
   float l = dot(c, vec3(.3, .59, .11));
   c += mix(c, vec3(l), .45) * shine * .40 * power * smoothstep(.10, .55, l);
   if (stars > 0. && w.y < H) c *= 1. + stars * power * (1. - smoothstep(low * .75, low, w.y)) * smoothstep(.42, .85, l) * (N(w * vec2(aspect, 1.) * 9. + t * .05).r - .5);
   o = vec4(c, 1);
 }`
+
+const fogShader = common + `uniform vec3 high, low; uniform vec2 strong; uniform float amount; void main() {
+  float d = q.y - H, near0 = exp(-d * d / (d < 0. ? .075 : .030)), n = N(vec2(q.x * aspect * .42 + t * .010, q.y * .85)).b * .6 + N(vec2(q.x * aspect * 1.05 - t * .013, q.y * 2.1 + .4)).r * .4;
+  float a = mix(strong.x, strong.y, near0) * smoothstep(0., 1., amount * 1.6 - .6 * clamp(n * 2.6 - .80, 0., 1.)); o = vec4(mix(high, low, near0), 1) * a; }`
 
 export const shroud = `// 城身上的雾：越低越浓，厚薄不匀，慢慢飘。m 是城里的位置，第一屏的平面图和立体的城共用
 float shroud(vec2 m, float t, sampler2D s) {
@@ -73,15 +75,6 @@ void main() {
   o = c * k * alpha;
 }`
 
-// 立体的城在水里的倒影：先画进一张小图，再随波纹铺到水面上
-const mirrorShader = common + `
-uniform sampler2D tex; uniform vec4 view; uniform vec3 sea; uniform float amount;
-void main() {
-  vec2 w = mix(view.xy, view.zw, q); if (w.y < H + .0006) discard;
-  vec4 r = wave(w); vec2 u = q + r.xy * power * 1.15 / (view.zw - view.xy); u.y = max(u.y, (H - view.y) / (view.w - view.y));
-  vec4 c = texture(tex, vec2(u.x, 1. - u.y)); c.rgb = mix(c.rgb, sea * c.a, .30 + .25 * r.w); o = c * (1. - .35 * r.w) * amount * smoothstep(H + .0006, H + .010, w.y);
-}`
-
 // 天上的云：图块、画面位置、宽度、飘的速度。near 是离镜头近的云，跟着城的高低走，往下降时会从中间穿过去。
 const flocks = {
   phone: [
@@ -98,14 +91,6 @@ const flocks = {
 }
 // 第一屏贴着城身的薄云：在城图里的位置和宽度
 const wisps = [{s:4, u:.37, v:.300, w:.17}, {s:5, u:.70, v:.372, w:.21}, {s:7, u:.34, v:.470, w:.11}, {s:5, u:.27, v:.668, w:.24}, {s:4, u:.63, v:.592, w:.20}, {s:6, u:.52, v:.830, w:.70, o:.55}]
-// 航线上的云：方位角、离城轴多远、多高、多宽，从哪一段出现、到哪一段散尽。离镜头近的几朵会从身边升上去。
-const puffs = [
-  {s:5, a:-34, r:.60, y:.47, w:.30, p:[.09,.50]}, {s:7, a:16, r:.56, y:.60, w:.17, p:[.09,.47]}, {s:4, a:14, r:.72, y:.20, w:.36, p:[.10,.60]}, {s:5, a:-30, r:.74, y:.06, w:.34, p:[.12,.62]},
-  {s:0, a:-150, r:2.3, y:-.10, w:1.15, p:[.08,.58]}, {s:1, a:152, r:2.5, y:-.12, w:1.25, p:[.08,.60]}, {s:2, a:-118, r:2.0, y:-.14, w:.80, p:[.08,.60]}, {s:3, a:112, r:1.9, y:-.17, w:.85, p:[.08,.62]},
-  {s:3, a:-48, r:1.30, y:-.20, w:.62, p:[.13,.66], o:.95}, {s:0, a:34, r:1.36, y:-.17, w:.62, p:[.13,.66], o:.95}, {s:3, a:8, r:1.20, y:-.25, w:.58, p:[.26,.68], o:.9},
-  {s:5, a:-24, r:1.00, y:.34, w:.24, p:[.28,.62], o:.8}, {s:4, a:6, r:1.10, y:.12, w:.24, p:[.38,.66], o:.85}, {s:3, a:-26, r:1.02, y:-.17, w:.34, p:[.44,.74], o:.95}, {s:1, a:-38, r:1.10, y:-.22, w:.42, p:[.48,.76], o:.95}, {s:3, a:6, r:1.06, y:-.25, w:.36, p:[.50,.77], o:.95},
-  {s:0, a:176, r:5.5, y:-.16, w:2.3, p:[.56,.95]}, {s:1, a:-146, r:5.2, y:-.10, w:2.4, p:[.56,.95]}, {s:3, a:146, r:5.0, y:-.20, w:2.2, p:[.56,.95]}, {s:5, a:-38, r:.86, y:-.40, w:.36, p:[.62,.92], o:.8}, {s:4, a:22, r:.80, y:-.56, w:.32, p:[.66,.95], o:.8}
-]
 // 城图里最前面那根尖柱的位置，它单独成一层，近处经过时比城身快
 const post = [.43, .47792, .51208, .74208]
 // 正面图的镜头：焦距、城轴和镜头高度在图上的位置
@@ -113,16 +98,17 @@ const portrait = {focus:1259/1254, x:632/1254, y:666/1254}
 
 const ramp = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x) }
 /** 离开第一屏的程度，0 是原样，1 是已经飞起来。 */
-export const leaving = scroll => ramp(.02,.10,pose(scroll).part)
+export const leaving = scroll => ramp(.004,.05,scroll)
 const looks = {
-  day: {lit:[.97,.97,1], mid:[.79,.83,.94], shade:[.50,.57,.75], low:0, sea:[.20,.28,.42], air:[.51,.59,.78], cloud:.94, stars:0, glow:0, foam:[.845,.865,.955], haze:[.70,.75,.90], dark:[.07,.11,.19], shadow:.22, bright:1, snow:[.89,.90,1], rock:[.34,.40,.53], wood:[.21,.27,.32], cool:[.92,.95,1.07], wash:[.90,.925,1.05], calm:.74, ground:[.84,.88,.96], still:.72, mist:1, veil:.52, sun:[.15,.115,.10]},
-  dusk: {lit:[1,.80,.68], mid:[.93,.42,.52], shade:[.40,.17,.46], low:.34, sea:[.55,.16,.42], air:[.98,.52,.50], cloud:.92, stars:.5, glow:0, foam:[.86,.55,.62], haze:[1,.62,.48], dark:[.16,.05,.20], shadow:.18, bright:.95, snow:[1,.74,.66], rock:[.52,.25,.44], wood:[.30,.14,.30], cool:[.84,.76,1.04], wash:[1,1,1], calm:1, ground:[1,1,1], still:1, mist:.22, veil:.26},
-  night: {lit:[.50,.62,.92], mid:[.22,.31,.62], shade:[.06,.10,.28], low:.60, sea:[.03,.07,.22], air:[.10,.24,.52], cloud:.8, stars:.9, glow:1.1, foam:[.17,.24,.46], haze:[.12,.27,.52], dark:[.01,.02,.08], shadow:.20, bright:.7, snow:[.42,.54,.82], rock:[.10,.16,.34], wood:[.04,.09,.20], cool:[.88,.96,1.08], wash:[1,1,1], calm:1, ground:[1,1,1], still:1, mist:.20, veil:.24}
+  day: {lit:[.93,.965,.985], mid:[.67,.775,.86], shade:[.34,.46,.64], low:0, sea:[.07,.24,.42], air:[.38,.52,.68], cloud:.94, stars:0, glow:0, foam:[.70,.785,.835], haze:[.50,.645,.745], cool:[.90,.94,1.08], wash:[.86,.87,1.02], calm:.92, mist:1, deep:[.030,.150,.290], shallow:[.085,.300,.450], sun:[.55,.62,.56], fog:.12, white:[.87,.925,.97], dawn:[[.48,.48,.78],[.86,.88,.97],.34,.56], steel:[.95,.985,1.05,.66]},
+  dusk: {lit:[1,.80,.68], mid:[.93,.42,.52], shade:[.40,.17,.46], low:.34, sea:[.55,.16,.42], air:[.98,.52,.50], cloud:.92, stars:.5, glow:0, foam:[.86,.55,.62], haze:[1,.62,.48], cool:[.84,.76,1.04], wash:[1,1,1], calm:1, mist:.22, deep:[.20,.045,.20], shallow:[.46,.13,.32], sun:[.55,.42,.56], fog:.12, white:[.96,.68,.70], bank:{lit:[1,.88,.76], mid:[.98,.55,.56], shade:[.40,.17,.44]}, steel:[1,1,1,1]},
+  night: {lit:[.50,.62,.92], mid:[.22,.31,.62], shade:[.06,.10,.28], low:.60, sea:[.03,.07,.22], air:[.10,.24,.52], cloud:.8, stars:.9, glow:1.1, foam:[.17,.24,.46], haze:[.12,.27,.52], cool:[.88,.96,1.08], wash:[1,1,1], calm:1, mist:.20, deep:[.012,.030,.105], shallow:[.035,.085,.22], sun:[.35,.75,.45], fog:.12, white:[.24,.34,.60], bank:{lit:[.66,.78,1], mid:[.23,.33,.66], shade:[.040,.070,.215]}, steel:[1,1,1,1]}
 }
+for (const look of Object.values(looks)) { const n = Math.hypot(...look.sun); look.sun = look.sun.map(v => v/n) }
 // 天空图里海平线的高度，浮空城的中心、上沿和宽度
 export const stage = {
-  phone: {day:.6215, dusk:.6170, night:.6180, castle:[.633,.2600,.63], ratio:9/16, peak:.150, strip:[.42,.66]},
-  desktop: {day:.6600, dusk:.6620, night:.6560, castle:[.752,.1930,.300], ratio:3/2, peak:.202, strip:[.38,.70]}
+  phone: {day:.6215, dusk:.6170, night:.6180, castle:[.633,.2600,.63], ratio:9/16, wrap:[.29,.105,.36]},
+  desktop: {day:.6600, dusk:.6620, night:.6560, castle:[.752,.1930,.300], ratio:3/2, wrap:[.44,.105,.38]}
 }
 
 export function createScene(canvas, sheet) {
@@ -141,7 +127,7 @@ export function createScene(canvas, sheet) {
     for (let i = gl.getProgramParameter(id,gl.ACTIVE_UNIFORMS); i--;) { const {name} = gl.getActiveUniform(id,i); at[name] = gl.getUniformLocation(id,name) }
     return {id,at}
   }
-  const sky = program(skyShader), sprite = program(spriteShader), pool = program(mirrorShader)
+  const sky = program(skyShader), fog = program(fogShader), sprite = program(spriteShader)
   const flat = gl.createVertexArray()
   gl.bindVertexArray(flat)
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer())
@@ -183,23 +169,22 @@ export function createScene(canvas, sheet) {
     }
     return out
   }
-  const noise = texture(clouds(),true), city = createCity(gl,program,noise,sheet,shroud), vista = createVista(gl,program,noise,sheet,texture,flat)
+  const noise = texture(clouds(),true), city = createCity(gl,program,noise,sheet,shroud), world = createWorld(gl,program,noise,flat), vista = createVista(gl,program,noise,sheet,texture,flat)
   let set = null
 
-  const drop = old => { if (old) for (const key of ['far','clear','open','castle','cloud','pillar','plate','between','closer']) if (old[key]) gl.deleteTexture(old[key]); old?.views?.forEach(id => gl.deleteTexture(id)) }
+  const drop = old => { if (old) for (const key of ['far','clear','castle','cloud','pillar']) if (old[key]) gl.deleteTexture(old[key]); old?.views?.forEach(id => gl.deleteTexture(id)); if (old?.dome && old.dome !== old.far) gl.deleteTexture(old.dome) }
   /** 换天色：图片交上来以后一次换好，旧的随即释放。 */
   function load({name, wide, far, clear, castle, cloud, pillar}) {
     const old = set
     set = {name, wide, far:texture(far,gl.MIRRORED_REPEAT), clear:clear && texture(clear,gl.MIRRORED_REPEAT), castle:texture(castle), cloud:texture(cloud), pillar:texture(pillar)}
     drop(old)
   }
-  /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面、脚下的大地和各种材料的底色。 */
-  function deepen(name, {shape, land, views, plate, between, closer, open, tone}) {
+  /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面和各种材料的底色。 */
+  function deepen(name, {shape, views, tone, dome}) {
     if (set?.name !== name) return
     if (shape) city.shape(shape)
-    set.views = views.map(view => texture(view)); set.plate = texture(plate,gl.MIRRORED_REPEAT); set.between = texture(between,gl.MIRRORED_REPEAT); set.closer = texture(closer,gl.MIRRORED_REPEAT); set.open = texture(open,gl.MIRRORED_REPEAT); set.tone = tone; city.terrain(land)
+    set.views = views.map(view => texture(view)); set.tone = tone; set.dome = dome ? texture(dome,gl.MIRRORED_REPEAT) : set.far
   }
-
   function use(program, time, power, H, aspect) {
     gl.useProgram(program.id)
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D,noise)
@@ -209,50 +194,44 @@ export function createScene(canvas, sheet) {
 
   /** 画一帧。x、y、w、h 是整张天空图此刻在画面上的位置和大小，part 是往下滑的进度，力度 0 时静止。
    * rest 是停着看风景的程度：停在菜单时最大，城浮得明显；一往下滑就收回去。drift 是云走过的时间。
-   * close 是刚穿出云时离城有多近：1 时城撑满画面，退到 0 就是首页原来的取景。 */
-  function draw({x, y, w, h, width, height, part:scroll, time, power, rest = 0, drift = time, close = 0}) {
+   * close 是刚穿出云时离城有多近：1 时城撑满画面，退到 0 就是首页原来的取景。
+   * dawn 是开场的雾蓝色还剩多少：落到首页时是 1，慢慢散成这个天色本来的蓝。
+   * grain 和 steps 是云海的精细程度，显卡慢时调低。given 是指定的镜头，只有检查时用。 */
+  function draw({x, y, w, h, width, height, part, time, power, rest = 0, drift = time, close = 0, dawn = 0, grain = .5, steps = 72, given}) {
     if (!set) return
-    if (close > 0) ({x, y, w, h} = nearer({x, y, w, h, width, height},close))
-    const shot = pose(scroll,width/height), {part} = shot
-    const {name,wide} = set, place = stage[wide ? 'desktop' : 'phone'], H = place[name], look = looks[name], ratio = place.ratio
+    const {name} = set, look = looks[name], cloud = white(part)
+    if (warmed < 3 && part < .002 && deepened()) warm({width, height, time, power, look, grain, steps})
     gl.viewport(0,0,canvas.width,canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT)
-    // 第一屏里城的位置，换算成同一座立体城的镜头；离开第一屏以后，镜头慢慢对正
-    const [cx,cy,cw] = place.castle, hang = rest*(1-ramp(.004,.09,part)), sway = power*Math.sin(time*.21)*.0012
+    if (part*length >= swap && deepened()) film({width, height, part, time, power, look, grain, steps, given})
+    else {
+      const shove = push(part), near = close+shove*.70
+      first({...(near > 0 ? nearer({x, y, w, h, width, height},near) : {x, y, w, h}), width, height, time, power, rest:rest*(1-shove), drift, close:near, look})
+    }
+    // 迎面的那朵云：钻进去以前是首页那张画，钻出来就在云海上空
+    if (cloud > .002) vista.cover({width, height, time, name, amount:cloud, travel:part*length*.62, part:part*length > swap ? 1 : 0, tone:1, body:.55, foam:look.white, middle:[.5,.45]})
+    if (dawn > .002 && look.dawn) mist(dawn,(y+stage[set.wide ? 'desktop' : 'phone'][name]*h)/height,time,power,width/height,look.dawn)
+  }
+  /** 开场的薄雾：天顶偏紫，越靠近海平线越白，一团一团地散开，露出这个天色本来的蓝。line 是海平线在屏幕上的高度。 */
+  function mist(amount, line, time, power, wideness, [high,low,top,bottom]) {
+    use(fog,time,power,line,wideness); gl.uniform4f(fog.at.box,0,0,1,1); gl.uniform4f(fog.at.spin,0,0,0,1); gl.uniform1f(fog.at.depth,0)
+    gl.uniform1f(fog.at.amount,amount); gl.uniform3fv(fog.at.high,high); gl.uniform3fv(fog.at.low,low); gl.uniform2f(fog.at.strong,top,bottom)
+    gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+  }
+  /** 第一屏：天、海、平面的城和云。 */
+  function first({x, y, w, h, width, height, time, power, rest, drift, close, look}) {
+    const {name,wide} = set, place = stage[wide ? 'desktop' : 'phone'], H = place[name], ratio = place.ratio, [cx,cy,cw] = place.castle, sway = power*Math.sin(time*.21)*.0012
     // 塔底离水面很近，所以从原位往上浮，再落回原位，不往水里沉
-    const lift = power*((Math.sin(time*.62)*.0052+Math.sin(time*.27+1)*.0022)*(1-hang)-hang*(wide ? .0120 : .0185)*(1-.86*Math.sin(time*.88)-.14*Math.sin(time*.33+1))), lean = power*hang*(1-ramp(0,.014,part))*.0125*Math.sin(time*.47+.6)
-    const area = [cx-cw/2+sway,cy+lift,cx+cw/2+sway,cy+lift+cw*ratio], size0 = cw*w, left0 = x+area[0]*w, top0 = y+area[1]*h
-    const turn = ramp(.02,.125,part), mix = (a,b,k) => a+(b-a)*k
-    const focus0 = portrait.focus*size0, middle0 = [left0+portrait.x*size0,top0+portrait.y*size0], narrow = Math.min(1,Math.sqrt(width/height/.5625))
-    // 黑边收进来时取景跟着松一点，塔尖不会被切掉
-    const focus = Math.exp(mix(Math.log(focus0),Math.log(lens(shot.fov)*height/2*narrow*(1-.13*bars(scroll))),turn)), middle = [mix(middle0[0],width/2,turn),mix(middle0[1],height/2,turn)]
-    const cam = city.camera(shot,{focus, middle, width, height, sway:power*turn*(Math.sin(time*.17)*.9+Math.sin(time*.071)*.7), lift:power*turn*(1+rest*.8)*(Math.sin(time*.62)*.006+Math.sin(time*.27+1)*.003)})
-    // 天空跟着真正的海平线走，左右随镜头转动
-    const horizon = mix(y+H*h,middle[1]-focus*(shot.from[1]-shot.to[1])/Math.hypot(shot.from[0]-shot.to[0],shot.from[2]-shot.to[2]),turn)
-    const tall = Math.exp(mix(Math.log(h),Math.log(Math.max(height*(wide ? 1.42 : 1.50),width*1.18/ratio)),turn)), broad = tall*ratio
-    const pan = Math.atan2(shot.from[0]-shot.to[0],shot.from[2]-shot.to[2])*focus*.45, sx = mix(x+(w-broad)*.5*turn,(width-broad)/2+Math.max(-1,Math.min(1,pan/((broad-width)/2+1)))*(broad-width)/2,turn), sky0 = horizon-H*tall
-    const up = city.altitude(shot.up), deep = deepened()
-    // 天空跟着地平线走，但慢一些，像真的远处；快贴到水面时和地平线合在一起，画里的山正好接上立体的山
-    const base = mix(y+H*h,height/2+focus*.3998,turn), risen = Math.max(0,base-horizon)/height
-    const sink = deep ? place.peak*1.12*(1-Math.exp(-((risen/.30)**1.35))) : 0, sy = sky0, fog = look.mist*(1-.72*ramp(.60,.90,part))
+    const lift = power*((Math.sin(time*.62)*.0052+Math.sin(time*.27+1)*.0022)*(1-rest)-rest*(wide ? .0120 : .0185)*(1-.86*Math.sin(time*.88)-.14*Math.sin(time*.33+1))), lean = power*rest*.0125*Math.sin(time*.47+.6)
+    const area = [cx-cw/2+sway,cy+lift,cx+cw/2+sway,cy+lift+cw*ratio], size = cw*w, box = [x+area[0]*w,y+area[1]*h,x+area[0]*w+size,y+area[1]*h+size]
+    const middle = [box[0]+portrait.x*size,box[1]+portrait.y*size]
     use(sky,time,power,H,ratio)
-    gl.uniform1f(sky.at.depth,0); gl.uniform4f(sky.at.box,0,0,1,1)
-    const view = [-sx/broad,-sy/tall,(width-sx)/broad,(height-sy)/tall]
-    gl.uniform4f(sky.at.view,...view)
-    gl.uniform1f(sky.at.part,ramp(.12,.97,part)); gl.uniform1f(sky.at.veil,set.clear ? 1 : 0); gl.uniform1f(sky.at.stars,look.stars); gl.uniform1f(sky.at.low,look.low); gl.uniform1f(sky.at.sink,sink); gl.uniform1f(sky.at.bare,deep ? ramp(.015,.10,up) : 0); gl.uniform1f(sky.at.rise,deep ? ramp(.05,1.6,up) : 0); gl.uniform2fv(sky.at.strip,place.strip); gl.uniform1f(sky.at.mist,fog); gl.uniform3fv(sky.at.haze,look.haze); gl.uniform3fv(sky.at.foam,look.foam)
-    const light = city.locate(cam,0,.05,0), sunny = mix(1,.75,turn)
-    gl.uniform3fv(sky.at.sun,(look.sun || [0,0,0]).map(v => v*sunny)); gl.uniform2f(sky.at.glow,view[0]+(light ? light.x/width : .5)*(view[2]-view[0]),view[1]+(light ? light.y/height : .5)*(view[3]-view[1]))
+    gl.uniform1f(sky.at.depth,0); gl.uniform4f(sky.at.box,0,0,1,1); gl.uniform4f(sky.at.view,-x/w,-y/h,(width-x)/w,(height-y)/h)
+    gl.uniform1f(sky.at.veil,set.clear ? 1 : 0); gl.uniform1f(sky.at.stars,look.stars); gl.uniform1f(sky.at.low,look.low); gl.uniform1f(sky.at.mist,look.mist); gl.uniform3fv(sky.at.foam,look.foam)
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,set.far); gl.uniform1i(sky.at.far,1)
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,set.clear || set.far); gl.uniform1i(sky.at.clear,2)
-    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,set.open || set.far); gl.uniform1i(sky.at.open,3)
     gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
 
     const at = sprite.at
-    const dress = () => {
-      use(sprite,time,power,H,ratio); gl.bindVertexArray(flat)
-      gl.uniform1i(at.tex,1); gl.uniform1f(at.glow,look.glow); gl.uniform1f(at.depth,0); gl.uniform4f(at.spin,0,0,0,1); gl.activeTexture(gl.TEXTURE1)
-      for (const key of ['lit','mid','shade','sea','air','wash','foam']) gl.uniform3fv(at[key],look[key])
-      gl.uniform1f(at.calm,look.calm); gl.uniform1f(at.mist,fog); gl.uniform1f(at.solid,1)
-    }
     const quad = (area, box, src, water) => {
       if (box[2] < 0 || box[0] > width || box[3] < 0 || box[1] > height) return
       gl.uniform4f(at.box,box[0]/width,box[1]/height,box[2]/width,box[3]/height)
@@ -261,85 +240,55 @@ export function createScene(canvas, sheet) {
     }
     const many = () => { gl.bindTexture(gl.TEXTURE_2D,set.cloud); gl.uniform1f(at.cloud,1) }
     const paint = (c,water) => {
-      if (c.open >= 1 || c.alpha <= .004) return
-      gl.uniform1f(at.gone,c.open); gl.uniform1f(at.seed,c.seed); gl.uniform1f(at.alpha,c.alpha*look.cloud*(water ? .5 : 1))
+      if (c.alpha <= .004) return
+      gl.uniform1f(at.gone,0); gl.uniform1f(at.seed,c.seed); gl.uniform1f(at.alpha,c.alpha*look.cloud*(water ? .5 : 1))
       quad(c.area,c.box,c.src,water)
     }
-
-    // 第一屏的云、倒影和平面的城。开始往下滑时，它们随镜头推近、散开，换成立体的
-    const early = 1-ramp(.03,.115,part), first = 1-ramp(.026,.088,part), solo = 1-ramp(.012,.05,part), push = focus/focus0, fall = horizon-(y+H*h)
     const flip = a => [a[0],2*H-a[3],a[2],2*H-a[1]], onScreen = a => [x+a[0]*w,y+a[1]*h,x+a[2]*w,y+a[3]*h]
-    const flock = early <= 0 ? [] : flocks[wide ? 'desktop' : 'phone'].map((c,i) => {
+    const flock = flocks[wide ? 'desktop' : 'phone'].map((c,i) => {
       const [ax,ay,bx,by] = sheet[c.s], high = c.w*(by-ay)/(bx-ax)*sheet.ratio*ratio
-      const span = 1.25+c.w, home = ((c.x+c.w+.1+c.v*drift*power) % span + span) % span - c.w - .1, bob = power*hang*(c.near ? .0075 : .0030)*Math.sin(time*.52+i*2.3)
-      const spot = [home,c.y-high/2+bob,home+c.w,c.y+high/2+bob], on = onScreen(spot), k = c.near ? push**1.5*(1+1.5*close) : push*(1+.22*close), down = fall*(c.near ? -1.6 : .2)*(1-early)
-      return {near:c.near, area:spot, box:on.map((v,n) => n%2 ? middle[1]+(v-middle0[1])*k-down : middle[0]+(v-middle0[0])*k), open:(1-(c.near ? first : early))*.92, alpha:(c.o || 1)*Math.min(1,(c.near ? first : early)*2.2), seed:i*.137+.05, src:[ax,ay,bx,by]}
+      const span = 1.25+c.w, home = ((c.x+c.w+.1+c.v*drift*power) % span + span) % span - c.w - .1, bob = power*rest*(c.near ? .0075 : .0030)*Math.sin(time*.52+i*2.3)
+      const spot = [home,c.y-high/2+bob,home+c.w,c.y+high/2+bob], k = c.near ? 1+1.5*close : 1+.22*close
+      return {near:c.near, area:spot, box:onScreen(spot).map((v,n) => middle[n%2]+(v-middle[n%2])*k), alpha:c.o || 1, seed:i*.137+.05, src:[ax,ay,bx,by]}
     })
-    const size = focus/portrait.focus, box = [middle[0]-portrait.x*size,middle[1]-portrait.y*size,middle[0]+(1-portrait.x)*size,middle[1]+(1-portrait.y)*size]
     const tip = (b,k) => gl.uniform4f(at.spin,lean*k,(b[0]+b[2])/2/width,(b[1]+b[3])/2/height,width/height), level = () => gl.uniform4f(at.spin,0,0,0,1)
-    dress()
-    if (early > 0) {
-      many(); for (const c of flock) if (!c.near) paint({...c, area:flip(c.area), box:onScreen(flip(c.area)), alpha:c.alpha*early},true)
-      const [u0,v0,u1,v1] = post, deep = area[3]-area[1], bar = [area[0]+u0*cw,area[1]+v0*deep,area[0]+u1*cw,area[1]+v1*deep]
-      gl.uniform1f(at.cloud,0); gl.uniform1f(at.alpha,.86*solo)
-      if (solo > 0) { tip(onScreen(flip(area)),-1); gl.bindTexture(gl.TEXTURE_2D,set.castle); quad(flip(area),onScreen(flip(area)),[0,0,1,1],true); gl.bindTexture(gl.TEXTURE_2D,set.pillar); quad(flip(bar),onScreen(flip(bar)),[0,0,1,1],true); level() }
-      many(); for (const c of flock) if (!c.near) paint(c)
-    }
+    use(sprite,time,power,H,ratio); gl.bindVertexArray(flat)
+    gl.uniform1i(at.tex,1); gl.uniform1f(at.glow,look.glow); gl.uniform1f(at.depth,0); level(); gl.activeTexture(gl.TEXTURE1)
+    for (const key of ['lit','mid','shade','sea','air','wash','foam']) gl.uniform3fv(at[key],look[key])
+    gl.uniform1f(at.calm,look.calm); gl.uniform1f(at.mist,look.mist); gl.uniform1f(at.solid,1)
 
-    // 立体的城、云海，和绕着城的云
-    if (solo < 1 && deepened()) {
-      const ground = {view, H, rise:portrait.focus*cw*ratio, up, axis:cx, ratio}
-      city.drawGround(ground,set,look,flat,time,fog); city.drawLow(ground,part,set,look,time,power)
-      const pond = ramp(1.02,1.14,part)
-      if (pond > 0) reflect(cam,part,look,time,power,fog,{view, H, ratio, amount:pond})
-      city.drawCity(cam,part,set,look,time,power,1-ramp(.03,.12,part),fog)
-      city.drawClouds(cam,part,set,look,time,power)
-      dress(); many()
-      const middleAway = Math.hypot(...cam.from), round = puffs.map((c,i) => {
-        const a = (c.a+power*Math.sin(time*.021+i*2.1)*3)*Math.PI/180, [ax,ay,bx,by] = sheet[c.s], spot = city.locate(cam,Math.sin(a)*c.r,c.y+power*Math.sin(time*.1+i)*.006,Math.cos(a)*c.r)
-        if (!spot || part < c.p[0] || part > c.p[1]) return null
-        const wide = c.w*spot.size, high = wide*(by-ay)/(bx-ax)*sheet.ratio
-        return {away:spot.away, depth:spot.depth, area:[0,0,1,1], box:[spot.x-wide/2,spot.y-high/2,spot.x+wide/2,spot.y+high/2], open:ramp(c.p[0]+(c.p[1]-c.p[0])*.45,c.p[1],part), alpha:(c.o || 1)*ramp(c.p[0],c.p[0]+.05,part)*ramp(.10,.42,spot.away), seed:i*.193+.31, src:[ax,ay,bx,by]}
-      }).filter(Boolean).sort((a,b) => b.away-a.away)
-      gl.enable(gl.DEPTH_TEST); gl.depthMask(false)
-      for (const c of round) if (c.away > middleAway) { gl.uniform1f(at.depth,c.depth); paint(c) }
-      gl.depthMask(true); gl.disable(gl.DEPTH_TEST); gl.uniform1f(at.depth,0)
-      for (const c of round) if (c.away <= middleAway) paint(c)
-    }
-    if (solo > 0) {
-      dress(); tip(box,1); gl.uniform1f(at.cloud,0); gl.uniform1f(at.alpha,solo); gl.bindTexture(gl.TEXTURE_2D,set.castle); quad(area,box,[0,0,1,1],false)
-      const part2 = (u0,v0,u1,v1) => [box[0]+u0*size,box[1]+v0*size,box[0]+u1*size,box[1]+v1*size]
-      gl.bindTexture(gl.TEXTURE_2D,set.pillar); quad(area,part2(...post),[0,0,1,1],false)
-      many(); wisps.forEach((c,i) => {
-        const [ax,ay,bx,by] = sheet[c.s], high = c.w*(by-ay)/(bx-ax)*sheet.ratio, u = c.u+power*Math.sin(time*.05+i*1.9)*.05+power*hang*.035*Math.sin(time*.19+i*2.6)
-        paint({area, box:part2(u-c.w/2,c.v-high/2,u+c.w/2,c.v+high/2), open:0, alpha:(c.o || 1)*solo, seed:i*.211+.4, src:[ax,ay,bx,by]})
-      })
-    }
-    if (early > 0) { dress(); many(); for (const c of flock) if (c.near) paint(c) }
-    // 镜头前的薄雾：往下降时从身边升上去；穿过两层雾时浓一些，出来就看见下面的东西
-    if (shot.white > .01) vista.cover({width, height, time, name, amount:shot.white*(name === 'day' ? 1 : .72), travel:scroll*24, part:part > .68 ? 1 : 0, tone:1, foam:look.foam, middle:[.5,.45]})
-    if (deep && look.veil > 0) city.drawVeil({width, height, across:pan/height, y:shot.from[1], time, flat, look, amount:look.veil*ramp(.03,.12,part)*(1-.80*ramp(.70,.92,part))})
+    many(); for (const c of flock) if (!c.near) paint({...c, area:flip(c.area), box:onScreen(flip(c.area))},true)
+    const [u0,v0,u1,v1] = post, deep = area[3]-area[1], bar = [area[0]+u0*cw,area[1]+v0*deep,area[0]+u1*cw,area[1]+v1*deep]
+    gl.uniform1f(at.cloud,0); gl.uniform1f(at.alpha,.86)
+    tip(onScreen(flip(area)),-1); gl.bindTexture(gl.TEXTURE_2D,set.castle); quad(flip(area),onScreen(flip(area)),[0,0,1,1],true); gl.bindTexture(gl.TEXTURE_2D,set.pillar); quad(flip(bar),onScreen(flip(bar)),[0,0,1,1],true); level()
+    many(); for (const c of flock) if (!c.near) paint(c)
+    tip(box,1); gl.uniform1f(at.cloud,0); gl.uniform1f(at.alpha,1); gl.bindTexture(gl.TEXTURE_2D,set.castle); quad(area,box,[0,0,1,1],false)
+    const patch = (u0,v0,u1,v1) => [box[0]+u0*size,box[1]+v0*size,box[0]+u1*size,box[1]+v1*size]
+    gl.bindTexture(gl.TEXTURE_2D,set.pillar); quad(area,patch(...post),[0,0,1,1],false)
+    many(); wisps.forEach((c,i) => {
+      const [ax,ay,bx,by] = sheet[c.s], high = c.w*(by-ay)/(bx-ax)*sheet.ratio, u = c.u+power*Math.sin(time*.05+i*1.9)*.05+power*rest*.035*Math.sin(time*.19+i*2.6)
+      paint({area, box:patch(u-c.w/2,c.v-high/2,u+c.w/2,c.v+high/2), alpha:c.o || 1, seed:i*.211+.4, src:[ax,ay,bx,by]})
+    })
+    level(); for (const c of flock) if (c.near) paint(c)
   }
-  // 倒影那张小图，尺寸是画面的一半
-  let pane = null
-  function reflect(cam, part, look, time, power, fog, {view, H, ratio, amount}) {
-    const w = Math.max(1,canvas.width>>1), h = Math.max(1,canvas.height>>1)
-    if (!pane || pane.w !== w || pane.h !== h) {
-      if (pane) { gl.deleteTexture(pane.image); gl.deleteRenderbuffer(pane.depth); gl.deleteFramebuffer(pane.id) }
-      pane = {w, h, id:gl.createFramebuffer(), image:gl.createTexture(), depth:gl.createRenderbuffer()}
-      gl.bindTexture(gl.TEXTURE_2D,pane.image); gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null)
-      for (const [key,value] of [[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D,key,value)
-      gl.bindRenderbuffer(gl.RENDERBUFFER,pane.depth); gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,w,h)
-      gl.bindFramebuffer(gl.FRAMEBUFFER,pane.id); gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,pane.image,0); gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,pane.depth)
-    }
-    gl.bindFramebuffer(gl.FRAMEBUFFER,pane.id); gl.viewport(0,0,w,h); gl.clearColor(0,0,0,0); gl.depthMask(true); gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
-    city.drawCity(city.mirror(cam,cam.from[1]-.04),part,set,look,time,power,0,fog)
-    gl.bindFramebuffer(gl.FRAMEBUFFER,null); gl.viewport(0,0,canvas.width,canvas.height)
-    use(pool,time,power,H,ratio); const at = pool.at
-    gl.uniform1f(at.depth,0); gl.uniform4f(at.box,0,0,1,1); gl.uniform4f(at.spin,0,0,0,1); gl.uniform4f(at.view,...view); gl.uniform3fv(at.sea,look.sea); gl.uniform1f(at.amount,amount*.9)
-    gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,pane.image); gl.uniform1i(at.tex,1); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
+
+  /** 飞起来以后：同一台镜头看天、海、云海和城。 */
+  function film({width, height, part, time, power, look, grain, steps, given}) {
+    const shot = given || pose(part,width/height), place = stage[set.wide ? 'desktop' : 'phone'], [centre,start,span] = place.wrap
+    const cam = city.camera(shot,{focus:lens(shot.fov)*height/2*(1-.10*bars(part)), middle:[width/2,height/2], width, height, sway:power*(Math.sin(time*.17)*.7+Math.sin(time*.071)*.5), lift:power*(Math.sin(time*.62)*.006+Math.sin(time*.27+1)*.003)})
+    const mirrored = city.mirror(cam,sea)
+    world.draw({cam, mirrored, set, look, time, power, grain, steps, map:[centre-start*span,span,stage.desktop[set.name],span*1.5], sky:{cover:shot.cover, open:shot.open, mirror:ramp(.60,.72,part)},
+      drawCity:(kind,eye) => kind === 'depth' ? city.drawRange(eye) : city.drawCity(eye,part,set,look,time,power,0,look.fog)})
   }
-  const deepened = () => Boolean(set?.views && city.ready())
+  /** 显卡第一次用一种画法要停下来准备。趁停在首页时分三帧先各画一遍，马上又被首页盖住，看不见。 */
+  let warmed = 0
+  function warm(place) {
+    const part = warmed === 2 ? 1 : .5
+    gl.viewport(0,0,canvas.width,canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT)
+    film({...place, part, given:{...pose(part,place.width/place.height), cover:warmed === 1 ? 1 : 0, open:0}})
+    warmed++
+  }
+  const deepened = () => Boolean(set?.views && city.ready() && world.sow(8))
   // 以城为中心放大整张画，城放在画面正中偏上；退回去的时候湖和雪山从下面露出来
   function nearer({x, y, w, h, width, height}, close) {
     const place = stage[set.wide ? 'desktop' : 'phone'], [cx,cy,cw] = place.castle, mid = cy+cw*place.ratio*.5, big = 1+(set.wide ? 1.1 : .95)*close, px = x+cx*w, py = y+mid*h
