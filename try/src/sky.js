@@ -258,10 +258,11 @@ function shot() {
     const castle = wide.matches ? .755 : .633
     const centred = Math.min(1,Math.max(0,(innerWidth*(wide.matches ? .56 : .5) - castle*W)/Math.min(-1,innerWidth-W)))
     x += (centred-x)*across
-    body.style.setProperty('--leave',String(Math.min(1,screens/.5)))
+    body.style.setProperty('--leave',String(Math.min(1,screens/.2)))
+    body.style.setProperty('--lift',(-home.scrollTop).toFixed(1)+'px')
     const words = home.querySelector('.home-first')
-    words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.22)/.36)))
-    words.style.visibility = screens > .6 ? 'hidden' : ''
+    words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.14)/.28)))
+    words.style.visibility = screens > .44 ? 'hidden' : ''
     toTop.hidden = p < .60
     stars.style.opacity = String(1-leaving(p))
   } else { toTop.hidden = true; stars.style.opacity = '' }

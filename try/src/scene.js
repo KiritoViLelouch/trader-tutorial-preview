@@ -77,8 +77,8 @@ const puffs = [
   {s:5, a:-34, r:.60, y:.47, w:.30, p:[.09,.50]}, {s:7, a:16, r:.56, y:.60, w:.17, p:[.09,.47]}, {s:4, a:14, r:.72, y:.20, w:.36, p:[.10,.60]}, {s:5, a:-30, r:.74, y:.06, w:.34, p:[.12,.62]},
   {s:0, a:-150, r:2.3, y:-.10, w:1.15, p:[.08,.58]}, {s:1, a:152, r:2.5, y:-.12, w:1.25, p:[.08,.60]}, {s:2, a:-118, r:2.0, y:-.14, w:.80, p:[.08,.60]}, {s:3, a:112, r:1.9, y:-.17, w:.85, p:[.08,.62]},
   {s:3, a:-48, r:1.30, y:-.20, w:.62, p:[.13,.66], o:.95}, {s:0, a:34, r:1.36, y:-.17, w:.62, p:[.13,.66], o:.95}, {s:3, a:8, r:1.20, y:-.25, w:.58, p:[.26,.68], o:.9},
-  {s:5, a:-24, r:1.00, y:.34, w:.24, p:[.28,.62], o:.8}, {s:4, a:6, r:1.10, y:.12, w:.24, p:[.38,.66], o:.85}, {s:3, a:-26, r:1.02, y:-.17, w:.34, p:[.44,.74], o:.95}, {s:1, a:-38, r:1.10, y:-.36, w:.42, p:[.48,.80], o:.95}, {s:3, a:6, r:1.06, y:-.40, w:.36, p:[.50,.82], o:.95},
-  {s:0, a:176, r:5.5, y:-.9, w:2.3, p:[.56,.97]}, {s:1, a:-146, r:5.2, y:-1.0, w:2.4, p:[.56,.97]}, {s:3, a:146, r:5.0, y:-1.1, w:2.2, p:[.56,.98]}, {s:5, a:-38, r:.86, y:-.40, w:.36, p:[.62,.92], o:.8}, {s:4, a:22, r:.80, y:-.56, w:.32, p:[.66,.95], o:.8}
+  {s:5, a:-24, r:1.00, y:.34, w:.24, p:[.28,.62], o:.8}, {s:4, a:6, r:1.10, y:.12, w:.24, p:[.38,.66], o:.85}, {s:3, a:-26, r:1.02, y:-.17, w:.34, p:[.44,.74], o:.95}, {s:1, a:-38, r:1.10, y:-.22, w:.42, p:[.48,.76], o:.95}, {s:3, a:6, r:1.06, y:-.25, w:.36, p:[.50,.77], o:.95},
+  {s:0, a:176, r:5.5, y:-.16, w:2.3, p:[.56,.95]}, {s:1, a:-146, r:5.2, y:-.10, w:2.4, p:[.56,.95]}, {s:3, a:146, r:5.0, y:-.20, w:2.2, p:[.56,.95]}, {s:5, a:-38, r:.86, y:-.40, w:.36, p:[.62,.92], o:.8}, {s:4, a:22, r:.80, y:-.56, w:.32, p:[.66,.95], o:.8}
 ]
 // 城图里最前面那根尖柱的位置，它单独成一层，近处经过时比城身快
 const post = [.43, .47792, .51208, .74208]
@@ -89,9 +89,9 @@ const ramp = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3
 /** 离开第一屏的程度，0 是原样，1 是已经飞起来。 */
 export const leaving = part => ramp(.02,.10,part)
 const looks = {
-  day: {lit:[1,1,1], mid:[.82,.90,1], shade:[.58,.76,.97], low:0, sea:[.16,.66,.93], air:[.62,.86,1], cloud:1, stars:0, glow:0, foam:[.90,.95,1], haze:[.80,.91,1], dark:[.03,.14,.24], shadow:.32, bright:1},
-  dusk: {lit:[1,.80,.68], mid:[.93,.42,.52], shade:[.40,.17,.46], low:.34, sea:[.55,.16,.42], air:[.98,.52,.50], cloud:.92, stars:.5, glow:0, foam:[.86,.55,.62], haze:[1,.62,.48], dark:[.16,.05,.20], shadow:.32, bright:.95},
-  night: {lit:[.50,.62,.92], mid:[.22,.31,.62], shade:[.06,.10,.28], low:.60, sea:[.03,.07,.22], air:[.10,.24,.52], cloud:.8, stars:.9, glow:1.1, foam:[.17,.24,.46], haze:[.12,.27,.52], dark:[.01,.02,.08], shadow:.36, bright:.7}
+  day: {lit:[1,1,1], mid:[.82,.90,1], shade:[.58,.76,.97], low:0, sea:[.16,.66,.93], air:[.62,.86,1], cloud:1, stars:0, glow:0, foam:[.90,.95,1], haze:[.80,.91,1], dark:[.03,.14,.24], shadow:.17, bright:1, snow:[.94,.98,1], rock:[.36,.52,.74], wood:[.20,.44,.46], cool:[.96,.99,1.05]},
+  dusk: {lit:[1,.80,.68], mid:[.93,.42,.52], shade:[.40,.17,.46], low:.34, sea:[.55,.16,.42], air:[.98,.52,.50], cloud:.92, stars:.5, glow:0, foam:[.86,.55,.62], haze:[1,.62,.48], dark:[.16,.05,.20], shadow:.18, bright:.95, snow:[1,.74,.66], rock:[.52,.25,.44], wood:[.30,.14,.30], cool:[.84,.76,1.04]},
+  night: {lit:[.50,.62,.92], mid:[.22,.31,.62], shade:[.06,.10,.28], low:.60, sea:[.03,.07,.22], air:[.10,.24,.52], cloud:.8, stars:.9, glow:1.1, foam:[.17,.24,.46], haze:[.12,.27,.52], dark:[.01,.02,.08], shadow:.20, bright:.7, snow:[.42,.54,.82], rock:[.10,.16,.34], wood:[.04,.09,.20], cool:[.88,.96,1.08]}
 }
 // 天空图里海平线的高度，浮空城的中心、上沿和宽度
 export const stage = {
@@ -227,13 +227,13 @@ export function createScene(canvas, sheet) {
     }
 
     // 第一屏的云、倒影和平面的城。开始往下滑时，它们随镜头推近、散开，换成立体的
-    const early = 1-ramp(.03,.115,part), solo = 1-ramp(.012,.05,part), push = focus/focus0, fall = horizon-(y+H*h)
+    const early = 1-ramp(.03,.115,part), first = 1-ramp(.026,.088,part), solo = 1-ramp(.012,.05,part), push = focus/focus0, fall = horizon-(y+H*h)
     const flip = a => [a[0],2*H-a[3],a[2],2*H-a[1]], onScreen = a => [x+a[0]*w,y+a[1]*h,x+a[2]*w,y+a[3]*h]
     const flock = early <= 0 ? [] : flocks[wide ? 'desktop' : 'phone'].map((c,i) => {
       const [ax,ay,bx,by] = sheet[c.s], high = c.w*(by-ay)/(bx-ax)*sheet.ratio*ratio
       const span = 1.25+c.w, home = ((c.x+c.w+.1+c.v*time*power) % span + span) % span - c.w - .1
       const spot = [home,c.y-high/2,home+c.w,c.y+high/2], on = onScreen(spot), k = c.near ? push**1.5 : push, down = fall*(c.near ? -1.6 : .2)*(1-early)
-      return {near:c.near, area:spot, box:on.map((v,n) => n%2 ? middle[1]+(v-middle0[1])*k-down : middle[0]+(v-middle0[0])*k), open:(1-early)*.92, alpha:(c.o || 1)*Math.min(1,early*2.2), seed:i*.137+.05, src:[ax,ay,bx,by]}
+      return {near:c.near, area:spot, box:on.map((v,n) => n%2 ? middle[1]+(v-middle0[1])*k-down : middle[0]+(v-middle0[0])*k), open:(1-(c.near ? first : early))*.92, alpha:(c.o || 1)*Math.min(1,(c.near ? first : early)*2.2), seed:i*.137+.05, src:[ax,ay,bx,by]}
     })
     const size = focus/portrait.focus, box = [middle[0]-portrait.x*size,middle[1]-portrait.y*size,middle[0]+(1-portrait.x)*size,middle[1]+(1-portrait.y)*size]
     dress()
