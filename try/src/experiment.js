@@ -1,5 +1,6 @@
 import {el,button,keepInView} from './dom.js'
 import {feedback} from './tasks.js'
+import {tint,verdict} from './alert.js'
 import {numericInput,signedEntry,tone} from './widgets.js'
 import {artAction,artChoices,live} from './stock-art.js'
 
@@ -47,12 +48,20 @@ export function missingNumber(task, state, save) {
   input.oninput = () => {
     state.draft = input.value
     state.reply = reply.textContent = ''
+    judge(null)
     save()
   }
+  function judge(mark,fresh=false) {
+    const ok = !mark || mark.missing ? null : mark.ok
+    verdict(reply,ok,fresh)
+    tint(form,ok)
+  }
+  if (state.reply) judge(feedback(task,state.draft ?? ''))
   form.onsubmit = event => {
     event.preventDefault()
     const mark = feedback(task,input.value)
     state.reply = reply.textContent = mark.text
+    judge(mark,true)
     if (mark.missing) input.focus()
     keepInView(reply)
     save()

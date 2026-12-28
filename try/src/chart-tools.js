@@ -60,9 +60,12 @@ export function foldAnswered(intro,guess,lab,record,task,save) {
     toggle.setAttribute('aria-expanded',String(show))
     const i=Number(record.guess)
     const text=i===task.answer?'✓ ':'✗ '
+    toggle.dataset.verdict=show?'':i===task.answer?'yes':'no'
     toggle.textContent=show?'收起开头猜题':text+'你选了“'+task.options[i]+'” · 展开改选'
     guess.hidden=!show
     if (scene instanceof HTMLElement) scene.hidden=!show
+    const lead=intro.querySelector('p.lead')
+    if (lead instanceof HTMLElement) lead.hidden=!show
   }
   if (record.tried && record.guess!=null) update(!!record.guessOpen)
   return () => {

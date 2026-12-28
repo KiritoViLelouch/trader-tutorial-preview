@@ -220,6 +220,43 @@ const weekSources = {
     {label:'Chang 与 An（2019）· 第 146 至 148 页表 1 及组合检验',url:'https://www.scienpress.com/Upload/JAFB%2fVol%209_5_8.pdf'}],
 }
 
+const patternsSources = {
+  1:[{label:'StockCharts · 蜡烛图的部件、位置与合并',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'},
+    {label:'StockCharts · 乌云线的形状',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/candlestick-bearish-reversal-patterns'},
+    {label:'百度百科 · 挽袖线的形态类型',url:'https://baike.baidu.com/item/挽袖线'}],
+  2:[{label:'StockCharts · 蜡烛图的部件、位置与合并',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'},
+    {label:'切入线 · 形态特征',url:'https://www.baike.com/wiki/切入线'}],
+  3:[{label:'StockCharts · 缺口与缺口分析',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/gaps-and-gap-analysis'},
+    {label:'上交所 · 交易规则 3.3.11',url:shanghai.url}],
+  4:[{label:'StockCharts · 缺口与缺口分析',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/gaps-and-gap-analysis'}],
+  5:[{label:'上交所 · 交易规则 3.3.11、3.3.13、3.3.17',url:shanghai.url}],
+}
+
+const tradesSources = {
+  1:[{label:'成交量怎样数股数',url:'https://www.investopedia.com/terms/v/volume.asp'},
+    {label:'上交所交易规则附件 1 · 5.2.2',url:shanghai.url}],
+  2:[{label:'上交所交易规则附件 1 · 5.2.2',url:shanghai.url},
+    {label:'StockCharts · 按成交量算均价',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/volume-weighted-average-price-vwap'}],
+  3:[{label:'上交所交易规则附件 1 · 3.3.13、3.5.1、5.2.2',url:shanghai.url}],
+  4:[{label:'成交量怎样数股数',url:'https://www.investopedia.com/terms/v/volume.asp'}],
+  5:[{label:'章惠，2025 · 低位放量研究，3.2、4、5 节',url:'https://pdf.hanspub.org/orf_1702285.pdf'}],
+}
+
+const averagesSources = {
+  1:[{label:'StockCharts · 简单移动平均与交叉',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'}],
+  2:[{label:'StockCharts · 简单移动平均与交叉',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'}],
+  3:[{label:'OANDA 日文图解 · 经纪商有招揽交易利益，仅核位置名称，不推荐开户或操作',url:'https://www.oanda.jp/lab-education/technical_analysis/moving_average/granville/'},
+    {label:'上交所交易规则附件 1 · 3.1.4、3.1.5、3.3.8',url:shanghai.url}],
+  4:[{label:'OANDA 日文图解 · 经纪商有招揽交易利益，仅核位置名称，不推荐开户或操作',url:'https://www.oanda.jp/lab-education/technical_analysis/moving_average/granville/'},
+    {label:'上交所交易规则附件 1 · 3.1.4、3.1.5、3.3.8',url:shanghai.url}],
+  5:[{label:'上交所交易规则附件 1 · 3.1.4、3.1.5、3.3.8',url:shanghai.url},
+    {label:'Zhu 等，2015 · 综合指数，计入费用后的检验',url:'https://arxiv.org/pdf/1504.04254'},
+    {label:'Lam、Dong 与 Yu，2019 · 分组研究，表 4',url:'https://www.econstor.eu/bitstream/10419/257024/1/economies-07-00092-v2.pdf'}],
+  6:[{label:'StockCharts · 简单移动平均与交叉',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'},
+    {label:'Zhu 等，2015 · 综合指数，计入费用后的检验',url:'https://arxiv.org/pdf/1504.04254'},
+    {label:'Lam、Dong 与 Yu，2019 · 分组研究，表 4',url:'https://www.econstor.eu/bitstream/10419/257024/1/economies-07-00092-v2.pdf'}],
+}
+
 const watchSources = {
   1:[{label:'上交所 · 交易规则 5.2.1、11.5 第六至八项、4.1.1 至 2',url:shanghai.url}],
   2:[{label:'上交所 · 交易规则 3.2.9 至 10、3.3.1、3.5.5',url:shanghai.url}],
@@ -278,6 +315,9 @@ export function sourceList(id,part) {
   if (id === 'A7') return intradaySources[part] ?? []
   if (id === 'A8') return watchSources[part] ?? []
   if (id === 'A9') return weekSources[part] ?? []
+  if (id === 'A10') return patternsSources[part] ?? []
+  if (id === 'A11') return tradesSources[part] ?? []
+  if (id === 'A12') return averagesSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [

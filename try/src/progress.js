@@ -86,6 +86,21 @@ export function stageReview(db,id) {
   /** @type {Record<string,import('./story-end.js').Review>} */
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
   const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
+  if (id==='A12') {
+    // 甲组给足户的小亏与打平，再加两张分别缺股、缺钱的余额单。
+    const required=['0/0/1/0/0/1','0/1/1/0/0/1','0/1/1/1/0/1','1/0/1/1/0/1']
+    return {label:chapter.task,passed:required.every(key=>routes.includes(key))}
+  }
+  if (id==='A11') {
+    // 乙组要保留上午便签，同刻比较，再核收盘。先错比全天的可在原处改正。
+    return {label:chapter.task,passed:routes.some(route=>/^1\/0\/0\/[01]\/1$/.test(route))}
+  }
+  if (id==='A10') {
+    // 合并过就得拆回。乙组可以单独选择保留两根，核到第三天。
+    const split=routes.some(route=>/^[01]\/0\/0\/1\/[01]\/[01]$/.test(route))
+    const third=routes.some(route=>/^1\/(?:0\/0|1)\/1\/[01]\/1$/.test(route))
+    return {label:chapter.task,passed:split && third}
+  }
   if (id==='A9') {
     // 乙组，周收低于周开，月末周一却是长下影阳线。只核标题和比较起点。
     const tickets=routes.filter(route=>/^[01]\/[01]\/[01]\/[01]\/[01]$/.test(route))

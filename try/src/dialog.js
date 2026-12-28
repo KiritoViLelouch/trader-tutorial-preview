@@ -9,7 +9,9 @@ function overlay(kind, title) {
   heading.id = 'pop-title'
   heading.tabIndex = -1
   heading.autofocus = true
-  heading.append(title,el('span','en',kind === 'settlement' ? ' RESULT' : ' TRADE'))
+  const tag = {settlement:' RESULT',trade:' TRADE',alert:'Alert'}[kind]
+  if (kind === 'alert') heading.append(el('span','en',tag),title)
+  else heading.append(title,el('span','en',tag))
   dialog.setAttribute('aria-labelledby',heading.id)
   dialog.append(box)
   function dismiss() {
@@ -29,6 +31,31 @@ function overlay(kind, title) {
     window.addEventListener('hashchange',dismiss)
   }
   return {box,heading,show,dismiss}
+}
+
+/** 全站要确定的地方都用这一对。蓝圆圈是确定，红叉是取消。
+ * @param {string} accept @param {()=>void} apply @param {string} refuse @param {()=>void} leave */
+export function decide(accept,apply,refuse,leave) {
+  const actions = el('div','order-actions')
+  const yes = button('',apply,'place-order')
+  const no = button('',leave,'skip-order')
+  yes.append(el('i'),accept)
+  no.append(el('i'),refuse)
+  actions.append(yes,no)
+  return actions
+}
+
+/** 做了就收不回来的事先问一句。关掉窗口等于取消。
+ * @param {{title:string,text:string,accept:string,refuse?:string}} question @param {()=>void} apply */
+export function ask({title,text,accept,refuse = '取消'},apply) {
+  const {box,heading,show,dismiss} = overlay('alert',title)
+  const card = el('section','al')
+  card.append(heading,el('p','al-text',text),decide(accept,() => {
+    dismiss()
+    apply()
+  },refuse,dismiss))
+  box.append(card)
+  show()
 }
 
 function stat(label,value,large = true) {
@@ -127,16 +154,11 @@ export function confirmTrade(order, apply, context = 'lesson') {
   digits.setAttribute('aria-hidden','true')
   String(count).padStart(4,'0').split('').forEach(d => digits.append(el('span','u',d)))
   const info = el('p','order-note','模拟数据 · ' + (description ?? '本次按题目给定的数量计算。'))
-  const actions = el('div','order-actions')
-  const yes = button('',() => {
+  const actions = decide(verb,() => {
     dismiss()
     apply()
     exercise?.dispatchEvent(new Event('tradeconfirmed'))
-  },'place-order')
-  const no = button('',dismiss,'skip-order')
-  yes.append(el('i'),verb)
-  no.append(el('i'),'先不下单')
-  actions.append(yes,no)
+  },'先不下单',dismiss)
   card.append(heading,flow,table,label,digits,info,actions)
   box.append(card)
   show()

@@ -1,3 +1,4 @@
+import {plate} from './alert.js'
 import {whole} from './numbers.js'
 import {confirmTrade} from './dialog.js'
 import {button, el, keepInView} from './dom.js'
@@ -352,10 +353,12 @@ function rights(state, save) {
       const value = responses[index]
       group.sync(value === 0 || value === 1 ? 1 - value : -1)
       feedback.textContent = ''
+      plate(feedback,null)
       if (value !== 0 && value !== 1) continue
       answered++
       if (value === answer) right++
       feedback.textContent = (value === answer ? '✓ ' : '✗ ') + explanation
+      plate(feedback,value === answer)
     }
     side.node.hidden = answered < claims.length
     total.textContent = answered ? '答对 ' + right + ' 件，已判断 ' + answered + ' / 4 件' : ''

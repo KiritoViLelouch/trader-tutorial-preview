@@ -8,7 +8,7 @@ import {bodyEdges} from './candle-math.js'
 /** @typedef {'upper'|'body'|'lower'|'volume'|'open'|'close'|'high'|'low'} Part */
 /** @typedef {'open'|'high'|'low'|'close'|'volume'|'change'} Reading */
 /** @typedef {{price:number,label?:string,from?:number,to?:number}} Baseline */
-/** @typedef {{label:string,values:readonly (number|null)[]}} Line */
+/** @typedef {{label:string,values:readonly (number|null)[],style?:number}} Line */
 /** @typedef {{
  * bars:readonly (Bar|null)[], selected?:number|null, unit?:Unit,title?:string,note?:string,
  * alt?:string, part?:Part, reads?:readonly Reading[], volume?:boolean, compareTo?:'previous'|'open',
@@ -16,9 +16,12 @@ import {bodyEdges} from './candle-math.js'
  * baseline?:Baseline, baselines?:readonly Baseline[], divider?:{after:number,label?:string},
  * connector?:{from:number,to?:number,price:number,label?:string},
  * fold?:{from:number,to:number,label?:string},
- * gap?:{left:number,right:number,lower:number,upper:number,label?:string},
+ * band?:{from:number,to:number,low:number,high:number},
+ * pins?:readonly {index:number,price:number}[],
+ * emphasis?:readonly number[], volumeThreshold?:{amount:number,label:string,ceiling?:number},
+ * gap?:{left:number,right:number,lower:number,upper:number,label?:string,reverse?:boolean},
  * measure?:{index?:number,from:number,to:number,label?:string},
- * hideWicks?:readonly number[], showBars?:boolean, lines?:readonly Line[]
+ * hideWicks?:readonly number[], showBars?:boolean, lines?:readonly Line[], points?:readonly number[]
  * }} ChartView */
 /** @typedef {{bar:Bar|null,index:number,x:number,width:number,merged:boolean}} Column */
 /** @typedef {{columns:Column[],width:number,coverStart:number,coverWidth:number,main:number}} Layout */
@@ -133,6 +136,7 @@ function candleMark(column, view, selected, yOf) {
   node.style.inlineSize = column.width + '%'
   node.toggleAttribute('data-selected',selected)
   node.toggleAttribute('data-merged',column.merged)
+  node.toggleAttribute('data-match',!!view.emphasis?.includes(column.index))
   const bar = column.bar
   if (!bar || view.showBars === false) return node
   const comparison = dailyMovement(column, view)
@@ -150,7 +154,7 @@ function candleMark(column, view, selected, yOf) {
     if (!isBody && hiddenWicks) continue
     const mark = el('span', isBody ? 'market-body' : 'market-wick')
     mark.dataset.part = part.name
-    mark.toggleAttribute('data-lit', selected && view.part === part.name)
+    mark.toggleAttribute('data-lit', selected && view.part === part.name && (isBody || part.top!==part.bottom))
     if (isBody) mark.dataset.shape = bar.close > bar.open ? 'hollow' : bar.close < bar.open ? 'solid' : 'flat'
     atHeight(mark,yOf(part.top),yOf(part.bottom)-yOf(part.top))
     node.append(mark)
@@ -168,7 +172,14 @@ function candleMark(column, view, selected, yOf) {
  * @param {HTMLElement} band @param {Layout} layout @param {ChartView} view @param {Column|undefined} selected
  */
 function volumeMarks(band, layout, view, selected) {
-  const maximum = Math.max(1, ...layout.columns.map(column => column.bar?.volume ?? 0))
+  const threshold=view.volumeThreshold
+  const maximum = Math.max(1, threshold?.amount ?? 0, threshold?.ceiling ?? 0,
+    ...layout.columns.map(column => column.bar?.volume ?? 0))
+  if (threshold) {
+    const line=el('span','market-threshold')
+    line.style.insetBlockEnd=threshold.amount/maximum*90+'%'
+    band.append(line)
+  }
   for (const column of layout.columns) {
     const count = column.bar?.volume
     if (count == null) continue
@@ -177,6 +188,7 @@ function volumeMarks(band, layout, view, selected) {
     holder.style.inlineSize = column.width + '%'
     holder.toggleAttribute('data-selected',column === selected)
     holder.toggleAttribute('data-merged',column.merged)
+    holder.toggleAttribute('data-match',!!view.emphasis?.includes(column.index))
     const movement = dailyMovement(column,view)
     holder.dataset.tone = movement == null ? '' : tone(movement)
     const mark = el('span','market-volume-bar')
@@ -212,6 +224,21 @@ function coordinates(layout) {
  * @param {SVGSVGElement} bottom @param {SVGSVGElement} top @param {(value:number)=>number} yOf */
 function annotations(view,layout,selected,bottom,top,yOf) {
   const center = coordinates(layout)
+  if (view.band) {
+    const {from,to,low,high}=view.band
+    const x1=center(from)
+    const x2=center(to)
+    if (x1!==undefined && x2!==undefined) {
+      bottom.append(svg('rect',{class:'market-fold',x:x1-layout.width*.36,y:yOf(high),
+        width:x2-x1+layout.width*.72,height:Math.max(1,yOf(low)-yOf(high))}))
+    }
+  }
+  for (const point of view.pins??[]) {
+    const x=center(point.index)
+    if (x===undefined) continue
+    const y=yOf(point.price)
+    ruleLine(top,'market-gap-mark',x-2.5,y,x+2.5,y)
+  }
   if (view.fold) {
     const {from,to} = view.fold
     const x1 = center(from)
@@ -258,8 +285,8 @@ function annotations(view,layout,selected,bottom,top,yOf) {
       const mid = (start+end)/2
       const floor = yOf(lower)
       const ceiling = yOf(upper)
-      ruleLine(bottom,'market-gap-leader',x1,floor,mid,floor)
-      ruleLine(bottom,'market-gap-leader',x2,ceiling,mid,ceiling)
+      ruleLine(bottom,'market-gap-leader',view.gap.reverse?x2:x1,floor,mid,floor)
+      ruleLine(bottom,'market-gap-leader',view.gap.reverse?x1:x2,ceiling,mid,ceiling)
       ruleLine(top,'market-gap-mark',mid,floor,mid,ceiling)
       ruleLine(top,'market-gap-mark',mid-edge,floor,mid+edge,floor)
       if (floor !== ceiling) ruleLine(top,'market-gap-mark',mid-edge,ceiling,mid+edge,ceiling)
@@ -284,6 +311,7 @@ function annotations(view,layout,selected,bottom,top,yOf) {
 function drawLines(view,layout,layer,yOf) {
   for (const [level,line] of (view.lines ?? []).entries()) {
     const segments = []
+    const points=[]
     let ink = false
     for (const column of layout.columns) {
       if (column.merged) continue
@@ -293,11 +321,16 @@ function drawLines(view,layout,layer,yOf) {
         continue
       }
       segments.push((ink ? 'L' : 'M')+column.x+' '+yOf(value))
+      if (view.points?.includes(column.index)) points.push('M'+column.x+' '+yOf(value)+'h.01')
       if (!ink) segments.push('l0.01 0')
       ink = true
     }
     if (segments.length)
-      layer.append(svg('path',{class:'market-average','data-series':level,d:segments.join(' ')}))
+      layer.append(svg('path',{class:'market-average','data-series':line.style??level,d:segments.join(' ')}))
+    if (points.length) {
+      layer.append(svg('path',{class:'market-average-halo',d:points.join(' ')}),
+        svg('path',{class:'market-average-point','data-series':line.style??level,d:points.join(' ')}))
+    }
   }
 }
 
@@ -319,12 +352,13 @@ function dates(layout, selected) {
   const placed = []
   for (const column of candidates) {
     if (!column?.bar) continue
-    if (placed.some(x=>Math.abs(x-column.x)<17)) continue
+    const center=Math.max(8,Math.min(92,column.x))
+    if (placed.some(x=>Math.abs(x-center)<17)) continue
     const label = el('span','market-date',column.bar.label)
     label.toggleAttribute('data-selected',column===selected)
-    atX(label,Math.max(8,Math.min(92,column.x)))
+    atX(label,center)
     band.append(label)
-    placed.push(column.x)
+    placed.push(center)
   }
   return band
 }
@@ -480,7 +514,7 @@ function render(view,sketch,onPick) {
   const linked = view.connector && x(view.connector.from) !== undefined &&
     x(view.connector.to ?? view.bars.length) !== undefined ? view.connector.label : ''
   const labels = [...new Set([
-    foldLabel, view.divider?.label, linked, gapLabel,
+    foldLabel, view.divider?.label, linked, gapLabel, view.volumeThreshold?.label,
     view.measure?.label, view.baseline?.label, ...(view.baselines ?? []).map(rule=>rule.label)
   ].filter(Boolean))]
   const lines = view.lines ?? []
@@ -489,7 +523,7 @@ function render(view,sketch,onPick) {
     for (const label of labels) labelsRow.append(el('span','market-annotation',label))
     for (const [index,line] of lines.entries()) {
       const legend = el('span','market-line-label',line.label)
-      legend.dataset.series = String(index)
+      legend.dataset.series = String(line.style??index)
       labelsRow.append(legend)
     }
     node.append(labelsRow)

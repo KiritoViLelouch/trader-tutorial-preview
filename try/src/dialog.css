@@ -40,19 +40,40 @@
   background: linear-gradient(var(--mid),var(--win) 35% 65%,var(--mid));
 }
 .order-note { color: var(--g1); font-size: 14px; line-height: 1.45; text-align: center; padding: 10px 9px 12px; }
+/* 蓝圆圈是确定，红叉是取消。实心圆盘，外面隔一道白再套一圈。 */
 .order-actions { display: flex; justify-content: space-around; border-top: 1px solid var(--ln); padding: 5px 10px 10px; }
 .order-actions button {
   display: flex; flex-direction: column; gap: 5px; align-items: center; min-width: 104px;
   line-height: 1.3; font-size: 15px; font-weight: 700;
 }
-.order-actions i { display: grid; place-items: center; width: 46px; height: 46px; border: 2px solid var(--confirm); border-radius: 50%; background: var(--win); }
-.place-order i::after { content: ''; width: 26px; height: 26px; border-radius: 50%; border: 5px solid var(--confirm); }
-.skip-order i { border-color: var(--cancel); }
-.skip-order i::after {
-  content: ''; width: 22px; height: 22px; transform: rotate(45deg);
-  background: linear-gradient(var(--cancel),var(--cancel)) center/100% 5px no-repeat,
-    linear-gradient(var(--cancel),var(--cancel)) center/5px 100% no-repeat;
+.order-actions i {
+  display: grid; place-items: center; inline-size: 48px; block-size: 48px;
+  border: 2.5px solid var(--choose); border-radius: 50%;
+  background: radial-gradient(circle,var(--choose) 0 64%,var(--white) 67%);
+  box-shadow: 0 2px 6px var(--glass);
 }
+.place-order i::after {
+  content: ''; inline-size: 20px; block-size: 20px; border: 5px solid var(--white); border-radius: 50%;
+  background: none; filter: drop-shadow(0 -1px 0 var(--cast));
+}
+.skip-order i { border-color: var(--refuse); background: radial-gradient(circle,var(--refuse) 0 64%,var(--white) 67%); }
+.skip-order i::after {
+  content: ''; inline-size: 21px; block-size: 21px; transform: rotate(45deg); filter: drop-shadow(-1px -1px 0 var(--cast));
+  background: linear-gradient(var(--white),var(--white)) center/100% 5px no-repeat,
+    linear-gradient(var(--white),var(--white)) center/5px 100% no-repeat;
+}
+.order-actions button:active i { transform: scale(.92); }
+.order-actions button:focus-visible i { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* 提醒窗。上面是浅色标题，中间凹进去放话，下面两个圆按钮。 */
+.al { background: var(--win); box-shadow: 0 0 0 1px var(--edge),0 10px 34px var(--cast); animation: trade-in .2s ease-out; }
+.al h2 { padding: 13px 14px 12px; background: linear-gradient(var(--pan2),var(--pan)); text-wrap: balance; }
+.al h2 .en { display: block; font-size: 23px; line-height: 1.1; }
+.al-text {
+  padding: 24px 22px; background: var(--mid); line-height: 1.6; text-align: center; text-wrap: pretty;
+  box-shadow: inset 0 12px 12px -10px var(--cast),inset 0 -12px 12px -10px var(--cast);
+}
+.al .order-actions { padding-block: 14px; border: 0; }
 
 .settlement .pop-content { width: min(300px,100%); display: grid; gap: min(7.2dvh,61px); }
 .rs {
