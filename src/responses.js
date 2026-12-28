@@ -1,3 +1,4 @@
+import {optionsReplies} from './options-response.js'
 import {graduationReplies} from './graduation-response.js'
 import {creditReplies} from './credit-response.js'
 import {conditionsReplies} from './conditions-response.js'
@@ -88,6 +89,7 @@ export const responses = {
   U6:nightsReplies,
   U7:fundsReplies,
   U9:leverageReplies,
+  U10:optionsReplies,
   U8:distributionsReplies,
   U3:usReplies,
   A1:entryReplies,

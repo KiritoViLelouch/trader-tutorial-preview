@@ -9063,3 +9063,82 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 .grad-book-pair .grad-cell { grid-template-columns: minmax(0,1fr); gap: 1px; text-align: start; }
 .grad-book-pair .grad-cell > strong { text-align: start; }
 .grad-guess .grad-facts { border: 0; padding-block: 0; }
+
+.opt-panel { gap: 3px; }
+.opt-slip-title { padding-inline: 3px; }
+.opt-facts { gap: 1px 3px; padding-block: 2px; }
+.opt-cell[data-tone=gain] > strong { color: var(--gain); }
+.opt-cell[data-tone=loss] > strong { color: var(--loss); }
+.opt-pair > .opt-slip { border-block-start: 1px solid var(--guide); padding-block-start: 2px; }
+.opt-pair > .opt-slip + .opt-slip { border-inline-start: 1px solid var(--line); padding-inline-start: 4px; }
+.opt-pair .opt-facts { display: grid; grid-template-columns: minmax(0,1fr); }
+.opt-pair .opt-cell { padding-inline: 2px; }
+.opt-share-grid {
+  display: grid;
+  grid-template-columns: repeat(10,minmax(0,1fr));
+  align-content: start;
+  gap: 2px;
+  inline-size: min(100%,22em);
+  padding-block: 1px;
+}
+.opt-share-cell {
+  box-sizing: border-box;
+  block-size: 5px;
+  border: 1px solid var(--guide);
+  background: var(--control);
+}
+.opt-share-cell:nth-child(10n + 1) { border-inline-start: 2px solid var(--ink); }
+.opt-delivery-lanes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 5px; }
+.opt-delivery-lanes .opt-cell { padding: 2px 4px; border-block-start: 1px solid var(--line); }
+.opt-direction { position: relative; display: block; margin-inline: 3px; block-size: 7px; }
+.opt-direction::before {
+  position: absolute;
+  inset: 3px 0 auto;
+  border-block-start: 1px solid var(--guide);
+  content: '';
+}
+.opt-direction::after {
+  position: absolute;
+  inset-block-start: 1px;
+  inline-size: 5px;
+  block-size: 5px;
+  border-block-start: 1px solid var(--ink);
+  content: '';
+}
+[data-direction=out] > .opt-direction::after { inset-inline-end: 0; border-inline-end: 1px solid var(--ink); transform: rotate(45deg); }
+[data-direction=in] > .opt-direction::after { inset-inline-start: 0; border-inline-start: 1px solid var(--ink); transform: rotate(-45deg); }
+.opt-price-rail { position: relative; block-size: 23px; }
+.opt-price-rail::before { position: absolute; inset: 12px 5% auto; border-block-start: 1px solid var(--guide); content: ''; }
+.opt-price-marker { position: absolute; z-index: 1; }
+.opt-price-marker[data-mark=strike] { inset-block: 5px 0; border-inline-start: 2px dashed var(--ink); }
+.opt-price-marker[data-mark=even] { inset-block: 5px 0; border-inline-start: 2px solid var(--ink); }
+.opt-price-marker[data-mark=spot] {
+  inset-block-start: 0;
+  inline-size: 8px;
+  block-size: 8px;
+  transform: translateX(-50%);
+  clip-path: polygon(0 0,100% 0,50% 100%);
+  background: var(--ink);
+}
+.opt-price-labels { border: 0; padding-block: 1px; }
+.opt-price-labels > [data-mark=strike] { border-inline-start: 2px dashed var(--guide); }
+.opt-price-labels > [data-mark=even] { border-inline-start: 2px solid var(--guide); }
+.opt-price-labels > [data-mark=spot] { border-block-end: 1px solid var(--line); background: var(--surface); }
+.opt-value-bar { display: flex; align-items: stretch; min-block-size: 10px; border: 1px solid var(--line); }
+.opt-value-part { box-sizing: border-box; }
+.opt-value-part[data-kind=intrinsic] { background: var(--ink); }
+.opt-value-part[data-kind=time] { border: 1px dashed var(--ink); background: var(--control); }
+.opt-value-labels > [data-kind=intrinsic] { border-inline-start: 2px solid var(--ink); }
+.opt-value-labels > [data-kind=time] { border-inline-start: 2px dashed var(--ink); }
+.opt-exercise-core { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 3px; border-block: 1px solid var(--guide); }
+.opt-exercise-core > .opt-cell { align-content: start; background: var(--surface); }
+.opt-exercise-core > .opt-cell > strong { font-variant-numeric: tabular-nums; }
+.opt-guess .opt-panel { gap: 1px; }
+.opt-guess .opt-facts { border: 0; padding-block: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .opt-share-grid[data-animate] > .opt-share-cell {
+    animation: opt-share-unfold .18s ease-out both;
+    animation-delay: calc(var(--opt-tile) * 3ms);
+  }
+}
+@keyframes opt-share-unfold { from { opacity: 0; transform: scaleX(.4); } }

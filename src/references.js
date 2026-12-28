@@ -747,8 +747,33 @@ const graduationSources={
   4:[],5:graduationFees,6:graduationFees
 }
 
+const optionsRefs={
+  occ:{label:'OCC 说明书入口',url:'https://www.theocc.com/company-information/documents-and-archives/options-disclosure-document'},
+  guide:{label:'OCC，标准化期权的特点和风险（2024 年 6 月版）',url:'https://www.theocc.com/getmedia/a151a9ae-d784-4a15-bdeb-23a029f50b70/riskstoc.pdf'},
+  rule:{label:'FINRA 规则 2360，审批、行权与指派',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/2360'},
+  effective:{label:'FINRA，规则生效通知',url:'https://www.finra.org/rules-guidance/notices/08-78'},
+  occRule:{label:'OCC 规则入口，规则 805',url:'https://www.theocc.com/company-information/documents-and-archives/by-laws-and-rules'},
+  oic:{label:'OIC，期权行权问答',url:'https://www.optionseducation.org/referencelibrary/faq/options-exercise'},
+  cboe:{label:'Cboe 通告 RG08-073',url:'https://cdn.cboe.com/resources/regulation/circulars/regulatory/RG08-073.pdf'},
+  finra:{label:'FINRA，认识期权',url:'https://www.finra.org/investors/investing/investment-products/options'},
+  early:{label:'FINRA，提前指派',url:'https://www.finra.org/investors/insights/trading-options-understanding-assignment'},
+  cutoff:{label:'FINRA，到期前资金不足与提前处置',url:'https://www.finra.org/investors/insights/zeroing-in-options-trading-strategy'},
+  bs:{label:'布莱克–斯科尔斯模型，公开公式',url:'https://en.wikipedia.org/wiki/Black%E2%80%93Scholes_model#Black%E2%80%93Scholes_formula'},
+  study:{label:'伦敦商学院，散户期权交易研究全文',url:'https://lbsresearch.london.edu/id/eprint/2827/'}
+}
+const optionsSources={
+  1:[optionsRefs.occ,optionsRefs.guide],
+  2:[optionsRefs.guide,optionsRefs.finra],
+  3:[optionsRefs.guide,optionsRefs.study],
+  4:[optionsRefs.bs,optionsRefs.guide],
+  5:[optionsRefs.bs,optionsRefs.finra],
+  6:[optionsRefs.guide,optionsRefs.finra,optionsRefs.early],
+  7:[optionsRefs.finra,optionsRefs.cutoff,optionsRefs.rule,optionsRefs.effective,optionsRefs.occRule,optionsRefs.oic,optionsRefs.cboe]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'U10') return optionsSources[part] ?? []
   if (id==='A34') return graduationSources[part]??[]
   if (id === 'A33') return creditSources[part] ?? []
   if (id === 'A32') return conditionsSources[part] ?? []
@@ -976,7 +1001,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','A34','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','A34','U9','U10'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -1058,6 +1083,17 @@ export function references(id,part = 1) {
   if (id==='A34') {
     if(part<=3) notes.append(el('p','note','沪市主板普通限幅日。上交所交易规则附件一自 2026 年 7 月 6 日施行，见 2.4.2、3.1.4 至 5、3.3.8、3.3.11、3.3.13 至 14、3.3.17 至 18、3.5.1 至 3。每天只在开盘前和 14:00 交单，余单撤销、整笔处理、盘中报价恰与收盘相同，都是练习约定。'))
     if([2,3,5,6].includes(part)) notes.append(el('p','note','股票按第 5 章的费用计。每笔佣金模拟万分之二点五，最低 5 元，见 2002 年 5 月 1 日生效的佣金通知第一条。过户费按 2022 年 4 月 29 日起的双向费率。卖方印花税见上海市场收费表及 2023 年 8 月 28 日起的减半公告。各项分别四舍五入到分。模拟宽基只收同样的佣金。'))
+  }
+  if (id==='U10') {
+    if (part===3) notes.append(el('p','note','真实研究 · Bryzgalova、Pavlova、Sikorskaya，表 VI A 和费用讨论 C 节。样本是 2019 年 11 月至 2021 年 6 月的美国期权交易，以批发商成交标记近似识别散户。'),
+      el('p','note','假设隔日结束持仓，合并买卖两边，全样本日均毛额约 +1,186 万美元。按入场成交价相对买卖中间价计入成本后，约为 −352 万美元。未逐笔扣退出成本和直接佣金，佣金另作估算。'),
+      el('p','note','看不到实际持有多久、整个账户和搭配持有的股票。不能从这份样本推断个人胜率，或断定卖方一定赚钱。'))
+    if (part===6) notes.append(el('p','note','提前指派可能发生。交已有股票时还要算那批股票的原始成本。卖回旧合约只讨论已经买入、同一合约足额平仓且成交的情形。'))
+    if (part===7) notes.append(el('p','note','按 FINRA 2360(b)(11)、(16)(A) 至 (D)、(23)，券商先审核账户和权限。拿到说明书不等于获批。相关要求 2009 年 2 月 17 日并入本规则。'),
+      el('p','note','OCC 规则 805(d)(2) 对结算会员处理普通股票期权到期，按每股至少 0.01 美元的有利差额。Cboe 通告 RG08-073 说明从 2008 年 6 月 21 日这批到期起执行。'),
+      el('p','note','可能有反向指令、例外或不同的客户安排。50.01 美元是本题收盘价。具体资金要求、截止时间和缺款处理要先查自己的券商。'))
+    if (part===1||part===2||part===3||part===4||part===6) notes.append(el('p','note','OCC 说明书 2024 年 6 月 3 日启用的版本，第 I、II、III、VIII、X 章。课堂用普通、没有调整过、行权时交付股票的美式个股期权。到期前也能行权。调整过的合约先查具体交付数量。课堂先不算税费、买卖价差和行权后的股价变化，章末费用另列。'))
+    if (part===4||part===5) notes.append(el('p','note','报价由布莱克–斯科尔斯公式生成。假定无息、无分红、无摩擦，只借欧式模型编课堂报价。先把每股报价四舍五入到分，再乘 100。到期直接按差额算。真实美式合约的价格可能不同，财报后的波动估计也可能继续上升。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {

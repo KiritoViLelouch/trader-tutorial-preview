@@ -1,3 +1,4 @@
+import {optionsPassed} from './options-math.js'
 import {graduationPassed} from './graduation-math.js'
 import {creditPassed} from './credit-math.js'
 import {conditionsPassed} from './conditions-math.js'
@@ -34,7 +35,7 @@ import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
  * @typedef {{guess?:string, guessOpen?:boolean, value?:number, draft?:string, message?:string, done?:boolean,
  *   otherDrafts?:string[], turn?:number, recall?:string, recallDraft?:string, note?:string, art?:Record<string,any>,
- *   example?:SectionProgress, openedLoan?:boolean, ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
+ *   example?:SectionProgress, arrival?:{recall?:string}, openedLoan?:boolean, ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
  */
 
@@ -130,6 +131,7 @@ export function stageReview(db,id) {
   if (id==='A32') return {label:chapter.task,passed:conditionsPassed(routes)}
   if (id==='A33') return {label:chapter.task,passed:creditPassed(routes)}
   if (id==='A34') return {label:chapter.task,passed:graduationPassed(routes,db.graduation?.A)}
+  if (id==='U10') return {label:chapter.task,passed:optionsPassed(routes)}
   if (id==='U9') return {label:chapter.task,passed:leveragePassed(routes)}
   if (id==='A22') return {label:chapter.task,passed:rotationPassed(routes)}
   if (id==='U8') return {label:chapter.task,passed:distributionsPassed(routes)}

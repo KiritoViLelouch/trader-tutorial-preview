@@ -1,3 +1,5 @@
+import {arrivalQuestion} from './options.js'
+import {optionsLab,showValueParts} from './options-art.js'
 import {sampleStart,replayAccount,appendCertificates} from './final-account.js'
 import {graduationLab,needsA,newRun} from './graduation-art.js'
 import {creditLab} from './credit-art.js'
@@ -226,6 +228,7 @@ function activity(lesson, record, part, id, example=false) {
   if (spec === 'conditions') return conditionsLab[part](record.art ??= {},save)
   if (spec === 'credit') return creditLab[part](record.art ??= {},save)
   if (spec === 'graduation') return graduationLab(part,record.art ??= {},save,db,example)
+  if (spec === 'options') return optionsLab[part](record.art ??= {},save)
   if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
@@ -325,18 +328,22 @@ function readSection(chapter, part) {
   if (compactExperiment) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
+  const fromCredit=id==='U10'&&first&&trip?.from==='learn/A33/6'
   if (first) {
     intro.append(el('p','lead',unit.intro ?? chapter.goal + '。'))
     const recall = el('details','recall')
     if (lesson.remember) recall.classList.add('short-options')
-    recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
+    if(fromCredit) {
+      recall.open=true
+      recall.append(el('summary','','先想一想'),predict(arrivalQuestion,'arrival',record.arrival??={},'recall'))
+    } else recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
     if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
     else intro.append(recall)
   }
   if (lesson.remember || lesson.related) {
     const bridge = el('p','bridge')
     if (lesson.remember) bridge.append(el('span','reminder',lesson.remember))
-    for (const target of [lesson.review,lesson.related]) {
+    for (const target of fromCredit?[]:[lesson.review,lesson.related]) {
       if (target) bridge.append(' ',revisit(target,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
     }
     if (id==='U6' && part===1) bridge.append(' ',chartGuide('美股第 6 章第 1 节'))
@@ -462,6 +469,7 @@ function readSection(chapter, part) {
   if (sources) outcome.append(sources)
   const exercise=independent(lesson.exercise,answers,record)
   outcome.append(exercise)
+  if(id==='U10'&&part===4) showValueParts(exercise,lesson.exercise)
   if (id==='A8' && part===2) outcome.append(reconnectCheck(record.art ??= {},save))
   if (compactExperiment) {
     page.classList.add('worked-lesson')
