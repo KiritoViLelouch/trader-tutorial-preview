@@ -1,3 +1,4 @@
+import {delistingLab} from './delisting-art.js'
 import {arrivalQuestion} from './options.js'
 import {optionsLab,showValueParts} from './options-art.js'
 import {sampleStart,replayAccount,appendCertificates} from './final-account.js'
@@ -229,6 +230,10 @@ function activity(lesson, record, part, id, example=false) {
   if (spec === 'credit') return creditLab[part](record.art ??= {},save)
   if (spec === 'graduation') return graduationLab(part,record.art ??= {},save,db,example)
   if (spec === 'options') return optionsLab[part](record.art ??= {},save)
+  if (spec === 'delisting') {
+    if (part===2) return delistingLab[2](record.art ??= {},save,!!db.study?.['A29/1']?.done)
+    return delistingLab[part](record.art ??= {},save)
+  }
   if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)

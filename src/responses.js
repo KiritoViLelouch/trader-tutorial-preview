@@ -1,3 +1,4 @@
+import {delistingReplies} from './delisting-response.js'
 import {optionsReplies} from './options-response.js'
 import {graduationReplies} from './graduation-response.js'
 import {creditReplies} from './credit-response.js'
@@ -90,6 +91,7 @@ export const responses = {
   U7:fundsReplies,
   U9:leverageReplies,
   U10:optionsReplies,
+  U11:delistingReplies,
   U8:distributionsReplies,
   U3:usReplies,
   A1:entryReplies,

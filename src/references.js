@@ -771,8 +771,43 @@ const optionsSources={
   7:[optionsRefs.finra,optionsRefs.cutoff,optionsRefs.rule,optionsRefs.effective,optionsRefs.occRule,optionsRefs.oic,optionsRefs.cboe]
 }
 
+const delistingRefs={
+  ant:{label:'Anthropic 2026-11-20 发行完成公告',url:'https://www.anthropic.com/news/ipo-close'},
+  offer:{label:'SpaceX 2026-06-11 最终招股书',url:'https://www.sec.gov/Archives/edgar/data/1181412/000162828026042639/spaceexplorationtechnologi.htm'},
+  spcx:{label:'SpaceX 2026 年 6 月 15 日发行完成公告',url:'https://ir.spacex.com/updates/releases-details/2026/Space-Exploration-Technologies-Corp--Announces-Closing-of-Initial-Public-Offering-Including-Full-Exercise-of-Underwriters-Option-to-Purchase-Additional-Shares-2026-RgoR-Y1Vwh/default.aspx'},
+  antHistory:{label:'Nasdaq，ANT 2026 年 11 月 19 日历史日表',url:'https://www.nasdaq.com/market-activity/stocks/ant/historical'},
+  spcxHistory:{label:'Nasdaq，SPCX 2026 年 6 月 12 日历史日表',url:'https://www.nasdaq.com/market-activity/stocks/spcx/historical'},
+  history:{label:'SpaceX，公司历史图',url:'https://ir.spacex.com/stock-information/default.aspx'},
+  issue:{label:'SEC IPO 投教原文',url:'https://www.sec.gov/files/ipo-investorbulletin.pdf'},
+  ritter:{label:'Ritter，2026 年 12 月 2 日长期回报表 16f',url:'https://site.warrington.ufl.edu/ritter/files/IPOs-long-run-returns-on-IPOs.pdf'},
+  nApproval:{label:'纳斯达克，2025 年 1 月 17 日批准令',url:'https://www.sec.gov/files/rules/sro/nasdaq/2025/34-102245.pdf'},
+  nTerms:{label:'纳斯达克，并股与普通整改条文',url:'https://www.sec.gov/files/rules/sro/nasdaq/2024/34-100767-ex5.pdf'},
+  nLow:{label:'纳斯达克，2025 年 12 月 5 日批准令',url:'https://www.sec.gov/files/rules/sro/nasdaq/2025/34-104318.pdf'},
+  nLowText:{label:'纳斯达克，极低买价手册修订',url:'https://www.sec.gov/files/rules/sro/nasdaq/2025/34-104318-ex5-1.pdf'},
+  nValue:{label:'纳斯达克，2026 年 7 月 22 日批准令',url:'https://www.sec.gov/files/rules/sro/nasdaq/2026/34-105971.pdf'},
+  nValueText:{label:'纳斯达克，上市证券市值条文',url:'https://www.sec.gov/files/rules/sro/nasdaq/2026/34-105747-ex5.pdf'},
+  yApproval:{label:'纽交所，2025 年 1 月 15 日批准令',url:'https://www.sec.gov/files/rules/sro/nyse/2025/34-102201.pdf'},
+  yTerms:{label:'纽交所，手册修订正文',url:'https://www.sec.gov/files/rules/sro/nyse/2025/34-102201-ex5.pdf'},
+  yGuide:{label:'纽交所，2025 年 1 月 30 日指引',url:'https://www.nyse.com/publicdocs/nyse/markets/nyse/NYSE_2025_Annual_Guidance_Letter.pdf'},
+  yLow:{label:'纽交所，2026 年 8 月 14 日批准令中的现行实务',url:'https://www.sec.gov/files/rules/sro/nyse/2026/34-106133.pdf'},
+  otc:{label:'FINRA 场外交易说明',url:'https://www.finra.org/investors/insights/over-the-counter-equities-trading'},
+  rights:{label:'SEC 破产与股权',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/bankruptcy'},
+  scam:{label:'SEC 诈骗过程',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/pump-and-dump-schemes'},
+  warn:{label:'FINRA 低价股警示',url:'https://www.finra.org/investors/insights/low-priced-stocks-big-problems'},
+  sample:{label:'SEC 经济分析部门，White 2016 年的场外交易研究',url:'https://www.sec.gov/dera/staff-papers/white-papers/White_OutcomesOTCinvesting.pdf'}
+}
+const delistingSources={
+  1:[delistingRefs.ant,delistingRefs.offer,delistingRefs.spcx,delistingRefs.antHistory,delistingRefs.spcxHistory,delistingRefs.history,delistingRefs.issue],
+  2:[delistingRefs.issue,delistingRefs.ritter],
+  3:[delistingRefs.nApproval,delistingRefs.nTerms,delistingRefs.yApproval,delistingRefs.yTerms,delistingRefs.yGuide],
+  4:[delistingRefs.nApproval,delistingRefs.nTerms,delistingRefs.nLow,delistingRefs.nLowText,delistingRefs.nValue,delistingRefs.nValueText,delistingRefs.yApproval,delistingRefs.yTerms,delistingRefs.yGuide,delistingRefs.yLow],
+  5:[delistingRefs.otc,delistingRefs.rights],
+  6:[delistingRefs.scam,delistingRefs.warn,delistingRefs.sample]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'U11') return delistingSources[part] ?? []
   if (id === 'U10') return optionsSources[part] ?? []
   if (id==='A34') return graduationSources[part]??[]
   if (id === 'A33') return creditSources[part] ?? []
@@ -1001,7 +1036,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','A34','U9','U10'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','A34','U9','U10','U11'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -1094,6 +1129,21 @@ export function references(id,part = 1) {
       el('p','note','可能有反向指令、例外或不同的客户安排。50.01 美元是本题收盘价。具体资金要求、截止时间和缺款处理要先查自己的券商。'))
     if (part===1||part===2||part===3||part===4||part===6) notes.append(el('p','note','OCC 说明书 2024 年 6 月 3 日启用的版本，第 I、II、III、VIII、X 章。课堂用普通、没有调整过、行权时交付股票的美式个股期权。到期前也能行权。调整过的合约先查具体交付数量。课堂先不算税费、买卖价差和行权后的股价变化，章末费用另列。'))
     if (part===4||part===5) notes.append(el('p','note','报价由布莱克–斯科尔斯公式生成。假定无息、无分红、无摩擦，只借欧式模型编课堂报价。先把每股报价四舍五入到分，再乘 100。到期直接按差额算。真实美式合约的价格可能不同，财报后的波动估计也可能继续上升。'))
+  }
+  if (id==='U11') {
+    if (part===1) notes.append(el('p','note','历史记录 · 美东时间。ANT 取 2026 年 11 月 19 日，SPCX 取 2026 年 6 月 12 日。上市首日开、高、低、收和成交股数，取纳斯达克历史日表当日行，核对时两表均列至 12 月 24 日。发行价查发行公告或招股书。'),
+      el('p','note','只对照首日记录。假定在三个时点之一买入一股，不计费用。收盘估值没有假定卖出，不据此判断今后涨跌。'))
+    if (part===2) notes.append(el('p','note','真实研究 · Ritter 表 16f 的 A、B 两栏。1980 至 2024 年美国 9,253 家经营公司，排除发行价低于 5 美元、特殊目的收购公司等。含股息，到三周年、退市或 2025 年底，取最早者。最后两届未满三年。'),
+      el('p','note','表里没有个人佣金、买卖价差和税后结果。不能把两种起点的样本平均收益相减，当成某个人首日赚到的钱。'))
+    if (part===3) notes.append(el('p','note','本例把营业日和交易日一一对应，只查普通一美元条件。若整改措施须股东批准，纽交所另有程序，要按通知说明、最迟在下次年会取得批准并迅速实施，此后股价要超过 1 美元且保持至少 30 个交易日。'))
+    if (part===4) notes.append(el('p','note','纳斯达克极低买价见 2025 年 12 月批准令及修订正文第 2 页。上市证券市值见 2026 年 7 月批准令及 5450(a)(3)、5550(a)(6)、5810(c)(1)、(3)(C)，另行检查。'),
+      el('p','note','纽交所极低成交价的现行实务，见 2026 年 8 月批准令第 2、4、5 页所述。启动程序后还要查正式通知。'))
+    if (part===5) notes.append(el('p','note','退市、存续与旧股权利分别核对。题里的买卖报价、可成交股数和每次成交费用只是模拟条件。'))
+    if (part===6) notes.append(el('p','note','真实研究 · White 2016，第 17、21、22 页表 2、4、5B。2014 年美国 514 只场外股票，212,908 名完成过来回交易的个人，按投资者和公司配对，成交净额含佣金等。'),
+      el('p','note','涉及推广期的 147,124 对，持有期收益中位数 −14.42%。其余 300,343 对为 −10.61%。监管抽样可能偏向可疑股票，第三方推广资料也可能有遗漏。推广本身不证明违法，不能推算群聊诈骗率或交易所股票的亏损率。'))
+    if (part===1||part===2) notes.append(el('p','note','美国证监会（SEC）新股投教材料第 2、5、6 页。分配方式和可售限制要看招股书。例中的分股数量、90 天约定与买入费用都为假设，旧股还可能受到其他限制。'))
+    if (part===3||part===4) notes.append(el('p','note','美国普通经营公司的主要普通股，纽交所只看主板。纳斯达克 5450(a)(1)、5550(a)(2)、5810(c)(3)(A)(i) 至 (iv)、(H) 和 5815。纽交所手册 802.01C、802.01D 和 804.00。批准令的日期只表示批准时间。'),
+      el('p','note','一年内的并股记录和两年累计倍数，参见 2025 年 1 月的两份批准令、随附条文及纽交所 1 月 30 日指引。纳斯达克第二段整改期结束后提出申诉，也不保证能继续交易。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {
