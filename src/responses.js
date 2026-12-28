@@ -1,3 +1,4 @@
+import {conditionsReplies} from './conditions-response.js'
 import {gridReplies} from './grid-response.js'
 import {rulesReplies} from './rules-response.js'
 import {screenReplies} from './screen-response.js'
@@ -115,6 +116,7 @@ export const responses = {
   A29:screenReplies,
   A30:rulesReplies,
   A31:gridReplies,
+  A32:conditionsReplies,
   A22:rotationReplies,
   A5:chargesReplies
 }

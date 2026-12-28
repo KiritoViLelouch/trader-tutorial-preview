@@ -8878,3 +8878,86 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 .grid-book > .grid-ticket:first-child > .grid-cell > strong { text-align: start; }
 .grid-guess .grid-ticket > .grid-cell { grid-template-columns: minmax(0,1fr); gap: 1px; }
 .grid-guess .grid-ticket > .grid-cell > strong { text-align: start; }
+
+.conditions-panel { gap: 3px; }
+.conditions-original {
+  border-inline-start: 2px solid var(--focus);
+  padding: 2px 4px;
+  background: var(--surface);
+}
+.conditions-chart, .conditions-range { --market-plot-height: 82px; --market-dates-height: 19px; }
+.conditions-range-ruler > :first-child, .conditions-range-ruler > :last-child { border-block-end: 2px solid var(--guide); }
+.conditions-range-ruler > :nth-child(2) {
+  border-block-end: 2px dashed var(--guide);
+  background: var(--surface);
+}
+.conditions-tape { --market-plot-height: 68px; --market-dates-height: 2px; }
+.conditions-tape :is(.market-controls,.market-annotations,.market-dates) { display: none; }
+.conditions-times, .conditions-guess-range {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+}
+.conditions-times > .conditions-cell, .conditions-guess-range > .conditions-cell { flex: 1 1 3em; padding-inline: 2px; }
+.conditions-trade-marks {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  gap: 4px;
+  border-block-start: 1px solid var(--line);
+  padding-block: 2px;
+}
+.conditions-trade {
+  display: grid;
+  grid-template-columns: 8px minmax(0,1fr);
+  align-items: baseline;
+  gap: 1px 4px;
+  min-inline-size: 0;
+}
+.conditions-trade > :last-child { grid-column: 2; }
+.conditions-trade-shape {
+  box-sizing: border-box;
+  display: inline-block;
+  inline-size: 8px;
+  block-size: 8px;
+  border: 1px solid var(--ink);
+  background: var(--ink);
+}
+.conditions-tape-marker {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%,-50%);
+  pointer-events: none;
+}
+.conditions-trade[data-person=friend] .conditions-trade-shape, .conditions-tape-marker[data-person=friend] {
+  border-radius: 50%;
+  background: var(--surface);
+}
+.conditions-tape-marker[data-paired][data-person=mine] { margin-inline-start: -4px; }
+.conditions-tape-marker[data-paired][data-person=friend] { margin-inline-start: 4px; }
+.conditions-cell[data-tone=gain] > strong { color: var(--gain); }
+.conditions-cell[data-tone=loss] > strong { color: var(--loss); }
+.conditions-offset-account { min-inline-size: 0; }
+.conditions-offset-account > strong { display: block; padding: 2px 4px; }
+.conditions-common { border-block: 1px solid var(--guide); background: var(--surface); }
+.conditions-common[data-lot] > strong::before {
+  display: inline-block;
+  inline-size: 7px;
+  block-size: 7px;
+  margin-inline-end: 4px;
+  background: var(--ink);
+  content: '';
+}
+.conditions-common[data-cancelled] > strong { color: var(--muted); text-decoration: line-through; }
+.conditions-common[data-cancelled][data-lot] > strong::before { background: var(--muted); }
+.conditions-common[data-cancelled] { border-block-style: dashed; }
+.conditions-guess .conditions-facts { border: 0; padding-block: 0; }
+.conditions-equal-close { box-shadow: inset 0 -1px var(--guide); }
+.conditions-equal-close > :last-child { box-shadow: inset 0 -2px var(--focus); }
+.conditions-guess-range > [data-point] { box-shadow: inset 0 -2px var(--focus); background: var(--control); }
+.conditions-guess-range > [data-flip] { border-block-end: 1px dashed var(--guide); }
+.conditions-equal-volume { inline-size: 100%; block-size: 4px; background: var(--guide); }
+@media (prefers-reduced-motion: no-preference) {
+  .reply-fresh .conditions-guess [data-flip] { animation: screen-stamp .25s ease-out both; }
+  .reply-fresh .conditions-guess [data-flip]:nth-child(3) { animation-delay: .10s; }
+  .reply-fresh .conditions-guess [data-flip]:nth-child(4) { animation-delay: .20s; }
+}

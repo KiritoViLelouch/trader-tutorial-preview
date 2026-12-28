@@ -696,8 +696,21 @@ const gridSources={
   5:[gridRefs.commission,gridRefs.transfer,gridRefs.tax,gridRefs.base,gridRefs.grid]
 }
 
+const conditionsRefs={
+  saying:{label:'新浪财经转载，2025 年 4 月 22 日，正文第 1 条',url:'https://finance.sina.com.cn/roll/2025-04-22/doc-inetzrau4143505.shtml'},
+  exchange:{label:'上交所，交易规则附件一',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'}
+}
+const conditionsSources={
+  1:[conditionsRefs.saying,conditionsRefs.exchange],
+  2:[conditionsRefs.saying,conditionsRefs.exchange],
+  3:[conditionsRefs.exchange],
+  4:[conditionsRefs.exchange],
+  5:[conditionsRefs.saying,conditionsRefs.exchange]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A32') return conditionsSources[part] ?? []
   if (id === 'A31') return gridSources[part] ?? []
   if (id === 'A30') return rulesSources[part] ?? []
   if (id === 'A29') return screenSources[part] ?? []
@@ -922,7 +935,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','A29','A30','A31','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','U9'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -971,6 +984,12 @@ export function references(id,part = 1) {
     if (part===1||part===2||part===3||part===4) notes.append(el('p','note','只算沪市普通主板，交易规则自 2026 年 7 月 6 日施行。题里给定时刻、对手和成交数量，不凭最高价或最低价猜哪一笔先成交。'))
     if (part===2||part===3||part===4||part===5) notes.append(el('p','note','用第 5 章的示例回单。2002 年 5 月 1 日起的最低佣金条款，每笔 5 元起，万分之二点五是题设。过户费按 2022 年 4 月 29 日调整后的双向费率。卖方印花税按上海收费表和 2023 年 8 月 28 日减半公告。每一项先四舍五入到分，按自己的真实回单核对。'))
     if (part===4||part===5) notes.append(el('p','note','券商的例子用了两只交易所交易基金（ETF）截至 2024 年 12 月 6 日的 120 个交易日收盘价，按分红等调整过旧价，没有扣费。它没有验证个股盘中能否成交。这里自定等距、整单和不跳格的条件，不推荐产品或参数。'))
+  }
+  if (id==='A32') {
+    if (part===1||part===2||part===3||part===4||part===5) notes.append(el('p','note','上交所《交易规则》附件一，2026 年 7 月 6 日施行。见 3.1.4、3.1.5，3.3.8、3.3.13、3.3.14、3.3.17，3.5.1 至 3.5.3。只在题给时点按当时足量的报价成交，股款或可卖数不够就不做。'))
+    if (part===1||part===2||part===5) notes.append(el('p','note','转载只供核对这句话流传的写法，不据此认定出处或推荐原文。没有找到按这里的门槛、先后次序和费用验证其效果的研究。'))
+    if (part===1||part===3||part===4||part===5) notes.append(el('p','note','开盘价没有另给时就取前一天的收盘价。图中最高、最低只在开盘和收盘间取，成交量每天 10 百股。这是编写例子的约定。'))
+    if (part===3||part===4||part===5) notes.append(el('p','note','每笔成交扣 5 元是试算条件。余股用同一个收盘价估值，不预扣卖出费用。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {
