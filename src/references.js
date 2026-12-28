@@ -461,8 +461,25 @@ const climateSources={
   5:[climateRefs.names,climateRefs.monkey,climateRefs.abstract]
 }
 
+const sentimentRefs={
+  review:{label:'财联社 · 5 月 13 日复盘用语',url:'https://m.cls.cn/detail/1674719'},
+  totals:{label:'上交所 · 每日股票情况',url:'https://www.sse.com.cn/market/stockdata/overview/day/'},
+  exchange:{label:'上交所 · 交易规则附件一、三',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  wrap:{label:'证券时报 · 反包的用语',url:'https://www.stcn.com/article/detail/3324158.html'},
+  research:{label:'《基于股评的投资者情绪对股票市场的影响》摘要',url:'https://jmsc.tju.edu.cn/jmsc/article/abstract/20180405?st=search'}
+}
+const sentimentSources={
+  1:[sentimentRefs.review],
+  2:[sentimentRefs.totals],
+  3:[sentimentRefs.exchange,sentimentRefs.review],
+  4:[sentimentRefs.review],
+  5:[sentimentRefs.wrap],
+  6:[sentimentRefs.exchange,sentimentRefs.research]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A20') return sentimentSources[part] ?? []
   if (id === 'A19') return climateSources[part] ?? []
   if (id === 'A18') return noticesSources[part] ?? []
   if (id === 'A17') return lockedSources[part] ?? []

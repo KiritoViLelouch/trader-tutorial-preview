@@ -9,7 +9,7 @@ import {money} from './widgets.js'
  * @typedef {(state:import('./experiment.js').Experiment, save:()=>void)=>HTMLElement} Lab
  * @typedef {{question:string, scene:string, guess:Task, action:string,
  *   activity:Activity|Lab|'us'|'china'|'race'|'pnl'|'stock'|'listing'|'limit'|'depth'|'portfolio'|'averaging'|'compareAveraging'|'stop'|'reaction'|'discipline'|'rounds'
- *      |'scam'|'envelopes'|'runway'|'debt'|'car'|'sleep'|'negotiate'|'tape'|'offers'|'expectation'|'wholeCompany'|'basket'|'timing'|'pricing'|'economy'|'company'|'candles'|'lines'|'habits'|'methods'|'entry'|'session'|'resale'|'charges'|'funds'|'nights'|'locked'|'notices'|'climate'|'exits'|'turns'|'trends'|'indicators'|'averages'|'trades'|'patterns'|'week'|'watch'|'intraday'|'quotes'|'trigger'|'settle'|'market'|'access',
+ *      |'scam'|'envelopes'|'runway'|'debt'|'car'|'sleep'|'negotiate'|'tape'|'offers'|'expectation'|'wholeCompany'|'basket'|'timing'|'pricing'|'economy'|'company'|'candles'|'lines'|'habits'|'methods'|'entry'|'session'|'resale'|'charges'|'funds'|'nights'|'locked'|'notices'|'climate'|'sentiment'|'exits'|'turns'|'trends'|'indicators'|'averages'|'trades'|'patterns'|'week'|'watch'|'intraday'|'quotes'|'trigger'|'settle'|'market'|'access',
  *   remember?:string, notice?:string, condition?:string, insight?:{title:string,text:string},
  *   why:string, terms?:Record<string,string>, exercise:Task, quiz:Variants,
  *   revealAtResult?:boolean, assumption?:string, review?:ReviewLink, related?:ReviewLink}} Section
