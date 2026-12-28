@@ -5,7 +5,7 @@ export const trial = checked+' · 试算'
 
 // 沿用 A1 的模拟账户。旧的 A4、U3 有各自的情景账本。
 // 看盘章只读课文书签和练习账户。重播、试算和批改都有各自的进度。
-export const observationChapters = ['A6','A7','A8','A9','A10','A11','A12','A13','A14','A15','A16']
+export const observationChapters = ['A6','A7','A8','A9','A10','A11','A12','A13','A14','A15','A16','A17']
 export const isObservation = id=>observationChapters.includes(id)
 export const trialChapters = ['A1','A2','A3','A5',...observationChapters]
 export const isTrial = id=>trialChapters.includes(id)

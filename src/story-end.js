@@ -1,4 +1,5 @@
 import {revisit} from './revisit.js'
+import {textInput} from './widgets.js'
 import {answerField} from './assessment.js'
 import {feedback} from './tasks.js'
 import {currentFrame} from './story.js'
@@ -8,7 +9,7 @@ import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
 /** @typedef {{story:string, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
- * alternative?:{label:string,text:string},
+ * notePrompt?:string, alternative?:{label:string,text:string},
  * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
  * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
@@ -16,7 +17,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], chooseAtStart?:boolean, steps:number, frame:(variantIndex:number, choices:number[], initial?:string[])=>StoryFrame}} StoryModel */
-/** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean}} Review */
+/** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean,note?:string}} Review */
 /** @typedef {{variantIndex?:number, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
 
 /** @param {NonNullable<StoryFrame['comparison']>} pair */
@@ -68,6 +69,15 @@ function checkRoute(frame,review,save,showFigure) {
         }
         sync()
         findings.append(toggle,note)
+      }
+      if (frame.notePrompt) {
+        const field=textInput(frame.notePrompt,'route-note')
+        field.input.value=review.note??''
+        field.input.oninput=()=>{
+          review.note=field.input.value
+          save()
+        }
+        findings.append(field.node)
       }
     }
     findings.hidden = !show

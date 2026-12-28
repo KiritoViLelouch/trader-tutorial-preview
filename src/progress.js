@@ -1,3 +1,4 @@
+import {lockedPassed} from './locked-math.js'
 import {fundPassed} from './fund-math.js'
 import {nightPassed} from './night-math.js'
 import {exitsPassed} from './exit-math.js'
@@ -13,7 +14,7 @@ import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
  * @typedef {{guess?:string, guessOpen?:boolean, value?:number, draft?:string, message?:string, done?:boolean,
- *   otherDrafts?:string[], turn?:number, recall?:string, note?:string, art?:Record<string,any>,
+ *   otherDrafts?:string[], turn?:number, recall?:string, recallDraft?:string, note?:string, art?:Record<string,any>,
  *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
  */
@@ -93,6 +94,7 @@ export function stageReview(db,id) {
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
   const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
   if (id==='A15') return {label:chapter.task,passed:photosPassed(routes)}
+  if (id==='A17') return {label:chapter.task,passed:lockedPassed(routes)}
   if (id==='A16') return {label:chapter.task,passed:exitsPassed(routes)}
   if (id==='U6') return {label:chapter.task,passed:nightPassed(routes)}
   if (id==='U7') return {label:chapter.task,passed:fundPassed(routes)}

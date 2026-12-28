@@ -410,8 +410,24 @@ const fundsSources={
   5:[fundsRefs.gap,fundsRefs.long]
 }
 
+const lockedRefs={
+  locked:{label:'汉典 · 套牢',url:'https://www.zdic.net/hans/%E5%A5%97%E7%89%A2'},
+  sell:{label:'汉典 · 割肉',url:'https://www.zdic.net/hans/%E5%89%B2%E8%82%89'},
+  trade:{label:'上交所 · 2026 年交易规则附件 1、3',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  word:{label:'《重编国语辞典修订本》· 拔档（萌典收录）',url:'https://www.moedict.tw/%E6%8B%94%E6%AA%94'},
+  dialect:{label:'MBA智库 · 拔档子',url:'https://wiki.mbalib.com/wiki/拔档子'}
+}
+const lockedSources={
+  1:[lockedRefs.locked],
+  2:[lockedRefs.sell,lockedRefs.trade],
+  3:[lockedRefs.word,lockedRefs.dialect,lockedRefs.trade],
+  4:[lockedRefs.trade],
+  5:[lockedRefs.trade]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A17') return lockedSources[part] ?? []
   if (id === 'U7') return fundsSources[part] ?? []
   if (id === 'U6') return nightsSources[part] ?? []
   if (id === 'A16') return exitsSources[part] ?? []

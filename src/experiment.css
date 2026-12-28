@@ -5689,3 +5689,201 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .bench-surface:has(> .turn-paper) > :not(button) { grid-column: 1 / -1; }
 .bench-surface .turn-navigation { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .bench-surface .turn-navigation > :only-child { grid-column: 1 / -1; }
+
+/* 数字回想题在写完后核对，保留输入框和单位。 */
+#page .recall-number .number-task {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--micro) var(--tight);
+}
+.recall-number .number-task > p { grid-column: 1 / -1; margin: 0; }
+.recall-number .widget-number-field, .recall-number .signed-entry { min-inline-size: 0; }
+#page .recall-number .answer-mark.hexa { display: inline-block; margin-inline-end: var(--tight); }
+
+/* A17 · 同一时点的一份账户和一条参照 */
+.locked-panel {
+  --locked-border: var(--line);
+  --locked-sheet: var(--surface);
+  --locked-fill: var(--control);
+  --locked-note: var(--muted);
+  --locked-mark: var(--guide);
+  display: grid;
+  gap: 6px;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--nav);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.locked-panel :is(p, figure) { margin: 0; }
+.locked-strip {
+  display: flex;
+  align-items: stretch;
+  gap: 4px;
+  min-inline-size: 0;
+}
+.locked-strip > :not(.locked-operator) {
+  flex: 1 1 0;
+  min-inline-size: 0;
+}
+.locked-operator {
+  align-self: center;
+  flex: none;
+  color: var(--locked-note);
+  font-weight: 600;
+}
+.locked-cell {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 2px;
+  min-inline-size: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--locked-border);
+  border-radius: 5px;
+  background: var(--locked-sheet);
+}
+.locked-label { color: var(--locked-note); }
+.locked-value { font-variant-numeric: tabular-nums; }
+.locked-cell:is([data-style=spot],[data-style=total],[data-style=match]) {
+  border-color: var(--locked-mark);
+  background: var(--locked-fill);
+}
+.locked-cell[data-style=cash] { border-block-start: 2px solid var(--locked-mark); }
+.locked-cell[data-style=shares] { border-inline-start: 2px solid var(--locked-mark); }
+.locked-cell:is([data-style=unseen],[data-style=sold]) { border-style: dashed; }
+.locked-cell[data-style=fall] .locked-value, .locked-change[data-tone=loss] { color: var(--loss); }
+.locked-change[data-tone=gain] { color: var(--gain); }
+.locked-slip {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  column-gap: 10px;
+  row-gap: 2px;
+  min-inline-size: 0;
+  padding: 4px 6px;
+  border: 1px solid var(--locked-border);
+  border-block-end-style: dashed;
+  border-radius: 5px 5px 0 0;
+  background: var(--locked-sheet);
+}
+.locked-slip[data-waiting] { border-style: dashed; }
+.locked-slip-value, .locked-slip-fee { font-variant-numeric: tabular-nums; }
+.locked-slip-detail { color: var(--locked-note); }
+.locked-basis, .locked-reference {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  column-gap: 10px;
+  row-gap: 3px;
+  min-inline-size: 0;
+}
+.locked-reference { padding: 4px 6px; border-inline-start: 2px dashed var(--locked-mark); }
+.locked-reference-note { color: var(--locked-note); }
+.locked-panel .market-sketch {
+  --market-plot-height: 96px;
+  --market-volume-height: 23px;
+  --market-dates-height: 15px;
+  padding: 0;
+  border: 0;
+}
+.locked-pair {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  border: 1px solid var(--locked-border);
+  border-radius: 6px;
+  background: var(--locked-sheet);
+}
+.locked-stock {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding: 4px 6px;
+  min-inline-size: 0;
+}
+.locked-stock + .locked-stock { border-inline-start: 1px solid var(--locked-border); }
+.locked-stock-title, .locked-stock-read {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: baseline;
+  column-gap: 5px;
+}
+.locked-panel .market-date { max-inline-size: 30%; }
+.locked-stock .market-sketch {
+  --market-plot-height: 84px;
+  --market-axis-width: max(22px,4ch);
+  --market-volume-height: 17px;
+}
+.locked-unseen {
+  display: grid;
+  place-items: center;
+  min-block-size: 35px;
+  background: var(--locked-fill);
+  color: var(--locked-note);
+  border-radius: 3px;
+}
+.locked-ruler {
+  display: grid;
+  gap: 5px;
+}
+.locked-track {
+  position: relative;
+  box-sizing: border-box;
+  block-size: 13px;
+  margin-inline: 3px;
+  border: 1px solid var(--locked-mark);
+  border-radius: 3px;
+  background: repeating-linear-gradient(135deg,var(--locked-sheet) 0 3px,var(--locked-fill) 3px 6px);
+}
+.locked-track-have {
+  display: block;
+  inline-size: clamp(0%,var(--locked-have),100%);
+  block-size: 100%;
+  background: var(--locked-mark);
+}
+.locked-track-need {
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-start: clamp(0%,var(--locked-need),100%);
+  border-inline-start: 3px solid var(--ink);
+  transform: translateX(-50%);
+}
+.locked-return-board, .locked-fold { position: relative; }
+.locked-return-board .locked-return, .locked-fold-old {
+  position: absolute;
+  z-index: 1;
+  padding: 1px 4px;
+  pointer-events: none;
+  border-radius: 3px;
+  background: var(--locked-fill);
+  color: var(--ink);
+  opacity: 0;
+}
+.locked-return-board .locked-return {
+  inset-inline-start: 7px;
+  inset-block-end: 4px;
+}
+.locked-fold-old {
+  inset-inline-start: 5px;
+  inset-block-end: 4px;
+  transform-origin: bottom;
+}
+.reply-fresh .locked-return-board .locked-return { animation: locked-return 650ms ease-in-out both; }
+.reply-fresh .locked-fold-old { animation: locked-fold-old 420ms ease-out both; }
+@keyframes locked-return {
+  0%,100% { inset-inline-start: 7px; opacity: 0; }
+  18%,80% { opacity: 1; }
+  50% { inset-inline-start: calc(50% + 7px); opacity: 1; }
+}
+@keyframes locked-fold-old {
+  0% { opacity: 1; transform: scaleY(1); }
+  100% { opacity: 0; transform: scaleY(0); }
+}
+.bench-surface:has(.locked-panel) :is(button,select,input) {
+  min-block-size: 44px;
+  min-inline-size: 44px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .reply-fresh :is(.locked-return-board .locked-return,.locked-fold-old) { animation: none; }
+}

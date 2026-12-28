@@ -37,11 +37,55 @@ export function answerField(task, name, value, change, compact = false, column =
   return field
 }
 
+/** 数字要填完才知道读者的答案。暂存到一半和按下核对是两件事。
+ * @param {import('./tasks.js').Task} task
+ * @param {import('./progress.js').SectionProgress} record */
+function numberRecall(task,record) {
+  const form=el('form','predict recall-number')
+  const result=el('div','feedback')
+  result.setAttribute('role','status')
+  result.setAttribute('aria-atomic','true')
+  const field=answerField(task,'recall',record.recallDraft??record.recall,value=>{
+    record.recallDraft=value
+    delete record.recall
+    tint(field,null)
+    result.replaceChildren()
+    save()
+  })
+  const submit=el('button','button-secondary','核对')
+  submit.type='submit'
+  field.append(submit)
+  function show(value,fresh) {
+    const mark=feedback(task,value)
+    const ok=mark.missing?null:mark.ok
+    tint(field,ok)
+    result.replaceChildren()
+    if (mark.missing) result.textContent=mark.text
+    else {
+      const judgment=el('span','answer-mark',mark.text.slice(0,mark.text.indexOf('。')+1))
+      verdict(judgment,ok,fresh)
+      result.append(judgment,task.why)
+    }
+  }
+  form.onsubmit=event=>{
+    event.preventDefault()
+    record.recall=record.recallDraft??record.recall??''
+    delete record.recallDraft
+    show(record.recall,true)
+    keepInView(result)
+    save()
+  }
+  form.append(field,result)
+  if (record.recall!=null) show(record.recall,false)
+  return form
+}
+
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key
  * @param {Record<string,import('./response-art.js').Reply>} [replies]
  * @param {()=>boolean} [pending] */
 export function predict(task, name, record, key = 'guess', replies, pending) {
+  if (key==='recall'&&!task.options) return numberRecall(task,record)
   const box = el('div',key==='guess' ? 'predict short-options' : 'predict')
   const message = el('div',key==='guess'?'reply':'feedback')
   message.setAttribute('role','status')
@@ -210,7 +254,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['compare']
+  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['A17','compare'], A17:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
@@ -395,6 +439,11 @@ export function exam(chapter,book) {
       el('h2','','开放题自评'),el('p','',unit.reflection))
     if (paper.reflection.trim()) page.append(el('blockquote','',paper.reflection))
     page.append(el('p','',unit.check))
+    if (unit.reflectionPart) {
+      const link=el('p','reflection-return')
+      link.append(revisit({id,part:unit.reflectionPart,label:'回看这一节'},'第 '+id.slice(1)+' 章小考'))
+      page.append(link)
+    }
     if (unit.secondReflection) {
       const extra = el('details','terms')
       extra.open = !!alternate()

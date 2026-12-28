@@ -1,3 +1,4 @@
+import {lockedLab} from './locked-art.js'
 import {fundsLab} from './funds-art.js'
 import {nightsLab} from './nights-art.js'
 import {exitsLab} from './exits-art.js'
@@ -166,6 +167,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'indicators') return indicatorsLab[part](record.art ??= {},save)
   if (spec === 'trends') return trendsLab[part](record.art ??= {},save)
   if (spec === 'turns') return turnsLab[part](record.art ??= {},save)
+  if (spec === 'locked') return lockedLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
   if (spec === 'nights') return nightsLab[part](record.art ??= {},save)
   if (spec === 'funds') return fundsLab[part](record.art ??= {},save)
@@ -213,7 +215,7 @@ function readSection(chapter, part) {
   const page = el('article','lesson')
   const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):id==='A11'?tradesQuestion(part):null
   const chartLesson = /^A(?:9|10|11|12|13|14|15|16)$/.test(id)
-  const compactExperiment=chartLesson || id==='U6' || id==='U7'
+  const compactExperiment=chartLesson || id==='A17' || id==='U6' || id==='U7'
   if (compactExperiment) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
@@ -341,7 +343,7 @@ function readSection(chapter, part) {
   if (sources) outcome.append(sources)
   const exercise=independent(lesson.exercise,answers,record)
   outcome.append(exercise)
-  if (['A11','A13','A14','A15','A16','U6','U7'].includes(id)) {
+  if (['A11','A13','A14','A15','A16','A17','U6','U7'].includes(id)) {
     page.classList.add('worked-lesson')
     foldWorkedExample(lab,exercise)
   }
