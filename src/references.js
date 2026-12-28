@@ -1,6 +1,6 @@
 import {isUsTrial} from './us-trial.js'
 import {isTrial} from './entry-math.js'
-import {el} from './dom.js'
+import {el,button} from './dom.js'
 
 // 美股第 1 章。逐条出处与适用范围见 docs/plan/U01.md。
 const accessSources = {
@@ -30,6 +30,42 @@ const accessSources = {
     {label:'个人外国身份声明表',url:'https://www.irs.gov/forms-pubs/about-form-w-8-ben'},
     {label:'表格原件',url:'https://www.irs.gov/pub/irs-pdf/fw8ben.pdf'},
     {label:'填写说明',url:'https://www.irs.gov/instructions/iw8ben'}
+  ]
+}
+
+// 美股第 2 章。逐条出处与适用范围见 docs/plan/U02.md。
+const marketSources = {
+  1:[
+    {label:'纽交所各市场时段',url:'https://www.nyse.com/markets/hours-calendars'},
+    {label:'纳斯达克时刻表',url:'https://www.nasdaq.com/market-activity/stock-market-holiday-schedule'},
+    {label:'时区数据库',url:'https://www.iana.org/time-zones'},
+    {label:'假日日历',url:'https://info.memxtrading.com/market-hours-and-holiday-schedule/'}
+  ],
+  2:[
+    {label:'时区数据库',url:'https://www.iana.org/time-zones'},
+    {label:'假日日历',url:'https://info.memxtrading.com/market-hours-and-holiday-schedule/'}
+  ],
+  3:[
+    {label:'纽交所各市场时段',url:'https://www.nyse.com/markets/hours-calendars'},
+    {label:'电子市场上线',url:'https://www.nyse.com/extended-hours-trading'},
+    {label:'圣诞节时段',url:'https://www.nyse.com/publicdocs/nyse/NYSE_Extended_Hours_Trading_FAQ.pdf'},
+    {label:'纳斯达克通知',url:'https://www.nasdaqtrader.com/TraderNews.aspx?id=ETA2026-77'},
+    {label:'纳斯达克时刻表',url:'https://www.nasdaq.com/market-activity/stock-market-holiday-schedule'},
+    {label:'交易所运行回顾',url:'https://memx.com/insights/extended-hours-activity-climbs-on-ai-volatility-mx2-options-reaches-1-7-share'},
+    {label:'各市场时刻表',url:'https://www.cboe.com/about/hours/'},
+    {label:'延长时段通知',url:'https://www.cboe.com/notices/content/?id=62709'},
+    {label:'交易系统公告',url:'https://www-api.cboe.com/us/equities/notices/data/system/2026/'},
+    {label:'交易所监管通告',url:'https://equities.24exchange.com/api/media/file/RC-2026-08.pdf'},
+    {label:'全天连接说明',url:'https://equities.24exchange.com/24x-7-switch'},
+    {label:'盘外交易说明',url:'https://www.finra.org/investors/insights/extended-hours-trading'}
+  ],
+  4:[
+    {label:'时区数据库',url:'https://www.iana.org/time-zones'},
+    {label:'纽交所各市场时段',url:'https://www.nyse.com/markets/hours-calendars'}
+  ],
+  5:[
+    {label:'盘外交易说明',url:'https://www.finra.org/investors/insights/extended-hours-trading'},
+    {label:'盘外风险提示',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/2265'}
   ]
 }
 
@@ -142,6 +178,7 @@ export function sourceList(id,part) {
   if (id === 'A2') return sessionSources[part] ?? []
   if (id === 'A3') return resaleSources[part] ?? []
   if (id === 'U1') return accessSources[part] ?? []
+  if (id === 'U2') return marketSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [
@@ -342,6 +379,21 @@ export function references(id,part = 1) {
     target.setAttribute('aria-label',label + '，在新窗口打开')
     if (links) links.append(target)
     else notes.append(target,el('br'))
+  }
+  // 一张回单只查一处市场。其他夜盘的资料另翻一页，保留所有原始出处。
+  if (links && id==='U2' && part===3) {
+    const strip = el('div','bench-actions')
+    const tabs = ['时段和权限','其他场所'].map((text,i)=>button(text,()=>select(i),'button-secondary'))
+    strip.setAttribute('role','group')
+    strip.setAttribute('aria-label','按资料用途查看')
+    strip.append(...tabs)
+    const anchors = Array.from(links.querySelectorAll('a'))
+    function select(page) {
+      tabs.forEach((tab,i)=>tab.setAttribute('aria-pressed',String(i===page)))
+      anchors.forEach((link,i)=>{link.hidden = Number(i>=5 && i<anchors.length-1)!==page})
+    }
+    links.before(strip)
+    select(0)
   }
   return notes
 }

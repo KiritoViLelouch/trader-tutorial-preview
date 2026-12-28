@@ -1183,3 +1183,273 @@ button.entry-day-cell {
   from { clip-path: inset(0 100% 0 0); }
   to { clip-path: inset(0); }
 }
+
+/* 美股第 2 章的日历、提醒、作息与报价。 */
+.market-calendar,
+.market-alarm,
+.market-stamp,
+.market-wake,
+.market-asks {
+  margin: 0;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.market-calendar,
+.market-alarm-notes,
+.market-wake-labels {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tight);
+}
+.market-calendar-page {
+  display: grid;
+  grid-template-rows: auto auto auto 1fr;
+  align-items: start;
+  min-inline-size: 0;
+  min-block-size: 91px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.market-calendar-city {
+  padding: var(--micro) var(--tight);
+  border-block-end: 1px solid var(--edge);
+  background: var(--control);
+}
+.market-calendar-date {
+  align-self: center;
+  padding: var(--micro) var(--tight) 0;
+}
+.market-clock {
+  font-size: var(--stat);
+  line-height: 1.1;
+}
+.market-calendar-page > .market-clock { padding: 0 var(--tight) var(--tight); }
+.market-calendar-next {
+  justify-self: start;
+  margin: 0 var(--tight) var(--tight);
+  border: 1px solid var(--edge);
+  padding: 0 var(--micro);
+  font-weight: 700;
+}
+.market-calendar-cover {
+  display: grid;
+  align-self: stretch;
+  grid-row: 2 / 5;
+  place-items: center;
+  padding: var(--micro) var(--tight);
+  color: var(--note);
+  background: repeating-linear-gradient(135deg, var(--soft) 0 6px, var(--surface) 6px 12px);
+  text-align: center;
+  text-wrap: balance;
+}
+
+.market-alarm {
+  display: grid;
+  gap: var(--tight);
+}
+.market-alarm-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--micro) var(--tight);
+}
+.market-alarm-change { color: var(--note); }
+.market-alarm-head[data-changed] .market-alarm-change {
+  border-block-end: 3px solid var(--selected);
+  color: var(--ink);
+  font-weight: 700;
+}
+.market-alarm-note {
+  display: grid;
+  align-content: space-between;
+  gap: var(--tight);
+  min-inline-size: 0;
+  border: 1px solid var(--edge);
+  padding: var(--tight);
+  background: var(--surface);
+}
+.market-alarm-note:first-child {
+  border-block-start-style: dashed;
+  background: var(--soft);
+}
+.market-alarm-note > span { color: var(--note); }
+
+.market-stamp {
+  display: grid;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.market-stamp button.market-stamp-key {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--micro) var(--tight);
+  min-inline-size: 0;
+  min-block-size: max(44px, var(--target));
+  border-block-end: 1px dashed var(--edge);
+  padding: var(--tight);
+  background: var(--control);
+  color: var(--ink);
+  text-align: start;
+}
+.market-stamp-key > span {
+  color: var(--note);
+  font-size: var(--small);
+  text-decoration: underline;
+  text-underline-offset: .2em;
+}
+.market-stamp-key[aria-expanded="true"] > span { text-decoration: none; }
+.market-stamp button.market-stamp-key:focus-visible {
+  outline: 2px solid var(--focus);
+  outline-offset: -4px;
+}
+.market-stamp-reading {
+  display: grid;
+  align-content: center;
+  gap: var(--micro);
+  min-block-size: 67px;
+  padding: var(--tight);
+}
+.market-stamp-details {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--tight);
+}
+.market-stamp-covered {
+  padding: var(--micro);
+  color: var(--note);
+  background: repeating-linear-gradient(135deg, var(--soft) 0 6px, var(--surface) 6px 12px);
+}
+
+.market-wake { display: grid; gap: var(--micro); }
+.market-wake-endpoint {
+  display: grid;
+  align-content: end;
+  gap: 2px;
+  min-inline-size: 0;
+  border-inline-start: 2px solid var(--ink);
+  padding-inline-start: var(--micro);
+}
+.market-wake-endpoint:last-child {
+  border-inline-start: 0;
+  border-inline-end: 2px solid var(--ink);
+  padding-inline: 0 var(--micro);
+  text-align: end;
+}
+.market-wake-endpoint > span { color: var(--note); }
+.market-wake-bar {
+  display: flex;
+  block-size: 24px;
+  border: 1px solid var(--edge);
+}
+.market-wake-band {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+  min-inline-size: 0;
+  overflow: hidden;
+  padding: 0;
+  background: repeating-linear-gradient(135deg, var(--surface) 0 5px, color-mix(in srgb, var(--edge) 55%, var(--surface)) 5px 7px);
+  color: var(--ink);
+  white-space: nowrap;
+}
+.market-wake-band-awake { background: var(--btn); color: var(--onb); }
+.market-wake-caption {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px var(--tight);
+  color: var(--note);
+}
+.market-wake-caption :is(.market-wake-caption-awake, .market-wake-caption-asleep) {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--micro);
+}
+.market-wake-caption :is(.market-wake-caption-awake, .market-wake-caption-asleep)::before {
+  inline-size: 14px;
+  block-size: 9px;
+  border: 1px solid var(--edge);
+  content: "";
+}
+.market-wake-caption-awake::before { background: var(--btn); }
+.market-wake-caption-asleep::before {
+  background: repeating-linear-gradient(135deg, var(--surface) 0 5px, color-mix(in srgb, var(--edge) 55%, var(--surface)) 5px 7px);
+}
+.market-bedtime .widget-range-label,
+.market-bedtime .widget-range-reading { font-size: var(--label); }
+.market-bedtime .widget-range-input { min-block-size: 44px; }
+
+.market-asks { display: grid; gap: var(--micro); }
+.market-asks-head { color: var(--note); }
+.market-tickets {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--micro);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.market-ticket,
+.market-ticket-gone,
+.market-ticket-empty {
+  display: grid;
+  min-inline-size: 0;
+  min-block-size: 37px;
+  place-items: center;
+  border: 1px solid var(--edge);
+  padding: var(--micro);
+  text-align: center;
+}
+.market-ticket {
+  border-inline-end-style: dashed;
+  background: var(--surface);
+  font-size: var(--minor);
+  font-weight: 700;
+}
+.market-ticket-gone,
+.market-ticket-empty {
+  border-style: dashed;
+  color: var(--note);
+}
+.market-ticket-empty { grid-column: 1 / -1; }
+.market-quote {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--micro);
+  margin: 0;
+  border-block-start: 1px solid var(--line);
+  padding-block-start: var(--micro);
+}
+.market-quote-field {
+  min-inline-size: 0;
+  text-align: center;
+  text-wrap: balance;
+}
+.market-quote-field > dt { color: var(--note); }
+.market-quote-field > dd { font-size: var(--minor); font-weight: 700; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .market-calendar-page:nth-child(2) .market-calendar-date,
+  .market-stamp-venue {
+    animation: market-uncover 150ms ease-out both;
+  }
+}
+@keyframes market-uncover {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0); }
+}
+
+.market-controls .bench-actions > button { flex-basis: 4.5em; }
+.market-controls .bench-actions:is([aria-label="换到哪座钟"],[aria-label="16 日的六个时刻"]) { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); }
+.market-controls .bench-actions:is([aria-label="买几股"],[aria-label="周末和假日"]) > button { flex-basis: 3em; }
+.market-wake-time { align-self: center; font-size: var(--nav); font-variant-numeric: tabular-nums; }
+
+.sources .bench-actions button { min-block-size: var(--target); }
+.sources .bench-actions [aria-pressed="true"] { font-weight: 700; text-decoration: underline; }
+.entry-sources .text-link[hidden] { display: none; }

@@ -1,3 +1,4 @@
+import {marketLab} from './market-art.js'
 import {isUsTrial,chapterNote} from './us-trial.js'
 import {accessLab} from './access-art.js'
 import {chargesLab,roundingDetails} from './charges-art.js'
@@ -95,6 +96,7 @@ function activity(lesson, record, part, id) {
   const spec = lesson.activity
   if (typeof spec === 'function') return spec(record.art ??= {},save)
   if (spec === 'access') return accessLab(part,record.art ??= {},save)
+  if (spec === 'market') return marketLab(part,record.art ??= {},save)
   if (spec === 'race') return forkPage(record)
   if (spec === 'scam') return scamArt(record.art ??= {},save,scamPanels)
   if (spec === 'envelopes') return envelopesArt(record.art ??= {},save)
