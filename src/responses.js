@@ -3,6 +3,7 @@ import {candidateReplies} from './candidate-response.js'
 import {phasesReplies} from './phases-response.js'
 import {tracesReplies} from './traces-response.js'
 import {payoutReplies} from './payout-response.js'
+import {rankingsReplies} from './rankings-response.js'
 import {rotationReplies} from './rotation-response.js'
 import {leadersReplies} from './leaders-response.js'
 import {sentimentReplies} from './sentiment-response.js'
@@ -103,6 +104,7 @@ export const responses = {
   A24:phasesReplies,
   A25:tracesReplies,
   A26:payoutReplies,
+  A27:rankingsReplies,
   A22:rotationReplies,
   A5:chargesReplies
 }

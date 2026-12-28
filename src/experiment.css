@@ -8167,3 +8167,154 @@ button.phase-receipt { min-block-size: 44px; cursor: pointer; }
   .payout-date-edge > [data-selected] { animation: payout-date-arrive .2s ease-out; }
 }
 @keyframes payout-date-arrive { from { box-shadow: inset 0 -2px transparent; } }
+
+.ranking-paper {
+  display: grid;
+  gap: 4px;
+  min-inline-size: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  line-height: 1.35;
+  font-variant-numeric: tabular-nums;
+}
+.ranking-paper p { margin: 0; }
+.ranking-source, .ranking-key { color: var(--muted); }
+.ranking-paper [data-tone=gain] { color: var(--gain); }
+.ranking-paper [data-tone=loss] { color: var(--loss); }
+.ranking-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 3px 9px;
+  min-inline-size: 0;
+  padding: 4px 5px;
+  border-block-start: 1px solid var(--line);
+}
+.ranking-cell { display: grid; gap: 1px; align-content: start; min-inline-size: 0; overflow-wrap: anywhere; }
+.ranking-title { overflow-wrap: anywhere; }
+.ranking-places {
+  display: grid;
+  grid-template-columns: repeat(6,minmax(0,1fr));
+  min-inline-size: 0;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  text-align: center;
+}
+.ranking-place { padding: 3px 1px; }
+.ranking-place[data-cutoff] { border-inline-end: 2px dashed var(--guide); }
+.ranking-place[data-selected] {
+  box-shadow: inset 0 -2px var(--focus);
+  background: var(--control);
+  font-weight: 700;
+}
+.ranking-gate[data-guess=threshold] .ranking-gate-values > :nth-child(2),
+.ranking-gate[data-guess=rank] .ranking-place[data-cutoff],
+.ranking-seat[data-guess=difference] .ranking-line:first-of-type > :last-child {
+  box-shadow: inset 0 -2px var(--focus);
+}
+.ranking-seat-split > .ranking-cell {
+  border-inline-start: 1px dashed var(--guide);
+  padding-inline-start: 5px;
+}
+.ranking-flow-book { border-block-start: 1px solid var(--line); }
+.ranking-flow-head, .ranking-flow-row {
+  display: grid;
+  grid-template-columns: 3.4em repeat(2,minmax(0,1fr)) 3em 2.2em;
+  gap: 0 2px;
+  align-items: center;
+  min-inline-size: 0;
+  padding: 3px 1px;
+  border-block-end: 1px solid var(--line);
+  text-align: center;
+}
+.ranking-flow-row { background: var(--surface); }
+.ranking-flow-row > :is(.ranking-buy,.ranking-sell) { white-space: nowrap; }
+.ranking-flow-row[data-included=false] { color: var(--muted); background: transparent; }
+.ranking-flow-row[data-included=false] .ranking-filter { text-decoration: underline dotted; text-underline-offset: .2em; }
+.ranking-flow-row[data-included=true] .ranking-filter { font-weight: 700; }
+.ranking-flows[data-guess=other-side] .ranking-sell,
+.ranking-flows[data-guess=two-sides] :is(.ranking-buy,.ranking-sell) { box-shadow: inset 0 -2px var(--focus); }
+.ranking-calendar { display: grid; gap: 3px; min-inline-size: 0; }
+.ranking-timeline {
+  display: grid;
+  grid-template-columns: repeat(var(--ranking-dates),minmax(0,1fr));
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border-block: 1px solid var(--line);
+}
+.ranking-date {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  min-inline-size: 0;
+  min-block-size: 2.5em;
+  padding: 4px 1px;
+  overflow-wrap: anywhere;
+  text-align: center;
+}
+.ranking-date + .ranking-date { border-inline-start: 1px solid var(--line); }
+.ranking-date[data-seen] { border-inline-start: 2px dashed var(--guide); }
+.ranking-date[data-current] { background: var(--control); }
+.ranking-event {
+  display: grid;
+  justify-items: center;
+  color: var(--ink);
+  font-size: .92em;
+  line-height: 1.25;
+}
+.ranking-event::before {
+  content: '';
+  inline-size: 6px;
+  block-size: 6px;
+  margin-block: 2px;
+  border-radius: 50%;
+  background: var(--ink);
+}
+.ranking-event[data-invalid] { text-decoration: line-through; }
+.ranking-event[data-invalid]::before { background: var(--surface); border: 1px solid var(--ink); }
+.ranking-chart { --market-plot-height: 88px; }
+.ranking-chart .market-date { max-inline-size: 24%; }
+.ranking-accounts { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
+.ranking-accounts > .ranking-cell + .ranking-cell { border-inline-start: 1px dashed var(--guide); padding-inline-start: 5px; }
+.ranking-ticket-book { display: grid; border-block-start: 1px solid var(--line); }
+.ranking-ticket {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(0,1fr) max-content;
+  align-items: baseline;
+  min-inline-size: 0;
+  gap: 2px 8px;
+  border-block-end: 1px solid var(--line);
+  padding: 4px 5px;
+}
+button.ranking-ticket {
+  min-block-size: 44px;
+  border: 0;
+  border-block-end: 1px solid var(--line);
+  background: var(--surface);
+  color: var(--ink);
+  cursor: pointer;
+  font: inherit;
+  text-align: start;
+}
+button.ranking-ticket:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+.ranking-ticket[data-selected] { background: var(--control); box-shadow: inset 2px 0 var(--focus); }
+.ranking-ticket:not([data-state=成交]) { color: var(--muted); }
+.ranking-ticket-detail { grid-column: 1/-1; display: flex; flex-wrap: wrap; gap: 2px 7px; }
+.ranking-price-scale {
+  display: grid;
+  gap: 3px;
+  border-inline-start: 1px solid var(--guide);
+}
+.ranking-price-scale > .ranking-cell {
+  grid-template-columns: minmax(0,1fr) max-content;
+  gap: 3px;
+  padding: 4px 5px;
+  border-block-end: 1px solid var(--line);
+}
+.ranking-price-scale > [data-selected] { border-block-end: 1px dashed var(--guide); }
+.ranking-fee-guess .ranking-line { border-style: dashed; }
+@media (prefers-reduced-motion: no-preference) {
+  .ranking-flow-row:last-child > :nth-child(4) { animation: ranking-stamp .2s ease-out; }
+}
+@keyframes ranking-stamp { from { opacity: .45; transform: translateY(-3px); } }

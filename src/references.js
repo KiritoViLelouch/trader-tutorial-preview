@@ -559,6 +559,26 @@ const payoutSources={
   5:[payoutRefs.adjust]
 }
 
+const rankingsRefs={
+  sh:{label:'上交所交易规则与暂缓清单，第 5.4、6.9、6.10 节',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/trade/universal/c/c_20260424_10816492.shtml'},
+  notice:{label:'深交所交易规则修订通知',url:'https://www.szse.cn/lawrules/rule/trade/current/t20260424_620190.html'},
+  sz:{label:'深交所交易规则，5.4.1 至 5.4.3、5.4.7',url:'https://docs.static.szse.cn/www/lawrules/rule/trade/current/W020260424690713155663.pdf'},
+  north:{label:'沪港通业务实施办法第四十七条',url:'https://www.sse.com.cn/lawandrules/sselawsrules2025/global/hkexsc/c/c_20251017_10795123.shtml'},
+  shList:{label:'上交所交易公开信息',url:'https://www.sse.com.cn/disclosure/diclosure/public/'},
+  szList:{label:'深交所竞价交易公开信息',url:'https://www.szse.cn/disclosure/deal/public/index.html'},
+  flow:{label:'Tushare 资金流向，按主动单分档',url:'https://tushare.pro/document/2?doc_id=170'},
+  fields:{label:'Tushare 另一组资金流向字段',url:'https://tushare.pro/document/2?doc_id=349'},
+  attention:{label:'Zhai、Hou、Li，2020 年龙虎榜关注度研究',url:'https://journals.vilniustech.lt/index.php/JBEM/article/download/11836/9712'},
+  broker:{label:'《财经研究》2020 年摘要，一家券商的账户样本',url:'https://api.openalex.org/works/W3033496455'}
+}
+const rankingsSources={
+  1:[rankingsRefs.sh,rankingsRefs.notice,rankingsRefs.sz],
+  2:[rankingsRefs.sh,rankingsRefs.sz,rankingsRefs.north],
+  3:[rankingsRefs.flow,rankingsRefs.fields,rankingsRefs.attention],
+  4:[rankingsRefs.sh,rankingsRefs.sz,rankingsRefs.shList,rankingsRefs.szList],
+  5:[rankingsRefs.attention,rankingsRefs.broker]
+}
+
 const distributionsRefs={
   dividend:{label:'美国证监会投教对除息日和登记日的说明',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/ex-dividend-dates-when-are-you-entitled-stock-and'},
   date:{label:'FINRA 11140(b)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11140'},
@@ -589,6 +609,7 @@ export function sourceList(id,part) {
   if (id === 'A24') return phasesSources[part] ?? []
   if (id === 'A25') return tracesSources[part] ?? []
   if (id === 'A26') return payoutSources[part] ?? []
+  if (id === 'A27') return rankingsSources[part] ?? []
   if (id === 'U8') return distributionsSources[part] ?? []
   if (id === 'A22') return rotationSources[part] ?? []
   if (id === 'A21') return leadersSources[part] ?? []
@@ -807,6 +828,13 @@ export function references(id,part = 1) {
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
+  if (id==='A27' && part===3) {
+    notes.append(el('p','note','厂商口径示例 · Tushare 依主动单分档，大单 20 万元至 100 万元，特大单从 100 万元起。另一份字段表分列主力、超大单和大单。课堂用 2 万、3 万两道自定门槛，缺逐单资料不能从日成交量还原。'))
+  }
+  if (id==='A27' && (part===3||part===5)) {
+    notes.append(el('p','note','真实研究 · 2014 至 2018 年沪深 A 股月度资料中，负向冲击等条件下，上榜带来的关注和随后收益负相关。研究没有算按课堂方法跟单、扣费后能赚多少。'))
+    if (part===5) notes.append(el('p','note','另一项研究看了 2015 年 1 月至 2019 年 7 月仅因偏离 7% 上榜的股票和一家券商的账户。部分资金占优势的账户倾向于次日卖出。摘要未交代扣费，也不能据此认定具体人违法。'))
+  }
   if (links) notes.append(links)
   for (const {label,url} of items) {
     const target = el('a','text-link',label)
