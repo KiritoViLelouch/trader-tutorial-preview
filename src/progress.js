@@ -1,3 +1,4 @@
+import {screeningPassed} from './indicator-math.js'
 import {drillPassed} from './watch-drill.js'
 import {isUsTrial} from './us-trial.js'
 import {isTrial} from './entry-math.js'
@@ -86,6 +87,7 @@ export function stageReview(db,id) {
   /** @type {Record<string,import('./story-end.js').Review>} */
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
   const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
+  if (id==='A13') return {label:chapter.task,passed:screeningPassed(routes)}
   if (id==='A12') {
     // 甲组给足户的小亏与打平，再加两张分别缺股、缺钱的余额单。
     const required=['0/0/1/0/0/1','0/1/1/0/0/1','0/1/1/1/0/1','1/0/1/1/0/1']

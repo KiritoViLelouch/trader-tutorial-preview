@@ -78,3 +78,28 @@ export function foldAnswered(intro,guess,lab,record,task,save) {
     save()
   }
 }
+
+/** 移到独立练习核对时，窄屏给批语留出位置。保留原节点和当前结论，
+ * 再展开仍是刚才的图、已选条件和算到的那一格。
+ * @param {HTMLElement} lab @param {HTMLElement} exercise */
+export function foldWorkedExample(lab,exercise) {
+  const surface=lab.querySelector('.bench-surface')
+  if (!(surface instanceof HTMLElement)) return
+  const toggle=button('',()=>setFolded(!surface.hidden),'guess-toggle')
+  toggle.hidden=true
+  surface.before(toggle)
+  const setFolded=folded=>{
+    surface.hidden=folded
+    toggle.hidden=false
+    toggle.setAttribute('aria-expanded',String(!folded))
+    toggle.textContent=folded?'展开刚才的试算':'收起试算，留下结果'
+    if (!folded) keepInView(toggle)
+  }
+  // 在批改前先让出空间，由答题卡照常把反馈滚入视野。
+  exercise.addEventListener('submit',()=>{
+    const pane=lab.closest('#page')
+    if (toggle.hidden&&pane&&pane.clientWidth<600&&pane.scrollHeight>2*pane.clientHeight) {
+      setFolded(true)
+    }
+  },true)
+}

@@ -302,8 +302,26 @@ const candlesticks = {
   url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'
 }
 
+const indicatorsRefs={
+  code:{label:'MyTT · 指标算法和起点',url:'https://raw.githubusercontent.com/mpquant/MyTT/main/MyTT.py'},
+  mean:{label:'StockCharts · 移动平均线',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/moving-averages-simple-and-exponential'},
+  rsi:{label:'StockCharts · RSI 的第一笔和递推',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/relative-strength-index-rsi'},
+  boll:{label:'StockCharts · 布林线',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-overlays/bollinger-bands'},
+  cci:{label:'StockCharts · CCI 与平均偏差',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/commodity-channel-index-cci'},
+  macd:{label:'StockCharts · MACD 与原差柱',url:'https://chartschool.stockcharts.com/table-of-contents/technical-indicators-and-overlays/technical-indicators/macd-moving-average-convergence-divergence-oscillator'},
+  evidence:{label:'Ni 等，2022 · 式 6 和表 3 后的讨论',url:'https://jfin-swufe.springeropen.com/articles/10.1186/s40854-022-00358-1'}
+}
+const indicatorsSources={
+  1:[indicatorsRefs.rsi,indicatorsRefs.code],
+  2:[indicatorsRefs.code,indicatorsRefs.rsi,indicatorsRefs.evidence],
+  3:[indicatorsRefs.code,indicatorsRefs.mean],
+  4:[indicatorsRefs.boll,indicatorsRefs.cci],
+  5:[indicatorsRefs.macd,indicatorsRefs.code]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'A13') return indicatorsSources[part] ?? []
   if (id === 'A1') return entrySources[part] ?? []
   if (id === 'A2') return sessionSources[part] ?? []
   if (id === 'A3') return resaleSources[part] ?? []

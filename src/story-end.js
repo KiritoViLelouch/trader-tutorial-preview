@@ -14,7 +14,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
  * swap?:{label:string,choices:number[],note:string,both?:boolean}, work?:import('./tasks.js').Task[], highlight?:string,
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
-/** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
+/** @typedef {{title:string, variants:string[], chooseAtStart?:boolean, steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean}} Review */
 /** @typedef {{variantIndex?:number, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
 
@@ -279,7 +279,7 @@ export function vignette(state, save, model) {
     if (!history.length) side.body.append(el('dt','widget-note','还没做选择'))
     back.hidden = choices.length === 0
     restart.hidden = !ended
-    variants.node.hidden = !ended || model.variants.length < 2
+    variants.node.hidden = model.variants.length < 2 || (!ended && !(model.chooseAtStart && !choices.length))
     variants.sync(index)
     if (moveFocus) {
       focus.focus({preventScroll:true})

@@ -1,8 +1,9 @@
+import {indicatorsLab} from './indicators-art.js'
 import {averagesLab} from './averages-art.js'
 import {tradesLab} from './trades-art.js'
 import {patternsLab} from './patterns-art.js'
 import {lookup} from './candle-book.js'
-import {foldAnswered} from './chart-tools.js'
+import {foldAnswered,foldWorkedExample} from './chart-tools.js'
 import {tradesQuestion} from './trades-response.js'
 import {patternsQuestion} from './patterns-response.js'
 import {weekQuestion} from './week-response.js'
@@ -157,6 +158,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'week') return weekLab[part](record.art ??= {},save)
   if (spec === 'patterns') return patternsLab[part](record.art ??= {},save)
   if (spec === 'trades') return tradesLab[part](record.art ??= {},save)
+  if (spec === 'indicators') return indicatorsLab[part](record.art ??= {},save)
   if (spec === 'averages') return averagesLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
@@ -200,7 +202,7 @@ function readSection(chapter, part) {
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
   const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):id==='A11'?tradesQuestion(part):null
-  const chartLesson = /^A(?:9|10|11|12)$/.test(id)
+  const chartLesson = /^A(?:9|10|11|12|13)$/.test(id)
   if (chartLesson) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
@@ -325,7 +327,12 @@ function readSection(chapter, part) {
   }
   const sources = references(id,part)
   if (sources) outcome.append(sources)
-  outcome.append(independent(lesson.exercise,answers,record))
+  const exercise=independent(lesson.exercise,answers,record)
+  outcome.append(exercise)
+  if (id==='A13') {
+    page.classList.add('worked-lesson')
+    foldWorkedExample(lab,exercise)
+  }
   const parts = book.parts
   const index = parts.indexOf(part)
   const next = parts[index+1]
@@ -428,7 +435,7 @@ function render() {
     else if (route === 'desk') page = historyPage()
     else if (route === 'settings') page = settings()
     else page = mapPage(route === 'progress')
-    if ((route==='story'||route==='exam') && /^A(?:9|10|11|12)$/.test(id) && chapter?.sections.length) {
+    if ((route==='story'||route==='exam') && /^A(?:9|10|11|12|13)$/.test(id) && chapter?.sections.length) {
       const shortcuts=el('div','chart-lookup')
       shortcuts.append(lookup(db.chartLookup ??= {},save))
       page.prepend(shortcuts)
