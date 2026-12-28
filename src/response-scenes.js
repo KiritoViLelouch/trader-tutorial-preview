@@ -1,0 +1,25 @@
+/** @typedef {import('./response-art.js').Reply} Reply */
+/** @typedef {import('./response-art.js').Scene} Scene */
+/** 每节以选项原文为键。调换显示顺序不会把原因串到别的选项。
+ * @typedef {Record<number,Record<string,Reply>>} ChapterReplies */
+
+/** @param {Scene} scene @param {string} say @param {string} because @returns {Reply} */
+export const reply = (scene,say,because)=>({scene,say,because})
+
+/** @returns {Scene} */
+export const notice = (title,headline,detail)=>({kind:'notice',title,headline,detail})
+/** @returns {Scene} */
+export const trail = (title,items,mark=undefined)=>({kind:'trail',title,items,mark})
+/** @returns {Scene} */
+export const steps = (title,items,mark=undefined)=>({kind:'steps',title,items,mark})
+/** @returns {Scene} */
+export const plot = (title,points,unit='元')=>({kind:'plot',title,points,unit})
+/** @returns {Scene} */
+export const split = (title,items,mark=undefined)=>({kind:'split',title,items,mark})
+
+/** @param {Record<string,string>} fields */
+const entries = fields=>Object.entries(fields).map(([label,value])=>({label,value}))
+/** @returns {Scene} */
+export const pair = (title,fields,mark=undefined)=>({kind:'pair',title,items:entries(fields),mark})
+/** @returns {Scene} */
+export const ledger = (title,fields,mark=undefined)=>({kind:'ledger',title,items:entries(fields),mark})

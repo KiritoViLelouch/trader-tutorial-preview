@@ -1,3 +1,4 @@
+import {responses} from './responses.js'
 import {addReceipts} from './drop-art.js'
 import {sortReceipts} from './net-art.js'
 import {compareReplays} from './replay-art.js'
@@ -5,7 +6,7 @@ import {tryMany} from './forecast-art.js'
 import {compareReport} from './report-art.js'
 import {checkNext} from './self-art.js'
 import {scoreSheet} from './score-sheet.js'
-import {el, link, jump} from './dom.js'
+import {el, link, jump, keepInView} from './dom.js'
 import {db, save, snapshot} from './store.js'
 import {chapterPage, historyPage} from './outline.js'
 import {forkPage} from './fork.js'
@@ -171,13 +172,15 @@ function readSection(chapter, part) {
   }
   intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
     el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  const replies = responses[id]?.[part]
   const instruction = el('p','instruction',lesson.action)
   const lab = el('div','lab')
   const outcome = el('div','measure outcome')
   const reason = el('details','reason')
   const verdict = el('strong')
   const explanation = el('p')
-  reason.append(el('summary','',lesson.remember ? '看完，核对刚才的猜想' : '看原因'),verdict,explanation,el('p','why',lesson.why))
+  if (replies) reason.append(el('summary','','动手后，记住这一点'),el('p','why',lesson.why))
+  else reason.append(el('summary','',lesson.remember ? '看完，核对刚才的猜想' : '看原因'),verdict,explanation,el('p','why',lesson.why))
   let finalCase
   function updateReason() {
     // 先猜，再展示算式和账户结果。四个自带猜题的控件自行分步揭晓。
@@ -203,7 +206,7 @@ function readSection(chapter, part) {
       reason.open = false
       return
     }
-    if (!lesson.integratedGuess && answers.guess != null) {
+    if (!replies && !lesson.integratedGuess && answers.guess != null) {
       const mark = feedback(lesson.guess,answers.guess)
       verdict.textContent = mark.ok ? '你猜对了。' : '再看一遍。'
       explanation.textContent = lesson.guess.why
@@ -211,8 +214,12 @@ function readSection(chapter, part) {
     if (record.tried && !lesson.integratedGuess) reason.open = true
   }
   if (!lesson.integratedGuess) {
-    const guess = predict(lesson.guess,'guess',answers)
-    guess.addEventListener('change',() => { updateReason(); refreshBar() })
+    const guess = predict(lesson.guess,'guess',answers,'guess',replies)
+    guess.addEventListener('change',() => {
+      updateReason()
+      refreshBar()
+      if (replies) keepInView(guess)
+    })
     intro.append(guess)
   }
   intro.append(instruction)

@@ -1,5 +1,6 @@
 import {revisit} from './revisit.js'
-import {el, link, button, jump} from './dom.js'
+import {el, link, button, jump, keepInView} from './dom.js'
+import {drawReply} from './response-art.js'
 import {settlement} from './dialog.js'
 import {db, save} from './store.js'
 import {radioOptions, numericInput, signedEntry, textInput} from './widgets.js'
@@ -33,20 +34,29 @@ export function answerField(task, name, value, change, compact = false, column =
 }
 
 /** @param {import('./tasks.js').Task} task @param {string} name
- * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key */
-export function predict(task, name, record, key = 'guess') {
-  const box = el('div', key === 'guess' ? 'predict short-options' : 'predict')
-  const message = el('p','feedback')
+ * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key
+ * @param {Record<string,import('./response-art.js').Reply>} [replies] */
+export function predict(task, name, record, key = 'guess', replies) {
+  const box = el('div',key==='guess' ? 'predict short-options' : 'predict')
+  const message = el('div',replies?'reply':key==='recall'?'feedback':'sr-only')
   message.setAttribute('role','status')
-  const update = value => {
-    record[key] = value
-    message.textContent = key === 'guess' ? '记下了。动手试试，看看猜得对不对。' : feedback(task,value).text
-    save()
+  message.setAttribute('aria-live','polite')
+  message.setAttribute('aria-atomic','true')
+  function answer(value,fresh) {
+    const label = task.options?.[Number(value)]
+    const response = replies?.[label]
+    if (response) {
+      drawReply(message,response,Number(value)===task.answer,fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    } else if (key==='recall') message.textContent = feedback(task,value).text
+    else message.textContent = '已记下你的选择。'
   }
-  box.append(answerField(task,name,record[key],update,true),message)
-  if (record[key] != null) message.textContent = key === 'guess' ?
-    '已记下你的选择。' : feedback(task,record[key]).text
-  if (key === 'guess') message.className = 'sr-only'
+  const field = answerField(task,name,record[key],value=>{
+    record[key] = value
+    save()
+    answer(value,true)
+  },true)
+  box.append(field,message)
+  if (record[key]!=null) answer(record[key],false)
   return box
 }
 
@@ -103,6 +113,7 @@ export function independent(task, record, section = record) {
     }
     record.message = mark.text + (mark.ok ? ' 本节已完成。' : '')
     result.textContent = record.message
+    if (missing<0 || !more.length) keepInView(result)
     save()
   }
   result.textContent = record.message ?? ''

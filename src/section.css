@@ -144,3 +144,237 @@ button.change-sign {
     grid-column: 1 / -1;
   }
 }
+
+/* 猜一猜：先展示选中的后果，再交代判断依据。 */
+.reply:empty { display: none; }
+.reply {
+  margin-block-start: var(--micro);
+  min-inline-size: 0;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.reply-scene {
+  min-inline-size: 0;
+  padding: 6px var(--tight);
+  border: var(--card-line) solid var(--edge);
+  background: var(--control);
+  font-size: var(--label);
+}
+.reply-title {
+  margin: 0 0 3px;
+  font-size: var(--label);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.reply-notice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--tight);
+  padding-block-start: 3px;
+  border-block-start: var(--card-line) dashed var(--edge);
+}
+.reply-notice strong { font-size: var(--nav); }
+
+.reply-sequence,
+.reply-pair,
+.reply-split,
+.reply-plot-labels {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-inline-size: 0;
+}
+.reply-sequence,
+.reply-plot-labels {
+  padding: 0;
+  list-style: none;
+}
+.reply-steps { gap: var(--micro); }
+.reply-trail { gap: 1.15em; }
+.reply-step {
+  position: relative;
+  min-inline-size: 0;
+  text-align: center;
+}
+.reply-trail .reply-step {
+  align-content: center;
+  padding: var(--micro) 2px;
+  border-block: var(--card-line) solid var(--edge);
+}
+.reply-arrow {
+  position: absolute;
+  inset-inline-start: -1.15em;
+  inset-block-start: 50%;
+  inline-size: 1.15em;
+  transform: translateY(-50%);
+}
+.reply-steps .reply-step {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 2px 2px 3px;
+  background: var(--surface);
+  border-block-end: var(--card-line) solid var(--edge);
+}
+.reply-position { font-size: 0.75rem; }
+.reply-step-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.reply-step:has(strong) { border-block-end-color: var(--ink); }
+.reply-step strong,
+.reply-value strong {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.reply-pair .reply-reading {
+  min-inline-size: 0;
+  padding-inline: 5px;
+  text-align: center;
+}
+.reply-pair .reply-reading + .reply-reading {
+  border-inline-start: var(--card-line) solid var(--edge);
+}
+.reply-value { margin: 0; font-weight: 500; }
+.reply-label,
+.reply-value {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.reply-scene--ledger { padding-block: var(--micro); }
+.reply-ledger .reply-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--tight);
+  align-items: baseline;
+  border-block-start: var(--card-line) dotted var(--edge);
+  line-height: 1.17;
+}
+.reply-ledger .reply-value { text-align: end; }
+
+.reply-share {
+  display: flex;
+  block-size: 8px;
+  margin-block-end: var(--micro);
+  background: var(--surface);
+  outline: var(--card-line) solid var(--edge);
+}
+.reply-share > span,
+.reply-split .reply-label::before {
+  background: var(--ink);
+}
+.reply-share > span:nth-child(2),
+.reply-split .reply-reading:nth-child(2) .reply-label::before {
+  background: repeating-linear-gradient(
+    135deg, var(--ink) 0 2px, var(--control) 2px 4px
+  );
+}
+.reply-share > span:nth-child(3),
+.reply-split .reply-reading:nth-child(3) .reply-label::before {
+  background: var(--control);
+  box-shadow: inset 0 0 0 var(--card-line) var(--ink);
+}
+.reply-share-mark { outline: var(--card-line) solid var(--ink); }
+.reply-split { gap: var(--micro); text-align: center; }
+.reply-split .reply-label::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.65em;
+  block-size: 0.65em;
+  margin-inline-end: 0.3em;
+}
+
+.reply-plot-labels { text-align: center; }
+.reply-plot-labels li { min-inline-size: 0; overflow-wrap: anywhere; }
+.reply-plot-body {
+  position: relative;
+  block-size: 28px;
+  border-block-end: var(--card-line) solid var(--edge);
+}
+.reply-plot-body svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.reply-plot-body polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--rule);
+  vector-effect: non-scaling-stroke;
+}
+.reply-dot {
+  position: absolute;
+  inline-size: 6px;
+  block-size: 6px;
+  border: var(--card-line) solid currentColor;
+  border-radius: 50%;
+  background: var(--control);
+  transform: translate(-50%, -50%);
+}
+
+.reply-say {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--tight);
+  margin-block-start: 6px;
+  font-size: var(--nav);
+  line-height: 1.3;
+}
+.reply-verdict {
+  display: grid;
+  place-items: center;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  border: var(--card-line) solid currentColor;
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+}
+.reply-verdict--yes {
+  background: var(--btn);
+  border-color: var(--btn);
+  color: var(--onb);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reply-fresh .reply-notice,
+  .reply-fresh .reply-reading,
+  .reply-fresh .reply-step {
+    animation: reply-appear 160ms ease-out both;
+  }
+  .reply-fresh .reply-step:nth-child(2) { animation-delay: 75ms; }
+  .reply-fresh .reply-step:nth-child(3) { animation-delay: 150ms; }
+  .reply-fresh .reply-step:nth-child(4) { animation-delay: 225ms; }
+  .reply-fresh .reply-step:nth-child(5) { animation-delay: 300ms; }
+  .reply-fresh .reply-plot-body,
+  .reply-fresh .reply-share { animation: reply-trace 360ms ease-out both; }
+  .reply-say.reply-fresh { animation: reply-appear 160ms ease-out 510ms both; }
+  @keyframes reply-appear { from { opacity: 0; } }
+  @keyframes reply-trace {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+}
+
+@media (forced-colors: active) {
+  .reply-share > span,
+  .reply-split .reply-label::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .reply-share > span:nth-child(2),
+  .reply-split .reply-reading:nth-child(2) .reply-label::before {
+    background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
+  }
+  .reply-share > span:nth-child(3),
+  .reply-split .reply-reading:nth-child(3) .reply-label::before {
+    background: Canvas;
+    box-shadow: inset 0 0 0 var(--card-line) CanvasText;
+  }
+}

@@ -1,4 +1,4 @@
-import {el, link} from './dom.js'
+import {el, link, keepInView} from './dom.js'
 import {numericInput,range} from './widgets.js'
 import {artFrame,artChoices,artAction,artStepper,live,yuan,signedWhole} from './stock-art.js'
 import {envelopes,reserveBills,wholeAmount,runway,carMonth,repayOrInvest,lossRoom} from './cash-math.js'
@@ -19,6 +19,7 @@ export function envelopesArt(state,save) {
     else kept.add(index)
     state.kept = [...kept]
     render()
+    keepInView(report)
     save()
   },'secondary'))
   card.append(safe,...controls,report)
@@ -71,7 +72,8 @@ export function runwayArt(state,save) {
   bind(monthly.input,'monthly','3000')
   bind(cash.input,'cash','12000')
   outcome.append(sum,detail)
-  card.append(monthly.node,cash.node,duration.node,outcome)
+  card.append(monthly.node,cash.node,outcome,duration.node)
+  duration.node.addEventListener('change',()=>keepInView(outcome))
   function render() {
     const m = wholeAmount(monthly.input.value,false)
     const c = wholeAmount(cash.input.value)
@@ -105,6 +107,7 @@ export function debtArt(state,save) {
   const choices = artChoices('假设这一年投资的结果',['亏 200','持平','赚 100','赚 200'],i=>{
     state.change=i
     render()
+    keepInView(takeaway)
     save()
   })
   const both = live(el('div','art-two-readings'))
@@ -137,6 +140,7 @@ export function carArt(state,save) {
   const adjust = artStepper('本月送货次数',d=>{
     state.jobs = (state.jobs ?? 0)+d
     render()
+    keepInView(note)
     save()
   })
   const reading = live(el('strong','art-subnumber'))
@@ -166,6 +170,7 @@ export function sleepArt(state,save) {
   const next = artChoices('想象今天少掉一笔钱',examples.map(yuan),i=>{
     state.example = i
     show()
+    keepInView(reflect)
     save()
   })
   const reflect = live(el('p','art-explain'))
@@ -195,6 +200,7 @@ export function sleepArt(state,save) {
     state.limit = limit
     note.textContent = '已记在本机。第 7 章可以拿它做一次演算。'
     show()
+    keepInView(status)
     save()
   }
   card.append(el('span','widget-label','如果今天少了这么多钱'),next.node,reflect,form)
