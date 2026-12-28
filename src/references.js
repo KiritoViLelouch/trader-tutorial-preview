@@ -209,6 +209,17 @@ const intradaySources = {
   6:[{label:'上交所 · 交易规则 5.2.2',url:shanghai.url}]
 }
 
+const weekSources = {
+  1:[{label:'StockCharts · 周期与压缩',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/what-are-charts'},
+    {label:'上交所 · 交易规则 2.4.1、3.3.13、3.3.17',url:shanghai.url}],
+  2:[{label:'StockCharts · 周期与压缩',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/what-are-charts'}],
+  3:[{label:'StockCharts · 蜡烛图的部件、位置与合并',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'}],
+  4:[{label:'StockCharts · 蜡烛图的部件、位置与合并',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'}],
+  5:[{label:'StockCharts · 蜡烛图的部件、位置与合并',url:'https://chartschool.stockcharts.com/table-of-contents/chart-analysis/candlestick-charts/introduction-to-candlesticks'},
+    {label:'腾讯行情 · 上证综指 2022 至 2024 年日记录',url:'https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=sh000001,day,2022-01-01,2024-12-31,750,'},
+    {label:'Chang 与 An（2019）· 第 146 至 148 页表 1 及组合检验',url:'https://www.scienpress.com/Upload/JAFB%2fVol%209_5_8.pdf'}],
+}
+
 const watchSources = {
   1:[{label:'上交所 · 交易规则 5.2.1、11.5 第六至八项、4.1.1 至 2',url:shanghai.url}],
   2:[{label:'上交所 · 交易规则 3.2.9 至 10、3.3.1、3.5.5',url:shanghai.url}],
@@ -266,6 +277,7 @@ export function sourceList(id,part) {
   if (id === 'A6') return quotesSources[part] ?? []
   if (id === 'A7') return intradaySources[part] ?? []
   if (id === 'A8') return watchSources[part] ?? []
+  if (id === 'A9') return weekSources[part] ?? []
   if (id === 'A5') return chargesSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [

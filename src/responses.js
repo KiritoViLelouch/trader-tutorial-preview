@@ -1,3 +1,4 @@
+import {weekReplies} from './week-response.js'
 import {watchReplies} from './watch-response.js'
 import {intradayReplies} from './intraday-response.js'
 import {quotesReplies} from './quotes-response.js'
@@ -62,5 +63,6 @@ export const responses = {
   A6:quotesReplies,
   A7:intradayReplies,
   A8:watchReplies,
+  A9:weekReplies,
   A5:chargesReplies
 }

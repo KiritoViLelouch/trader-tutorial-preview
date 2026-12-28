@@ -204,7 +204,8 @@ export function review(archive,act) {
       box.append(el('h2','','三天演练已核对通过'),
         line('三天是编出来的例子，没法证明哪种做法以后会赚钱。今天选择不动也能完成这次练习。'),
         el('blockquote','watch-slip','如果明天没有挂单，也没有要查的事，你会打开几次？'),
-        link('compare','回到分岔口 →','button-primary'),
+        link('learn/A9/1','接着看一根 K 线 →','button-primary'),
+        link('compare','回到分岔口 →','button-secondary'),
         fold('回看这三天',closing(run),readings(run),receipts(run)))
       if (kept) box.append(el('p','note','已留存这条'+group+'组流水，供下次模拟使用。'))
       else box.append(pick('retain',archive.saved?'改用这条'+group+'组流水作起点':'留这条流水作下次模拟的起点',()=>act('retain')))

@@ -1,3 +1,7 @@
+import {lookup} from './candle-book.js'
+import {foldAnswered} from './chart-tools.js'
+import {weekQuestion} from './week-response.js'
+import {weekLab} from './week-art.js'
 import {watchStory} from './watch-story.js'
 import {watchLab} from './watch-art.js'
 import {intradayLab} from './intraday-art.js'
@@ -144,6 +148,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'quotes') return quotesLab[part](record.art ??= {},save)
   if (spec === 'intraday') return intradayLab[part](record.art ??= {},save)
   if (spec === 'watch') return watchLab[part](record.art ??= {},save)
+  if (spec === 'week') return weekLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
   if (spec === 'session') return sessionLab[part](record.art ??= {},save)
@@ -185,6 +190,9 @@ function readSection(chapter, part) {
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
+  const sketch = id==='A9'?weekQuestion(part):null
+  const chartLesson = /^A(?:9|10|11|12)$/.test(id)
+  if (chartLesson) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
   if (first) {
@@ -200,11 +208,13 @@ function readSection(chapter, part) {
     for (const target of [lesson.review,lesson.related]) {
       if (target) bridge.append(' ',revisit(target,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
     }
+    if (chartLesson) bridge.append(' ',lookup(db.chartLookup ??= {},save))
     intro.append(bridge)
   }
   intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
     el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
   if (lesson.condition) intro.append(el('p','bench-formula',lesson.condition))
+  if (sketch) intro.append(sketch)
   const replies = responses[id]?.[part]
   const instruction = el('p','instruction',lesson.action)
   const lab = el('div','lab')
@@ -219,6 +229,7 @@ function readSection(chapter, part) {
     const waiting = answers.guess == null && !continuing
     instruction.hidden = lab.hidden = outcome.hidden = waiting
     if (finalCase) finalCase.hidden = waiting
+    if (sketch) sketch.hidden = !waiting
     if (waiting) return
     if (lesson.remember) {
       outcome.hidden = !record.tried
@@ -250,6 +261,7 @@ function readSection(chapter, part) {
     keepInView(guess)
   })
   intro.append(guess)
+  const foldGuess = chartLesson ? foldAnswered(intro,guess,lab,record,lesson.guess,save) : null
   intro.append(instruction)
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
@@ -260,6 +272,7 @@ function readSection(chapter, part) {
     refreshBar()
     if (lesson.remember) {
       if (!record.art?.tried) return
+      foldGuess?.()
       held?.reveal()
       if (record.tried) {
         reason.hidden = !!record.art.filling
@@ -406,6 +419,11 @@ function render() {
     else if (route === 'desk') page = historyPage()
     else if (route === 'settings') page = settings()
     else page = mapPage(route === 'progress')
+    if ((route==='story'||route==='exam') && /^A(?:9|10|11|12)$/.test(id) && chapter?.sections.length) {
+      const shortcuts=el('div','chart-lookup')
+      shortcuts.append(lookup(db.chartLookup ??= {},save))
+      page.prepend(shortcuts)
+    }
     main.replaceChildren(page)
     showWindow(page,chapter,part,route,book)
     main.focus({preventScroll:true})

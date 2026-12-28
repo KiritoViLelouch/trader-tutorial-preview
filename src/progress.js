@@ -6,7 +6,7 @@ import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey
 /**
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
- * @typedef {{guess?:string, value?:number, draft?:string, message?:string, done?:boolean,
+ * @typedef {{guess?:string, guessOpen?:boolean, value?:number, draft?:string, message?:string, done?:boolean,
  *   otherDrafts?:string[], turn?:number, recall?:string, note?:string, art?:Record<string,any>,
  *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
@@ -85,6 +85,14 @@ export function stageReview(db,id) {
   if (!part || !chapter.sections[part-1]) return null
   /** @type {Record<string,import('./story-end.js').Review>} */
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
+  const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
+  if (id==='A9') {
+    // 乙组，周收低于周开，月末周一却是长下影阳线。只核标题和比较起点。
+    const tickets=routes.filter(route=>/^[01]\/[01]\/[01]\/[01]\/[01]$/.test(route))
+    const passed=['1/0/1/','1/1/0/'].every(prefix=>tickets.some(key=>key.startsWith(prefix))) &&
+      ['0','1'].every(mode=>tickets.some(key=>key.split('/')[3]===mode))
+    return {label:chapter.task,passed}
+  }
   return {
     label:chapter.task,
     passed:Object.entries(reviews).some(([route,review])=>{
