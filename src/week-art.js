@@ -102,6 +102,7 @@ function sameDate(state,save) {
     const start=s.fromOpen?d.open:d.previous
     const label=s.fromOpen?'今开':'昨收'
     const diff=difference(d.close,start)
+    const comparison=diff?'比'+label+(diff>0?'高 ':'低 ')+money(Math.abs(diff))+' '+unit:'和'+label+'相同'
     const later=s.later?oneLater(d.close,s.later,s.index?4000:300):null
     const parts=/** @type {const} */ (['body','upper','lower','volume'])
     const part=parts.find(p=>p===s.part)
@@ -117,7 +118,7 @@ function sameDate(state,save) {
     return {items,formula:later?'另一天收 '+money(later.close)+' '+unit+'。':
       part==='volume'?(s.index?'这篮子合计 ':'个股成交 ')+whole(d.volume)+' 股。两种量不互相比倍数。':
       part?text[part]+' '+money(sizes[part])+' '+unit:'点数和元分开读。',
-      result:name+'今天收 '+money(d.close)+' '+unit+'，比'+label+(diff?(diff>0?'高':'低')+' '+money(Math.abs(diff))+' '+unit:'相同')+'。'}
+      result:name+'今天收 '+money(d.close)+' '+unit+'，'+comparison+'。'}
   })
 }
 

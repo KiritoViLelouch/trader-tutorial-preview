@@ -28,6 +28,7 @@ merged.also.push(choice('今天退回多少？',['过半','正好一半','不到
 
 /** @type {import('./story.js').Unit} */
 export const patterns={
+  reviewParts:[1,1,3,4,5],
   intro:'两天并到一起，哪两个价会消失？',
   recall:choice('周一开 50、收 54 元，周二开 55、收 51 元。两天合起来，实体从哪到哪？',
     ['50 到 51 元','54 到 51 元','55 到 51 元'],0,'只留首开 50 元、末收 51 元。最高最低看两天，成交量相加。'),

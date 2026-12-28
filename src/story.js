@@ -13,7 +13,7 @@ import {money} from './widgets.js'
  *   remember?:string, notice?:string, condition?:string, insight?:{title:string,text:string},
  *   why:string, terms?:Record<string,string>, exercise:Task, quiz:Variants,
  *   revealAtResult?:boolean, assumption?:string, review?:ReviewLink, related?:ReviewLink}} Section
- * @typedef {{intro?:string, quizParts?:number[], extraQuiz?:{topic:string,part:number,position?:number,quiz:Variants}[], recall:Task, reflection:string, check:string, reflectionPoints?:string[], secondReflection?:{prompt:string,check:string}, parts:Record<number,Section>}} Unit
+ * @typedef {{intro?:string, quizParts?:number[], reviewParts?:number[], extraQuiz?:{topic:string,part:number,position?:number,quiz:Variants}[], recall:Task, reflection:string, check:string, reflectionPoints?:string[], secondReflection?:{prompt:string,check:string}, parts:Record<number,Section>}} Unit
  */
 
 export function format(n, unit = '元') {

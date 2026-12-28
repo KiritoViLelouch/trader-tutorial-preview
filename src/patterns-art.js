@@ -75,14 +75,16 @@ function positions(state,save) {
     if (n===4) controls.append(action('same',changed?'第二天高 54':'第二天高 53',()=>change({changed:!changed,wicks:true})))
     const leads=switches('只换前情',[false,true],down,d=>change({down:d,example:n>=6?d?6:7:n,sign:0}),
       d=>d?'先前跌来':'先前涨来')
-    const result=n<=2?'今天收在昨天实体'+place+'，比昨收 '+money(delta,2,true)+' 元。'+
+    const changeText=delta?'比昨收 '+money(delta,2,true)+' 元':'和昨收一样'
+    const result=n<=2?'今天收在昨天实体'+place+'，'+changeText+'。'+
       (n===2&&!down?'涨来后这样切进去一点，有人叫高位切入线。':''):
       n===3?'小实体往上跳，隔 '+money(distance)+' 元，叫向上跳空星形线。影线仍能搭上。':
       n===4?'两天的最高价'+(tops?'相差 '+money(tops)+' 元，合图却没变。':'相同，都是 54.00 元。'):
       n===5?'前三天都收 51 元，末日收 46 元。'+(down?'换过前情，先不加“高档”。':'涨来后这样走，常叫高档横盘大阴线。'):
       '末两天合图相同。有人说'+(down?'“也许不再跌”。':'“也许继续涨”。')+'两种说法都不能推出该买。'
     return {items:[strip,chart,controls,leads,lookup,branches(s.sign,sign=>change({sign}))],
-      formula:s.joined?summary(bar):'昨天的实体从 '+money(a.open)+' 到 '+money(a.close)+' 元。',result:result+endText(bars,s.sign)}
+      formula:s.joined?summary(bar):a.open===a.close?'昨天开盘和收盘都是 '+money(a.open)+' 元。':
+        '昨天的实体从 '+money(a.open)+' 到 '+money(a.close)+' 元。',result:result+endText(bars,s.sign)}
   })
 }
 

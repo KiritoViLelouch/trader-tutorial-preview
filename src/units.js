@@ -52,9 +52,11 @@ export function bookUnit(book) {
 
 export function paperQuestions(chapter, book) {
   const unit = bookUnit(book)
-  const questions = (unit.quizParts ?? book.parts).map(part=>({
-    topic:chapter.sections[part-1],part,quiz:unit.parts[part].quiz
-  }))
+  // 同一节可以出两道不同的题。回看位置只决定题头和入口，不改变原卷、补考或题号。
+  const questions = (unit.quizParts ?? book.parts).map((source,i)=>{
+    const part = unit.reviewParts?.[i] ?? source
+    return {topic:chapter.sections[part-1],part,quiz:unit.parts[source].quiz}
+  })
   // 题号与回看小节分开。两道考利息的题可以隔开复习。
   for (const extra of unit.extraQuiz ?? []) {
     if (extra.position) questions.splice(extra.position-1,0,extra)

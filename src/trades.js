@@ -39,6 +39,7 @@ cutoff.also.push(choice('今天要圈吗？',['圈','不圈'],0,'“至少”包
 
 /** @type {import('./story.js').Unit} */
 export const trades={
+  reviewParts:[1,1,2,3,4],
   intro:'量柱只数碰成的股数。排着还没成交的，去哪里找？',
   recall:choice('昨高 51 元。今天只在 55 元成交 100 股。两天之间空多少，能断定没人想买吗？',
     ['空 4 元，不能断定','空 4 元，能断定','空 0 元，不能断定'],0,

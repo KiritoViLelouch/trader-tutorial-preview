@@ -59,7 +59,7 @@ export function bookPage(state,change) {
   const text='实体 '+money(Math.abs(shape.delta))+' 元，'+(shape.upper||shape.lower?
     '上影 '+money(shape.upper)+' 元，下影 '+money(shape.lower)+' 元。':'上下都没伸出。')
   const result=!shape.delta && !shape.upper && !shape.lower?'全天同价，画一横，不硬叫 T 形或十字。':
-    text+(exact.length?'这根可查'+exact.join('、')+'。':'本册没有单列这个样子。')
+    text+(exact.length?'这根可查'+(/^[A-Za-z]/.test(exact[0])?' ':'')+exact.join('、')+'。':'本册没有单列这个样子。')
   return {items:[controls,chart,reverse,list,branches(later,value=>change({later:value}))],
     result:result+(later?'这条路次日收 '+money(sample.close+later)+' 元。':'')}
 }

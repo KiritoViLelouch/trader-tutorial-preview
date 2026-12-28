@@ -54,7 +54,7 @@ function countLevels(state,save) {
     if (total==null) return {items,result:'从'+side+'一开始，点要数到的那一行。'}
     const formula=count>1?levels.slice(0,count).map(l=>whole(l.qty)).join(' ＋ ')+' ＝ '+whole(total)+' 股。':''
     const range=count===1?'只看'+side+'一':'从'+side+'一数到第 '+count+' 档'
-    const result=(size===2?'只见两档。':'')+range+'，'+(count===6?'连底单一共':'屏幕上合计挂着')+
+    const result=(size===2?'只见两档。':'')+range+'，'+(count===6?'连底单一共 ':'屏幕上合计挂着 ')+
       whole(total)+' 股。'+(count===6?'买六不算在五档内。':'这些单子还没成交。')
     return {items,formula,result}
   },s=>s.count>0)

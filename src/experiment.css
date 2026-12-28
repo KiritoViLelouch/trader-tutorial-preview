@@ -3199,7 +3199,6 @@ button.entry-day-cell {
 .market-wick[data-lit] {
   inline-size: 4px;
   min-block-size: 3px;
-  background: var(--market-ink);
   outline: 1px solid var(--market-paper);
 }
 .market-body[data-lit], .market-volume-bar[data-lit] {
@@ -3469,6 +3468,7 @@ button.entry-day-cell {
   position: relative;
   display: grid;
   grid-template-columns: var(--minute-axis) minmax(0,1fr);
+  grid-template-rows: minmax(0, 1fr);
   block-size: var(--minute-price-height);
   margin-inline-end: var(--micro);
 }
