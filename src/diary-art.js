@@ -1,3 +1,4 @@
+import {ask} from './dialog.js'
 import {button,el} from './dom.js'
 import {money} from './numbers.js'
 import {artChoices,live} from './stock-art.js'
@@ -84,7 +85,6 @@ export function diaryArt(state,save) {
   const fill = missingNumber(diaryGap,state,persist)
   page.append(heading,body,error,footer)
   shell.append(tabs.node,storage,page,fill)
-  let confirm = false
   let adding = false
   let face = book.selected || book.acted ? 2 : book.planned ? 1 : 0
   function status(saved) {
@@ -212,18 +212,6 @@ export function diaryArt(state,save) {
     error.textContent = ''
     body.replaceChildren()
     footer.replaceChildren()
-    if (confirm) {
-      heading.textContent = '清空这台设备上的模拟日记？'
-      body.append(note('已保存的决定、补记和草稿都会删除。课程进度和试卷保留。'),
-        row(action('keep','取消',()=>{confirm=false;redraw()}),
-          action('erase','确认清空',()=>{
-            state.diary = book = emptyDiary()
-            confirm = adding = false
-            face = 0
-            redraw()
-          })))
-      return
-    }
     const entry = book.entries.find(e=>e.id===book.selected)
     const step = currentStep()
     const title = entry ? '第 '+entry.id+' 条' : '模拟日记'
@@ -246,7 +234,13 @@ export function diaryArt(state,save) {
         redraw()
       },options))
     }
-    footer.append(button('清空日记',()=>{confirm=true;redraw()},'practice-reset'))
+    footer.append(button('清空日记',()=>ask({title:'清空这台设备上的模拟日记？',
+      text:'已保存的决定、补记和草稿都会删除。课程进度和试卷保留。',accept:'确认清空'},()=>{
+      state.diary = book = emptyDiary()
+      adding = false
+      face = 0
+      redraw()
+    }),'practice-reset'))
   }
   status(!!document.querySelector('#storage-warning[hidden]'))
   show()

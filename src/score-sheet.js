@@ -1,3 +1,4 @@
+import {plate,verdict} from './alert.js'
 import {el,button} from './dom.js'
 import {money} from './numbers.js'
 import {artChoices,live} from './stock-art.js'
@@ -22,7 +23,10 @@ function worksheetForm(label) {
   submit.type = 'submit'
   const message = live(el('p','feedback'))
   form.append(submit,message)
-  form.oninput = ()=>{ message.textContent='' }
+  form.oninput = ()=>{
+    message.textContent=''
+    plate(message,null)
+  }
   return {form,message}
 }
 
@@ -64,6 +68,7 @@ function readFigures(area,report,column,reading,save,render) {
       const mark = feedback(task,reading.draft)
       if (!mark.ok) {
         message.textContent = mark.text
+        verdict(message,mark.missing ? null : false)
         return
       }
       reading.correct = true
@@ -87,7 +92,11 @@ function readFigures(area,report,column,reading,save,render) {
     '用每一笔的余额和当时的最高额比一比。没有低于最高线时，选“没有回撤”。'
   area.append(note('四笔共扣 '+4*report.fee+' 元。按已扣费一行，从 100 元出发，点出回撤最深的低处。'),
     balancePath({...report.path,steps:4,selected:picked || null},pick),noDrop)
-  if (picked!=null) area.append(live(el('p','feedback',result)))
+  if (picked!=null) {
+    const reply = live(el('p','feedback',result))
+    plate(reply,correct)
+    area.append(reply)
+  }
   return correct
 }
 

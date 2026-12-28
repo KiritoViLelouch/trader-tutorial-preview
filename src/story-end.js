@@ -3,6 +3,7 @@ import {answerField} from './assessment.js'
 import {feedback} from './tasks.js'
 import {currentFrame} from './story.js'
 import {confirmTrade} from './dialog.js'
+import {plate,tint,verdict} from './alert.js'
 import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
@@ -80,15 +81,17 @@ function checkRoute(frame,review,save,showFigure) {
       if (review.submitted) reveal(false)
       review.submitted = false
       result.textContent = ''
+      plate(result,null)
       save()
     },true,compact ? task.prompt : ''))
   }
-  function grade() {
+  function grade(fresh=false) {
     const scores = frame.checks.map((task,i)=>feedback(task,review.answers[i] ?? ''))
     const miss = scores.findIndex(s=>s.missing)
     const wrong = scores.findIndex(s=>!s.ok)
     const i = miss>=0 ? miss : wrong
     reveal(miss<0)
+    verdict(result,miss>=0 ? null : wrong<0,fresh)
     if (i>=0) {
       result.textContent = '第 '+(i+1)+' 问，'+scores[i].text
       if (!scores[i].missing && frame.help?.[i]) result.append(' ',revisit(frame.help[i],'章末情景'))
@@ -102,7 +105,7 @@ function checkRoute(frame,review,save,showFigure) {
   form.onsubmit = event=>{
     event.preventDefault()
     review.submitted = true
-    grade()
+    grade(true)
     save()
   }
   form.append(submit,result)
@@ -122,6 +125,7 @@ function draftNumbers(area,tasks,answers,save,checkWork=false) {
   tasks.forEach((task,i)=>area.append(answerField(task,'work-'+i,answers[i],value=>{
     answers[i]=value
     message.textContent=''
+    plate(message,null)
     save()
   })))
   area.append(message)
@@ -129,6 +133,7 @@ function draftNumbers(area,tasks,answers,save,checkWork=false) {
     const results = tasks.map((task,i)=>feedback(task,answers[i] ?? ''))
     const missing = results.findIndex(result=>result.missing)
     const index = missing>=0 ? missing : checkWork ? results.findIndex(result=>!result.ok) : -1
+    verdict(message,index===-1 || missing>=0 ? null : false)
     if (index===-1) return true
     const task = tasks[index]
     message.textContent = missing>=0 && !task.options ? '请先填「'+task.prompt+'」，单位是'+task.unit+'。' : results[index].text
@@ -202,6 +207,8 @@ export function vignette(state, save, model) {
       const tip = live(el('p','feedback'))
       verification.replaceChildren(tip)
       tip.append('你选了「'+frame.choices[previous.choice]+'」。'+frame.gate.message,' ',revisit(frame.gate.help,'章末情景'))
+      verdict(tip,false,move)
+      Array.from(steps.querySelectorAll('button'),(button,i)=>tint(button,i===previous.choice ? false : null))
       if (move) keepInView(tip)
     }
     steps.replaceChildren(...frame.choices.map((text, picked) => artAction(text, () => {

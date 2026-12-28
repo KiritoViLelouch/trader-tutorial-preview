@@ -1,7 +1,7 @@
 // 首页的活背景。第一屏是天、海、浮空城和云各一层；往下滑时换成立体的城（city.js），镜头沿 voyage.js 的航线走。
 // 没有 WebGL2，或系统要求减少动态时不启动，静态图照常显示。
 import {createCity} from './city.js'
-import {lens, pose} from './voyage.js'
+import {along, lens, pose} from './voyage.js'
 
 const common = `#version 300 es
 precision highp float;
@@ -18,10 +18,10 @@ in vec2 p; uniform vec4 box, spin; uniform float depth; out vec2 q;
 void main() { q = p; vec2 s = mix(box.xy, box.zw, p), e = (s - spin.yz) * vec2(spin.w, 1.); s += spin.x * vec2(-e.y / max(spin.w, .001), e.x); gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., depth, 1); }`
 
 const skyShader = common + `
-uniform sampler2D far, clear; uniform float part, veil, stars, low, sink; uniform vec4 view; uniform vec3 haze;
+uniform sampler2D far, clear, open; uniform float part, veil, stars, low, sink, bare, rise, mist; uniform vec4 view; uniform vec2 strip; uniform vec3 haze, foam;
 void main() {
-  // 立体的山接手以后，画里的山藏到地平线下面
-  vec2 w = mix(view.xy, view.zw, q), s = w; if (w.y < H) s.y -= sink * max(0., 1. - (H - w.y) / .46); float shine = 0.;
+  // 整片天作为一块往下移，形状不变；只拉长靠近地平线的一段，星空就会被扯开
+  vec2 w = mix(view.xy, view.zw, q), s = w; if (w.y < H) s.y -= sink; float shine = 0.;
   if (w.y > H) { vec4 r = wave(w); s += r.xy * power; s.y = max(s.y, H + .0008); shine = r.z * smoothstep(0., .25, r.w); }
   vec3 c = texture(far, s, -.6).rgb;
   if (veil > 0.) {
@@ -29,15 +29,29 @@ void main() {
     float n = N(vec2(w.x * .9 * aspect + t * .004, y * 1.9 - w.x * .5)).b;
     c = mix(texture(clear, s, -.6).rgb, c, smoothstep(part * 1.5 - .5, part * 1.5, n));
   }
-  if (sink > 0.) c = mix(c, haze, min(1., sink * 7.) * max(.72 * exp(-abs(w.y - H) / (w.y < H ? .030 : .012)), exp(-abs(w.y - H) / .0035)));
+  // 离开水面以后，雪山都由立体的那一份来画，天空换成没有山的
+  if (bare > 0. && w.y < H) c = mix(c, texture(open, vec2(s.x, (s.y - strip.x) / (strip.y - strip.x)), -.6).rgb, bare * smoothstep(strip.x, strip.x + .02, s.y));
+  float far0 = abs(w.y - H);
+  if (rise > 0.) c = mix(c, haze, rise * max(.72 * exp(-far0 / (w.y < H ? .030 : .012)), exp(-far0 / .0035)));
+  if (mist > 0.) { // 水天相接处的雾：慢慢飘，有厚有薄
+    float n = N(vec2(w.x * aspect * .75 + t * .005, w.y * 2.3)).b * .62 + N(vec2(w.x * aspect * 1.9 - t * .008, w.y * 5.1 + .3)).r * .38;
+    c = mix(c, foam, mist * (w.y < H ? .62 : .46) * smoothstep(.12, .95, exp(-far0 / (w.y < H ? .085 : .060)) * (.35 + 1.3 * n)));
+    if (w.y < H) { float k = N(vec2(w.x * aspect * .38 + t * .003, w.y * 1.25 + .6)).b * .6 + N(vec2(w.x * aspect * .9 - t * .005, w.y * 2.7)).r * .4; c = mix(c, foam, mist * .66 * smoothstep(.34, .74, k + .16 * smoothstep(.22, .04, far0)) * smoothstep(.44, .08, far0)); }
+  }
   float l = dot(c, vec3(.3, .59, .11));
   c += mix(c, vec3(l), .45) * shine * .40 * power * smoothstep(.10, .55, l);
   if (stars > 0. && w.y < H) c *= 1. + stars * power * (1. - smoothstep(low * .75, low, w.y)) * smoothstep(.42, .85, l) * (N(w * vec2(aspect, 1.) * 9. + t * .05).r - .5);
   o = vec4(c, 1);
 }`
 
-const spriteShader = common + `
-uniform sampler2D tex; uniform vec4 src, area; uniform vec3 lit, mid, shade, sea, air; uniform float gone, seed, alpha, water, cloud, glow;
+export const shroud = `// 城身上的雾：越低越浓，厚薄不匀，慢慢飘。m 是城里的位置，第一屏的平面图和立体的城共用
+float shroud(vec2 m, float t, sampler2D s) {
+  float n = texture(s, vec2(m.x * .42 + t * .006, m.y * .55 - t * .002)).b * .6 + texture(s, vec2(m.x * 1.1 - t * .009, m.y * 1.3)).r * .4;
+  return .12 + .52 * smoothstep(.10, -1.05, m.y + (n - .5) * 1.10);
+}`
+
+const spriteShader = common + shroud + `
+uniform sampler2D tex; uniform vec4 src, area; uniform vec3 lit, mid, shade, sea, air; uniform vec3 wash, foam; uniform float gone, seed, alpha, water, cloud, glow, calm, mist, solid;
 void main() {
   vec2 u = q; float k = 1., d = 0.;
   if (water > 0.) {
@@ -51,7 +65,8 @@ void main() {
   if (u.x < 0. || u.x > 1. || u.y < 0. || u.y > 1.) discard;
   vec4 c = texture(tex, mix(src.xy, src.zw, u), -.6);
   if (cloud > 0.) { float l = smoothstep(.35, 1., c.r / max(c.a, .01)); c = vec4((l < .5 ? mix(shade, mid, l * 2.) : mix(mid, lit, l * 2. - 1.)) * c.a, c.a); }
-  else { c.rgb = mix(pow(c.rgb, vec3(.86)), air * c.a, .05 + .13 * smoothstep(.35, 1., u.y)); if (glow > 0.) c.rgb *= 1. + glow * power * smoothstep(.05, .35, c.r - c.b) * (N(u * 7. + t * .11).g - .4); }
+  else { c.rgb = mix(pow(c.rgb, vec3(.86)), air * c.a, .05 + .13 * smoothstep(.35, 1., u.y)); if (glow > 0.) c.rgb *= 1. + glow * power * smoothstep(.05, .35, c.r - c.b) * (N(u * 7. + t * .11).g - .4);
+    c.rgb = mix(vec3(dot(c.rgb, vec3(.3, .59, .11))), c.rgb, calm) * wash; if (mist > 0. && solid > 0.) c.rgb = mix(c.rgb, foam * c.a, mist * shroud(vec2(u.x - .504, .531 - u.y) * 2.39, t, noise)); }
   if (water > 0.) { c.rgb = mix(c.rgb, sea * c.a, .30 + .25 * d); c *= 1. - .35 * d; }
   o = c * k * alpha;
 }`
@@ -87,16 +102,16 @@ const portrait = {focus:1259/1254, x:632/1254, y:666/1254}
 
 const ramp = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x) }
 /** 离开第一屏的程度，0 是原样，1 是已经飞起来。 */
-export const leaving = part => ramp(.02,.10,part)
+export const leaving = scroll => ramp(.02,.10,along(scroll))
 const looks = {
-  day: {lit:[1,1,1], mid:[.82,.90,1], shade:[.58,.76,.97], low:0, sea:[.16,.66,.93], air:[.62,.86,1], cloud:1, stars:0, glow:0, foam:[.90,.95,1], haze:[.80,.91,1], dark:[.03,.14,.24], shadow:.17, bright:1, snow:[.94,.98,1], rock:[.36,.52,.74], wood:[.20,.44,.46], cool:[.96,.99,1.05]},
-  dusk: {lit:[1,.80,.68], mid:[.93,.42,.52], shade:[.40,.17,.46], low:.34, sea:[.55,.16,.42], air:[.98,.52,.50], cloud:.92, stars:.5, glow:0, foam:[.86,.55,.62], haze:[1,.62,.48], dark:[.16,.05,.20], shadow:.18, bright:.95, snow:[1,.74,.66], rock:[.52,.25,.44], wood:[.30,.14,.30], cool:[.84,.76,1.04]},
-  night: {lit:[.50,.62,.92], mid:[.22,.31,.62], shade:[.06,.10,.28], low:.60, sea:[.03,.07,.22], air:[.10,.24,.52], cloud:.8, stars:.9, glow:1.1, foam:[.17,.24,.46], haze:[.12,.27,.52], dark:[.01,.02,.08], shadow:.20, bright:.7, snow:[.42,.54,.82], rock:[.10,.16,.34], wood:[.04,.09,.20], cool:[.88,.96,1.08]}
+  day: {lit:[.86,.915,.935], mid:[.64,.745,.81], shade:[.30,.40,.55], low:0, sea:[.07,.24,.42], air:[.38,.52,.68], cloud:.94, stars:0, glow:0, foam:[.70,.785,.835], haze:[.50,.645,.745], dark:[.02,.06,.13], shadow:.26, bright:1, snow:[.78,.86,.93], rock:[.24,.34,.49], wood:[.11,.24,.27], cool:[.90,.94,1.08], wash:[.86,.87,1.02], calm:.92, ground:[.66,.78,.86], still:.58, mist:1, veil:.52},
+  dusk: {lit:[1,.80,.68], mid:[.93,.42,.52], shade:[.40,.17,.46], low:.34, sea:[.55,.16,.42], air:[.98,.52,.50], cloud:.92, stars:.5, glow:0, foam:[.86,.55,.62], haze:[1,.62,.48], dark:[.16,.05,.20], shadow:.18, bright:.95, snow:[1,.74,.66], rock:[.52,.25,.44], wood:[.30,.14,.30], cool:[.84,.76,1.04], wash:[1,1,1], calm:1, ground:[1,1,1], still:1, mist:.22, veil:.26},
+  night: {lit:[.50,.62,.92], mid:[.22,.31,.62], shade:[.06,.10,.28], low:.60, sea:[.03,.07,.22], air:[.10,.24,.52], cloud:.8, stars:.9, glow:1.1, foam:[.17,.24,.46], haze:[.12,.27,.52], dark:[.01,.02,.08], shadow:.20, bright:.7, snow:[.42,.54,.82], rock:[.10,.16,.34], wood:[.04,.09,.20], cool:[.88,.96,1.08], wash:[1,1,1], calm:1, ground:[1,1,1], still:1, mist:.20, veil:.24}
 }
 // 天空图里海平线的高度，浮空城的中心、上沿和宽度
 export const stage = {
-  phone: {day:.6215, dusk:.6170, night:.6180, castle:[.633,.2600,.63], ratio:9/16, peak:.150},
-  desktop: {day:.6600, dusk:.6620, night:.6560, castle:[.752,.1930,.300], ratio:3/2, peak:.202}
+  phone: {day:.6215, dusk:.6170, night:.6180, castle:[.633,.2600,.63], ratio:9/16, peak:.150, strip:[.42,.66]},
+  desktop: {day:.6600, dusk:.6620, night:.6560, castle:[.752,.1930,.300], ratio:3/2, peak:.202, strip:[.38,.70]}
 }
 
 export function createScene(canvas, sheet) {
@@ -157,10 +172,10 @@ export function createScene(canvas, sheet) {
     }
     return out
   }
-  const noise = texture(clouds(),true), city = createCity(gl,program,noise,sheet)
+  const noise = texture(clouds(),true), city = createCity(gl,program,noise,sheet,shroud)
   let set = null
 
-  const drop = old => { if (old) for (const key of ['far','clear','castle','cloud','pillar','plate','between','closer']) if (old[key]) gl.deleteTexture(old[key]); old?.views?.forEach(id => gl.deleteTexture(id)) }
+  const drop = old => { if (old) for (const key of ['far','clear','open','castle','cloud','pillar','plate','between','closer']) if (old[key]) gl.deleteTexture(old[key]); old?.views?.forEach(id => gl.deleteTexture(id)) }
   /** 换天色：图片交上来以后一次换好，旧的随即释放。 */
   function load({name, wide, far, clear, castle, cloud, pillar}) {
     const old = set
@@ -168,10 +183,10 @@ export function createScene(canvas, sheet) {
     drop(old)
   }
   /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面、脚下的大地和各种材料的底色。 */
-  function deepen(name, {shape, land, views, plate, between, closer, tone}) {
+  function deepen(name, {shape, land, views, plate, between, closer, open, tone}) {
     if (set?.name !== name) return
     if (shape) city.shape(shape)
-    set.views = views.map(view => texture(view)); set.plate = texture(plate,gl.MIRRORED_REPEAT); set.between = texture(between,gl.MIRRORED_REPEAT); set.closer = texture(closer,gl.MIRRORED_REPEAT); set.tone = tone; city.terrain(land)
+    set.views = views.map(view => texture(view)); set.plate = texture(plate,gl.MIRRORED_REPEAT); set.between = texture(between,gl.MIRRORED_REPEAT); set.closer = texture(closer,gl.MIRRORED_REPEAT); set.open = texture(open,gl.MIRRORED_REPEAT); set.tone = tone; city.terrain(land)
   }
 
   function use(program, time, power, H, aspect) {
@@ -183,8 +198,9 @@ export function createScene(canvas, sheet) {
 
   /** 画一帧。x、y、w、h 是整张天空图此刻在画面上的位置和大小，part 是往下滑的进度，力度 0 时静止。
    * rest 是停着看风景的程度：停在菜单时最大，城浮得明显；一往下滑就收回去。drift 是云走过的时间。 */
-  function draw({x, y, w, h, width, height, part, time, power, rest = 0, drift = time}) {
+  function draw({x, y, w, h, width, height, part:scroll, time, power, rest = 0, drift = time}) {
     if (!set) return
+    const part = along(scroll)
     const {name,wide} = set, place = stage[wide ? 'desktop' : 'phone'], H = place[name], look = looks[name], ratio = place.ratio
     gl.viewport(0,0,canvas.width,canvas.height); gl.clear(gl.DEPTH_BUFFER_BIT)
     // 第一屏里城的位置，换算成同一座立体城的镜头；离开第一屏以后，镜头慢慢对正
@@ -199,22 +215,27 @@ export function createScene(canvas, sheet) {
     // 天空跟着真正的海平线走，左右随镜头转动
     const horizon = mix(y+H*h,middle[1]-focus*(shot.from[1]-shot.to[1])/Math.hypot(shot.from[0],shot.from[2]),turn)
     const tall = Math.exp(mix(Math.log(h),Math.log(Math.max(height*(wide ? 1.42 : 1.50),width*1.18/ratio)),turn)), broad = tall*ratio
-    const pan = Math.atan2(shot.from[0],shot.from[2])*focus*.45, sx = mix(x+(w-broad)*.5*turn,(width-broad)/2+Math.max(-1,Math.min(1,pan/((broad-width)/2+1)))*(broad-width)/2,turn), sy = horizon-H*tall
-    const up = city.altitude(part,shot.from[1])
+    const pan = Math.atan2(shot.from[0],shot.from[2])*focus*.45, sx = mix(x+(w-broad)*.5*turn,(width-broad)/2+Math.max(-1,Math.min(1,pan/((broad-width)/2+1)))*(broad-width)/2,turn), sky0 = horizon-H*tall
+    const up = city.altitude(part,shot.from[1]), deep = deepened()
+    // 天空跟着地平线走，但慢一些，像真的远处；快贴到水面时和地平线合在一起，画里的山正好接上立体的山
+    const calmer = pose(.71), base = mix(y+H*h,height/2-focus*(calmer.from[1]-calmer.to[1])/Math.hypot(calmer.from[0],calmer.from[2]),turn), risen = Math.max(0,base-horizon)/height
+    const sink = deep ? place.peak*1.12*(1-Math.exp(-((risen/.30)**1.35))) : 0, sy = sky0, fog = look.mist*(1-.72*ramp(.60,.90,part))
     use(sky,time,power,H,ratio)
     gl.uniform1f(sky.at.depth,0); gl.uniform4f(sky.at.box,0,0,1,1)
     const view = [-sx/broad,-sy/tall,(width-sx)/broad,(height-sy)/tall]
     gl.uniform4f(sky.at.view,...view)
-    gl.uniform1f(sky.at.part,ramp(.12,.97,part)); gl.uniform1f(sky.at.veil,set.clear ? 1 : 0); gl.uniform1f(sky.at.stars,look.stars); gl.uniform1f(sky.at.low,look.low); gl.uniform1f(sky.at.sink,deepened() ? place.peak*ramp(.03,2,up) : 0); gl.uniform3fv(sky.at.haze,look.haze)
+    gl.uniform1f(sky.at.part,ramp(.12,.97,part)); gl.uniform1f(sky.at.veil,set.clear ? 1 : 0); gl.uniform1f(sky.at.stars,look.stars); gl.uniform1f(sky.at.low,look.low); gl.uniform1f(sky.at.sink,sink); gl.uniform1f(sky.at.bare,deep ? ramp(.015,.10,up) : 0); gl.uniform1f(sky.at.rise,deep ? ramp(.05,1.6,up) : 0); gl.uniform2fv(sky.at.strip,place.strip); gl.uniform1f(sky.at.mist,fog); gl.uniform3fv(sky.at.haze,look.haze); gl.uniform3fv(sky.at.foam,look.foam)
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D,set.far); gl.uniform1i(sky.at.far,1)
     gl.activeTexture(gl.TEXTURE2); gl.bindTexture(gl.TEXTURE_2D,set.clear || set.far); gl.uniform1i(sky.at.clear,2)
+    gl.activeTexture(gl.TEXTURE3); gl.bindTexture(gl.TEXTURE_2D,set.open || set.far); gl.uniform1i(sky.at.open,3)
     gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
 
     const at = sprite.at
     const dress = () => {
       use(sprite,time,power,H,ratio); gl.bindVertexArray(flat)
       gl.uniform1i(at.tex,1); gl.uniform1f(at.glow,look.glow); gl.uniform1f(at.depth,0); gl.uniform4f(at.spin,0,0,0,1); gl.activeTexture(gl.TEXTURE1)
-      for (const key of ['lit','mid','shade','sea','air']) gl.uniform3fv(at[key],look[key])
+      for (const key of ['lit','mid','shade','sea','air','wash','foam']) gl.uniform3fv(at[key],look[key])
+      gl.uniform1f(at.calm,look.calm); gl.uniform1f(at.mist,fog); gl.uniform1f(at.solid,1)
     }
     const quad = (area, box, src, water) => {
       if (box[2] < 0 || box[0] > width || box[3] < 0 || box[1] > height) return
@@ -252,8 +273,8 @@ export function createScene(canvas, sheet) {
     // 立体的城、云海，和绕着城的云
     if (solo < 1 && deepened()) {
       const ground = {view, H, rise:portrait.focus*cw*ratio, up, axis:cx, ratio}
-      city.drawGround(ground,set,look,flat); city.drawLow(ground,part,set,look,time,power)
-      city.drawCity(cam,part,set,look,time,power,1-ramp(.03,.12,part),0)
+      city.drawGround(ground,set,look,flat,time,fog); city.drawLow(ground,part,set,look,time,power)
+      city.drawCity(cam,part,set,look,time,power,1-ramp(.03,.12,part),fog)
       city.drawClouds(cam,part,set,look,time,power)
       dress(); many()
       const middleAway = Math.hypot(...cam.from), round = puffs.map((c,i) => {
@@ -277,6 +298,8 @@ export function createScene(canvas, sheet) {
       })
     }
     if (early > 0) { dress(); many(); for (const c of flock) if (c.near) paint(c) }
+    // 镜头前的薄雾：往下降时从身边升上去；穿过两层雾时浓一些，出来就看见下面的东西
+    if (deep && look.veil > 0) city.drawVeil({width, height, across:pan/height, y:shot.from[1], time, flat, look, amount:look.veil*ramp(.03,.12,part)*(1-.80*ramp(.70,.92,part))})
   }
   const deepened = () => Boolean(set?.views && city.ready())
   function resize(width, height, density) {

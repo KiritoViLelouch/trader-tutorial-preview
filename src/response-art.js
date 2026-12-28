@@ -1,4 +1,5 @@
 import {el} from './dom.js'
+import {hush,plate,warn} from './alert.js'
 
 /** @typedef {{label: string, value: string}} Reading */
 /** @typedef {Reading & {amount: number}} Share */
@@ -152,10 +153,13 @@ export function drawReply(host, reply, good, fresh = false) {
   text.append(el('span', 'sr-only', good ? '答对，' : '答错，'))
   text.append(el('strong', '', reply.say), ' ', reply.because)
   say.append(mark, text)
+  plate(say, good)
 
   if (fresh) {
     scene.classList.add('reply-fresh')
     say.classList.add('reply-fresh')
+    if (good) hush()
+    else warn()
   }
   host.replaceChildren(scene, say)
 }

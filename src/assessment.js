@@ -4,6 +4,7 @@ import {revisit} from './revisit.js'
 import {el, link, button, jump, keepInView} from './dom.js'
 import {drawReply} from './response-art.js'
 import {settlement} from './dialog.js'
+import {plate,tint,verdict,warn} from './alert.js'
 import {db, save} from './store.js'
 import {radioOptions, numericInput, signedEntry, textInput} from './widgets.js'
 import {feedback, startPaper, extendPaper, submit, retry, variant, gradeQuestion, questionAnswer} from './tasks.js'
@@ -49,11 +50,19 @@ export function predict(task, name, record, key = 'guess', replies, pending) {
   function answer(value,fresh) {
     const label = task.options?.[Number(value)]
     const response = replies?.[label]
-    if (pending?.()) {
+    const held = !!pending?.()
+    const good = Number(value)===task.answer
+    message.classList.toggle('hexa',held)
+    message.classList.toggle('hexa-hold',held)
+    tint(box,held ? null : good)
+    if (held) {
       message.textContent = '先押着，做完再看'
     } else if (response) {
-      drawReply(message,response,Number(value)===task.answer,fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches)
-    } else message.textContent = feedback(task,value).text
+      drawReply(message,response,good,fresh && !matchMedia('(prefers-reduced-motion: reduce)').matches)
+    } else {
+      message.textContent = feedback(task,value).text
+      verdict(message,good,fresh)
+    }
   }
   const field = answerField(task,name,record[key],value=>{
     record[key] = value
@@ -98,6 +107,8 @@ export function delayedPrediction(task,answers,replies,opened) {
     const reply = replies[options[i]]
     if (!reply) return
     anchor.append(message)
+    message.classList.remove('hexa','hexa-hold')
+    tint(box,i===task.answer)
     drawReply(message,reply,i===task.answer,!matchMedia('(prefers-reduced-motion: reduce)').matches)
     keepInView(anchor)
   }
@@ -112,9 +123,12 @@ export function independent(task, record, section = record) {
   result.setAttribute('role','status')
   const check = el('button','button-secondary',record.done ? '再核对一次' : '核对答案')
   check.type = 'submit'
+  /** @type {HTMLElement[]} */
+  const answers = []
   const field = answerField(task,'independent',record.draft,value => {
     record.draft = value
     result.textContent = record.message = ''
+    clear()
     save()
   },true,task.columns?.[0])
   // 一道题的份数、余款和判断可以分开填。一次提交，少一项也不算完成。
@@ -131,17 +145,31 @@ export function independent(task, record, section = record) {
     fields.append(field)
     const drafts = record.otherDrafts ??= []
     more.forEach((extra,i) => {
-      fields.append(answerField(extra,'independent-'+i,drafts[i],value=>{
+      answers.push(answerField(extra,'independent-'+i,drafts[i],value=>{
         drafts[i] = value
         result.textContent = record.message = ''
+        clear()
         save()
       },true,task.columns?.[i+1]))
+      fields.append(answers[i])
     })
+  }
+  function clear() {
+    plate(result,null)
+    for (const item of answers) tint(item,null)
+  }
+  const grade = () => [feedback(task,record.draft ?? ''), ...more.map((extra,i)=>
+    feedback(extra,record.otherDrafts?.[i] ?? ''))]
+  /** 只标出正在讲解的那一格，其余的留给读者自己再查。 */
+  function show(marks,fresh) {
+    const wrong = marks.findIndex(m=>!m.ok)
+    const judged = marks.every(m=>!m.missing)
+    verdict(result,judged ? wrong<0 : null,fresh)
+    answers.forEach((item,i)=>tint(item,!judged ? null : wrong<0 ? true : i===wrong ? false : null))
   }
   form.onsubmit = event => {
     event.preventDefault()
-    const marks = [feedback(task,record.draft ?? ''), ...more.map((extra,i)=>
-      feedback(extra,record.otherDrafts?.[i] ?? ''))]
+    const marks = grade()
     const missing = marks.findIndex(m=>m.missing)
     const mark = missing>=0 ? marks[missing] : marks.find(m=>!m.ok) ?? marks[0]
     if (missing>=0 && more.length) {
@@ -157,11 +185,14 @@ export function independent(task, record, section = record) {
     }
     record.message = mark.text.trimEnd() + (mark.ok ? '本节已完成。' : '')
     result.textContent = record.message
+    show(marks,true)
     if (missing<0 || !more.length) keepInView(result)
     save()
   }
   // 旧存档里也有带空格的完成语，只修复显示。
   result.textContent = (record.message ?? '').replace(/\s+本节已完成。$/, '本节已完成。')
+  answers.unshift(field)
+  if (result.textContent) show(grade(),false)
   form.setAttribute('aria-label','换个数字，自己试试')
   if (more.length) {
     form.append(check,result)
@@ -318,6 +349,7 @@ export function exam(chapter,book) {
       const missed = questions.filter((_,i) => !paper.marks[i].ok).map(q => q.topic)
       const seconds = Math.floor((performance.now()-opened)/1000)
       refresh()
+      if (missed.length) warn()
       settlement({total:tasks.length,missed,seconds,chapter:id},repeat)
     }
     page.append(form)
@@ -349,7 +381,9 @@ export function exam(chapter,book) {
         review.append(el('p','note','你选了「' + task.options[Number(mark.draft)] +
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
-      review.append(el('p','',gradeQuestion(task,mark).text),
+      const reason = el('p','',gradeQuestion(task,mark).text)
+      plate(reason,mark.ok)
+      review.append(reason,
         (/^F(?:9|1[0-7])$/.test(id) || isTrial(id) || isUsTrial(id)) ?
           revisit({id,part:questions[i].part,label:'回看这一节'},'第 '+id.slice(1)+' 章小考') :
           link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))

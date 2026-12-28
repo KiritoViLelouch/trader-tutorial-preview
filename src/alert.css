@@ -1,0 +1,74 @@
+/* 对错、系统提示和要确定的选择。六边形专给提示用，涨跌颜色不借这个形状。 */
+.alarm { position: fixed; z-index: 40; inset: 0; inline-size: 100%; block-size: 100%; pointer-events: none; }
+
+/* 牌子两头是尖的，里面一层玻璃，标题两边有蜂窝。底色按最亮的地方算对比度。 */
+#page .hexa {
+  --tip: 14px;
+  position: relative; isolation: isolate; display: block;
+  margin-block: 4px 0; padding: 3px 18px 7px; border: 0;
+  background: linear-gradient(var(--plate-line) 0 0) var(--plate-top); color: var(--plate-ink);
+  font-size: var(--nav); line-height: 1.3;
+  clip-path: polygon(0 50%,var(--tip) 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,var(--tip) 100%);
+}
+#page .hexa::after {
+  content: ''; position: absolute; z-index: -1; inset: 2px;
+  clip-path: polygon(0 50%,var(--tip) 0,calc(100% - var(--tip)) 0,100% 50%,calc(100% - var(--tip)) 100%,var(--tip) 100%);
+  background:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='28' fill='none' stroke='white'%3E%3Cpath stroke-opacity='.46' d='M4.0 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.38' d='M16.1 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.29' d='M28.2 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.21' d='M40.4 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.12' d='M52.5 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.46' d='M10.1 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.38' d='M22.2 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.29' d='M34.3 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.21' d='M46.4 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.12' d='M58.6 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.46' d='M4.0 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.38' d='M16.1 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.29' d='M28.2 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.21' d='M40.4 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.12' d='M52.5 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3C/svg%3E") 4px 0 no-repeat,
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='28' fill='none' stroke='white'%3E%3Cpath stroke-opacity='.46' d='M68.0 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.38' d='M55.9 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.29' d='M43.8 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.21' d='M31.6 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.12' d='M19.5 -4.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.46' d='M61.9 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.38' d='M49.8 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.29' d='M37.7 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.21' d='M25.6 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.12' d='M13.4 6.5l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.46' d='M68.0 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.38' d='M55.9 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.29' d='M43.8 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.21' d='M31.6 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3Cpath stroke-opacity='.12' d='M19.5 17.0l6.1 3.5v7l-6.1 3.5l-6.1-3.5v-7z'/%3E%3C/svg%3E") calc(100% - 4px) 0 no-repeat,
+    linear-gradient(var(--plate-top),var(--plate-end));
+}
+#page .hexa::before {
+  display: block; margin-block-end: 2px; padding-block-end: 1px;
+  border-block-end: 1px solid var(--gloss);
+  font: 400 18px/1.15 'UI', 'CN', sans-serif; letter-spacing: .05em; text-align: center;
+}
+/* 练习的批改开头已经写了对错，标题就和它排在同一行。 */
+#page .feedback.hexa { padding-block: 6px 7px; }
+/* 没有单独的标题行时不画蜂窝，免得压住字。 */
+#page :is(.feedback,.correction p).hexa::after { background: linear-gradient(var(--plate-top),var(--plate-end)); }
+#page .feedback.hexa::before {
+  display: inline; margin: 0 .55em 0 0; padding: 0; border: 0; font-size: 17px; line-height: 1;
+}
+#page .hexa :is(a,button) { color: inherit; }
+#page .hexa-no {
+  --plate-line: var(--warn-line); --plate-top: var(--warn-top); --plate-end: var(--warn-end);
+  --plate-ink: var(--white);
+}
+#page .hexa-no::before { content: 'WARNING'; }
+#page .reply-say.hexa-no::before { content: 'WARNING 答错了'; }
+#page .hexa-yes {
+  --plate-line: var(--clear-line); --plate-top: var(--clear-top); --plate-end: var(--clear-end);
+  --plate-ink: var(--white);
+}
+#page .hexa-yes::before { content: 'CLEAR'; }
+#page .reply-say.hexa-yes::before { content: 'CLEAR 答对了'; }
+#page .hexa-hold {
+  --plate-line: var(--hold-line); --plate-top: var(--hold-top); --plate-end: var(--hold-end);
+  --plate-ink: var(--white); text-align: center;
+}
+#page .hexa-hold::before { content: 'System Announcement'; }
+#page .hexa .reply-verdict {
+  display: inline-grid; margin-inline-end: .35em; vertical-align: -.22em;
+  border-color: currentColor; background: transparent; color: inherit;
+}
+#page .correction .hexa::before { content: none; }
+
+/* 选中的那一格跟着变色，前面补上叉或圈，不只靠颜色分。 */
+#page [data-verdict="no"] .widget-option:has(:checked) { background: var(--warn-end); border-color: var(--warn-line); color: var(--white); }
+#page [data-verdict="yes"] .widget-option:has(:checked) { background: var(--clear-end); border-color: var(--clear-line); color: var(--white); }
+#page [data-verdict] .widget-option:has(:checked) .widget-option-text::before { margin-inline-end: .4em; font-weight: 700; }
+#page [data-verdict="no"] .widget-option:has(:checked) .widget-option-text::before { content: '✗'; }
+#page [data-verdict="yes"] .widget-option:has(:checked) .widget-option-text::before { content: '✓'; }
+#page [data-verdict="no"] .widget-number-field { outline: 2px solid var(--warn-line); outline-offset: -1px; }
+#page [data-verdict="yes"] .widget-number-field { outline: 2px solid var(--clear-line); outline-offset: -1px; }
+#page :is(.guess-toggle,.art-vignette-actions button)[data-verdict="no"] { background: var(--warn-end); border-color: var(--warn-line); color: var(--white); }
+#page .art-vignette-actions button[data-verdict="no"] { display: flex; align-items: center; justify-content: center; }
+#page .art-vignette-actions button[data-verdict="no"]::before { margin-inline-end: .4em; content: '✗'; }
+#page .guess-toggle[data-verdict="yes"] { background: var(--clear-end); border-color: var(--clear-line); color: var(--white); }
+#page .grade td[aria-label] { font-weight: 700; }
+
+@media (forced-colors: active) {
+  .alarm { display: none; }
+  #page .hexa { clip-path: none; border: 2px solid; }
+}

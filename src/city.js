@@ -20,9 +20,9 @@ void main() {
   wa = seenA; wb = seenB.xy; base = tone[int(seenB.w * 255. + .5)] * seenB.z * 1.99;
   gl_Position = lens * vec4(v, 1);
 }`
-const cityShader = `#version 300 es
-precision highp float;
-uniform sampler2D front, view0, view1, view2, view3, view4, noise; uniform float gain[6], plain, foot, mist, glow, t; uniform vec3 air, cloud, cool;
+const cityShader = shroud => `#version 300 es
+precision highp float;${shroud}
+uniform sampler2D front, view0, view1, view2, view3, view4, noise; uniform float gain[6], plain, mist, glow, t, calm; uniform vec3 air, cloud, cool, wash;
 in vec3 at[5]; in vec3 face, base, model; in vec4 wa; in vec2 wb; out vec4 o;
 void main() {
   vec4 f = texture(front, face.xy / face.z); float g0 = wa.x * wa.x * gain[0] * smoothstep(.55, .95, f.a), g1 = wa.y * wa.y * gain[1], g2 = wa.z * wa.z * gain[2], g3 = wa.w * wa.w * gain[3], g4 = wb.x * wb.x * gain[4], g5 = wb.y * wb.y * gain[5];
@@ -34,7 +34,7 @@ void main() {
   c = mix(plainStone, c / max(g0 + g1 + g2 + g3 + g4 + g5, 1e-5), sure);
   c = mix(c, mix(pow(c, vec3(.86)), air, .10), plain);
   if (glow > 0.) c *= 1. + glow * smoothstep(.05, .35, c.r - c.b) * (texture(noise, model.xy * 5. + t * .11).g - .4);
-  if (mist > 0.) { float m = texture(noise, model.xz * .9 + t * .006).b * .08; c = mix(c, cloud, mist * .7 * smoothstep(foot - .02, foot - .16, model.y - m)); }
+  c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, calm) * wash; if (mist > 0.) c = mix(c, cloud, mist * shroud(vec2(model.x, model.y + model.z * .12), t, noise));
   o = vec4(c, 1);
 }`
 // 脚下的湖和地：一张俯视的画铺在很远的平面上。取景和天空那张画一致，镜头一升高，地面就从地平线下面展开；贴着镜头的地方是第一屏那片水。
@@ -44,13 +44,22 @@ const landCommon = `#version 300 es
 precision highp float;
 uniform vec4 view, frame; uniform float H, up, high, middle, lower, rise; const float near0 = 4.3, near1 = 5.;
 vec2 onPlate(float u, float s) { return vec2((u - frame.x) / (frame.y - frame.x), frame.z + frame.w * s); }`
-const seaShader = landCommon + `
-uniform sampler2D plate, between, closer, noise; uniform vec3 haze; in vec2 q; out vec4 o;
+const fogCode = `
+// 贴地的雾：谷里浓、山顶薄，一片一片，慢慢飘；越远越连成一片
+float lowFog(float x, float d, float h, float t, sampler2D s) {
+  float n = texture(s, vec2(x * .021 + t * .0016, d * .021)).b * .62 + texture(s, vec2(x * .062 - t * .0022, d * .055 + .4)).r * .38;
+  return min(.96, smoothstep(.36, .72, n + .16 * smoothstep(8., 70., d)) * .86 + .34 * smoothstep(10., 90., d)) * exp(-max(h, 0.) * 1.15);
+}`
+const seaShader = landCommon + fogCode + `
+uniform sampler2D plate, between, closer, noise; uniform vec3 haze, foam, ground; uniform float t, mist, still, ratio, axis; in vec2 q; out vec4 o;
 void main() {
   vec2 w = mix(view.xy, view.zw, q); float s = (w.y - H) / rise; if (s < .0004) discard;
   float d = up / s, n = texture(noise, vec2(w.x * 1.7, d * .10)).b * .7 + texture(noise, vec2(w.x * 6.1, d * .31)).b * .3;
   vec2 a = onPlate(w.x, s * high / up), b = onPlate(w.x, s * middle / up);
-  vec3 c = mix(mix(mix(texture(plate, a, -.5).rgb, texture(between, b, -.5).rgb, smoothstep(.74, .84, a.y)), texture(closer, onPlate(w.x, s * lower / up), -.5).rgb, smoothstep(.89, .98, b.y)), haze, max(.72 * exp(-s / .035), exp(-s / .009)));
+  vec3 c = mix(mix(texture(plate, a, -.5).rgb, texture(between, b, -.5).rgb, smoothstep(.74, .84, a.y)), texture(closer, onPlate(w.x, s * lower / up), -.5).rgb, smoothstep(.89, .98, b.y));
+  c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, still) * ground;
+  if (mist > 0.) c = mix(c, foam, mist * lowFog((w.x - axis) * d * ratio / rise, d, 0., t, noise));
+  c = mix(c, haze, max(.72 * exp(-s / .035), exp(-s / .009)));
   float e = d - (n - .5) * 2.4 - (texture(noise, vec2(w.x * 9., d * .5)).g - .5) * .22;
   c = mix(c, mix(c, haze, .30), smoothstep(5.2, 4.8, e)); o = vec4(c, 1) * smoothstep(4.5, 4.85, e) * smoothstep(.0004, .010, s);
 }`
@@ -63,8 +72,8 @@ void main() {
   gl_Position = vec4(s.x * 2. - 1., 1. - s.y * 2., 0, 1);
 }`
 const landShader = `#version 300 es
-precision highp float;
-uniform sampler2D far, plate, between, closer, noise; uniform float turn, foot, up, high, middle, lower, rise, ratio, axis; uniform vec3 haze, snow, rock, wood; in vec2 front, above, amid, beside; in float solid, low, away; in vec4 form, open; out vec4 o;
+precision highp float;` + fogCode + `
+uniform sampler2D far, plate, between, closer, noise; uniform float turn, foot, up, high, middle, lower, rise, ratio, axis, t, mist, still; uniform vec3 haze, snow, rock, wood, foam, ground; in vec2 front, above, amid, beside; in float solid, low, away; in vec4 form, open; out vec4 o;
 // 从 eye 那么高画的坡面，搬到现在的镜头里还剩多少细节：1 是原样，接近 0 就是被拉成了丝
 float keep(float eye) {
   float run = form.y * form.z - form.w, k = max(run + eye, 0.) / max(run + up, .03), lean = rise / ratio * form.x / form.z * (k - 1.);
@@ -81,7 +90,9 @@ void main() {
   float k1 = smoothstep(.74, .84, above.y), k2 = smoothstep(.89, .98, amid.y), land1 = max(turn, low * foot), sure = mix(mix(keep(high) * open.y, keep(middle) * open.z, k1), keep(lower) * open.w * (1. - smoothstep(.93, .99, beside.y)), k2);
   vec3 mine = mix(own(), mix(mix(textureLod(plate, above, 4.5).rgb, textureLod(between, amid, 4.5).rgb, k1), textureLod(closer, beside, 4.5).rgb, k2), .6 * land1), land = mix(mix(texture(plate, above, -.5).rgb, texture(between, amid, -.5).rgb, k1), texture(closer, beside, -.5).rgb, k2);
   land = mix(mine, land, sure); vec3 face = mix(mine, texture(far, front, -.6).rgb, max(keep(0.) * open.x, 1. - smoothstep(.05, .5, up)));
-  o = vec4(mix(face, land, land1), 1) * solid; o.rgb = mix(o.rgb, haze * o.a, away * turn);
+  land = mix(vec3(dot(land, vec3(.3, .59, .11))), land, still) * ground; vec3 c = mix(face, land, land1);
+  if (mist > 0.) c = mix(c, foam, mist * land1 * lowFog((front.x - axis) * form.z * ratio / rise, form.z, form.w, t, noise));
+  o = vec4(c, 1) * solid; o.rgb = mix(o.rgb, haze * o.a, away * turn);
 }`
 // 城和大地之间的小云：立在地面的空间里，每朵在地上投一块影子。它们越小，城就显得越高
 const lowVertex = landCommon + `
@@ -96,6 +107,15 @@ const shadeShader = `#version 300 es
 precision highp float;
 uniform sampler2D tex; uniform vec3 dark; uniform float strength; in vec2 u; in vec4 cut; in vec3 state; out vec4 o;
 float cover(vec2 v) { return texture(tex, mix(cut.xy, cut.zw, clamp(v, 0., 1.)), 3.).a; }\nvoid main() { o = vec4(dark, 1) * smoothstep(.05, .95, (cover(u) * 2. + cover(u + vec2(.09, .05)) + cover(u - vec2(.09, .05)) + cover(u + vec2(-.05, .12)) + cover(u + vec2(.05, -.12))) / 6.) * smoothstep(.5, .36, length(u - .5)) * (1. - state.x) * strength * exp(-max(state.z - 4., 0.) / 9.); }`
+// 镜头前的薄雾，铺满画面：两层各走各的，跟着镜头的高低往上升
+const veilShader = `#version 300 es
+precision highp float;
+uniform sampler2D noise; uniform float t, amount, tall, across, y; uniform vec3 foam; in vec2 q; out vec4 o;
+void main() {
+  vec2 p = vec2((q.x - .5) * tall, q.y); float a = texture(noise, p * vec2(.30, .52) + vec2(across * .35 + t * .008, -y * .34)).b, b = texture(noise, p * vec2(.62, 1.15) + vec2(across * .7 - t * .013, .37 - y * .75)).r;
+  float through = exp(-pow((y - .52) / .20, 2.)) * .7 + exp(-pow((y + .16) / .17, 2.)), n = a * .62 + b * .38;
+  o = vec4(foam, 1) * amount * (.16 + .84 * through) * smoothstep(.34, .80, n + .10 * through) * mix(.55, 1., smoothstep(.15, .75, abs(q.x - .5) + (q.y - .4) * .5)) * mix(.38, 1., smoothstep(.05, .62, q.y));
+}`
 // 一朵朵独立的云：各在各的位置，有大有小，几朵一团；往下滑时先后散开，并向两边让
 const cloudVertex = `#version 300 es
 layout(location=0) in vec2 p; layout(location=1) in vec4 place; layout(location=2) in vec4 src; layout(location=3) in vec4 more;
@@ -186,8 +206,8 @@ function shore(sheet) {
   return new Float32Array(list.sort((a,b) => b[2]-a[2]).flat())
 }
 
-export function createCity(gl, program, noise, sheet) {
-  const city = program(cityShader,cityVertex), sea = program(seaShader,seaVertex), hill = program(landShader,landVertex), puff = program(cloudShader,cloudVertex), low = program(cloudShader,lowVertex), shadow = program(shadeShader,lowVertex), eyes = stops.map(s => { const p = pose(s), l = lens(p.fov); return matrix(p,l*16/9,l) })
+export function createCity(gl, program, noise, sheet, shroud) {
+  const city = program(cityShader(shroud),cityVertex), haze = program(veilShader,seaVertex), sea = program(seaShader,seaVertex), hill = program(landShader,landVertex), puff = program(cloudShader,cloudVertex), low = program(cloudShader,lowVertex), shadow = program(shadeShader,lowVertex), eyes = stops.map(s => { const p = pose(s), l = lens(p.fov); return matrix(p,l*16/9,l) })
   let body = null, land = null
   const [flock,many] = spread(scatter(sheet)), [herd,plenty] = spread(sprinkle(sheet)), [strip,lots] = spread(shore(sheet))
   function spread(field) {
@@ -228,7 +248,7 @@ export function createCity(gl, program, noise, sheet) {
     gl.bindVertexArray(null)
   }
   /** 镜头离地多高：起飞时一路拉高，下降时慢慢落回水面，过了城脚才贴近。 */
-  const altitude = (part, y) => (land?.high || 0)*(part < .15 ? Math.max(0,y)**2/(Math.max(0,y)+.12)*1.061 : Math.max(0,(y+.36)/1.41)**1.5)
+  const altitude = (part, y) => (land?.high || 0)*(part < .15 ? Math.max(0,y/1.05)**2.2 : Math.max(0,(y+.36)/1.41)**2.2)
   const bind = (unit,id,at) => { gl.activeTexture(gl.TEXTURE0+unit); gl.bindTexture(gl.TEXTURE_2D,id); gl.uniform1i(at,unit) }
 
   /** 这一刻的镜头。focus 是焦距（像素），middle 是城轴的画面中心。 */
@@ -250,18 +270,23 @@ export function createCity(gl, program, noise, sheet) {
     gl.uniformMatrix4fv(at.lens,false,cam.city); eyes.forEach((e,i) => gl.uniformMatrix4fv(at['eye[' + i + ']'] || gl.getUniformLocation(city.id,'eye[' + i + ']'),false,e))
     const gain = [1-smooth(.02,.11,part),...stops.map(s => .012+Math.exp(-(((part-s)/.085)**2))*(part < .15 && s === .15 ? .5 : 1))]
     gl.uniform1fv(at['gain[0]'],gain); gl.uniform3fv(at['tone[0]'],set.tone); gl.uniform3fv(at.air,look.air); gl.uniform3fv(at.cloud,look.foam); gl.uniform3fv(at.cool,look.cool)
-    gl.uniform1f(at.plain,plain); gl.uniform1f(at.foot,level); gl.uniform1f(at.mist,mist); gl.uniform1f(at.glow,look.glow*power); gl.uniform1f(at.t,time)
+    gl.uniform1f(at.plain,plain); gl.uniform1f(at.mist,mist); gl.uniform1f(at.calm,look.calm); gl.uniform3fv(at.wash,look.wash); gl.uniform1f(at.glow,look.glow*power); gl.uniform1f(at.t,time)
     bind(0,noise,at.noise); bind(1,set.castle,at.front); set.views.forEach((v,i) => bind(4+i,v,at['view' + i]))
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND)
     gl.bindVertexArray(body.id); gl.drawElements(gl.TRIANGLES,body.count,gl.UNSIGNED_INT,0)
     gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST)
   }
   /** 脚下的湖、地和山，画在城的后面。view 是画面对着天空图的哪一块，rise 是每单位斜率占多少画高。 */
-  function drawGround({view, H, rise, up, axis, ratio}, set, look, flat) {
+  function drawGround({view, H, rise, up, axis, ratio}, set, look, flat, time, mist) {
     if (up < .02 || !land) return
-    const dress = at => { gl.uniform4f(at.view,...view); gl.uniform4f(at.frame,...land.frame); gl.uniform1f(at.H,H); gl.uniform1f(at.rise,rise); gl.uniform1f(at.up,up); gl.uniform1f(at.high,land.high); gl.uniform1f(at.middle,land.middle); gl.uniform1f(at.lower,land.lower); bind(3,set.closer,at.closer); bind(4,set.between,at.between); gl.uniform3fv(at.haze,look.haze); bind(1,set.plate,at.plate) }
+    const dress = at => { gl.uniform4f(at.view,...view); gl.uniform4f(at.frame,...land.frame); gl.uniform1f(at.H,H); gl.uniform1f(at.rise,rise); gl.uniform1f(at.up,up); gl.uniform1f(at.high,land.high); gl.uniform1f(at.middle,land.middle); gl.uniform1f(at.lower,land.lower); bind(3,set.closer,at.closer); bind(4,set.between,at.between); gl.uniform3fv(at.haze,look.haze); gl.uniform3fv(at.foam,look.foam); gl.uniform3fv(at.ground,look.ground); gl.uniform1f(at.still,look.still); gl.uniform1f(at.mist,mist); gl.uniform1f(at.t,time); gl.uniform1f(at.axis,axis); gl.uniform1f(at.ratio,ratio); bind(1,set.plate,at.plate) }
     gl.useProgram(sea.id); dress(sea.at); bind(0,noise,sea.at.noise); gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
-    gl.useProgram(hill.id); dress(hill.at); bind(2,set.far,hill.at.far); gl.uniform1f(hill.at.turn,smooth(.5,4,up)); gl.uniform1f(hill.at.foot,smooth(.03,.5,up)); gl.uniform1f(hill.at.axis,axis); gl.uniform1f(hill.at.ratio,ratio); for (const key of ['snow','rock','wood']) gl.uniform3fv(hill.at[key],look[key]); bind(0,noise,hill.at.noise); gl.bindVertexArray(land.id); gl.drawElements(gl.TRIANGLES,land.count,gl.UNSIGNED_SHORT,0)
+    gl.useProgram(hill.id); dress(hill.at); bind(2,set.far,hill.at.far); gl.uniform1f(hill.at.turn,smooth(.5,4,up)); gl.uniform1f(hill.at.foot,smooth(.03,.5,up)); for (const key of ['snow','rock','wood']) gl.uniform3fv(hill.at[key],look[key]); bind(0,noise,hill.at.noise); gl.bindVertexArray(land.id); gl.drawElements(gl.TRIANGLES,land.count,gl.UNSIGNED_SHORT,0)
+  }
+  function drawVeil({width, height, across, y, time, flat, look, amount}) {
+    gl.useProgram(haze.id); const at = haze.at
+    gl.uniform1f(at.t,time); gl.uniform1f(at.amount,amount); gl.uniform1f(at.tall,width/height); gl.uniform1f(at.across,across); gl.uniform1f(at.y,y); gl.uniform3fv(at.foam,look.foam); bind(0,noise,at.noise)
+    gl.bindVertexArray(flat); gl.drawArrays(gl.TRIANGLE_STRIP,0,4)
   }
   /** 低空的小云和它们的影子，还有贴着湖岸的那一条。 */
   function drawLow({view, H, rise, up, axis, ratio}, part, set, look, time, power) {
@@ -288,5 +313,5 @@ export function createCity(gl, program, noise, sheet) {
     bind(0,noise,at.noise); bind(1,set.cloud,at.tex); gl.enable(gl.DEPTH_TEST); gl.depthMask(false)
     gl.bindVertexArray(flock); gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,many); gl.depthMask(true); gl.disable(gl.DEPTH_TEST)
   }
-  return {shape, terrain, altitude, camera, locate, drawCity, drawGround, drawLow, drawClouds, ready:() => Boolean(body)}
+  return {shape, terrain, altitude, camera, locate, drawCity, drawGround, drawLow, drawClouds, drawVeil, ready:() => Boolean(body)}
 }
