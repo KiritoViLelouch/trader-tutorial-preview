@@ -113,9 +113,9 @@ export const catalog = [
     sections:['账户与交易权限','六格股票代码','算清日均资产','对照交易经验']
   },
   {
-    id:'A2', group:'A', title:'一天是怎么走的', level:'基础', count:5,
-    goal:'从开盘前的报价到收盘后的交易', sections:[],
-    planned:['开盘价怎么定出来', '哪几分钟不能撤单', '连续竞价', '收盘集合竞价', '盘后固定价格']
+    id:'A2', group:'A', title:'一天是怎么走的', level:'基础', count:4,
+    goal:'顺着时刻表找出开盘价，判断普通竞价单能否撤回，分清收盘与盘后',
+    sections:['认交易时段','试出开盘价','查撤单回执','另报盘后单']
   },
   {
     id:'A3', group:'A', title:'今天买的，今天不能卖', level:'基础', count:3,

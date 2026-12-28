@@ -1,3 +1,4 @@
+import {isTrial} from './entry-math.js'
 import {el} from './dom.js'
 
 // 链接和核实日期来自 docs/sources.md。这里不发请求，也不加载外部内容。
@@ -33,6 +34,20 @@ const entrySources = {
   4:[shanghai,szNotice,shenzhen,growth,growthNote,beijing],
 }
 
+// 交易规则 2026-07-06 施行。条款随问题列在各节的原文旁。
+function tradeRules(sh,sz) {
+  return [
+    {label:'上交所 · 交易规则 '+sh,url:shanghai.url},
+    {label:'深交所 · 交易规则 '+sz,url:shenzhen.url},szNotice
+  ]
+}
+const sessionSources = {
+  1:tradeRules('2.4、3.3.1','2.3、3.3.1'),
+  2:tradeRules('3.5.2、4.1.1 至 2','3.4.3、4.2.1 至 2'),
+  3:tradeRules('3.3.1','3.3.1 至 2'),
+  4:tradeRules('3.7.1 至 8','3.6.1 至 8')
+}
+
 const dailyLimits = [
   ...mainland,
   {label:'上交所 · 主板 ST、*ST 新比例',url:'https://www.sse.com.cn/aboutus/mediacenter/hotandd/c/c_20260424_10816474.shtml'},
@@ -66,6 +81,7 @@ const candlesticks = {
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
   if (id === 'A1') return entrySources[part] ?? []
+  if (id === 'A2') return sessionSources[part] ?? []
   if (id === 'F17') {
     if (part===1) return [
       {label:'最大回撤',url:'https://www.investopedia.com/terms/m/maximum-drawdown-mdd.asp'}
@@ -252,10 +268,10 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17','A1'].includes(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
-  const links = id==='A1' ? el('div','entry-sources') : null
+  const links = isTrial(id) ? el('div','entry-sources') : null
   if (links) notes.append(links)
   for (const {label,url} of items) {
     const target = el('a','text-link',label)

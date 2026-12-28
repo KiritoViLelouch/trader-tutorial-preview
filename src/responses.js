@@ -1,3 +1,4 @@
+import {sessionReplies} from './response-session.js'
 import {moneyReplies} from './response-money.js'
 import {teaReplies} from './response-tea.js'
 import {priceReplies} from './response-price.js'
@@ -42,5 +43,6 @@ export const responses = {
   F17:methodsReplies,
   A4:chinaReplies,
   U3:usReplies,
-  A1:entryReplies
+  A1:entryReplies,
+  A2:sessionReplies
 }

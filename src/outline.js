@@ -1,5 +1,5 @@
 import {el, link} from './dom.js'
-import {trial} from './entry-math.js'
+import {trial,isTrial} from './entry-math.js'
 import {recordedDecision} from './decision.js'
 import {db} from './store.js'
 import {catalog, openChapters, openSections, numberFor, volumes, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
@@ -37,6 +37,7 @@ export function chapterPage(chapter) {
   page.append(el('p','eyebrow',blockName(id) + ' · ' + numberFor(id) + '　' + level + ' · ' + count + ' 节'),
     el('h1','',title),el('p','lead',goal + '。'))
   if (id==='A1') page.append(el('p','note',trial+'。境内普通个人通过境内证券公司，用本人普通账户首次申请。不涉及特殊身份、机构、信用交易或旧权限衔接。'))
+  else if (isTrial(id)) page.append(el('p','note',trial+' · 不改变原账户。'))
   for (const book of volumes(chapter)) {
     if (book.label) page.append(el('h2','',book.label+' · '+book.title))
     if (!book.parts.length) {

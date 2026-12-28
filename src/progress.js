@@ -1,3 +1,4 @@
+import {isTrial} from './entry-math.js'
 import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey} from './catalog.js'
 
 /**
@@ -42,7 +43,7 @@ export function validPlace(place) {
 /** 章末情景和末节共用一份存档。分篇时，篇号只用在情景、试卷和续读。 */
 export function storyPath(key) {
   const book = volumeByKey(key)
-  return book && (book.id.startsWith('F') || book.id==='A1') && findChapter(book.id)?.sections.length ? 'story/' + key : ''
+  return book && (book.id.startsWith('F') || isTrial(book.id)) && findChapter(book.id)?.sections.length ? 'story/' + key : ''
 }
 
 /** @param {Place} place */

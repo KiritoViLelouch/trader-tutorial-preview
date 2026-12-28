@@ -1,5 +1,6 @@
+import {sessionLab} from './session-art.js'
 import {entryLab} from './entry-art.js'
-import {trial,initialAccount} from './entry-math.js'
+import {trial,initialAccount,isTrial} from './entry-math.js'
 import {responses} from './responses.js'
 import {addReceipts} from './drop-art.js'
 import {sortReceipts} from './net-art.js'
@@ -125,6 +126,7 @@ function activity(lesson, record, part, id) {
   if (spec === 'timing') return timingArt(part,record.art ??= {},save)
   if (spec === 'basket') return basketArt(part,record.art ??= {},save)
   if (spec === 'entry') return entryLab[part](record.art ??= {},save)
+  if (spec === 'session') return sessionLab[part](record.art ??= {},save)
   if (spec === 'us') return usArt(part,record.art ??= {},save)
   if (spec === 'china') return chinaArt(part,record.art ??= {},save)
   if (spec === 'pnl') return pnlArt(part,record.art ??= {},save)
@@ -331,7 +333,8 @@ function readStory(chapter,book) {
   footer.append(link(studyPath(id,part),'上一节','button-secondary'),
     link('exam/' + book.key,'做小考 →','button-primary'))
   page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
-    el('p','note',id==='A1' ? trial+' · 约 3 至 5 分钟。只在纸上判断，不提交申请。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
+    el('p','note',id==='A1' ? trial+' · 约 3 至 5 分钟。只在纸上判断，不提交申请。' :
+      isTrial(id) ? trial+' · 约 3 至 5 分钟。换一组再试，不改变原账户。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
     id==='F17' ? scoreSheet(record.ending ??= {},save) :
       vignette(record.ending ??= {}, save, endings[book.key]))
   if (id==='F10') page.append(decisionSheet(record.ending.plan ??= {draft:{}},save))
@@ -357,7 +360,7 @@ function render() {
   const reading = route === 'learn' || route === 'compare'
   const key = chapter?.volumes ? id+'/'+number : id
   const book = chapter && volumeByKey(key)
-  if (chapter?.id==='A1' && !db.aShare) {
+  if (isTrial(chapter?.id) && !db.aShare) {
     db.aShare = {...initialAccount}
     save()
   }

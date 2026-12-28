@@ -1,4 +1,4 @@
-import {trial} from './entry-math.js'
+import {trial,isTrial} from './entry-math.js'
 import {revisit} from './revisit.js'
 import {el, link, button, jump, keepInView} from './dom.js'
 import {drawReply} from './response-art.js'
@@ -176,7 +176,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U3'], A1:['A4','compare'], A4:['compare'], U3:['compare']
+  compare:['A1','U3'], A1:['A2','compare'], A2:['A4','compare'], A4:['compare'], U3:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
@@ -224,7 +224,7 @@ export function exam(chapter,book) {
   const {id} = chapter
   const title = chapter.title + (book.label ? ' · '+book.label : '')
   const unit = bookUnit(book)
-  if (book.label || id==='A1') rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
+  if (book.label || isTrial(id)) rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
   const questions = paperQuestions(chapter,book)
   const tasks = questions.map(item => item.quiz)
   db.papers ??= {}
@@ -343,7 +343,7 @@ export function exam(chapter,book) {
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
       review.append(el('p','',gradeQuestion(task,mark).text),
-        (/^F(?:9|1[0-7])$/.test(id) || id==='A1') ?
+        (/^F(?:9|1[0-7])$/.test(id) || isTrial(id)) ?
           revisit({id,part:questions[i].part,label:'回看这一节'},'第 '+id.slice(1)+' 章小考') :
           link(studyPath(id,questions[i].part),'回看这一节 →','text-link'))
       notes.append(review)
@@ -370,7 +370,7 @@ export function exam(chapter,book) {
   function refresh() {
     save()
     page.replaceChildren()
-    if (id==='A1') page.append(el('p','note',trial+' · 只写题中人物的情况，不填真实资料。'))
+    if (isTrial(id)) page.append(el('p','note',trial+' · 只写题中人物的情况，不填真实资料。'))
     if (paper.submitted) showReport()
     else showForm()
     if (page.isConnected) jump(page)
