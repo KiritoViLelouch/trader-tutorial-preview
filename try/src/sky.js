@@ -224,7 +224,6 @@ function homeShot() {
 // 活的首页：图层到齐才显示画布，别的页面用静态图，省电也不分心。
 const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector('.scene'))
 const box = /** @type {HTMLElement} */ (document.querySelector('.sky'))
-const sheet = Object.assign([[.0113,.0059,.4839,.3548],[.5039,.0951,.987,.3574],[.0443,.3581,.4696,.623],[.5117,.4668,.9735,.5892],[.066,.6732,.4457,.7617],[.5273,.6556,.9479,.765],[.0408,.834,.4783,.9661],[.6241,.8223,.8733,.9603]],{ratio:2/3})
 let scene
 let dressed = ''
 let still = false
@@ -241,13 +240,14 @@ let shown = 0
 let power = 0
 let rest = 0
 let drift = 0
+let calm = 0
 let deeper = ''
-const picture = name => new Promise((done,fail) => {
-  const image = new Image()
-  image.onload = () => image.decode().then(() => done(image),() => done(image))
-  image.onerror = fail
-  image.src = './public/bg/' + name + '.webp'
-})
+// 取来的图在后台解开，交给显卡时页面不会顿
+const picture = async name => {
+  const answer = await fetch('./public/bg/' + name + '.webp')
+  if (!answer.ok) throw Error(name)
+  return createImageBitmap(await answer.blob(),{premultiplyAlpha:'premultiply'})
+}
 
 async function dress(sky) {
   if (reduced.matches || !inView() && !scene) return
@@ -256,17 +256,20 @@ async function dress(sky) {
   dressed = key
   still = false
   try {
-    scene ??= createScene(canvas,sheet)
+    scene ??= createScene(canvas)
     if (!scene) return
     if (phase) {
-      const [back,cliff,castle,cloud] = await Promise.all([picture('far-' + key),picture('cliff-' + (wide.matches ? 'desktop' : 'phone')),picture('castle-' + sky),picture('clouds')])
+      const [woods,glide,cliff,castle,cloud] = await Promise.all([picture('woods-' + key),picture('glide-' + key),picture('cliff-' + key),picture('castle-' + sky),picture('clouds')])
       if (dressed !== key) return
-      if (phase) scene.vista.load({name:sky, wide:key.startsWith('desktop'), back, cliff, castle, cloud})
+      await scene.prepared()
+      if (dressed !== key) return
+      if (phase) scene.vista.load({name:sky, wide:key.startsWith('desktop'), woods, glide, cliff, castle, cloud})
       wake()
     }
-    const [pillar,far,clear,castle,cloud] = await Promise.all([picture('pillar-' + sky),picture('layer-' + key),sky === 'dusk' ? picture('layer-' + key + '-clear') : null,picture('castle-' + sky),picture('clouds')])
+    const [pillar,land,bank,galaxy,cirrus,globe,castle] = await Promise.all([picture('pillar-' + sky),picture('land-' + sky + (wide.matches ? '' : '-phone')),picture('bank-' + sky),sky === 'day' ? null : picture('galaxy'),sky === 'night' ? null : picture('cirrus'),picture('globe'),picture('castle-' + sky)])
+    await scene.prepared()
     if (dressed !== key) return
-    scene.load({name:sky, wide:key.startsWith('desktop'), far, clear, castle, cloud, pillar})
+    scene.load({name:sky, wide:key.startsWith('desktop'), land, bank, galaxy, cirrus, globe, castle, pillar})
     wake()
   } catch { dressed = '' /* 图层没到齐就留着静态图。 */ }
 }
@@ -279,12 +282,11 @@ function fetchDeep() {
 }
 async function deepen(sky) {
   if (!('DecompressionStream' in window)) throw Error('旧浏览器')
-  const kind = wide.matches ? 'desktop' : 'phone', name = dressed
-  // 竖屏的天太窄，镜头一转就到头，飞起来以后改用横屏那张
-  const [shape,dome,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),kind === 'phone' ? picture('layer-desktop-' + sky) : null,...shots.map(name => picture('view-' + name + '-' + sky))])
+  const name = dressed
+  const [shape,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),...shots.map(name => picture('view-' + name + '-' + sky))])
   // 镜头正在飞的时候不往显卡里搬大图，免得顿一下
   while (phase === 'fly') await new Promise(done => { landed = done })
-  if (dressed === name) await scene.deepen(sky,{shape, dome, views, tone:new Float32Array(tones[sky].flatMap(([r,g,b,sort]) => [r/255,g/255,b/255,sort]))})
+  if (dressed === name) await scene.deepen(sky,{shape, views, tone:new Float32Array(tones[sky].flatMap(([r,g,b,sort]) => [r/255,g/255,b/255,sort]))})
 }
 
 const alive = () => Boolean(phase ? scene?.vista.ready() : scene?.ready()) && !still && inView() && !document.hidden && !reduced.matches
@@ -321,6 +323,8 @@ function live(now) {
   // 停在菜单时城浮得最明显；首页第一屏有标题，浮得轻一些
   rest += ((menuOpen() ? 1 : .25)-rest)*(1-Math.exp(-dt/.9))
   drift += dt*(1+1.6*rest)
+  // 停着看风景时流星多起来，镜头在飞时少一些
+  calm += ((Math.abs(pace) < .004 ? 1 : .2)-calm)*(1-Math.exp(-dt/1.6))
   // 开场的雾蓝色在落地以后几秒里慢慢散掉，天露出本来的蓝
   dawn = Math.max(0,dawn-dt/7*(glide > .01 ? 3 : 1))
   // 画得慢就把云海画粗一点，画得快再细回来
@@ -329,7 +333,7 @@ function live(now) {
   const density = sharp()
   const w = cam.offsetWidth*zoom, h = cam.offsetHeight*zoom
   scene.draw({x:across*(innerWidth-w), y:position*(innerHeight-h), w, h, width:innerWidth, height:innerHeight,
-    part:glide, time:clockTime, power, rest, drift, dawn, grain:Math.min(.6,Math.sqrt((wide.matches ? 5.2e5 : 3e5)*fine()/(innerWidth*innerHeight))/density), steps:Math.round(52+22*fine())})
+    part:glide, time:clockTime, power, rest, drift, dawn, calm, grain:Math.min(.6,Math.sqrt((wide.matches ? 5.2e5 : 3e5)*fine()/(innerWidth*innerHeight))/density), steps:Math.round(52+22*fine())})
   box.classList.add('alive')
   home.classList.add('long')
 }
@@ -426,7 +430,7 @@ function shot() {
     words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.14)/.28)))
     words.style.visibility = screens > .44 ? 'hidden' : ''
     toTop.hidden = p < .90
-    stars.style.opacity = String(1-leaving(p))
+    stars.style.opacity = String(alive() ? 0 : 1-leaving(p))
   } else { toTop.hidden = true; stars.style.opacity = '' }
   across = x
   if (cam instanceof HTMLElement) {
