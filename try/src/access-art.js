@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
-import {experiment,action,row,switches} from './experiment.js'
+import {judged,experiment,action,row,switches} from './experiment.js'
 import {accessGaps} from './access.js'
 import {firms,searchSample,verifyFirm,fundPremium,exchange} from './access-math.js'
 import {mailRoutes,reportCard,navTape,exchangeReceipts,taxLetter} from './access-visuals.js'
@@ -131,7 +131,7 @@ function tax(state,save) {
     const items = [taxLetter(amount,field,lines[field],n=>change({field:n})),
       switches('来信情况',['本人','美国人士','身份变化','首次填错'],person,p=>change({person:p,field:['本人','美国人士'].includes(p)?0:2,mail:''})),
       switches('模拟股息',[0,10,50],amount,n=>change({amount:n}),n=>n+' 美元'),
-      switches('寄给谁',['索表方','美国税局'],mail,m=>change({mail:m}),m=>m==='索表方'?'已核实的索表方':m)]
+      switches('寄给谁',['索表方','美国税局'],mail,m=>change.answer({mail:m}),m=>m==='索表方'?'已核实的索表方':m)]
     const formula = '金额不能决定身份或税率。声明用来说明身份、收入归属，适用时申请协定待遇。'
     let result = '点开来信，核对收款人和索表人。'
     if (us) result = '美国人士另核纳税人识别号申请及证明表（W-9），先问合资格税务人士。'
@@ -140,7 +140,8 @@ function tax(state,save) {
     else if (mail==='索表方') result = '本人已核对，交给已核实的索表方。签字不代表免税。'
     else if (field>=0) result = lines[field]+'。这位本人符合题设条件，选一个收件人。'
     if (mail==='美国税局') result = '退回重选。看「谁索表」，不要直接寄美国税局。'
-    return {items,formula,result}
+    const judgment=mail ? judged(mail==='索表方','找对了收件人。','收件人不对。','寄给谁'+Number(mail==='美国税局')) : undefined
+    return {items,judgment,formula,result}
   },s=>!!s.mail || s.person!=='本人')
 }
 

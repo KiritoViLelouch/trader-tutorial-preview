@@ -4,7 +4,7 @@ import {money,whole} from './numbers.js'
 import {caption,differenceText} from './quotes-math.js'
 
 const percent=n=>money(n,0,true)+'%'
-const change=n=>(n>0?'涨 ':n<0?'跌 ':'持平 ')+money(Math.abs(n),0)+'%'
+const change=n=>!n?'和昨收一样':(n>0?'涨 ':'跌 ')+money(Math.abs(n),0)+'%'
 const price=n=>money(n)+' 元'
 
 /** 选错图注时才把两张成交记录并排摊开，参照和回执保持原样。 */

@@ -1,3 +1,31 @@
+import {delistingPassed} from './delisting-math.js'
+import {optionsPassed} from './options-math.js'
+import {graduationPassed} from './graduation-math.js'
+import {creditPassed} from './credit-math.js'
+import {conditionsPassed} from './conditions-math.js'
+import {gridPassed} from './grid-math.js'
+import {rulesPassed} from './rules-math.js'
+import {screenPassed} from './screen-math.js'
+import {leveragePassed} from './leverage-math.js'
+import {distributionsPassed} from './distributions-math.js'
+import {candidatePassed} from './candidate-math.js'
+import {phasesPassed} from './phases-math.js'
+import {tracesPassed} from './traces-math.js'
+import {payoutPassed} from './payout-math.js'
+import {rankingsPassed} from './rankings-math.js'
+import {queueingPassed} from './queueing-math.js'
+import {rotationPassed} from './rotation-math.js'
+import {leadersPassed} from './leaders-math.js'
+import {sentimentPassed} from './sentiment-math.js'
+import {climatePassed} from './climate-math.js'
+import {noticesPassed} from './notices-math.js'
+import {lockedPassed} from './locked-math.js'
+import {fundPassed} from './fund-math.js'
+import {nightPassed} from './night-math.js'
+import {exitsPassed} from './exit-math.js'
+import {photosPassed} from './turn-math.js'
+import {messagePassed} from './trend-math.js'
+import {screeningPassed} from './indicator-math.js'
 import {drillPassed} from './watch-drill.js'
 import {isUsTrial} from './us-trial.js'
 import {isTrial} from './entry-math.js'
@@ -7,8 +35,8 @@ import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
  * @typedef {{guess?:string, guessOpen?:boolean, value?:number, draft?:string, message?:string, done?:boolean,
- *   otherDrafts?:string[], turn?:number, recall?:string, note?:string, art?:Record<string,any>,
- *   ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
+ *   otherDrafts?:string[], turn?:number, recall?:string, recallDraft?:string, note?:string, art?:Record<string,any>,
+ *   example?:SectionProgress, arrival?:{recall?:string}, openedLoan?:boolean, ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
  */
 
@@ -86,6 +114,34 @@ export function stageReview(db,id) {
   /** @type {Record<string,import('./story-end.js').Review>} */
   const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
   const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
+  if (id==='A15') return {label:chapter.task,passed:photosPassed(routes)}
+  if (id==='A17') return {label:chapter.task,passed:lockedPassed(routes)}
+  if (id==='A18') return {label:chapter.task,passed:noticesPassed(routes)}
+  if (id==='A19') return {label:chapter.task,passed:climatePassed(routes)}
+  if (id==='A20') return {label:chapter.task,passed:sentimentPassed(routes)}
+  if (id==='A21') return {label:chapter.task,passed:leadersPassed(routes)}
+  if (id==='A23') return {label:chapter.task,passed:candidatePassed(routes,db.study?.[sectionKey(id,part)]?.ending?.originals ?? {})}
+  if (id==='A24') return {label:chapter.task,passed:phasesPassed(routes,db.study?.['A24/3']?.art?.diaries)}
+  if (id==='A25') return {label:chapter.task,passed:tracesPassed(routes)}
+  if (id==='A26') return {label:chapter.task,passed:payoutPassed(routes)}
+  if (id==='A27') return {label:chapter.task,passed:rankingsPassed(routes)}
+  if (id==='A28') return {label:chapter.task,passed:queueingPassed(routes)}
+  if (id==='A29') return {label:chapter.task,passed:screenPassed(routes,db.study?.['A29/2']?.art)}
+  if (id==='A30') return {label:chapter.task,passed:rulesPassed(routes)}
+  if (id==='A31') return {label:chapter.task,passed:gridPassed(routes)}
+  if (id==='A32') return {label:chapter.task,passed:conditionsPassed(routes)}
+  if (id==='A33') return {label:chapter.task,passed:creditPassed(routes)}
+  if (id==='A34') return {label:chapter.task,passed:graduationPassed(routes,db.graduation?.A)}
+  if (id==='U10') return {label:chapter.task,passed:optionsPassed(routes)}
+  if (id==='U11') return {label:chapter.task,passed:delistingPassed(routes)}
+  if (id==='U9') return {label:chapter.task,passed:leveragePassed(routes)}
+  if (id==='A22') return {label:chapter.task,passed:rotationPassed(routes)}
+  if (id==='U8') return {label:chapter.task,passed:distributionsPassed(routes)}
+  if (id==='A16') return {label:chapter.task,passed:exitsPassed(routes)}
+  if (id==='U6') return {label:chapter.task,passed:nightPassed(routes)}
+  if (id==='U7') return {label:chapter.task,passed:fundPassed(routes)}
+  if (id==='A14') return {label:chapter.task,passed:messagePassed(routes)}
+  if (id==='A13') return {label:chapter.task,passed:screeningPassed(routes)}
   if (id==='A12') {
     // 甲组给足户的小亏与打平，再加两张分别缺股、缺钱的余额单。
     const required=['0/0/1/0/0/1','0/1/1/0/0/1','0/1/1/1/0/1','1/0/1/1/0/1']

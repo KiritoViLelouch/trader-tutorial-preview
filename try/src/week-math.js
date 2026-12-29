@@ -56,16 +56,16 @@ export const company=withPrevious([
 ],50)
 
 export const fromLow=withPrevious([
-  {label:'一',open:41,high:44,low:40,close:43,volume:200},
-  {label:'二',open:43,high:46,low:42,close:45,volume:300},
-  {label:'三',open:45,high:49,low:44,close:48,volume:400},
-  {label:'四',open:48,high:51,low:47,close:50,volume:500}
+  {label:'周一',open:41,high:44,low:40,close:43,volume:200},
+  {label:'周二',open:43,high:46,low:42,close:45,volume:300},
+  {label:'周三',open:45,high:49,low:44,close:48,volume:400},
+  {label:'周四',open:48,high:51,low:47,close:50,volume:500}
 ])
 export const fromHigh=withPrevious([
-  {label:'一',open:59,high:60,low:56,close:57,volume:200},
-  {label:'二',open:57,high:58,low:53,close:54,volume:300},
-  {label:'三',open:54,high:55,low:51,close:52,volume:400},
-  {label:'四',open:52,high:53,low:49,close:50,volume:500}
+  {label:'周一',open:59,high:60,low:56,close:57,volume:200},
+  {label:'周二',open:57,high:58,low:53,close:54,volume:300},
+  {label:'周三',open:54,high:55,low:51,close:52,volume:400},
+  {label:'周四',open:52,high:53,low:49,close:50,volume:500}
 ])
 export const pin={label:'今天',open:50,high:51,low:47,close:51,volume:400,previous:50}
 export const endings=[

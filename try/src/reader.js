@@ -1,14 +1,45 @@
+import {delistingLab} from './delisting-art.js'
+import {arrivalQuestion} from './options.js'
+import {optionsLab,showValueParts} from './options-art.js'
+import {sampleStart,replayAccount,appendCertificates} from './final-account.js'
+import {graduationLab,needsA,newRun} from './graduation-art.js'
+import {creditLab} from './credit-art.js'
+import {conditionsLab} from './conditions-art.js'
+import {gridLab} from './grid-art.js'
+import {rulesLab} from './rules-art.js'
+import {screenLab} from './screen-art.js'
+import {leverageLab} from './leverage-art.js'
+import {distributionsLab} from './distributions-art.js'
+import {candidateLab} from './candidate-art.js'
+import {phasesLab} from './phases-art.js'
+import {diariesReady} from './phases-math.js'
+import {tracesLab} from './traces-art.js'
+import {payoutLab} from './payout-art.js'
+import {rankingsLab} from './rankings-art.js'
+import {queueingLab,fourReceipts} from './queueing-art.js'
+import {rotationLab} from './rotation-art.js'
+import {leadersLab} from './leaders-art.js'
+import {sentimentLab} from './sentiment-art.js'
+import {climateLab} from './climate-art.js'
+import {noticesLab} from './notices-art.js'
+import {lockedLab} from './locked-art.js'
+import {fundsLab} from './funds-art.js'
+import {nightsLab} from './nights-art.js'
+import {exitsLab} from './exits-art.js'
+import {turnsLab} from './turns-art.js'
+import {trendsLab} from './trends-art.js'
+import {indicatorsLab} from './indicators-art.js'
 import {averagesLab} from './averages-art.js'
 import {tradesLab} from './trades-art.js'
 import {patternsLab} from './patterns-art.js'
 import {lookup} from './candle-book.js'
-import {foldAnswered} from './chart-tools.js'
+import {foldAnswered,foldWorkedExample} from './chart-tools.js'
 import {tradesQuestion} from './trades-response.js'
 import {patternsQuestion} from './patterns-response.js'
 import {weekQuestion} from './week-response.js'
 import {weekLab} from './week-art.js'
 import {watchStory} from './watch-story.js'
-import {watchLab} from './watch-art.js'
+import {watchLab,reconnectCheck} from './watch-art.js'
 import {intradayLab} from './intraday-art.js'
 import {quotesLab} from './quotes-art.js'
 import {triggerLab} from './trigger-art.js'
@@ -20,7 +51,7 @@ import {chargesLab,roundingDetails} from './charges-art.js'
 import {resaleLab} from './resale-art.js'
 import {sessionLab} from './session-art.js'
 import {entryLab} from './entry-art.js'
-import {trial,initialAccount,isTrial,isObservation} from './entry-math.js'
+import {trial,trialNote,initialAccount,isTrial,isObservation} from './entry-math.js'
 import {responses} from './responses.js'
 import {addReceipts} from './drop-art.js'
 import {sortReceipts} from './net-art.js'
@@ -29,7 +60,7 @@ import {tryMany} from './forecast-art.js'
 import {compareReport} from './report-art.js'
 import {checkNext} from './self-art.js'
 import {scoreSheet} from './score-sheet.js'
-import {el, link, jump, keepInView} from './dom.js'
+import {el, button, link, jump, keepInView} from './dom.js'
 import {db, save, snapshot} from './store.js'
 import {chapterPage, historyPage} from './outline.js'
 import {forkPage} from './fork.js'
@@ -62,7 +93,7 @@ import {pnlArt} from './pnl-art.js'
 import {stockArt} from './stock-art.js'
 import {listingArt} from './listing-art.js'
 import {works} from './tea.js'
-import {revisit,followReview} from './revisit.js'
+import {revisit,followReview,chartGuide} from './revisit.js'
 import {references} from './references.js'
 import {practice} from './practice.js'
 import {radioOptions} from './widgets.js'
@@ -108,7 +139,7 @@ function settings() {
 
 /** @param {import('./story.js').Section} lesson
  * @param {import('./progress.js').SectionProgress} record @param {number} part */
-function activity(lesson, record, part, id) {
+function activity(lesson, record, part, id, example=false) {
   const spec = lesson.activity
   if (typeof spec === 'function') return spec(record.art ??= {},save)
   if (spec === 'access') return accessLab(part,record.art ??= {},save)
@@ -157,6 +188,57 @@ function activity(lesson, record, part, id) {
   if (spec === 'week') return weekLab[part](record.art ??= {},save)
   if (spec === 'patterns') return patternsLab[part](record.art ??= {},save)
   if (spec === 'trades') return tradesLab[part](record.art ??= {},save)
+  if (spec === 'indicators') return indicatorsLab[part](record.art ??= {},save)
+  if (spec === 'trends') return trendsLab[part](record.art ??= {},save)
+  if (spec === 'turns') return turnsLab[part](record.art ??= {},save)
+  if (spec === 'locked') return lockedLab[part](record.art ??= {},save)
+  if (spec === 'notices') return noticesLab[part](record.art ??= {},save)
+  if (spec === 'climate') return climateLab[part](record.art ??= {},save)
+  if (spec === 'sentiment') return sentimentLab[part](record.art ??= {},save)
+  if (spec === 'leaders') return leadersLab[part](record.art ??= {},save)
+  if (spec === 'candidate') {
+    if (part===6) return candidateLab[6](record.art ??= {},save,db.study?.['A23/1']?.art)
+    return candidateLab[part](record.art ??= {},save)
+  }
+  if (spec === 'phases') {
+    if (part===4||part===5) return phasesLab[part](record.art ??= {},save,db.study?.['A24/3']?.art,example)
+    return phasesLab[part](record.art ??= {},save)
+  }
+  if (spec === 'traces') return tracesLab[part](record.art ??= {},save)
+  if (spec === 'payout') return payoutLab[part](record.art ??= {},save,{
+    cash:!!db.study?.['U8/1']?.done,shares:!!db.study?.['U8/3']?.done
+  })
+  if (spec === 'rankings') {
+    if (part===5) return rankingsLab[5](record.art ??= {},save,db.study?.['A27/4']?.art)
+    return rankingsLab[part](record.art ??= {},save)
+  }
+  if (spec === 'queueing') {
+    if (part===4) return queueingLab[4](record.art ??= {},save,db.study?.['A28/2']?.art,example)
+    return queueingLab[part](record.art ??= {},save)
+  }
+  if (spec === 'rotation') return rotationLab[part](record.art ??= {},save)
+  if (spec === 'screen') return screenLab[part](record.art ??= {},save)
+  if (spec === 'rules') {
+    if (part===3 || part===4) return rulesLab[part](record.art ??= {},save,db.study?.['A30/1']?.art?.order)
+    return rulesLab[part](record.art ??= {},save)
+  }
+  if (spec === 'grid') {
+    if (part===5) return gridLab[5](record.art ??= {},save,db.study?.['A31/4']?.art?.settings)
+    return gridLab[part](record.art ??= {},save)
+  }
+  if (spec === 'conditions') return conditionsLab[part](record.art ??= {},save)
+  if (spec === 'credit') return creditLab[part](record.art ??= {},save)
+  if (spec === 'graduation') return graduationLab(part,record.art ??= {},save,db,example)
+  if (spec === 'options') return optionsLab[part](record.art ??= {},save)
+  if (spec === 'delisting') {
+    if (part===2) return delistingLab[2](record.art ??= {},save,!!db.study?.['A29/1']?.done)
+    return delistingLab[part](record.art ??= {},save)
+  }
+  if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
+  if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
+  if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
+  if (spec === 'nights') return nightsLab[part](record.art ??= {},save)
+  if (spec === 'funds') return fundsLab[part](record.art ??= {},save)
   if (spec === 'averages') return averagesLab[part](record.art ??= {},save)
   if (spec === 'charges') return chargesLab(part,record.art ??= {},save)
   if (spec === 'resale') return resaleLab[part](record.art ??= {},save)
@@ -184,7 +266,32 @@ function readSection(chapter, part) {
   const book = volumeFor(id,part)
   const unit = bookUnit(book)
   const lesson = unit.parts[part]
-  const record = progress(db,id,part)
+  const own = progress(db,id,part)
+  // 只有本人完成的资料才用于正式回放。示范有自己的作答、进度和图，不生成前一节的记录。
+  const diary = id==='A24' && part>=4 && !diariesReady(db.study?.['A24/3']?.art?.diaries)
+  const queue = id==='A28' && part===4 && !fourReceipts(db.study?.['A28/2']?.art)
+  const finalExample=id==='A34'&&needsA(db,part)
+  const example = diary || queue || finalExample
+  if(finalExample&&!own.example) return sampleStart(id,part,()=>{
+    own.example={}
+    save()
+    render()
+  })
+  if (example && !own.example) {
+    const gate=el('article','lesson measure')
+    const view=button(diary?'用准备好的三份记录往下看':'用算好的四张回单往下看',()=>{
+      own.example={}
+      save()
+      render()
+    },'button-primary')
+    view.dataset.example='start'
+    gate.append(el('h2','section-title',diary?'要对照哪三份日记？':'要对照哪四张回单？'),
+      el('p','scene',diary?'可以先写完三份八天的日记，也可以先看示范。':'可以先走完四次排队，也可以先看示范。'),
+      el('p','note','示范记录另存。自己做完后，这里就会用你的记录。'),view,
+      link(studyPath(id,diary?3:2),diary?'回到第 3 节写日记':'回第 2 节补齐四张回单','button-secondary'))
+    return gate
+  }
+  const record = example ? own.example : own
   const answers = answerRecord(db,id,part,record)
   // 旧版奶茶题在股东权利清单的第 0 行，原值 1 表示“能”。
   if (id==='F2' && part===4 && answers.guess==null && [0,1].includes(record.art?.can?.[0])) {
@@ -195,33 +302,66 @@ function readSection(chapter, part) {
     if (Number.isInteger(old) && lesson.guess.options[old]) answers.guess = String(old)
   }
   const trip = db.reviewTrip
-  if (!trip) rememberPlace(db,{id,part})
+  if (!trip&&!example) rememberPlace(db,{id,part})
   save()
   if (lesson.activity === 'race') return activity(lesson,record,part,id)
   const page = el('article','lesson')
+  // 已经在另一地完成同一笔净额练习，先给一句回想，仍能独立展开这里的原题。
+  const otherMarket=id==='A33'?'U9':id==='U9'?'A33':null
+  if (otherMarket&&part===1&&db.study?.[otherMarket+'/1']?.done&&!record.openedLoan&&answers.guess==null) {
+    const recap=el('header','measure')
+    const show=button('展开原题',()=>{
+      record.openedLoan=true
+      save()
+      render()
+      const choice=document.querySelector('.lesson .predict input[name=guess]')
+      if (choice instanceof HTMLInputElement) choice.focus()
+    })
+    show.dataset.loan='full'
+    recap.append(el('small','note',lesson.notice),el('h2','section-title',lesson.question),
+      el('p','scene','还掉借来的钱，股价变动造成的差额都留给自己。'),
+      revisit({id:otherMarket,part:1,label:'回看'+(otherMarket==='U9'?'美股':'A 股')+'的那笔账'},'第 '+id.slice(1)+' 章第 1 节'))
+    const actions=el('nav','section-nav')
+    actions.append(show,link(studyPath(id,2),'接着查'+(id==='A33'?'沪市':'美股')+'的规则','button-primary next-section'))
+    page.append(recap,actions)
+    return page
+  }
   const sketch = id==='A9'?weekQuestion(part):id==='A10'?patternsQuestion(part):id==='A11'?tradesQuestion(part):null
-  const chartLesson = /^A(?:9|10|11|12)$/.test(id)
-  if (chartLesson) page.classList.add('chart-lesson')
+  const chartLesson = /^A(?:9|10|11|12|13|14|15|16)$/.test(id)
+  const compactExperiment=chartLesson || (id==='A8' && part===2) || (isObservation(id) && Number(id.slice(1))>=17) ||
+    (isUsTrial(id) && Number(id.slice(1))>=6)
+  if (compactExperiment) page.classList.add('chart-lesson')
   const intro = el('header','measure')
   const first = book.parts[0] === part
+  const fromCredit=id==='U10'&&first&&trip?.from==='learn/A33/6'
   if (first) {
     intro.append(el('p','lead',unit.intro ?? chapter.goal + '。'))
     const recall = el('details','recall')
     if (lesson.remember) recall.classList.add('short-options')
-    recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
+    if(fromCredit) {
+      recall.open=true
+      recall.append(el('summary','','先想一想'),predict(arrivalQuestion,'arrival',record.arrival??={},'recall'))
+    } else recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
     if (id === 'F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
     else intro.append(recall)
   }
   if (lesson.remember || lesson.related) {
-    const bridge = el('p','bridge',lesson.remember ?? '')
-    for (const target of [lesson.review,lesson.related]) {
+    const bridge = el('p','bridge')
+    if (lesson.remember) bridge.append(el('span','reminder',lesson.remember))
+    for (const target of fromCredit?[]:[lesson.review,lesson.related]) {
       if (target) bridge.append(' ',revisit(target,'第 ' + id.slice(1) + ' 章第 ' + part + ' 节'))
     }
+    if (id==='U6' && part===1) bridge.append(' ',chartGuide('美股第 6 章第 1 节'))
     if (chartLesson) bridge.append(' ',lookup(db.chartLookup ??= {},save))
     intro.append(bridge)
   }
   intro.append(el('small','note',lesson.notice ?? (id === 'F2' && part === 6 ? '资料实例' : '模拟数据')),
     el('h2','section-title',lesson.question),el('p','scene',lesson.scene))
+  if (id==='F17'&&part===6) appendCertificates(intro,db)
+  if (example) intro.prepend(el('p','note','示范记录 · 与你自己的记录分开'))
+  if (id==='A33' && part===6 && available('U10')) {
+    intro.querySelector('.scene').append(' ',revisit({id:'U10',part:1,label:'先看期权是什么'},'第 33 章第 6 节'))
+  }
   if (lesson.condition) intro.append(el('p','bench-formula',lesson.condition))
   if (sketch) intro.append(sketch)
   const replies = responses[id]?.[part]
@@ -270,18 +410,25 @@ function readSection(chapter, part) {
     keepInView(guess)
   })
   intro.append(guess)
-  const foldGuess = chartLesson ? foldAnswered(intro,guess,lab,record,lesson.guess,save) : null
+  const foldGuess = compactExperiment ? foldAnswered(intro,guess,lab,record,lesson.guess,save) : null
   intro.append(instruction)
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
-  lab.append(activity(lesson,record,part,id))
+  lab.append(activity(lesson,record,part,id,example))
+  // 同图换经过时，第四次搭配只开放练习。把收起猜题提前到“合上两种经过”，避免挪动报价。
+  const compareStories=lesson.activity==='traces' && part===3
+  function foldBeforeComparison() {
+    if (compareStories && record.art?.sample?.covered && !record.guessOpen) foldGuess?.()
+  }
+  foldBeforeComparison()
   if (held) lab.querySelector('.bench-result').after(held.anchor)
   function tried() {
     if (document.querySelector('.trade[open]')) return
     refreshBar()
     if (lesson.remember) {
+      foldBeforeComparison()
       if (!record.art?.tried) return
-      foldGuess?.()
+      if (!compareStories) foldGuess?.()
       held?.reveal()
       if (record.tried) {
         reason.hidden = !!record.art.filling
@@ -325,7 +472,14 @@ function readSection(chapter, part) {
   }
   const sources = references(id,part)
   if (sources) outcome.append(sources)
-  outcome.append(independent(lesson.exercise,answers,record))
+  const exercise=independent(lesson.exercise,answers,record)
+  outcome.append(exercise)
+  if(id==='U10'&&part===4) showValueParts(exercise,lesson.exercise)
+  if (id==='A8' && part===2) outcome.append(reconnectCheck(record.art ??= {},save))
+  if (compactExperiment) {
+    page.classList.add('worked-lesson')
+    foldWorkedExample(lab,exercise)
+  }
   const parts = book.parts
   const index = parts.indexOf(part)
   const next = parts[index+1]
@@ -350,6 +504,11 @@ function readSection(chapter, part) {
     footer.append(ending ? link(ending,'章末小情景　串起来试试 →','button-primary') :
       link('exam/' + book.key,'做小考 →','button-primary'))
   }
+  if(id==='A34'&&!example) tail.append(replayAccount(db,id,newRun,path=>{
+    save()
+    if(location.hash==='#'+path) render()
+    else location.hash=path
+  }))
   tail.append(footer)
   const links = el('nav','shortcuts')
   links.append(link('chapter/' + id,'小节目录'),link('exam/' + book.key,'直接做题'),link('map','课程地图'))
@@ -377,7 +536,7 @@ function readStory(chapter,book) {
     link('exam/' + book.key,'做小考 →','button-primary'))
   page.append(el('p','eyebrow',title + (book.label ? ' · '+book.label : '') + ' · ' + (chapter.task ?? '章末小情景')),el('h1','','串起来试试'),
     el('p','note',isUsTrial(id) ? chapterNote(id)+' · 约 3 至 5 分钟。只用题中人物的独立副本。' : id==='A1' ? trial+' · 约 3 至 5 分钟。只在纸上判断，不提交申请。' :
-      isTrial(id) ? trial+' · 约 3 至 5 分钟。换一组再试，不改变原账户。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
+      isTrial(id) ? trialNote(id)+' · 约 3 至 5 分钟。换一组再试，不改变原账户。' : '模拟数据 · 约 3 到 5 分钟。看看每一步的结果，做完可以换一组数字重来。'),
     id==='F17' ? scoreSheet(record.ending ??= {},save) :
       vignette(record.ending ??= {}, save, endings[book.key]))
   if (id==='A5') page.querySelector('.art-vignette-content').before(roundingDetails())
@@ -428,7 +587,7 @@ function render() {
     else if (route === 'desk') page = historyPage()
     else if (route === 'settings') page = settings()
     else page = mapPage(route === 'progress')
-    if ((route==='story'||route==='exam') && /^A(?:9|10|11|12)$/.test(id) && chapter?.sections.length) {
+    if ((route==='story'||route==='exam') && /^A(?:9|10|11|12|13|14|15|16)$/.test(id) && chapter?.sections.length) {
       const shortcuts=el('div','chart-lookup')
       shortcuts.append(lookup(db.chartLookup ??= {},save))
       page.prepend(shortcuts)

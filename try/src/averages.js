@@ -6,7 +6,7 @@ const mean='最近三个收盘相加除以 3。原数相减，最后取到分。
 const signed='少了填负数，整数元。'
 const trade='（卖价 − 买回价）× 100 − 两次各 6 元。'+signed
 const settlement='每轮扣 12 元。正数算赢，负数算输，零另记。合计可填负数，填整数。'
-const order='从短到长比较，严格一条比一条低才算多头，反过来是空头。'
+const order='从短到长比较，一条比一条低才算多头，反过来是空头。相等不算。'
 const short='短线取 2 天，长线取 4 天。'
 const commission='试算每笔收 6 元，已经包括这次的全部开支。'
 const recall={id:'F15',part:1,label:'回看平均'}
@@ -19,13 +19,13 @@ export const averagesGaps={
     '取最近四天收盘的平均，填整数元。','只装三个 50 元和一个 54 元，合计 204 元，除以 4。'),
   2:amount('短、中、长依次在 53、52、51 元，最宽的间隔呢？','元',2,
     '最高线值减最低线值，填整数元。','53 − 51 ＝ 2 元，只比这一天。'),
-  3:amount('最近三天收 49、53、50 元。今天的 3 日线是多少？','元',50.67,mean,
+  3:amount('最近三天收 49、53、50 元。今天的 3 日线是多少？','元',50.67,'最近三个收盘价相加除以 3，最后四舍五入到分。',
     '152 ÷ 3 约为 50.67 元。今天收在线下，还不能写收回线上。'),
   4:amount('100 股旧股按 50 元卖，隔天按 49.88 元买回。不计费，比没动多留多少？','元',12,
     '（卖价 − 买回价）× 100，整数元。','每股少付 0.12 元，一共多留 12 元。'),
-  5:amount('一轮未扣费多留 10 元，来回各 6 元，净差多少？','元',-2,settlement,
+  5:amount('一轮未扣费多留 10 元，来回各 6 元，净差多少？','元',-2,'净差＝未扣费的差额 − 两次费用。少了填负数，填整数。',
     '10 − 6 − 6 ＝ −2 元。'),
-  6:amount('前三天收 54、52、49 元，今天收 53 元。今天的 3 日线呢？','元',51.33,mean,
+  6:amount('前三天收 54、52、49 元，今天收 53 元。今天的 3 日线呢？','元',51.33,'只把今天和前两天的收盘价相加除以 3，四舍五入到分。',
     '（52 ＋ 49 ＋ 53）÷ 3 约为 51.33 元。先前的 54 元已经移出。')
 }
 
@@ -33,7 +33,7 @@ function raise(prompt,two,four,why) {
   return readings(prompt,[{label:'2 日',unit:'元',value:two},{label:'4 日',unit:'元',value:four}],change,why)
 }
 function classify(prompt,answer,why) {
-  return choice(prompt,['金叉且已严格多头','金叉但没排齐','死叉'],answer,why)
+  return choice(prompt,['金叉且已排成多头','金叉但没排齐','死叉'],answer,why)
 }
 function score(prompt,losses,ties,total,why) {
   return readings(prompt,[{label:'赢',unit:'次',value:1},{label:'输',unit:'次',value:losses},
@@ -98,12 +98,12 @@ export const averages={
       why:'排列只看这一天。交叉得比较两天，昨天还少一条线就没法判。',
       exercise:ranking,
       quiz:{
-        first:classify('昨短 51、长 52 元。今短、中、长是 53、52、52 元。',1,'短线从下到上，今天中长相等，还没严格排齐。'),
+        first:classify('昨短 51、长 52 元。今短、中、长是 53、52、52 元。',1,'短线从下到上，今天中长相等，还没排齐。'),
         again:classify('昨短 48、长 49 元。今短、中、长是 52、51、50 元。',0,'短线从下到上，今天短高于中，中高于长。')
       }
     },
     3:{
-      activity:'averages',notice:chartNotice,remember:'收盘严格高过线，才说收在线上。',review:price,related:limit,
+      activity:'averages',notice:chartNotice,remember:'收盘要高过线才算在线上，压线不算。',review:price,related:limit,
       question:'书上四个“买”字，指的是同一刻吗？',
       scene:'两张图昨天都跌，今天都涨。有人昨天就圈了“重新收回线上”。',
       guess:ask(3,'昨天收 50 元，3 日线约 50.67 元。今天收 54 元，线约 52.33 元。哪天才看见收回线上？',
@@ -163,8 +163,8 @@ export const averages={
       why:'筛选概括的是走过的价格。没入选的也可能涨，不能按明天的结果回头挑天数。',
       exercise:list,
       quiz:{
-        first:choice('只收到三个收盘，能判 2、3、4 日线严格排列吗？',['能','资料不够'],1,'缺一个收盘，画不出 4 日线。'),
-        again:choice('收盘刚好等于 3 日线，算严格高过吗？',['不算','算'],0,'相等和高过分开记。')
+        first:choice('只收到三个收盘，能判 2、3、4 日线排齐了吗？',['能','资料不够'],1,'缺一个收盘，画不出 4 日线。'),
+        again:choice('收盘刚好等于 3 日线，算高过吗？',['不算','算'],0,'相等和高过分开记。')
       }
     }
   }

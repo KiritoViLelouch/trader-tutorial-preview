@@ -35,7 +35,39 @@
 }
 .short-options .widget-option-text { text-wrap: balance; }
 
+/* 词语与数值同题提交。原生单选保留方向键和读屏语义。 */
+#page .word-choices {
+  display: flex;
+  flex: 1 1 9em;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-content: end;
+}
+#page .word-choices > .note { flex-basis: 100%; margin: 0; }
+#page .word-choices legend { font-weight: 500; padding: 0; margin-block-end: 4px; }
+#page .word-choices .widget-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  flex: 1 1 auto;
+  position: relative;
+  margin: 0;
+  padding: 4px 6px;
+  line-height: 1.35;
+}
+#page .word-choices .widget-option-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#page .word-choices .widget-option:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+#page .word-choices .widget-option:has(:checked) { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+
 .instruction { margin-block-start: var(--inset); color: var(--muted); font-size: var(--nav); }
+/* 小屏做完示范后，把已经读过的提示随开头题收起，仍可点回看链接。 */
+@media (max-width: 420px) {
+  .worked-lesson header:has(.guess-toggle[aria-expanded="false"]) :is(.instruction,.reminder) { display: none; }
+  .worked-lesson header:has(.guess-toggle[aria-expanded="false"]) .bridge:not(:has(a,button)) { display: none; }
+}
 .lesson > .lab {
   margin-block: var(--inset);
   padding-block-start: var(--inset);

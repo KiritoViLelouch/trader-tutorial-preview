@@ -1,0 +1,152 @@
+import {el} from './dom.js'
+import {action,adjusters,experiment,judged,switches} from './experiment.js'
+import {amount} from './tasks.js'
+import {emptyEntry,labEntry} from './lab-entry.js'
+import {money,whole} from './numbers.js'
+import {diariesReady,phaseBars,phaseRun,preset,reconsider,statement,tradeMarks} from './phases-math.js'
+import {phaseBalance,phaseChart} from './phases-visuals.js'
+
+/** @typedef {import('./phases-math.js').Action} Action */
+/** @typedef {import('./phases-math.js').Entry} Entry */
+/** @typedef {import('./experiment.js').Experiment & {diaries?:Record<number,Entry[]>,trials?:Record<number,Entry[]>}} PhaseDiary */
+/** @typedef {ReturnType<typeof phaseRun>[number]} Receipt */
+
+export const ledgers=['记录一','记录二','记录三']
+export const views=['刚动','还往上走','来回走','在走弱','说不清']
+export const conditions=['低于今日最低','高于今日最高','越过任一端']
+const choices=[0,1,2]
+const yuan=n=>money(n,Number.isInteger(n)?0:2)+' 元'
+const note=text=>el('p','note',text)
+
+/** 三份课堂原稿只供回看，各日的决定与示范回单对得上。 */
+export function exampleDiaries() {
+  const judgments=[[0,4,1,2,2,3,3,3],[0,4,3,3,4,3,3,4],[0,4,1,2,2,1,1,1]]
+  return Object.fromEntries(judgments.map((days,group)=>{
+    const rows=preset(group,group===1?3:0)
+    return [group,days.map((view,i)=>({view,condition:i===4?0:2,action:rows[i+1]?.order??'留'}))]
+  }))
+}
+
+/** @param {Receipt} receipt */
+export function receiptLine(receipt) {
+  const side=receipt.order==='买'?'买入':'卖出'
+  if (receipt.status==='成交') return '第 '+receipt.day+' 天开盘按 '+money(receipt.price)+' 元'+side+' '+whole(receipt.filled)+' 股。'
+  if (receipt.status==='未成') return '第 '+receipt.day+' 天收盘仍未成交。同价前排 300 股，只成交了前面的 200 股。'
+  if (receipt.status==='不足') return '可用现金不足，买单未成交。'
+  if (receipt.status==='无效') return '没有可卖旧股或已有持股，这笔未执行。'
+  return receipt.day===1?'第一天先看行情。昨天没有委托。':'昨天选了不动。今天没有新成交。'
+}
+
+/** @param {Receipt[]} rows @param {Entry|undefined} entry */
+export function currentMarks(rows,entry) {
+  const marks=tradeMarks(rows)
+  const day=rows.at(-1).day
+  if (day<8&&entry&&entry.action!=='留') marks.push({day,action:entry.action,filled:false})
+  return marks
+}
+
+/** @param {PhaseDiary} state @param {()=>void} save @param {import('./tasks.js').Task} gap */
+export function diaryLab(state,save,gap) {
+  const diaries=state.diaries??={}
+  const trials=state.trials??={}
+  const initial={group:0,day:1,run:0,seen:1,drafts:/** @type {Record<string,{view:number,condition:number}>} */ ({}),
+    issue:'',issueAction:/** @type {Action|''} */ (''),...emptyEntry()}
+  return experiment(state,save,initial,gap,(s,change)=>{
+    const original=diaries[s.group]??[]
+    const reviewing=s.run===1||s.run===2
+    const saved=s.run===3?trials[s.group]??[]:original
+    const latest=reviewing?s.seen:Math.min(8,saved.length+1)
+    const day=Math.min(s.day,latest)
+    const current=saved[day-1]
+    const bars=phaseBars(s.group,day)
+    const rows=reviewing?preset(s.group,s.run===1?0:3).slice(0,day):
+      phaseRun(s.group,saved.slice(0,day-1).map(entry=>entry.action))
+    const receipt=rows.at(-1)
+    const earlier=saved[day-2]
+    const checked=earlier&&!reviewing?reconsider(earlier,rows.at(-2).bar,receipt.bar.close):null
+    const movements=(patch,focus='')=>change({...emptyEntry(),issue:'',issueAction:'',...patch},focus)
+    const currentRun=s.run===0?'首次记录':'试走'
+    const items=[phaseChart({bars,day,marks:currentMarks(rows,reviewing?undefined:current)}),
+      phaseBalance({shares:receipt.shares,cash:receipt.cash,total:receipt.total})]
+    // 下一天开盘以前只知道当前日记，不把它当作已成回单。
+    const receiptNote=receiptLine(receipt)
+    const reviewNote=checked==null?'':checked?'昨天约好的条件到了，先重看。':'还没到昨天约好的重看条件。'
+    const paper=el('div','phase-diary-day')
+    paper.append(el('strong','',ledgers[s.group]+' · '+currentRun+' · 第 '+day+' 天'))
+    items.push(paper)
+
+    const completed=original.length===8
+    const openGroups=choices.filter(group=>group===0||diaries[group-1]?.length===8)
+    if (openGroups.length>1&&(s.run!==3||saved.length===8)) items.push(switches('选哪份记录',openGroups,s.group,group=>
+      movements({group,day:Math.min(8,(diaries[group]?.length??0)+1),run:0,seen:1}),i=>ledgers[i]))
+
+    if (completed) items.push(switches('看原稿或试走',[0,1,2,3],s.run,run=>movements({
+      run,day:run===0?8:run===3?Math.min(8,(trials[s.group]?.length??0)+1):1,seen:1
+    }),run=>['看封存原稿','试走买入和离场','试走一直留现金','自己另选试走'][run]))
+
+    const previous=day>1?action('previous','前一天',()=>movements({day:day-1})):null
+    const next=day<latest||reviewing&&day<8?action('next','后一天',()=>movements({
+      day:day+1,seen:Math.max(s.seen,day+1)
+    })):null
+    const navigation=[previous,next].filter(Boolean)
+    if (navigation.length) items.push(adjusters('逐日翻看',...navigation))
+
+    if (reviewing) return {items,formula:receiptNote,
+      result:day===8?'试走结束。持股 '+whole(receipt.shares)+' 股，合计 '+yuan(receipt.total)+'。原稿仍在。':
+        '试走只看到第 '+day+' 天。'+(s.run===2?'选择留现金。':'这份试走先买，没买到则再报；第 5 天记离场。')}
+    if (current) {
+      paper.append(note(statement(current,receipt.bar)))
+      if (completed&&s.run===0&&day<8) items.push(action('fork','从这一天另开试走',()=>{
+        trials[s.group]=original.slice(0,day-1)
+        movements({run:3,day})
+      }))
+      const order=day===8?'明天未给，保存最后一句。':
+        current.action==='买'?'决定明天买 100 股。':current.action==='卖'?'决定明天全部离场。':'决定明天拿着不动。'
+      const done=day===8&&s.run===0?(diariesReady(diaries)?'三份原稿齐全，可以去下一节。':'这份原稿已经封存。接着写下一份。'):''
+      return {items,formula:receiptNote,result:order+reviewNote+done}
+    }
+
+    /** @type {import('./experiment.js').Judgment|undefined} */
+    let availability
+    if (day===2&&s.run===0) {
+      const copy=labEntry(state,save,s,change,'available',[
+        amount('今天可卖几股？','股',receipt.available,'当天刚买的股不能当天卖。','把今天新买的股与可卖旧股分开。')
+      ],'核对可卖股数')
+      if (!copy.ok) {
+        items.push(copy.form)
+        return {items,judgment:copy.judgment,formula:receiptNote,
+          result:copy.message||reviewNote||'先查今天的回单，再补可卖的股数。'}
+      }
+      availability=copy.judgment
+    }
+    const key=s.group+'/'+s.run+'/'+day
+    const draft=s.drafts[key]??{view:-1,condition:-1}
+    const amend=patch=>change({drafts:{...s.drafts,[key]:{...draft,...patch}},issue:'',issueAction:''})
+    items.push(switches('今天怎么判断',[0,1,2,3,4],draft.view,view=>amend({view}),i=>views[i]))
+    if (draft.view>=0) items.push(switches('明天何时重看',choices,draft.condition,condition=>amend({condition}),i=>conditions[i]))
+    const lines=draft.view>=0&&draft.condition>=0?statement({...draft,action:'留'},receipt.bar):''
+    if (lines) paper.append(note(lines))
+    if (lines) {
+      /** @param {Action} action */
+      const choose=action=>{
+        if (action==='买'&&receipt.shares||action==='卖'&&!receipt.shares) {
+          const issue=action==='买'?'已经有股，这次只能买一份。':'现在没有股票可以离场。'
+          return change.answer({issue,issueAction:action},'明天做什么'+(action==='买'?0:2))
+        }
+        const next=saved.concat({...draft,action})
+        if (s.run===3) trials[s.group]=next
+        else diaries[s.group]=next
+        movements({day:Math.min(8,day+1)},day<8?'今天怎么判断0':'')
+      }
+      if (day===8) items.push(action('save-end','保存最后一句',()=>choose('留'),true))
+      else items.push(switches('明天做什么',/** @type {Action[]} */ (['买','留','卖']),null,choose,
+        v=>v==='买'?'买 100 股':v==='卖'?'全部离场':'拿着不动'))
+    }
+    if (receipt.shares&&!receipt.available&&day<8&&s.run===0) items.push(action('sell-now','现在卖',()=>change.answer({
+      issue:'今天可卖 0 股。仍可以记明早离场。',issueAction:''
+    },'sell-now')))
+    const judgment=s.issue?judged(false,'',s.issue,s.issueAction?'明天做什么'+(s.issueAction==='买'?0:2):'sell-now'):availability
+    return {items,judgment,formula:receiptNote,result:reviewNote+(day===8?'明天未给，只保存最后一句。':
+      draft.view<0?'先选今天的判断。':draft.condition<0?'再写明天何时重看。':day===1?'第一天示范到这里，给明天选一个动作。':'写清楚了，再选明早做什么。')}
+  },()=>diariesReady(diaries))
+}

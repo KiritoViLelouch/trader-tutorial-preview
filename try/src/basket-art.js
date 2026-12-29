@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {amount} from './tasks.js'
-import {action,experiment,switches,row} from './experiment.js'
+import {judged,action,experiment,switches,row} from './experiment.js'
 import {shopTiles,streetMap,demandGrid} from './basket-visuals.js'
 import {shopLoss,streetIndex,funds,matchFunds,wholeUnits,chips,demandLoss,placeCompany,shiftBills,settleBill} from './basket-math.js'
 
@@ -65,13 +65,13 @@ function fundCounter(state,save) {
       }
       const wrong = matchFunds(marks)
       const ready = checked && wrong===-1
-      const check = action('classify',ready ? '选甲，换收据' : '核对两列',()=>change(ready ?
-        {receipt:true} : {checked:true},ready ? '报价0' : 'classify'),true)
+      const check = action('classify',ready ? '选甲，换收据' : '核对两列',()=>ready ?
+        change({receipt:true},'报价0') : change.answer({checked:true},'classify'),true)
       const result = !checked ? '同一只基金可以同时符合两列。' : ready ?
         '甲两列都选，乙只跟指数，丙只在交易所买。现在试试拿 30 元买甲。' :
         '再读' + funds[wrong].name + '的说明。' + (wrong===1 ? '向基金公司申请，能在交易所买吗？' :
           wrong===2 ? '经理自己选，能确定是照着指数买吗？' : '买什么和在哪买，都有交代。')
-      return {items:[table,check],result}
+      return {items:[table,check],result,judgment:checked ? judged(ready,'两列都对了。','还有没对上的一行。') : undefined}
     }
     const items = [el('strong','bench-ticket','甲基金 · 每份报价（元）'),
       switches('报价',[10,12,32,null],price,p=>change({price:p}),p=>p==null?'无人报价':String(p)),

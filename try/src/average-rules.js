@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
-import {experiment,action,row,switches} from './experiment.js'
+import {judged,experiment,action,row,switches} from './experiment.js'
 import {more,selectOne} from './chart-tools.js'
 import {revisit} from './revisit.js'
 import {averageFigure,averageView} from './average-figure.js'
@@ -18,7 +18,7 @@ const sellGuesses=['卖后便宜了','卖后变贵了','相同']
 
 /** 每张图有自己的进度、预测和下一个开盘。换一张看再回来，猜过的话仍在。 */
 function cleanSheet() {
-  return {limit:3,day:3,attempts:[],reason:'',hit:false,yesterday:-1,guess:-1,owned:-1,
+  return {limit:3,day:3,attempts:[],miss:false,reason:'',hit:false,yesterday:-1,guess:-1,owned:-1,
     route:-1,shown:0,short:false}
 }
 
@@ -61,7 +61,11 @@ export function patternLab(selling) {
       const page=s.pages[index]
       const {limit,day,hit,shown,guess,route,owned,attempts}=page
       const example=patterns[number-1]
-      const patch=(part,focus='')=>change({pages:s.pages.map((p,i)=>i===index?{...p,...part}:p)},focus)
+      const patch=(part,focus='',answer=false)=>{
+        const apply=answer?change.answer:change
+        apply({pages:s.pages.map((p,i)=>i===index?{...p,miss:false,...part}:p)},focus)
+      }
+      const miss=problem=>patch({miss:true,...problem},'mark',true)
       const choose=n=>change({number:n,compare:0})
       const {prices,previous,now,reason}=ruleTrace(number,limit,route,shown)
       const yesterday=inYuan(windowAt(prices,3,limit-1))
@@ -85,12 +89,12 @@ export function patternLab(selling) {
         const circle=()=>{
           const problem=missing(prices,day,number)
           const circles=attempts.includes(day)?attempts:attempts.concat(day)
-          if (problem) return patch({attempts:circles,reason:'圈在第 '+day+' 根。'+problem})
+          if (problem) return miss({attempts:circles,reason:'圈在第 '+day+' 根。'+problem})
           if (selling&&inner) {
             if (page.yesterday===-1) return patch({reason:'先点昨天收盘在 3 日线哪边。'})
-            if (page.yesterday!==(previous>0?0:1)) return patch({reason:'再看前一根。昨天收减线 '+priceLabel(previous)+'。'})
+            if (page.yesterday!==(previous>0?0:1)) return miss({reason:'再看前一根。昨天收减线 '+priceLabel(previous)+'。'})
           }
-          patch({hit:true,attempts:circles,reason:''})
+          patch({hit:true,attempts:circles,reason:''},'',true)
         }
         if (selling&&inner&&dayBefore!=null) {
           items.push(switches('昨天的位置',[0,1],page.yesterday,
@@ -101,7 +105,7 @@ export function patternLab(selling) {
         const message=sample?reason?'看示范。'+reason:'这一天线开始转向，收盘也换边了。试着圈这里。':
           index===1?'先查昨天收在线的哪边。':'点一根，检查条件够不够。'
         const difference=distance(prices,day)
-        return {items,formula:'第 '+day+' 根收减线 '+priceLabel(difference)+'。',result:page.reason||message}
+        return {items,judgment:page.miss?judged(false,'','还有条件没满足。'):undefined,formula:'第 '+day+' 根收减线 '+priceLabel(difference)+'。',result:page.reason||message}
       }
       if (canCompare&&s.compare) {
         const pair=el('div','averages-pair')
@@ -122,7 +126,7 @@ export function patternLab(selling) {
       if (guess<0) {
         items.push(note('先猜后一个开盘与前一个开盘比会怎样。'))
         items.push(switches('先猜后续',[0,1,2],-1,guess=>patch({guess}),i=>guesses[i]),details)
-        return {items,result:matched}
+        return {items,judgment:judged(true,'这一步圈对了。',''),result:matched}
       }
       if (selling) {
         items.push(switches('起点',[1,0],owned,owned=>patch({owned,route:-1,shown:0,day:limit,short:false}),
@@ -143,7 +147,8 @@ export function patternLab(selling) {
       const second=prices[limit]
       const trade=(selling?'卖出':'买入')+' 100 股，按 '+money(first)+' 元成交。'
       if (shown===1) {
-        items.push(action('finish','再下一日开盘',()=>patch({shown:2,day:limit+2}),true),details)
+        items.push(action('finish','再下一日开盘',()=>patch({shown:2,day:limit+2}),true))
+        if (!selling||!canCompare) items.push(details)
         return {items,formula:saved+trade,result:selling?'只卖了，还没买回。':'今天买的今天不能卖，等下个交易日。'}
       }
       const initial={cash:page.short?moneyToStart(first,second):10000,shares:selling?100:0}
@@ -153,7 +158,7 @@ export function patternLab(selling) {
         ()=>patch({short:!page.short})))
       if (selling) items.push(note('一直拿着 '+initial.shares+' 股、'+money(initial.cash)+' 元。卖后买回这边有 '+
         day2.shares+' 股、'+money(day2.cash)+' 元。'))
-      items.push(details)
+      if (!selling||!canCompare) items.push(details)
       const formula=saved+trade+(selling?'买回':'卖出')+'价 '+money(second)+' 元。'
       const result=gross==null?'买回还差 0.01 元，只成交一边，不能算这轮。':
         selling?'两边最后都是 100 股。未计费，现金比不动'+(gross>0?'多':'少')+'留 '+money(Math.abs(gross))+' 元。':

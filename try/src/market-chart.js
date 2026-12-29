@@ -1,3 +1,4 @@
+import {keyed} from './legend.js'
 import {button, el} from './dom.js'
 import {money, whole} from './numbers.js'
 import {svg, tone} from './widgets.js'
@@ -119,11 +120,11 @@ function compared(column, view) {
 }
 
 /** @param {number|null} change @param {Unit} unit */
-function changeText(change, unit) {
-  if (change === null) return '缺比较价'
+export function changeText(change, unit, open=false) {
+  if (change == null) return ''
   const absolute = money(Math.abs(change))
-  const direction = Number(absolute.replaceAll(',','')) === 0 ? '平' : change > 0 ? '涨' : '跌'
-  return direction + ' ' + absolute + ' ' + unit
+  if (absolute==='0.00') return open?'和今开一样':'和昨收一样'
+  return (change>0?'涨 ':'跌 ')+absolute+' '+unit
 }
 
 /**
@@ -371,11 +372,12 @@ function readout(view,column,unit) {
   /** @type {readonly Reading[]} */
   const picks = view.reads ?? (bar.volume == null ? ['close','change'] : ['close','change','volume'])
   for (const key of picks.slice(0,3)) {
+    const delta = compared(column,view)
+    if (key==='change' && delta==null) continue
     const field = el('div','market-readout-field')
     const label = key === 'change' && view.compareTo === 'open' ? '较今开' : fields[key]
     field.append(el('dt','',label))
-    const delta = compared(column,view)
-    const value = key === 'change' ? changeText(delta,unit) :
+    const value = key === 'change' ? changeText(delta,unit,view.compareTo==='open') :
       key === 'volume' ? bar.volume == null ? '缺成交量' : whole(bar.volume)+' 股' :
       priceText(bar[key],unit)
     const amount = el('dd','',value)
@@ -524,7 +526,7 @@ function render(view,sketch,onPick) {
     for (const [index,line] of lines.entries()) {
       const legend = el('span','market-line-label',line.label)
       legend.dataset.series = String(line.style??index)
-      labelsRow.append(legend)
+      labelsRow.append(keyed(legend,legend.dataset.series==='2'?'dotted':Number(legend.dataset.series)%2?'dashed':'solid'))
     }
     node.append(labelsRow)
   }

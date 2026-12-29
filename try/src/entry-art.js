@@ -1,5 +1,5 @@
 import {el} from './dom.js'
-import {experiment,action,row,switches} from './experiment.js'
+import {judged,experiment,action,row,switches} from './experiment.js'
 import {entryGaps} from './entry.js'
 import {accountLines,codeTicket,assetDays,eligibilityWindows} from './entry-visuals.js'
 import {initialAccount,paperwork,records,destinations,readTicket,rounds,needMore,dailyMean,applicantDays,
@@ -67,7 +67,7 @@ function sortCodes(state,save) {
       codeTicket(prefix,inspected||!!pick,()=>change({inspected:true,bad:''}))]
     let result = '点前三格，对照开头的数字。'
     if (inspected || round || fourth) {
-      items.push(ticketChoices(name=>change({pick:name,bad:''})))
+      items.push(ticketChoices(name=>change.answer({pick:name,bad:''})))
       result = '这张票该放在哪一组？'
     }
     if (inspected && round===0 && !pick) {
@@ -93,7 +93,8 @@ function sortCodes(state,save) {
     if (bad && !readTicket(bad)) {
       result = '「'+bad+'」'+(bad.length===5?'少了一位':'把数字抄成了字母')+'，请先补齐原编号，不猜是哪一组。'
     }
-    return {items,result}
+    const judgment=pick && !bad ? judged(correct,'这组放对了。','这组还对不上。') : undefined
+    return {items,result,judgment}
   },s=>s.pick===readTicket(cover(s.fourth?'0012':rounds[s.round][s.index])).group)
 }
 

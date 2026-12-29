@@ -3,7 +3,7 @@ import {money,whole} from './numbers.js'
 import {marketChart,marketSketch} from './market-chart.js'
 import {oneLater,withPrevious,moveText} from './chart-data.js'
 import {minuteLayers} from './minute-layers.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,adjusters,experiment,row,switches} from './experiment.js'
 import {branches,more} from './chart-tools.js'
 import {revisit} from './revisit.js'
 import {tradesGaps} from './trades.js'
@@ -146,14 +146,15 @@ function lineUp(state,save) {
       items.push(row(action('single','只卖 100 股',()=>pick('first'),true),
         action('empty','一直无人卖',()=>pick('empty'))))
     } else if (['first','waiting','refuse'].includes(s.event)) {
-      items.push(row(action('waiting','暂时没人再卖',()=>pick('waiting')),
+      items.push(adjusters('随后卖来多少股',action('waiting','暂时没人再卖',()=>pick('waiting')),
         action('more','再卖 500 股',()=>pick('more')),action('extra','再来 900 股',()=>pick('extra'))))
-      items.push(row(action('remove','撤去还在等的 800 股',()=>pick('cancel')),
+      items.push(adjusters('试撤多少股',action('remove','撤去还在等的 800 股',()=>pick('cancel')),
         action('refuse','试撤 900 股',()=>pick('refuse'))))
     } else items.push(action('single','回到首笔',()=>pick('first')))
     if (bar) {
-      items.push(row(action('hide',s.hidden?'看队伍':'遮住队伍',()=>change({hidden:!s.hidden})),
-        ...Array.from(branches(s.sign,sign=>change({sign})).children)))
+      const next=branches(s.sign,sign=>change({sign}))
+      items.push(action('hide',s.hidden?'看队伍':'遮住队伍',()=>change({hidden:!s.hidden})),
+        s.sign?next:adjusters('下一天走哪条路',...next.children))
     }
     const example=note('沪市主板正常限幅日，昨收 50 元，上限 55 元。同价先排的先成交。这里只配对纸片。 ')
     example.append(revisit({id:'A4',part:2,label:'同价排队'},'第 11 章第 3 节'))
@@ -173,7 +174,7 @@ const threshold=cutoff(priorVolumes,0,3).threshold
 
 /** @type {import('./story.js').Lab} */
 function unusual(state,save) {
-  const initial={pinned:false,card:0,shown:false,guess:-1,low:false,price:-1,size:-1,sign:0,day:3}
+  const initial={pinned:false,card:0,shown:false,guess:-1,low:false,price:-1,size:-1,lastRuler:'',sign:0,day:3}
   return experiment(state,save,initial,tradesGaps[4],(s,change)=>{
     if (s.low) {
       const {prices,volumes,days}=lowDays(lowSet)
@@ -183,14 +184,17 @@ function unusual(state,save) {
       const items=[marketChart({bars:later(lowSet,s.sign),selected:s.day,title:'五天一起比 · 两样都靠低',
         emphasis:matches,reads:['close','volume']},day=>change({day}))]
       items.push(note('从小到大，各点第二个数。等于它的也算。'))
-      items.push(switches('收盘价',[0,1,2,3,4],s.price,price=>change({price}),i=>prices[i]+' 元'))
-      items.push(switches('成交量',[0,1,2,3,4],s.size,size=>change({size}),i=>volumes[i]+' 股'))
+      items.push(switches('收盘价',[0,1,2,3,4],s.price,price=>change.answer({price,lastRuler:'price'}),i=>prices[i]+' 元'))
+      items.push(switches('成交量',[0,1,2,3,4],s.size,size=>change.answer({size,lastRuler:'size'}),i=>volumes[i]+' 股'))
       items.push(row(action('back','回到三倍线',()=>change({low:false,day:3,sign:0})),
         action('four','对比第 4 天',()=>change({day:3}))))
       if (ready) items.push(branches(s.sign,sign=>change({sign,day:3})))
       const text=ready?'界线是 '+prices[1]+' 元、'+volumes[1]+' 股。第 '+days.join('、')+' 天都不超过这两条线。':
         [s.price,s.size].some(x=>x>=0&&x!==1)?'从左边最小的数开始，往右数到第二格。':'点两把尺，找出两样都靠低的日子。'
-      return {items,formula:ready?'第 4 天比第 3 天多成交 '+compare.volumeDiff+' 股，收盘涨 '+compare.change+' 元，仍是'+compare.name+'。':'',
+      const last=s.lastRuler==='price'?s.price:s.size
+      const judgment=s.lastRuler ? judged(last===1,ready?'两把尺都对了。':'这一把对了。','要从小到大数第二格。',
+        (s.lastRuler==='price'?'收盘价':'成交量')+last) : undefined
+      return {items,judgment,formula:ready?'第 4 天比第 3 天多成交 '+compare.volumeDiff+' 股，收盘涨 '+compare.change+' 元，仍是'+compare.name+'。':'',
         result:text+tail(52,s.sign)}
     }
     const volume=amounts[s.card]
@@ -203,7 +207,7 @@ function unusual(state,save) {
       return {items,result:'前三天平均 300 股。先定规则，再翻今天的记录。这是本题的约定。'}
     }
     if (!s.shown) {
-      items.push(row(...['圈','不圈'].map((label,guess)=>action('decide'+guess,label+'，揭开量柱',()=>change({guess,shown:true})))))
+      items.push(row(...['圈','不圈'].map((label,guess)=>action('decide'+guess,label+'，揭开量柱',()=>change.answer({guess,shown:true})))))
       return {items,formula:'（400 ＋ 400 ＋ 100）÷ 3 × 3 ＝ '+whole(threshold)+' 股。',
         result:'第 '+(s.card+1)+' 张票上写了 '+whole(volume)+' 股，到了线就圈。你来判断。'}
     }
@@ -214,13 +218,14 @@ function unusual(state,save) {
     items.push(action('low','找价格和量都靠低的日子',()=>change({low:true,sign:0})))
     items.push(branches(s.sign,sign=>change({sign})))
     return {items,formula:whole(volume)+' ÷ '+whole(test.average)+' ＝ '+money(test.times)+' 倍。',
-      result:(good?'✓ ':'✗ ')+'事先定的是 '+whole(threshold)+' 股，今天'+(test.hit?'达到，圈。':'没到，不圈。')+tail(50,s.sign)}
+      judgment:judged(good,'和事先的约定一致。','再看这张票有没有到线。'),
+      result:'事先定的是 '+whole(threshold)+' 股，今天'+(test.hit?'达到，圈。':'没到，不圈。')+tail(50,s.sign)}
   },s=>s.shown)
 }
 
 const groups=['甲','乙','丙']
 const boundary='前四天收盘都在 '+rule.low+' 到 '+rule.high+' 元之间，含两端。第四天成交至少是前三天平均的两倍。'
-const decision='后面两天只看末收，严格高过 51 元才计入。'
+const decision='后面两天只看最后一天收盘，高过 51 元才计入，刚好 51 元不算。'
 
 /** @type {import('./story.js').Lab} */
 function records(state,save) {
@@ -262,7 +267,7 @@ function records(state,save) {
     if (!s.hide) {
       const paths=s.counts.map((n,i)=>{
         const label=n===0?(i===0?'找后来涨开的那份':i===1?'也看没涨的那份':'看丙的第五天'):
-          n===1?groups[i]+' · 再看一天':'看'+groups[i]+'的末收'
+          n===1?groups[i]+' · 再看一天':'看'+groups[i]+'的最后一天收盘'
         const item=action('open'+i,label,()=>advance(i),n===1)
         if (n===2) item.setAttribute('aria-pressed',String(s.group===i))
         return item
@@ -275,8 +280,8 @@ function records(state,save) {
       if (!s.hide&&s.counts.length===2) items.push(action('third','再加丙',()=>change({counts:[2,2,0],group:2})))
     }
     items.push(more('再看固定条件',boundary+decision+'这四天里，可能有人愿意加价，也可能只是原来等的人正好按老价成交。'))
-    const missing=current===0?'只到第四天。':'末收还没到，不能记成没涨。'
-    const verdict=above==null?missing:named+'末收 '+whole(close)+' 元，比第四天变动 '+money(diff,0,true)+' 元，'+(above?'高过':'没高过')+' 51 元。'
+    const missing=current===0?'只到第四天。':'最后一天还没收盘，不能记成没涨。'
+    const verdict=above==null?missing:named+'最后一天收盘 '+whole(close)+' 元，比第四天变动 '+money(diff,0,true)+' 元，'+(above?'高过':'没高过')+' 51 元。'
     const count=visible?'已走完的记录里，现在看得到 '+visible+' 份，'+hits+' 份高过 51 元。'+
       (hidden?'另有 '+hidden+' 份被遮住。':''):''
     return {items,formula,result:verdict+count+(visible===3?'当时三份都能做这个记号。':'')}

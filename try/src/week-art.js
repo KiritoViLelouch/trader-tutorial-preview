@@ -1,4 +1,4 @@
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches,adjusters} from './experiment.js'
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {revisit} from './revisit.js'
@@ -74,7 +74,7 @@ function crossMonth(state,save) {
         title:complete?'两个自然月':'本月未完',reads:['high','close','volume']},
         complete?month=>change({month}):undefined)
     const items=[options,chart,mode,progress]
-    if (daily && high.length>1) items.push(row(...high.map(day=>action('day'+day.label,day.label,()=>change({picked:weekDays.indexOf(day)})))))
+    if (daily && high.length>1) items.push(adjusters('选日期',...high.map(day=>action('day'+day.label,day.label,()=>change({picked:weekDays.indexOf(day)})))))
     if (complete) items.push(branches(s.later,later=>change({later}),chosen===week?'下一周':'下个月'))
     const total=chosen===week?5:chosen===old?last.length:chosen===full?now.length:chosen===few?first.length:1
     const label=chosen===start?'本月首日':chosen===few?'本月前 '+total+' 天':chosen.label
@@ -102,6 +102,7 @@ function sameDate(state,save) {
     const start=s.fromOpen?d.open:d.previous
     const label=s.fromOpen?'今开':'昨收'
     const diff=difference(d.close,start)
+    const comparison=diff?'比'+label+(diff>0?'高 ':'低 ')+money(Math.abs(diff))+' '+unit:'和'+label+'相同'
     const later=s.later?oneLater(d.close,s.later,s.index?4000:300):null
     const parts=/** @type {const} */ (['body','upper','lower','volume'])
     const part=parts.find(p=>p===s.part)
@@ -117,7 +118,7 @@ function sameDate(state,save) {
     return {items,formula:later?'另一天收 '+money(later.close)+' '+unit+'。':
       part==='volume'?(s.index?'这篮子合计 ':'个股成交 ')+whole(d.volume)+' 股。两种量不互相比倍数。':
       part?text[part]+' '+money(sizes[part])+' '+unit:'点数和元分开读。',
-      result:name+'今天收 '+money(d.close)+' '+unit+'，比'+label+(diff?(diff>0?'高':'低')+' '+money(Math.abs(diff))+' '+unit:'相同')+'。'}
+      result:name+'今天收 '+money(d.close)+' '+unit+'，'+comparison+'。'}
   })
 }
 
@@ -164,20 +165,22 @@ function leftSide(state,save) {
       const delta=difference(record.next,record.close)
       function show(shown) {write({...t,shown,history:[...t.history,{guess:t.guess,shown}].slice(-12)})}
       items.push(s.real?row(action('next-day','揭开下个交易日',()=>show(delta>0?0:delta<0?1:2),true)):
-        row(...directions.map((name,i)=>action('show'+i,'揭'+name+'那条',()=>show(i)))))
+        adjusters('选择下一天的走法',...directions.map((name,i)=>action('show'+i,'揭'+name+'那条',()=>show(i)))))
     } else {
       items.push(action('retry','盖回去再猜',()=>write({...t,guess:-1,shown:-1})))
     }
     const picked=t.guess<0?'':('你猜'+directions[t.guess]+'。')
     const outcome=reveal?(s.real?'这个交易日之后收 '+money(record.next)+' 点，'+moveText(difference(record.next,record.close),'点'):
       '这条编的路次日收 '+money(endings[t.shown].close)+' 元，'+moveText(endings[t.shown].close-pin.close))+
-      (t.guess===t.shown?'，猜中了。':'，没猜中。'):''
+      '。':''
+    // 揭不同的后来只是对照演示，切换路径不再警告。
+    const judgment=reveal?judged(t.guess===t.shown,'这条路猜中了。','这条路没猜中。'):undefined
     const seen=[...new Set(t.history.map(h=>directions[h.shown]))]
     const todo=[0,1].find(i=>!seen.includes(directions[i]))
     const other=s.tickets[s.path===1?'sample2':'sample1']
     const ready=[0,1].every(i=>other?.history.some(h=>h.shown===i))
     const guide=todo!=null?'还可试'+directions[todo]+'。':ready?'两段都看过一涨一跌了。':'再换另一段前情。'
-    return {items,result:label+picked+outcome,formula:!s.real&&seen.length?'已看过'+seen.join('、')+'。'+guide:undefined}
+    return {items,judgment,result:label+picked+outcome,formula:!s.real&&seen.length?'已看过'+seen.join('、')+'。'+guide:undefined}
   },s=>['sample1','sample2'].every(id=>[0,1].every(n=>s.tickets[id]?.history.some(h=>h.shown===n))))
 }
 

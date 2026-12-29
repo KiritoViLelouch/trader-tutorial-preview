@@ -1,4 +1,4 @@
-import {plate} from './alert.js'
+import {plate,tint,verdict} from './alert.js'
 import {whole} from './numbers.js'
 import {confirmTrade} from './dialog.js'
 import {button, el, keepInView} from './dom.js'
@@ -42,6 +42,8 @@ export function artChoices(label, labels, select, tabs = false) {
 /** @param {string} label @param {(direction:number)=>void} change */
 export function artStepper(label, change) {
   const node = el('div', 'art-stepper')
+  node.setAttribute('role','group')
+  node.setAttribute('aria-label','调整'+label)
   const name = el('strong', '', label)
   const reading = el('span', 'art-stepper-reading')
   const minus = button('−', () => {
@@ -334,7 +336,7 @@ function rights(state, save) {
     const row = el('div', 'art-claim-row')
     const group = artChoices(String(label), ['能', '不能'], choice => {
       state.can = {...state.can, [index]: 1 - choice}
-      render()
+      render(index)
       keepInView(feedback)
       save()
     })
@@ -345,7 +347,7 @@ function rights(state, save) {
     return {group, feedback, answer, explanation, index}
   })
 
-  function render() {
+  function render(fresh = -1) {
     const responses = state.can ?? {}
     let right = 0
     let answered = 0
@@ -353,12 +355,15 @@ function rights(state, save) {
       const value = responses[index]
       group.sync(value === 0 || value === 1 ? 1 - value : -1)
       feedback.textContent = ''
+      for (const item of group.node.querySelectorAll('button')) tint(item,null)
       plate(feedback,null)
       if (value !== 0 && value !== 1) continue
       answered++
       if (value === answer) right++
-      feedback.textContent = (value === answer ? '✓ ' : '✗ ') + explanation
-      plate(feedback,value === answer)
+      feedback.textContent = explanation
+      const picked = group.node.children[1-value]
+      if (picked instanceof HTMLElement) tint(picked,value===answer)
+      verdict(feedback,value===answer,fresh===index)
     }
     side.node.hidden = answered < claims.length
     total.textContent = answered ? '答对 ' + right + ' 件，已判断 ' + answered + ' / 4 件' : ''

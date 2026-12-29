@@ -19,10 +19,10 @@ precision highp float;
 layout(location=0) in vec3 p; uniform mat4 lens; out float back; void main() { gl_Position = lens * vec4(p / ${scale}., 1); back = gl_Position.w; }`
 const cityVertex = `#version 300 es
 precision highp float;
-layout(location=0) in vec4 p; layout(location=1) in vec4 seenA; layout(location=2) in vec4 seenB;
+layout(location=0) in vec4 p; layout(location=1) in vec4 seenA; layout(location=2) in vec4 seenB; layout(location=3) in float lampB;
 uniform mat4 lens; uniform mat4 eye[5]; uniform vec4 tone[40];
-out vec3 at[5]; out vec3 face, base, model; out vec4 wa; out vec3 wb; flat out vec2 made; flat out float drawn;
-void main() {
+out vec3 at[5]; out vec3 face, base, model; out vec4 wa; out vec3 wb; flat out vec2 made; flat out float drawn; out float near;
+void main() { near = lampB;
   vec3 v = p.xyz / ${scale}.; model = v;
   for (int i = 0; i < 5; i++) { vec4 e = eye[i] * vec4(v, 1); at[i] = vec3(e.x * .5 + e.w * .5, e.w * .5 - e.y * .5, e.w); }
   float z = 2.4 - v.z; face = vec3(632. * z + 1259. * v.x, 666. * z - 1259. * v.y, 1254. * z);
@@ -31,8 +31,8 @@ void main() {
 }`
 const cityShader = shroud => `#version 300 es
 precision highp float; precision highp sampler2DShadow;${shroud}
-uniform sampler2D front, view0, view1, view2, view3, view4, noise; uniform sampler2DShadow shade; uniform mat4 beam[2]; uniform float gain[6], plain, mist, glow, t, calm, trust; uniform vec3 air, cloud, cool, wash, beamed, side; uniform vec4 lamp;
-in vec3 at[5]; in vec3 face, base, model; in vec4 wa; in vec3 wb; flat in vec2 made; flat in float drawn; out vec4 o;
+uniform sampler2D front, view0, view1, view2, view3, view4, noise; uniform sampler2DShadow shade; uniform mat4 beam[2]; uniform float gain[6], plain, mist, glow, t, calm, trust; uniform vec3 air, cloud, cool, wash, beamed, side; uniform vec4 lamp, moon, veil; uniform vec3 spill;
+in vec3 at[5]; in vec3 face, base, model; in vec4 wa; in vec3 wb; flat in vec2 made; flat in float drawn; in float near; out vec4 o;
 const vec3 sun = vec3(${sun.map(v => v.toFixed(5))});
 float lit(vec3 n) {
   bool top = model.y > .845 && length(model.xz) < .19; vec3 v = model + n * (top ? .0007 : .0032); vec3 s = ((top ? beam[1] : beam[0]) * vec4(v, 1)).xyz * .5 + .5; if (min(s.x, s.y) < 0. || max(s.x, s.y) > 1.) return 1.;
@@ -58,6 +58,11 @@ void main() {
   // 天光从上面来，角落里暗；太阳照到的地方暖，照不到的地方冷
   float s = max(dot(n, sun), 0.), on = s > 0. ? s * lit(n) : 0., open = wb.z * wb.z * .72 + wb.z * .28;
   vec3 light = ((.72 + .12 * n.y + .62 * max(-n.y, 0.)) * mix(.36, 1., open) * mix(cool, vec3(1), .25) + on * beamed + max(dot(n, vec3(-.76, .42, .50)), 0.) * open * side); light = mix(light, vec3(dot(light, vec3(.36, .46, .18))), .75 * smoothstep(.03, .12, base.r - base.b)); vec3 stone = base * light * tex * (1. + vec3(.05, 0., -.05) * tint);
+  // 夜里从高处看：石头失去颜色，只剩月光的冷；红墙还认得出红。灯光另外加，照到哪里哪里暖
+  float high = 1. - trust, red = smoothstep(.03, .12, base.r - base.b);
+  stone = mix(stone, dot(stone, vec3(.3, .59, .11)) * moon.rgb, moon.a * high * (1. - .72 * red));
+  if (sort < 2.9 || sort > 3.1 && sort < 7.5) stone += mix(vec3(dot(base, vec3(.36, .46, .18))), base, .5 + .3 * red) * tex * spill * near * near * (drawn > .5 ? high : 1.);
+  if (sort > 7.5) stone = spill * .62 + .25;
   if (abs(sort - 2.2) < .1) stone *= mix(vec3(1), vec3(.74, .80, .86), trust); // 裙边平视时用画上的颜色，护板跟着沉下来
   if (sort == 3.) { float id = made.y * 7.31; stone = base * (.5 + .5 * open) + lamp.rgb * step(fract(id * 5.77), lamp.w * smoothstep(.30, .62, texture(noise, vec2(atan(model.x, model.z) * .55, model.y * 2.3)).b + (model.y > .84 ? .16 : 0.))) * (.62 + .38 * fract(id * 3.1)) * (1. + .10 * sin(t * (.6 + fract(id * 9.7)) + id * 40.)); }
   float sure = max(trust, step(sort, .5) * smoothstep(.62, .40, abs(n.y))) * smoothstep(0., .05, max(max(max(wa.x * wa.x * smoothstep(.55, .95, f.a) * gain[0], wa.y * wa.y), max(wa.z * wa.z, wa.w * wa.w)), max(wb.x * wb.x, wb.y * wb.y)));
@@ -67,20 +72,21 @@ void main() {
   c = mix(stone, c, sure);
   c = mix(c, mix(pow(c, vec3(.86)), air, .10), plain);
   if (glow > 0.) c *= 1. + glow * smoothstep(.05, .35, c.r - c.b) * (texture(noise, model.xy * 5. + t * .11).g - .4) * step(sort, 2.5);
+  if (veil.a > 0.) c = mix(c, veil.rgb, high * (1. - exp(-max(1. / gl_FragCoord.w - .45, 0.) * veil.a)) * (sort == 3. ? .6 : 1.));
   c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, calm) * wash; if (mist > 0.) c = mix(c, cloud, mist * shroud(vec2(model.x, model.y + model.z * .12), t, noise));
   o = vec4(c, 1);
 }`
 /** 解开形状文件。 */
 export async function unpack(response) {
   const raw = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  const [n,m,main] = new Uint32Array(raw,0,3), all = new Uint8Array(raw,12), points = new Int16Array(n*4), seen = new Uint8Array(n*8), order = new Uint32Array(m), pause = () => new Promise(done => setTimeout(done))
+  const [n,m,main] = new Uint32Array(raw,0,3), all = new Uint8Array(raw,12), points = new Int16Array(n*4), seen = new Uint8Array(n*8), warm = all.slice(12*n,13*n), order = new Uint32Array(m), pause = () => new Promise(done => setTimeout(done))
   for (let c = 0; c < 3; c++) for (let i = 0, v = 0; i < n; i++) { const z = all[c*n+i] | all[(c+3)*n+i]<<8; v += (z>>>1)^-(z&1); points[i*4+c] = v }
   await pause() // 一段一段地拆，手机上不会卡住一下
   for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) { const b = all[(6+c)*n+i]; seen[i*8+c*2] = (b&15)*17; seen[i*8+c*2+1] = (b>>4)*17 }
   for (let i = 0; i < n; i++) { seen[i*8+7] = all[9*n+i]; seen[i*8+6] = all[10*n+i]; points[i*4+3] = all[11*n+i] }
   await pause()
-  for (let i = 0, top = 0, at = 12*n; i < m; i++) { const v = top-(all[at+i] | all[at+m+i]<<8 | all[at+2*m+i]<<16); order[i] = v; if (v === top) top++ }
-  return {points, seen, order, main}
+  for (let i = 0, top = 0, at = 13*n; i < m; i++) { const v = top-(all[at+i] | all[at+m+i]<<8 | all[at+2*m+i]<<16); order[i] = v; if (v === top) top++ }
+  return {points, seen, warm, order, main}
 }
 
 const multiply = (a,b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r]*b[c*4+k]; o[c*4+r] = s } return o }
@@ -106,12 +112,13 @@ export function createCity(gl, program, noise, sheet, shroud) {
     beams.forEach((b,i) => { gl.viewport(i*grid,0,grid,grid); gl.enable(gl.SCISSOR_TEST); gl.scissor(i*grid,0,grid,grid); gl.uniformMatrix4fv(range.at.lens,false,b); gl.drawElements(gl.TRIANGLES,body.main,gl.UNSIGNED_INT,0) })
     gl.disable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER,before); gl.viewport(x,y,w,h)
   }
-  function shape({points, seen, order, main}) {
+  function shape({points, seen, warm, order, main}) {
     body = {id:gl.createVertexArray(), count:order.length, main}
     gl.bindVertexArray(body.id)
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,4,gl.SHORT,false,8,0)
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,seen,gl.STATIC_DRAW)
     gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,4,gl.UNSIGNED_BYTE,true,8,0); gl.enableVertexAttribArray(2); gl.vertexAttribPointer(2,4,gl.UNSIGNED_BYTE,true,8,4)
+    gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,warm,gl.STATIC_DRAW); gl.enableVertexAttribArray(3); gl.vertexAttribPointer(3,1,gl.UNSIGNED_BYTE,true,1,0)
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,order,gl.STATIC_DRAW)
     gl.bindVertexArray(null); cast()
   }
@@ -130,7 +137,10 @@ export function createCity(gl, program, noise, sheet, shroud) {
     gl.uniformMatrix4fv(at.lens,false,cam.city); eyes.forEach((e,i) => gl.uniformMatrix4fv(at['eye[' + i + ']'] || gl.getUniformLocation(city.id,'eye[' + i + ']'),false,e))
     // 镜头朝哪个方向看城，就多用从那个方向画的那张
     const here = toward(cam.seen), gain = painted.map((v,i) => (i ? .012 : .002)+Math.exp(-((Math.acos(Math.min(1,v[0]*here[0]+v[1]*here[1]+v[2]*here[2]))/.24)**2)))
-    gl.uniform1fv(at['gain[0]'],gain); gl.uniform4fv(at['tone[0]'],set.tone); beams.forEach((b,i) => gl.uniformMatrix4fv(at['beam[' + i + ']'] || gl.getUniformLocation(city.id,'beam[' + i + ']'),false,b)); gl.uniform4fv(at.lamp,look.lamp); gl.uniform3fv(at.beamed,look.beam); gl.uniform3fv(at.side,look.side); gl.uniform1f(at.trust,1-smooth(.10,.70,cam.seen[1])); gl.uniform3fv(at.air,look.air); gl.uniform3fv(at.cloud,look.foam); gl.uniform3fv(at.cool,look.cool)
+    gl.uniform1fv(at['gain[0]'],gain); gl.uniform4fv(at['tone[0]'],set.tone); beams.forEach((b,i) => gl.uniformMatrix4fv(at['beam[' + i + ']'] || gl.getUniformLocation(city.id,'beam[' + i + ']'),false,b)); gl.uniform4fv(at.lamp,look.lamp);
+    // 镜头升到城顶以后，换成 over 里那套光
+    const high = smooth(.10,.70,cam.seen[1]), over = look.over ?? {}, blend = key => look[key].map((v,i) => v+((over[key]?.[i] ?? v)-v)*high)
+    gl.uniform3fv(at.beamed,blend('beam')); gl.uniform3fv(at.side,blend('side')); gl.uniform3fv(at.cool,blend('cool')); gl.uniform1f(at.trust,1-high); gl.uniform4fv(at.moon,over.moon ?? [1,1,1,0]); gl.uniform4fv(at.veil,over.veil ?? [0,0,0,0]); gl.uniform3fv(at.spill,look.spill ?? [0,0,0]); gl.uniform3fv(at.air,look.air); gl.uniform3fv(at.cloud,look.foam);
     gl.uniform1f(at.plain,plain); gl.uniform1f(at.mist,mist); gl.uniform1f(at.calm,look.steel[3]); gl.uniform3fv(at.wash,look.steel.slice(0,3)); gl.uniform1f(at.glow,look.glow*power); gl.uniform1f(at.t,time)
     bind(0,noise,at.noise); bind(1,set.castle,at.front); bind(2,dark,at.shade); set.views.forEach((v,i) => bind(4+i,v,at['view' + i]))
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND)

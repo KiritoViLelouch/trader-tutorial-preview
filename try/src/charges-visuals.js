@@ -1,3 +1,4 @@
+import {plate} from './alert.js'
 import {money,whole} from './numbers.js'
 import {el, button} from './dom.js'
 
@@ -31,8 +32,13 @@ export function shareBundles(quantity, mode, fits, enough) {
     if (loose) stock.append(el('span', 'charges-share-bundle charges-loose-shares', '散股 ' + loose + ' 股'))
   }
   const checks = el('figcaption', 'charges-bundle-checks')
-  checks.append(el('span', '', fits ? '✓ 数量合适' : '✗ 数量不合适'))
-  if (mode !== '卖零股') checks.append(el('span', '', enough ? '✓ 钱够' : '✗ 钱不够'))
+  function condition(ok,yes,no) {
+    const mark = el('span','answer-mark',ok ? yes : no)
+    plate(mark,ok)
+    checks.append(mark)
+  }
+  condition(fits,'数量合适','数量不合适')
+  if (mode !== '卖零股') condition(enough,'钱够','钱不够')
   figure.append(stock, checks)
   return figure
 }

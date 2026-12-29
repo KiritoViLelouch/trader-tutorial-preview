@@ -1,5 +1,5 @@
 import {el} from './dom.js'
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {levelChart} from './level-chart.js'
 import {linePosition} from './lines-math.js'
 import {levels,levelGap} from './lines.js'
@@ -33,7 +33,7 @@ export function compareLevel(state,save) {
     function query(key,prompt) {
       const group = el('div','level-query')
       group.append(el('span','',prompt),switches(prompt,[true,false],voted[key],
-        value=>change({votes:{...votes,[page]:{...voted,[key]:value}}}),v=>v?'是':'否'))
+        value=>change.answer({votes:{...votes,[page]:{...voted,[key]:value}}}),v=>v?'是':'否'))
       return group
     }
     items.push(query('touch','日内范围含这条线吗'),query('above','收盘比线高吗'))
@@ -46,7 +46,8 @@ export function compareLevel(state,save) {
     const position = above ? '高于' : close===mean ? '等于' : '低于'
     const result = '今天的价格范围'+(touches?'包含':'没有包含')+'均线，收盘'+position+
       '均线。连续收在线上方已有 '+streak+' 天。'
-    return {items,formula,result:result+feedback.join('')+
+    const judgment=judged(!feedback.length,'两项都对了。',feedback.length===2?'两项都要再看。':voted.touch!==touches?'再看日内范围。':'再看收盘位置。')
+    return {items,judgment,formula,result:result+feedback.join('')+
       (streak>=2?'按约定，站稳了。换一笔收盘价再试。':'')}
   },s=>s.page>=2 && s.votes[s.page]?.touch!=null && s.votes[s.page]?.above!=null)
 }
