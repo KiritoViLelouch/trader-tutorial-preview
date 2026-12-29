@@ -18,7 +18,7 @@ export const screenStory={
     if (!path.length) return {log,story:'8 月 12 日 · 沪主板。日均合格市值 10,000 元，公告上限 2,000 股。每股 12 元，你有现金 12,000 元。',
       prompt:'选一个申请数量。认购不收费用。',choices:request,
       gate:{correct:0,also:[1,2],message:'超过个人额度。每 5,000 元给 500 股，这次最多报 1,000 股，没发单。',help:help(3,'回看额度')},
-      highlight:'甲乙各走一次。要见到一次中签，再试一次日开盘盘买、当天卖。第 2 节两组后十天也要算完。'}
+      highlight:'甲乙各走一次。要见到一次中签，再试一次上市当天开盘买、当天就卖。第 2 节两组后十天也要算完。'}
     const {numbers,winning,due}=offer(group,application)
     const won=winning.length>0
     const ticket=numbers.length?'配号 '+numbers.join('、'):'没有配号'

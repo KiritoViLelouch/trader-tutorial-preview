@@ -1,5 +1,5 @@
 import {el,keepInView} from './dom.js'
-import {action,judged,row} from './experiment.js'
+import {action,judged,row,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {graduationSheet} from './graduation-visuals.js'
 import {purposes,validDay} from './docket.js'
@@ -151,7 +151,10 @@ export function closingDraw(state,save,sample,change,options) {
   const edit=(patch,focus='',grade=false)=>(grade?change.answer:change)(/** @type {Partial<K>} */ ({closing:{...current,...patch}}),focus)
   const advance=(step,focus)=>edit({step,problem:'',error:''},focus)
   const fail=(name,problem)=>edit({error:name,problem},'closing-'+name,true)
-  const judgment=current.problem?judged(false,'',current.problem,'closing-'+current.error):undefined
+  // 两格都填好了还不过，才是金额算错。其余都是还没填完。
+  const wrong=current.error==='amount'&&validAmount(current.amount)&&validAmount(current.fee)
+  const judgment=!current.problem?undefined:wrong?judged(false,'',current.problem,'closing-amount'):
+    unanswered(current.problem,'closing-'+current.error)
   const trace=(name,label,kind)=>{
     const input=field(label,name,kind,currency)
     input.input.value=current[name]

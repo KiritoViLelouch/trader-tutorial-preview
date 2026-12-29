@@ -76,18 +76,18 @@ function paper(part,s,change,returnButton,canSeeSale) {
           v=>v==='today'?'试纸：今天能卖':'试纸：明天再看'))
       if (s.paperAnswer==='tomorrow') items.push(paperNext('试当天下午换',3))
     } else if (step===3) {
-      items.push(graduationReceipt({title:'试纸 · 换股的卖腿',status:'今天买的 100 股还不能卖。卖腿没成，买腿取消。',
+      items.push(graduationReceipt({title:'试纸 · 换股先看卖出',status:'今天买的 100 股还不能卖。卖出没成，买入也就取消。',
         fields:[value('现金没动',yuan(cash))]}),paperNext('隔天开盘卖',4))
     } else if (step===4) {
       items.push(graduationReceipt({title:'试纸 · 隔天卖出',fields:[value('印花税',yuan(sell.tax)),value('实收',yuan(sell.net)),
         value('余款',yuan(cash+sell.net))]}),paperNext('试现金只有 1,005 元',5))
     } else if (step===5) items.push(graduationReceipt({title:'试纸 · 买入被拒',fields:[value('含费应付',yuan(buy.net)),value('还差',yuan(buy.net-1005))]}),
-      paperNext('另试两腿都成交',6))
-    else if (step===6) items.push(graduationReceipt({title:'新试纸 · 先看卖腿',fields:[value('卖出实收',yuan(sell.net))]}),
-      paperNext('查试纸的买腿',7))
+      paperNext('另试卖出、买入都成交',6))
+    else if (step===6) items.push(graduationReceipt({title:'新试纸 · 先看卖出',fields:[value('卖出实收',yuan(sell.net))]}),
+      paperNext('再看试纸的买入',7))
     else {
       const other=feeA(1,8,1)
-      items.push(graduationReceipt({title:'新试纸 · 再看买腿',fields:[value('买入含费',yuan(other.net)),value('卖款扣去买价后',yuan(sell.net-other.net))]}))
+      items.push(graduationReceipt({title:'新试纸 · 再看买入',fields:[value('买入含费',yuan(other.net)),value('卖款扣去买价后',yuan(sell.net-other.net))]}))
     }
     return {items:[...items,returnButton],result:step===2?'买入日是第 1 天，按日期分可卖栏。':'这张试纸独立结算。',
       judgment:step===2&&s.paperAnswer!=null?judged(s.paperAnswer==='tomorrow','第 1 天买入，第 2 天才可卖。','买入日是第 1 天，今天还不能卖。',
@@ -285,12 +285,12 @@ function tenDays(part) {
         const order=s.order
         const item=second?order.to??assets.find(i=>i!==order.item):order.item
         const choices=second?assets.filter(i=>i!==order.item):assets
-        const items=/** @type {HTMLElement[]} */ ([graduationSheet({title:order.kind==='swap'?(second?'现在写买腿':'先写卖腿'):title,
+        const items=/** @type {HTMLElement[]} */ ([graduationSheet({title:order.kind==='swap'?(second?'再写要买的':'先写要卖的'):title,
           fields:[value(identify(item)+(open?'昨收':'当前价'),yuan(priceAt(item)))]}),
           selectOne('这张单的对象',choices,item,item=>change(second?{order:{...order,to:item}}:{order:{...order,item},limit:String(priceAt(item))}),identify),
           numberField(second?'ten-buy-lots':'ten-lots','手数','手',second?s.buyLots:s.lots,text=>setDraft(second?'buyLots':'lots',text))])
         if (!second) items.push(numberField('ten-limit','限价','元',s.limit,text=>setDraft('limit',text)))
-        items.push(action('ten-order-next',!second&&order.kind==='swap'?'接着写买腿':'接着写理由',()=>{
+        items.push(action('ten-order-next',!second&&order.kind==='swap'?'接着写要买的':'接着写理由',()=>{
           const draft=settings()
           const lots=readAmount(second?draft.buyLots:draft.lots)
           const limit=readAmount(draft.limit)
@@ -359,7 +359,7 @@ function tenDays(part) {
       const tagged=!needsTag||s.tag==='tomorrow'
       const incomplete=past.counted&&(!past.reason||!past.fact)
       const hasNew=Boolean(past.announcement)
-      const legStep=firstLeg?action('ten-other-leg','查另一腿',()=>change({leg:1,details:false,tag:null},'ten-next'),true):null
+      const legStep=firstLeg?action('ten-other-leg','再看买入',()=>change({leg:1,details:false,tag:null},'ten-next'),true):null
       const heading='第 '+past.day+' 天 · '+(past.phase==='open'?'开盘回单':'收盘后核对')
       const fields=receipt?(receipt.filled?[value('成交股款',yuan(receipt.amount)),...(s.details?[value('佣金',yuan(receipt.commission)),
         value('过户费',yuan(receipt.transfer)),...(receipt.kind==='sell'?[value('印花税',yuan(receipt.tax))]:[])]:[])]:
@@ -367,8 +367,8 @@ function tenDays(part) {
       if (!firstLeg&&!s.details) fields.push(value(receipt?.filled?'账户现金':'现金未再动',yuan(past.account.cash)))
       if (receipt?.filled&&!firstLeg&&!s.details) fields.push(value('现在可卖',shares(past.account.available[receipt.item])))
       const status=receipt?receipt.filled?(receipt.kind==='sell'?'卖出成交':'买入成交'):'本单未成':
-        swap?'旧股没卖成，买腿取消。':past.counted?'已签等待。':'只查看这一眼。'
-      const items=/** @type {HTMLElement[]} */ ([graduationReceipt({title:heading+(swap?(firstLeg?' · 先看卖腿':' · 再看买腿'):''),status,fields,
+        swap?'旧股没卖成，买入也就取消。':past.counted?'已签等待。':'只查看这一眼。'
+      const items=/** @type {HTMLElement[]} */ ([graduationReceipt({title:heading+(swap?(firstLeg?' · 先看卖出':' · 再看买入'):''),status,fields,
         note:s.readNews?past.announcement:undefined})])
       if (receipt?.filled&&part===2) items.push(action('ten-fees',s.details?'回到成交回单':'拆开费用',()=>change({details:!s.details})))
       if (!tagged) items.push(switches('买入票怎么贴',['today','tomorrow'],s.tag,tag=>change.answer({tag},tag==='tomorrow'?'ten-next':'买入票怎么贴0'),
@@ -384,7 +384,7 @@ function tenDays(part) {
           if (!readonly) items.push(action('ten-amend','改以后用的计划',()=>change({view:'amend',revision:null,amendReason:'',problem:''},'以后的退出条件')))
         }
       }
-      const outcome=firstLeg?'换股先核卖腿。后面的买单另查。':
+      const outcome=firstLeg?'换股先看卖出成没成，买入另外再看。':
         past.phase==='pm'?'这一天已记下。'+(past.status?past.status+'。':'')+
           (part===4?(now.stopped?'下一眼仍停止新买。':'下一眼再按原条件检查。'):''):(past.condition||'这一眼已经签下。')
       return {items,formula:s.readNews?'公告已在收盘后发布。':undefined,

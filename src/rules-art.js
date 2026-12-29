@@ -1,5 +1,5 @@
 import {money,whole} from './numbers.js'
-import {action,experiment,judged,row,switches} from './experiment.js'
+import {action,experiment,judged,row,switches,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {numericInput} from './widgets.js'
 import {readAmount} from './tasks.js'
@@ -108,8 +108,11 @@ function draftOrder(state,save) {
     const nav=action('order-next',step===4?'交给同桌':'下一行',submit,true)
     items.push(step?row(back,nav):nav)
     const problem=s.checked&&slots[step].includes(outcome.field)
+    const entry=s[outcome.field]
+    const blank=entry==null||entry===''
     return {items:[rulesSheet({limit:cap,fields}),...items],result:problem?outcome.reason:line,
-      judgment:problem?judged(false,'','这行还需要补齐或改对。',controlKey(outcome.field)):undefined}
+      judgment:!problem?undefined:blank?unanswered('这一格还空着。',controlKey(outcome.field)):
+        judged(false,'','这一格还要改。',controlKey(outcome.field))}
   },s=>s.step===5)
 }
 

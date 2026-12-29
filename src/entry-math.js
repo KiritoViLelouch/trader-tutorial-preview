@@ -3,7 +3,7 @@ import {answerNumber,whole} from './numbers.js'
 export const checked = '模拟数据 · 人民币 · 规则核实于 2026-12-28'
 export const trial = checked+' · 试算'
 export const ruleNotice='模拟数据 · 输赢由课堂编排，只演示规则，不能证明方法有效 · 人民币 · 规则核实于 2026-12-29 · 试算'
-export const graduationNote='模拟数据 · 公司和走势是编的 · 仅供教学 · 人民币 · 规则核实于 2026-12-29 · 试算'
+export const graduationNote='模拟数据 · 公司和走势是编的 · 人民币 · 规则核实于 2026-12-29 · 试算'
 export const trialNote=id=>id==='A34'?graduationNote:id==='A30'?ruleNotice:
   ['A25','A26','A27','A28','A29','A31','A32','A33'].includes(id)?'模拟数据 · 人民币 · 规则核实于 2026-12-29 · 试算':trial
 

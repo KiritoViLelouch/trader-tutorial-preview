@@ -1,5 +1,5 @@
 import {el} from './dom.js'
-import {action,experiment,judged} from './experiment.js'
+import {action,experiment,judged,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {numericInput} from './widgets.js'
 import {readAmount} from './tasks.js'
@@ -26,16 +26,16 @@ export function preflightLab(state,save,ctx) {
   const priorAmount=carried?readAmount(carried):NaN
   const deadlineOptions=[...new Set(['',...deadlines,oldDeadline])]
   const initial={step:0,deadline:'',reserved:'',loss:'',item:0,seen:/** @type {number[]} */ ([]),
-    reasons:/** @type {Record<number,string>} */ ({}),error:'',field:''}
+    reasons:/** @type {Record<number,string>} */ ({}),error:'',field:'',wrong:false}
   return experiment(state,save,initial,graduationGaps[1],(s,change)=>{
     const aim=ctx.run.aim
     if (aim) return {items:[graduationSheet({title:'十天账户 · 决策单开头',signed:true,
       fields:[pair('用钱期限',aim.deadline),pair('能承受的损失',yuan(aim.limit)),pair('对象与依据',names[aim.item]+' · '+aim.basis)]})],
       result:'这三句已经签好。下一节再写什么条件到了才报单。'}
 
-    const judgment=s.error?judged(false,'',s.error,s.field):undefined
+    const judgment=s.error?s.wrong?judged(false,'',s.error,s.field):unanswered(s.error,s.field):undefined
     const advance=patch=>change({...patch,error:'',field:''})
-    const reject=(error,field)=>change.answer({error,field},field)
+    const reject=(error,field,wrong=false)=>change.answer({error,field,wrong},field)
     const stage=s.step
     if (stage<2) {
       const isReserve=stage===0
@@ -62,7 +62,7 @@ export function preflightLab(state,save,ctx) {
         if (number<0||!Number.isSafeInteger(cents)||Math.abs(number*100-cents)>=1e-6) {
           return reject('请填非负金额，最多两位小数。',name)
         }
-        if (isReserve&&number>5000) return reject('试纸上只有 5,000 元，预留不能超过这个数。',name)
+        if (isReserve&&number>5000) return reject('试纸上只有 5,000 元，预留不能超过这个数。',name,true)
         change({[key]:input.value,step:stage+1,error:'',field:''},isReserve?'paper-loss':'试纸选什么')
       }
       const starting=isReserve?[pair('手里有','5,000 元')]:[pair('能动的钱',yuan(5000-readAmount(s.reserved)))]

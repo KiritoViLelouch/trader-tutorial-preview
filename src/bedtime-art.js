@@ -1,5 +1,5 @@
 import {el} from './dom.js'
-import {action,experiment,judged} from './experiment.js'
+import {action,experiment,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {graduationSheet} from './graduation-visuals.js'
 import {numericInput} from './widgets.js'
@@ -36,8 +36,8 @@ export function bedtimeLab(state,save,ctx) {
     seen:/** @type {number[]} */ ([]),basis:'',entry:true,budget:'80',exit:'',error:'',where:''}
   root.append(experiment(paperState,save,initial,overnightGaps[1],(s,change)=>{
     const ok=(patch,focus='')=>change({...patch,error:'',where:''},focus)
-    const reject=(error,where)=>change.answer({error,where},where)
-    const judgment=s.error?judged(false,'',s.error,s.where):undefined
+    const reject=(error,where)=>change({error,where},where)
+    const judgment=s.error?unanswered(s.error,s.where):undefined
     const {step,item}=s
 
     const enter=(key,label,name,sendText,use)=>{

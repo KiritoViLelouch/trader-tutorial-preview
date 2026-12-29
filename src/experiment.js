@@ -5,7 +5,7 @@ import {numericInput,signedEntry,tone} from './widgets.js'
 import {artAction,artChoices,live} from './stock-art.js'
 
 /** @typedef {import('./tasks.js').Task} Task */
-/** @typedef {{ok:boolean,text:string,field?:string}} Judgment */
+/** @typedef {{ok:boolean|null,text:string,field?:string}} Judgment */
 /** @typedef {{items:HTMLElement[], result:string, formula?:string, movement?:number, judgment?:Judgment}} Drawing */
 /** @template T
  * @typedef {(patch:Partial<T>,focus?:string)=>void} Apply */
@@ -18,6 +18,9 @@ import {artAction,artChoices,live} from './stock-art.js'
 export function judged(ok,yes,no,field) {
   return {ok,text:ok?yes:no,field}
 }
+/** 没填、没选或写法不对，都还不能判。只在旁边提示，不铺屏，也不变红。
+ * @param {string} text @param {string} [field] @returns {Judgment} */
+export const unanswered = (text,field) => ({ok:null,text,field})
 /** @typedef {{sample?:Record<string,any>, past?:Record<string,any>[], filling?:boolean,
  *    draft?:string, reply?:string, tried?:boolean}} Experiment */
 

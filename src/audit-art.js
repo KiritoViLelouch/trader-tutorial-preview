@@ -1,5 +1,5 @@
 import {el} from './dom.js'
-import {action,experiment,judged,row} from './experiment.js'
+import {action,experiment,judged,row,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {amount} from './tasks.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
@@ -124,7 +124,7 @@ function auditBooks(state,save,ctx) {
           change.answer({error,patching:!!error},error?(move.reason?'audit-fact':'audit-reason'):'同日换一眼')
         }
         return {items:[ledger,form,action('audit-cancel','回这一眼',()=>change({patching:false,error:''},'audit-supplement'))],
-          result:'只补当时已经知道的事实和理由，原话和提交动作留在原处。',judgment:s.error?judged(false,'',s.error):undefined}
+          result:'只补当时已经知道的事实和理由，原话和提交动作留在原处。',judgment:s.error?unanswered(s.error):undefined}
       }
       const items=[ledger,dateSelect(),selectOne('同日换一眼',[0,1],eye,eye=>change({eye,reason:false}),i=>dayParts[i]),
         action('audit-money','回钱账',()=>change({view:'money',reason:false},'翻同一日的账'))]

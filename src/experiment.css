@@ -45,6 +45,11 @@
 .linked-exercise .number-task:nth-child(n+2) > :is(label,.signed-entry) { grid-area: 1 / 2 / 3 / 3; }
 .linked-exercise .number-task:nth-child(n+2) .widget-field-label { display: none; }
 .linked-exercise .signed-task:nth-child(n+2) { grid-template-columns: minmax(0,1fr) minmax(0,48%); }
+/* 手机上选择题后面跟的带正负号填空，题干用整行，输入框放下面，不挤成半栏。 */
+@media (max-width: 480px) {
+  .linked-exercise .widget-options + .signed-task:nth-child(n+2) { grid-template-columns: minmax(0,1fr); }
+  .linked-exercise .widget-options + .signed-task:nth-child(n+2) > .signed-entry { grid-area: auto; }
+}
 .linked-exercise .number-task .note { margin: 0; }
 .linked-exercise .button-secondary { justify-self: end; }
 .fund-grid { display: grid; gap: var(--micro); grid-template-columns: minmax(0,1.55fr) repeat(2,minmax(0,1fr)); }

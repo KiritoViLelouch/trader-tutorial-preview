@@ -59,8 +59,8 @@ const listingDates=['8 月 23 日 · 上市前一天','8 月 24 日 · 上市日
 const listingNext=['看上市日收盘','看第二天开盘']
 const owners=['网上中签已到账','开盘成交买入']
 const firstBars=[
-  {label:'8 月 24 日',open:15,high:16,low:13,close:14,volume:50},
-  {label:'8 月 24 日',open:15,high:15,low:11,close:11,volume:50}
+  {label:'24 日',open:15,high:16,low:13,close:14,volume:50},
+  {label:'24 日',open:15,high:15,low:11,close:11,volume:50}
 ]
 const years=[2023,2024,2025]
 
@@ -89,7 +89,7 @@ function listingAccount(state,save) {
     const bars=s.step?[firstBars[s.group]]:[]
     if (final&&view.price!=null) {
       const open=view.price
-      bars.push({label:'8 月 25 日开盘',open,high:open,low:open,close:open,volume:undefined})
+      bars.push({label:'25 日',open,high:open,low:open,close:open,volume:undefined})
     }
     const basis=final?'第二天开盘':'上市日收盘'
     const items=[screenListing({bars,date:listingDates[s.step],basis,source:owners[Number(s.bought)],

@@ -94,8 +94,8 @@ function intraday(state,save) {
       const title=field==='own'?'我的条件':'同桌的条件'
       const edit=patch=>change({[field]:{...rule,...patch}})
       items.push(selectOne('和昨收差几元',[1,2],rule.threshold,threshold=>edit({threshold}),n=>'和昨收差 '+n+' 元'),
-        selectOne('边界怎么算',[true,false],rule.inclusive,inclusive=>edit({inclusive}),n=>n?'达到含等号':'必须超过'),
-        selectOne('符合后怎么做',[true,false],rule.act,act=>edit({act}),n=>n?'首次符合就动一手':'只记不做'))
+        selectOne('边界怎么算',[true,false],rule.inclusive,inclusive=>edit({inclusive}),n=>n?'刚好到也算':'必须超过'),
+        selectOne('符合后怎么做',[true,false],rule.act,act=>edit({act}),n=>n?'第一次符合就做一手':'只记不做'))
       if (field==='own') {
         items.push(row(action('tick-direction',up?'看下探买入':'看冲高卖出',()=>change({up:!up})),
           action('tick-person','写同桌的条件',()=>change({person:'friend'},'和昨收差几元'),true)))

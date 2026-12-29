@@ -1,5 +1,5 @@
 import {money,whole} from './numbers.js'
-import {action,experiment,judged,row,switches} from './experiment.js'
+import {action,experiment,judged,row,switches,unanswered} from './experiment.js'
 import {more,selectOne} from './chart-tools.js'
 import {numericInput} from './widgets.js'
 import {readAmount} from './tasks.js'
@@ -80,7 +80,7 @@ function eligibility(state,save) {
       return {items,result:'日均 '+money(average,Number.isInteger(average)?0:2)+' 万元。'+(average>=50?'达到 50 万元，继续查材料。':'不到 50 万元，资产项没过。')}
     }
     if (step===2) {
-      items.push(creditFacts({title:'开户资料',fields:[{label:'适当性与文件',value:applicationOptions[s.documents]}]}),
+      items.push(creditFacts({title:'开户资料',fields:[{label:'资料和风险核对',value:applicationOptions[s.documents]}]}),
         selectOne('哪份申请资料',[0,1,2,3,4,5],s.documents,documents=>change({documents}),n=>applicationOptions[n]),
         action('credit-back','回看平均资产',()=>change({step:1},'最后一天的资产0')))
       if (s.documents===0) items.push(nav('先查交易所名单',3,'查哪只股票0'))
@@ -185,7 +185,7 @@ function maintenance(state,save) {
     if (!notified) return {items,result:'维持担保比例 '+pctText+'，最低线 '+pct(floor)+'。本次不用补。'}
     const checked=live.triggered?'目前仍低于最低线。':'目前已回到最低线或以上。'
     const targetStatus=missing?'还差 '+fixedYuan(missing)+' 才到补足目标。':'已补到 '+pct(base.target)+' 的目标。'
-    return {items,judgment:s.bad?judged(false,'','填非负金额，最多保留两位小数。','credit-deposit'):
+    return {items,judgment:s.bad?unanswered('填非负金额，最多保留两位小数。','credit-deposit'):
         s.funded?judged(!missing,'补到了目标。','补入的现金还不够。','credit-deposit'):undefined,
       result:'已收到通知，原需补 '+fixedYuan(base.required)+'。'+
       (s.funded?checked+targetStatus:'补到 '+pct(base.target)+'，最低线 '+pct(floor)+'。'),

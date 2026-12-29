@@ -3,6 +3,8 @@ import {svg} from './widgets.js'
 import {createScene, leaving} from './scene.js'
 import {shots, unpack} from './city.js'
 import {tones} from './city-tones.js'
+import {cue, flight} from './vista.js'
+import {bars, hold, length} from './voyage.js'
 import {applySky, background, cameraX, skies, timeOfDay, travel} from './daylight.js'
 
 const body = document.body
@@ -12,10 +14,17 @@ const wide = matchMedia('(min-aspect-ratio: 1/1)')
 const reduced = matchMedia('(prefers-reduced-motion: reduce)')
 const start = () => body.classList.contains('start')
 const menuOpen = () => body.classList.contains('menu-open')
-const isHome = () => start() && !menuOpen()
+const isHome = () => start() && !menuOpen() && !phase
 // 背景露出来、值得动起来的时候：首页，或者从哪一页打开的菜单
 const inView = () => start() || menuOpen()
 const hint = document.querySelector('.hint')
+// 开场：far 是站在崖边远眺，fly 是点过以后镜头在飞，空着就是平常的首页。每次打开网站放一次，直接打开某一课时不放。
+const gate = /** @type {HTMLElement} */ (document.querySelector('.gate'))
+let phase = ''
+let flown = 0
+let hurry = false
+/** @type {(value?:unknown) => void} */
+let landed = () => {}
 
 function readSky() {
   try {
@@ -69,6 +78,7 @@ function turn() {
   nightSky(sky)
   document.dispatchEvent(new Event('skychange'))
   dress(sky)
+  if (phase) return distant(sky)
   const image = new Image()
   image.alt = ''
   image.className = 'bg'
@@ -91,6 +101,15 @@ function turn() {
   }
   image.onerror = ready
   image.src = next
+}
+
+// 远眺的静态图：活的画布出来以前先看见它，取景和画布一样
+function distant(sky) {
+  const image = new Image()
+  image.alt = ''
+  image.className = 'far-still'
+  image.onload = () => { if (phase && currentSky() === sky) { box.querySelectorAll('.far-still').forEach(node => node.remove()); box.prepend(image) } }
+  image.src = './public/bg/distant-' + (wide.matches ? 'desktop-' : 'phone-') + sky + '.webp'
 }
 
 function watch() {
@@ -135,6 +154,7 @@ function hideHint() {
 }
 
 export function sceneChanged() {
+  if (phase && !start()) arrive()
   wake()
   hideHint()
   drag = 0
@@ -155,8 +175,42 @@ const mix = (a,b,t) => a + (b-a)*smooth(Math.min(1,Math.max(0,t)))
 let zoom = 1
 
 export function homeTop(fly) {
-  if (!fly) glide = 0
+  // 飞着回去：同一条航线倒着走，快一些
+  if (fly && alive() && !phase) { cruise = -1; rush = true; speed = 0; quiet = 1; return }
+  cruise = 0
+  if (!fly) glide = pace = 0
   home.scrollTo({top:0,behavior:fly && !reduced.matches ? 'smooth' : 'instant'})
+}
+
+// 往下滑一下，镜头就自己一直飞到水面，不用一直滑；往上滑就倒着飞回去。点一下画面停住，再点一下接着飞。
+let cruise = 0
+let rush = false
+let speed = 0
+let quiet = 0
+let seat = 0
+let held = false
+let since = 0
+/** 这一刻镜头该往哪里去（0 到 1）。滑动条和镜头永远对得上，所以随时能接着用手滑。 */
+function drive(dt, ready) {
+  const range = Math.max(1,home.scrollHeight-home.clientHeight), y = home.scrollTop, moved = y-seat
+  if (Math.abs(moved) > 1.5) {
+    // 手在滑
+    seat = y; quiet = 0; rush = false
+    since = Math.sign(moved) === Math.sign(since) ? since+moved : moved
+    if (Math.abs(since) > home.clientHeight*.05) { cruise = Math.sign(since); if (speed*cruise < 0) speed = 0 }
+  } else quiet += dt
+  if (!isHome() || !ready || held || y <= 0 && cruise > 0 && !since) speed = 0
+  else if (cruise && quiet > .11) {
+    const full = cruise > 0 ? 1 : rush ? -4.6 : -2
+    speed += (full-speed)*(1-Math.exp(-dt/.45))
+    const next = Math.min(range,Math.max(0,seat+speed*dt/length*range))
+    if (next === seat || next <= 0 || next >= range) { cruise = 0; since = 0; speed = 0; rush = false }
+    seat = next
+    home.scrollTop = next
+    // 浏览器会把位置取成整数，记住没取整的那个，慢慢走才不会一卡一卡
+    if (Math.abs(home.scrollTop-next) > 1.5) seat = home.scrollTop
+  }
+  return seat/range
 }
 
 /** 首页的静态图怎么跟着滑动。活的画布另有自己的航线，画布在动时静态图停在第一屏的位置。 */
@@ -168,26 +222,32 @@ function homeShot() {
 }
 
 // 活的首页：图层到齐才显示画布，别的页面用静态图，省电也不分心。
-const canvas = document.querySelector('.scene')
-const box = document.querySelector('.sky')
-const sheet = Object.assign([[.0113,.0059,.4839,.3548],[.5039,.0951,.987,.3574],[.0443,.3581,.4696,.623],[.5117,.4668,.9735,.5892],[.066,.6732,.4457,.7617],[.5273,.6556,.9479,.765],[.0408,.834,.4783,.9661],[.6241,.8223,.8733,.9603]],{ratio:2/3})
+const canvas = /** @type {HTMLCanvasElement} */ (document.querySelector('.scene'))
+const box = /** @type {HTMLElement} */ (document.querySelector('.sky'))
 let scene
 let dressed = ''
 let still = false
 let running = 0
 let clockTime = 0
 let glide = 0
+let pace = 0
+let dawn = 0
+// 画面的精细程度，按档调，免得每一帧都重设画布；手机从省的一档起步
+let detail = innerWidth < 760 ? .6 : .8
+const fine = () => Math.round(detail*8)/8
+let beat = 16
 let shown = 0
 let power = 0
 let rest = 0
 let drift = 0
+let calm = 0
 let deeper = ''
-const picture = name => new Promise((done,fail) => {
-  const image = new Image()
-  image.onload = () => image.decode().then(() => done(image),() => done(image))
-  image.onerror = fail
-  image.src = './public/bg/' + name + '.webp'
-})
+// 取来的图在后台解开，交给显卡时页面不会顿
+const picture = async name => {
+  const answer = await fetch('./public/bg/' + name + '.webp')
+  if (!answer.ok) throw Error(name)
+  return createImageBitmap(await answer.blob(),{premultiplyAlpha:'premultiply'})
+}
 
 async function dress(sky) {
   if (reduced.matches || !inView() && !scene) return
@@ -196,11 +256,20 @@ async function dress(sky) {
   dressed = key
   still = false
   try {
-    scene ??= createScene(canvas,sheet)
+    scene ??= createScene(canvas)
     if (!scene) return
-    const [pillar,far,clear,castle,cloud] = await Promise.all([picture('pillar-' + sky),picture('layer-' + key),sky === 'dusk' ? picture('layer-' + key + '-clear') : null,picture('castle-' + sky),picture('clouds')])
+    if (phase) {
+      const [back,cliff,castle,cloud] = await Promise.all([picture('far-' + key),picture('cliff-' + key),picture('castle-' + sky),picture('clouds')])
+      if (dressed !== key) return
+      await scene.prepared()
+      if (dressed !== key) return
+      if (phase) scene.vista.load({name:sky, wide:key.startsWith('desktop'), back, cliff, castle, cloud})
+      wake()
+    }
+    const [pillar,land,plate,stars,castle] = await Promise.all([picture('pillar-' + sky),picture('land-' + sky + (wide.matches ? '' : '-phone')),picture('far-desktop-' + sky),sky === 'day' ? null : picture('stars'),picture('castle-' + sky)])
+    await scene.prepared()
     if (dressed !== key) return
-    scene.load({name:sky, wide:key.startsWith('desktop'), far, clear, castle, cloud, pillar})
+    scene.load({name:sky, wide:key.startsWith('desktop'), land, plate, stars, castle, pillar})
     wake()
   } catch { dressed = '' /* 图层没到齐就留着静态图。 */ }
 }
@@ -213,18 +282,20 @@ function fetchDeep() {
 }
 async function deepen(sky) {
   if (!('DecompressionStream' in window)) throw Error('旧浏览器')
-  const kind = wide.matches ? 'desktop' : 'phone', name = dressed
-  const [shape,land,open,plate,between,closer,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),fetch('./public/bg/land-' + kind + '.bin').then(r => r.arrayBuffer()),picture('open-' + kind + '-' + sky),...['ground-','between-','closer-'].map(name => picture(name + (kind === 'desktop' ? 'wide-' : '') + sky)),...shots.map(name => picture('view-' + name + '-' + sky))])
-  if (dressed === name) scene.deepen(sky,{shape, land, plate, between, closer, open, views, tone:new Float32Array(tones[sky].flat().map(v => v/255))})
+  const name = dressed
+  const [shape,...views] = await Promise.all([scene.shaped() ? null : fetch('./public/bg/castle.bin').then(unpack),...shots.map(name => picture('view-' + name + '-' + sky))])
+  // 镜头正在飞的时候不往显卡里搬大图，免得顿一下
+  while (phase === 'fly') await new Promise(done => { landed = done })
+  if (dressed === name) await scene.deepen(sky,{shape, views, tone:new Float32Array(tones[sky].flatMap(([r,g,b,sort]) => [r/255,g/255,b/255,sort]))})
 }
 
-const alive = () => Boolean(scene?.ready()) && !still && inView() && !document.hidden && !reduced.matches
+const alive = () => Boolean(phase ? scene?.vista.ready() : scene?.ready()) && !still && inView() && !document.hidden && !reduced.matches
 function wake() {
   if (inView() && dressed === '') void dress(currentSky())
   fetchDeep()
   if (!alive()) { box.classList.remove('alive'); if (still || !scene) home.classList.remove('long'); power = 0; return }
   if (running) return
-  if (!start()) glide = 0
+  if (!start()) glide = pace = 0
   shown = performance.now()
   running = requestAnimationFrame(live)
 }
@@ -232,25 +303,100 @@ function live(now) {
   running = 0
   if (!alive()) return wake()
   running = requestAnimationFrame(live)
-  const part = Math.min(scene.deep() ? 1 : .012,home.scrollTop/Math.max(1,home.scrollHeight-home.clientHeight))
-  if (!frame && Math.abs(part-glide) < .0004 && now-shown < 30) return
+  if (phase) return opening(now)
+  if (!frame && !cruise && Math.abs(home.scrollTop-seat) < 1.5 && Math.abs(seat/Math.max(1,home.scrollHeight-home.clientHeight)-glide) < .0004 && Math.abs(pace) < .0004 && now-shown < 30) return
   const dt = Math.min(.1,(now-shown)/1000)
-  // 镜头跟着手指走，但往下最快也只是缓缓地降；回到顶部时可以快一些
-  const gap = part-glide, fastest = gap > 0 ? .105 : .55
-  glide += Math.sign(gap)*Math.min(Math.abs(gap)*(1-Math.exp(-dt/.16)),fastest*dt)
-  if (isHome() && Math.abs(gap) > .0002) aim(60)
+  const part = Math.min(scene.deep() ? 1 : hold,drive(dt,scene.deep()))
+  // 镜头像架在沉沉的机臂上：慢慢起步，缓缓停稳，手滑得再快，往下也只比平常快一倍；回到顶部时可以快一些
+  for (let left = dt; left > 0; left -= 1/120) {
+    const tick = Math.min(left,1/120), gap = part-glide, push = gap*26-pace*10.2, most = gap > 0 ? .20 : 1.2
+    pace = Math.max(-.42,Math.min(.120,pace+Math.max(-most,Math.min(most,push))*tick))
+    glide = Math.min(1,Math.max(0,glide+pace*tick))
+  }
+  if (Math.abs(part-glide) < .0002 && Math.abs(pace) < .0004) { glide = part; pace = 0 }
+  else if (isHome()) aim(60)
+  // 飞起来以后上下收成宽银幕，和开场一样；停到水面上再放开
+  box.style.setProperty('--bars',bars(glide).toFixed(3))
   shown = now
   clockTime += dt
   power = Math.min(1,power+dt/1.4)
   // 停在菜单时城浮得最明显；首页第一屏有标题，浮得轻一些
   rest += ((menuOpen() ? 1 : .25)-rest)*(1-Math.exp(-dt/.9))
   drift += dt*(1+1.6*rest)
-  scene.resize(innerWidth,innerHeight,Math.min(devicePixelRatio,Math.sqrt(2.6e6/(innerWidth*innerHeight))))
+  // 停着看风景时流星多起来，镜头在飞时少一些
+  calm += ((Math.abs(pace) < .004 ? 1 : .2)-calm)*(1-Math.exp(-dt/1.6))
+  // 开场的雾蓝色在落地以后几秒里慢慢散掉，天露出本来的蓝
+  dawn = Math.max(0,dawn-dt/7*(glide > .01 ? 3 : 1))
+  // 画得慢就把云海画粗一点，画得快再细回来
+  beat += (Math.min(60,dt*1000)-beat)*.06
+  if (beat > 21.5) detail = Math.max(.42,detail*.985); else if (beat < 17.6) detail = Math.min(1,detail*1.003)
+  const density = sharp()
   const w = cam.offsetWidth*zoom, h = cam.offsetHeight*zoom
   scene.draw({x:across*(innerWidth-w), y:position*(innerHeight-h), w, h, width:innerWidth, height:innerHeight,
-    part:glide, time:clockTime, power, rest, drift})
+    part:glide, time:clockTime, power, rest, drift, dawn, calm, grain:Math.min(.6,Math.sqrt((wide.matches ? 5.2e5 : 3e5)*fine()/(innerWidth*innerHeight))/density), steps:Math.round(52+22*fine())})
   box.classList.add('alive')
   home.classList.add('long')
+}
+
+/** 画布每个点有多细。返回一个屏幕像素画几个点。 */
+function sharp() {
+  const density = Math.min(devicePixelRatio,Math.sqrt(2.6e6*Math.min(1,.45+.7*fine())/(innerWidth*innerHeight)))
+  scene.resize(innerWidth,innerHeight,density)
+  return density
+}
+
+// 开场的每一帧。首页的图没到齐时，镜头停在云最厚的地方等。
+function opening(now) {
+  if (phase === 'far' && now-shown < 30) return
+  const dt = Math.min(.05,(now-shown)/1000)
+  shown = now
+  clockTime += dt
+  power = Math.min(1,power+dt/1.4)
+  drift += dt
+  if (phase === 'fly') flown = Math.min(flown+dt*(hurry ? 3.2 : 1),scene.ready() ? cue.end : cue.hold)
+  sharp()
+  dawn = 1
+  const w = cam.offsetWidth, h = cam.offsetHeight, shot = flight(flown), {travel} = flight(flown-.03)
+  scene.arrive({shot, speed:flown > 0 ? (shot.travel-travel)/.03 : 0, x:across*(innerWidth-w), y:position*(innerHeight-h), w, h, width:innerWidth, height:innerHeight,
+    part:0, time:clockTime, power, rest:rest = .25, drift, dawn})
+  box.classList.add('alive')
+  // 首页的字和按钮趁全白的时候先排好，露出来时就不会顿一下
+  if (shot.home && body.classList.contains('far')) body.classList.add('near')
+  if (flown >= cue.words && body.classList.contains('far')) reveal()
+  if (flown >= cue.end) arrive()
+}
+
+/** 点了一下：起飞；飞到一半再点，快一点到。 */
+function enter() {
+  if (phase === 'fly') { hurry = true; return }
+  if (phase !== 'far') return
+  phase = 'fly'
+  body.classList.add('flying')
+  // 图还没下完，或者浏览器画不了：等一小会儿，不行就直接换到首页
+  window.setTimeout(() => { if (phase && !scene?.vista.ready()) arrive() },1200)
+  wake()
+}
+/** 标题和按钮浮出来。 */
+function reveal() {
+  const held = gate === document.activeElement
+  body.classList.remove('far','flying','near')
+  // 按钮先露出来才接得住焦点。画不了开场的设备会直接走到这里
+  if (held) document.getElementById('continue').focus({preventScroll:true})
+  body.classList.add('landing')
+  // 上下两道黑边慢慢退出去，这时点到的已经是首页
+  gate.classList.add('done')
+  window.setTimeout(() => { gate.hidden = true; body.classList.remove('landing') },1500)
+}
+function arrive() {
+  if (!phase) return
+  if (body.classList.contains('far')) reveal()
+  phase = ''
+  box.querySelectorAll('.far-still').forEach(node => node.remove())
+  scene?.vista.drop()
+  landed()
+  source = ''
+  turn()
+  sceneChanged()
 }
 
 let across = 0
@@ -283,7 +429,7 @@ function shot() {
     const words = /** @type {HTMLElement} */ (home.querySelector('.home-first'))
     words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.14)/.28)))
     words.style.visibility = screens > .44 ? 'hidden' : ''
-    toTop.hidden = p < .60
+    toTop.hidden = p < .90
     stars.style.opacity = String(1-leaving(p))
   } else { toTop.hidden = true; stars.style.opacity = '' }
   across = x
@@ -322,6 +468,15 @@ export function aim(speed = 45) {
 }
 
 export function startSky(openMenu) {
+  // 自动检查用 ?test= 打开，直接从首页开始
+  if (['','#0'].includes(location.hash) && !reduced.matches && !location.search.includes('test=')) {
+    phase = 'far'
+    body.classList.add('far')
+    gate.hidden = false
+    gate.addEventListener('click',enter)
+    gate.addEventListener('wheel',enter,{passive:true})
+    gate.addEventListener('touchmove',enter,{passive:true,once:true})
+  }
   watch()
   shot()
   window.addEventListener('resize',() => { turn(); aim() })
@@ -330,12 +485,21 @@ export function startSky(openMenu) {
   })
   document.fonts.addEventListener('loadingdone',startTimer)
   document.addEventListener('visibilitychange',() => { watch(); startTimer(); wake() })
-  reduced.addEventListener('change',() => { home.classList.toggle('long',!reduced.matches && Boolean(scene?.ready())); nightSky(currentSky()); aim(); wake() })
+  reduced.addEventListener('change',() => { if (reduced.matches) arrive(); home.classList.toggle('long',!reduced.matches && Boolean(scene?.ready())); nightSky(currentSky()); aim(); wake() })
   document.addEventListener('scroll',() => aim(),{passive:true,capture:true})
   // 手机切到后台久了，系统会收走画布：先换回静态图，还回来再重新画
-  canvas.addEventListener('webglcontextlost',event => { event.preventDefault(); scene = undefined; dressed = 'lost'; deeper = ''; wake() })
+  canvas.addEventListener('webglcontextlost',event => { event.preventDefault(); scene = undefined; dressed = 'lost'; deeper = ''; arrive(); wake() })
   canvas.addEventListener('webglcontextrestored',() => { dressed = ''; wake() })
   toTop.addEventListener('click',() => homeTop(true))
+  // 手指按住时镜头等着；只点一下没有滑，就在停和走之间换
+  let tap
+  const press = event => { if (isHome() && home.scrollTop > 1 && !event.target.closest('button,a')) { held = event.pointerType !== 'mouse'; tap = {y:event.clientY, at:home.scrollTop, on:cruise || Math.sign(since) || 1, going:Boolean(cruise)} } else tap = undefined }
+  const lift = event => { held = false; quiet = 0; if (tap && event.type === 'pointerup' && Math.abs(event.clientY-tap.y) < 8 && Math.abs(home.scrollTop-tap.at) < 40) cruise = tap.going ? 0 : tap.on; tap = undefined }
+  home.addEventListener('pointerdown',press)
+  window.addEventListener('pointerup',lift)
+  window.addEventListener('pointercancel',event => { held = event.pointerType === 'touch' && held; tap = undefined })
+  window.addEventListener('touchend',() => { held = false })
+  window.addEventListener('keydown',event => { if (event.key === 'Escape' && isHome()) cruise = 0 })
   let finger
   home.addEventListener('touchstart',event => { finger = home.scrollTop <= 0 ? event.touches[0].clientY : null },{passive:true})
   home.addEventListener('touchmove',event => {

@@ -1,5 +1,5 @@
 import {money} from './numbers.js'
-import {action,experiment,judged,row,switches} from './experiment.js'
+import {action,experiment,judged,row,switches,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {lamp,premium,expiry,delivery} from './options-math.js'
 import {optionsSlip,optionsCompare,optionsContract,optionsDelivery,optionsPayoff,optionsValue} from './options-visuals.js'
@@ -128,9 +128,9 @@ function payoff(state,save) {
       '到期价值 '+usd(calc.value)+'，净额 '+signed(calc.net)+'。'+(calc.net===0?'刚回本。':calc.value===0?'没用上，已付的钱没了。':'')
     const formula=stage===2?(mark!=null&&side==='call'?'50 美元涨 3% 到 51.50 美元，刚够补回每股 1.50 美元。':
       '净额＝到期价值 − 150 美元。折算结果不会自动变成现金。'):undefined
-    return {items,result,formula,judgment:s.test?judged(valid,'回本标记放对了。',pick==null?'先选一个位置。':
+    return {items,result,formula,judgment:!s.test?undefined:pick==null?unanswered('先选一个位置。','把回本标记放在哪儿'):judged(valid,'回本标记放对了。',
       side==='call'?'回本要让到期股价在 50 上方，并多出每股 1.50 美元。':'回本要让到期股价在 50 下方，并少每股 1.50 美元。',
-      '把回本标记放在哪儿'):undefined}
+      '把回本标记放在哪儿')}
   },s=>s.stage===2&&s.marks.call!=null&&s.marks.put!=null)
 }
 
