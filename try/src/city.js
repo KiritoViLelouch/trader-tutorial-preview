@@ -14,6 +14,12 @@ const scale = 27000, near = .02, far = 60
 const sun = toward([.55,.62,.56]), boxes = [{at:[0,.1,0], half:1.22}, {at:[.006,1.02,0], half:.215}], grid = 2048
 const beam = ({at, half}) => { const x = toward([sun[2],0,-sun[0]]), y = [sun[1]*x[2]-sun[2]*x[1],sun[2]*x[0]-sun[0]*x[2],sun[0]*x[1]-sun[1]*x[0]], row = (v,k) => [v[0]*k,v[1]*k,v[2]*k], a = row(x,1/half), b = row(y,1/half), c = row(sun,-1/2.4), dot = v => -(v[0]*at[0]+v[1]*at[1]+v[2]*at[2]); return [a[0],b[0],c[0],0, a[1],b[1],c[1],0, a[2],b[2],c[2],0, dot(a),dot(b),dot(c),1] }
 
+const rooms = `
+// 哪些屋子亮着：先分片，再一间一间定。窗和光晕用同一套算法，才不会对不上
+float zone(vec3 v, sampler2D n) { float a = atan(v.x, v.z); return smoothstep(.30, .62, textureLod(n, vec2(a * .55, v.y * 2.3), 0.).b + (v.y > .84 ? .16 : 0.)) * mix(.46 + .70 * smoothstep(.38, .62, textureLod(n, vec2(a * 2.3, v.y * 9.1), 0.).g), .86, step(.84, v.y)); }
+// 一间屋子的灯：颜色有深有浅，多数不亮堂，少数很亮
+vec4 room(float id, float share) { float k = id * 7.31, b = fract(k * 3.1), w = fract(k * 9.7); vec3 c = mix(vec3(1., .43, .13), vec3(1., .70, .36), w); if (fract(k * 13.3) > .88) c = vec3(1., .88, .68); return vec4(c, step(fract(k * 5.77), share) * mix(.42, 1.32, b * b)); }
+`
 const rangeVertex = `#version 300 es
 precision highp float;
 layout(location=0) in vec3 p; uniform mat4 lens; out float back; void main() { gl_Position = lens * vec4(p / ${scale}., 1); back = gl_Position.w; }`
@@ -30,7 +36,7 @@ void main() { near = lampB;
   gl_Position = lens * vec4(v, 1);
 }`
 const cityShader = shroud => `#version 300 es
-precision highp float; precision highp sampler2DShadow;${shroud}
+precision highp float; precision highp sampler2DShadow;${shroud}${rooms}
 uniform sampler2D front, view0, view1, view2, view3, view4, noise; uniform sampler2DShadow shade; uniform mat4 beam[2]; uniform float gain[6], plain, mist, glow, t, calm, trust; uniform vec3 air, cloud, cool, wash, beamed, side; uniform vec4 lamp, moon, veil; uniform vec3 spill;
 in vec3 at[5]; in vec3 face, base, model; in vec4 wa; in vec3 wb; flat in vec2 made; flat in float drawn; in float near; out vec4 o;
 const vec3 sun = vec3(${sun.map(v => v.toFixed(5))});
@@ -61,10 +67,15 @@ void main() {
   // 夜里从高处看：石头失去颜色，只剩月光的冷；红墙还认得出红。灯光另外加，照到哪里哪里暖
   float high = 1. - trust, red = smoothstep(.03, .12, base.r - base.b);
   stone = mix(stone, dot(stone, vec3(.3, .59, .11)) * moon.rgb, moon.a * high * (1. - .72 * red));
-  if (sort < 2.9 || sort > 3.1 && sort < 7.5) stone += mix(vec3(dot(base, vec3(.36, .46, .18))), base, .5 + .3 * red) * tex * spill * near * near * (drawn > .5 ? high : 1.);
-  if (sort > 7.5) stone = spill * .62 + .25;
+  if (sort < 2.9 || sort > 3.1 && sort < 7.5) { vec3 warmth = mix(vec3(dot(base, vec3(.36, .46, .18))), base, .5 + .3 * red) * tex * spill * near * near * (drawn > .5 ? high : 1.) * (model.y > .845 || r > .50 ? 1. : .15 + .85 * zone(model, noise)); stone = r > .50 ? stone * (1. - .45 * near * min(spill.r, 1.)) + warmth * vec3(1.15, .84, .50) / (1. + 1.2 * warmth.r) : stone + warmth; } // 长臂上一盏灯照亮一小圈路，圈外还是月光
+  if (sort > 7.5) stone = vec3(1., .90, .68);
   if (abs(sort - 2.2) < .1) stone *= mix(vec3(1), vec3(.74, .80, .86), trust); // 裙边平视时用画上的颜色，护板跟着沉下来
-  if (sort == 3.) { float id = made.y * 7.31; stone = base * (.5 + .5 * open) + lamp.rgb * step(fract(id * 5.77), lamp.w * smoothstep(.30, .62, texture(noise, vec2(atan(model.x, model.z) * .55, model.y * 2.3)).b + (model.y > .84 ? .16 : 0.))) * (.62 + .38 * fract(id * 3.1)) * (1. + .10 * sin(t * (.6 + fract(id * 9.7)) + id * 40.)); }
+  if (sort == 3.) { // 窗：灯在屋里偏下的地方，越靠边越暗；近看有窗格，有的拉着半截帘子
+    vec4 lit0 = room(made.y, lamp.w * zone(model, noise)); float id = made.y * 7.31, kind = fract(id * 13.3); vec2 w = vec2(wb.z, near), f = fwidth(w), q = (w - vec2(.38 + .24 * fract(id * 2.3), .36)) * vec2(1.25, 1.15);
+    float close = 1. - smoothstep(.07, .24, max(f.x, f.y)), spot = exp(-dot(q, q) * 4.2), inner = mix(.80, .30 + .95 * spot, .35 + .65 * close);
+    vec2 bar = abs(w - vec2(.5, w.y < .54 ? .36 : .70)); inner *= 1. - .78 * close * max(smoothstep(.055 + f.x, .030, bar.x), smoothstep(.030 + f.y, .016, bar.y)); inner *= mix(1., smoothstep(-.02, .13, min(min(w.x, 1. - w.x), min(w.y, 1. - w.y))), .75 * close);
+    if (kind < .34) inner *= 1. - .62 * smoothstep(-f.y, f.y, w.y - .50 - .3 * kind);
+    float l = lit0.a * inner * (1. + .05 * sin(t * (.6 + fract(id * 9.7)) + id * 40.)); stone = base * (.42 + .30 * w.y) + (lit0.rgb * l + vec3(.34, .30, .20) * smoothstep(.62, 1.25, l)) * lamp.r; }
   float sure = max(trust, step(sort, .5) * smoothstep(.62, .40, abs(n.y))) * smoothstep(0., .05, max(max(max(wa.x * wa.x * smoothstep(.55, .95, f.a) * gain[0], wa.y * wa.y), max(wa.z * wa.z, wa.w * wa.w)), max(wb.x * wb.x, wb.y * wb.y)));
   c /= max(g, 1e-5);
   // 城墙上的画远看好，近看糊：镜头一升高，就只借它的颜色，砌缝和光影用现画的
@@ -76,17 +87,30 @@ void main() {
   c = mix(vec3(dot(c, vec3(.3, .59, .11))), c, calm) * wash; if (mist > 0.) c = mix(c, cloud, mist * shroud(vec2(model.x, model.y + model.z * .12), t, noise));
   o = vec4(c, 1);
 }`
+// 光晕：每扇亮着的窗、每盏灯外面一圈柔光，被挡住的灯没有
+const haloVertex = `#version 300 es
+precision highp float; ${rooms}
+layout(location=0) in vec3 p; layout(location=1) in vec2 k; uniform mat4 lens; uniform sampler2D noise; uniform float px, share, t; uniform vec3 seen; out vec4 c; out float core;
+void main() {
+  vec3 v = p / ${scale}.; float lamp = step(k.y, .001), wide = lamp > .5 ? .0135 : .0030 + k.y * .030 * 1.5; vec4 l = lamp > .5 ? vec4(1., .72, .38, .80) : room(k.x, share * zone(v, noise)) * vec4(1, 1, 1, .20);
+  vec3 to = seen - v; float d = length(to); gl_Position = lens * vec4(v + to / d * (lamp > .5 ? .0022 : .0034), 1); float size = 2. * wide * px / max(gl_Position.w, .01);
+  // 太小的灯放大到看得见，同时按面积变淡，远处不会一闪一闪
+  float s = clamp(size, 2.5, 220.); c = vec4(l.rgb, l.a * min(1., size * size / (s * s)) * (1. + .06 * sin(t * (1. + k.x * 3.) + k.x * 90.))); core = lamp * (1. - smoothstep(.45, .85, to.y / d)); gl_PointSize = s; if (l.a <= 0.) gl_Position = vec4(2, 2, 2, 1);
+}`
+const haloShader = `#version 300 es
+precision highp float; in vec4 c; in float core; uniform float amount; out vec4 o;
+void main() { float r = length(gl_PointCoord - .5) * 2.; if (r > 1.) discard; float g = (1. - r) * (1. - r), a = (g * g * .75 + g * .25) * c.a; o = vec4(c.rgb * a + vec3(.5, .45, .3) * core * exp(-r * r * 90.) * c.a, 0.) * amount; }`
 /** 解开形状文件。 */
 export async function unpack(response) {
   const raw = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  const [n,m,main] = new Uint32Array(raw,0,3), all = new Uint8Array(raw,12), points = new Int16Array(n*4), seen = new Uint8Array(n*8), warm = all.slice(12*n,13*n), order = new Uint32Array(m), pause = () => new Promise(done => setTimeout(done))
+  const [n,m,main,many] = new Uint32Array(raw,0,4), all = new Uint8Array(raw,16), points = new Int16Array(n*4), seen = new Uint8Array(n*8), warm = all.slice(12*n,13*n), order = new Uint32Array(m), pause = () => new Promise(done => setTimeout(done))
   for (let c = 0; c < 3; c++) for (let i = 0, v = 0; i < n; i++) { const z = all[c*n+i] | all[(c+3)*n+i]<<8; v += (z>>>1)^-(z&1); points[i*4+c] = v }
   await pause() // 一段一段地拆，手机上不会卡住一下
   for (let c = 0; c < 3; c++) for (let i = 0; i < n; i++) { const b = all[(6+c)*n+i]; seen[i*8+c*2] = (b&15)*17; seen[i*8+c*2+1] = (b>>4)*17 }
   for (let i = 0; i < n; i++) { seen[i*8+7] = all[9*n+i]; seen[i*8+6] = all[10*n+i]; points[i*4+3] = all[11*n+i] }
   await pause()
   for (let i = 0, top = 0, at = 13*n; i < m; i++) { const v = top-(all[at+i] | all[at+m+i]<<8 | all[at+2*m+i]<<16); order[i] = v; if (v === top) top++ }
-  return {points, seen, warm, order, main}
+  return {points, seen, warm, order, main, spots:all.slice(13*n+3*m,13*n+3*m+8*many)}
 }
 
 const multiply = (a,b) => { const o = new Float32Array(16); for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++) { let s = 0; for (let k = 0; k < 4; k++) s += a[k*4+r]*b[c*4+k]; o[c*4+r] = s } return o }
@@ -99,7 +123,7 @@ function matrix(shot, fx, fy, cx = 0, cy = 0, lift = 0) {
 const smooth = (a,b,x) => { x = Math.min(1,Math.max(0,(x-a)/(b-a))); return x*x*(3-2*x) }
 
 export function createCity(gl, program, noise, sheet, shroud) {
-  const city = program(cityShader(shroud),cityVertex), range = program(depthShader,rangeVertex), eyes = stops.map(p => { const l = lens(p.fov); return matrix(p,l*16/9,l) })
+  const city = program(cityShader(shroud),cityVertex), halo = program(haloShader,haloVertex), range = program(depthShader,rangeVertex), eyes = stops.map(p => { const l = lens(p.fov); return matrix(p,l*16/9,l) })
   let body = null
   const dark = gl.createTexture(), lamps = gl.createFramebuffer(), beams = boxes.map(beam)
   gl.bindTexture(gl.TEXTURE_2D,dark); gl.texStorage2D(gl.TEXTURE_2D,1,gl.DEPTH_COMPONENT16,grid*2,grid)
@@ -112,8 +136,9 @@ export function createCity(gl, program, noise, sheet, shroud) {
     beams.forEach((b,i) => { gl.viewport(i*grid,0,grid,grid); gl.enable(gl.SCISSOR_TEST); gl.scissor(i*grid,0,grid,grid); gl.uniformMatrix4fv(range.at.lens,false,b); gl.drawElements(gl.TRIANGLES,body.main,gl.UNSIGNED_INT,0) })
     gl.disable(gl.SCISSOR_TEST); gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST); gl.bindVertexArray(null); gl.bindFramebuffer(gl.FRAMEBUFFER,before); gl.viewport(x,y,w,h)
   }
-  function shape({points, seen, warm, order, main}) {
-    body = {id:gl.createVertexArray(), count:order.length, main}
+  function shape({points, seen, warm, order, main, spots}) {
+    body = {id:gl.createVertexArray(), count:order.length, main, halo:gl.createVertexArray(), spots:spots.length/8}
+    gl.bindVertexArray(body.halo); gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,spots,gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,3,gl.SHORT,false,8,0); gl.enableVertexAttribArray(1); gl.vertexAttribPointer(1,2,gl.UNSIGNED_BYTE,true,8,6)
     gl.bindVertexArray(body.id)
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,points,gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0,4,gl.SHORT,false,8,0)
     gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER,seen,gl.STATIC_DRAW)
@@ -145,6 +170,10 @@ export function createCity(gl, program, noise, sheet, shroud) {
     bind(0,noise,at.noise); bind(1,set.castle,at.front); bind(2,dark,at.shade); set.views.forEach((v,i) => bind(4+i,v,at['view' + i]))
     gl.enable(gl.DEPTH_TEST); gl.depthMask(true); gl.disable(gl.BLEND)
     gl.bindVertexArray(body.id); gl.drawElements(gl.TRIANGLES,full ? body.count : body.main,gl.UNSIGNED_INT,0)
+    if (full && look.halo) {
+      gl.useProgram(halo.id); const at = halo.at; gl.uniformMatrix4fv(at.lens,false,cam.city); gl.uniform3fv(at.seen,cam.seen); gl.uniform1f(at.px,cam.fy*gl.drawingBufferHeight/2); gl.uniform1f(at.share,look.lamp[3]); gl.uniform1f(at.t,time); gl.uniform1f(at.amount,look.halo); bind(0,noise,at.noise)
+      gl.depthMask(false); gl.enable(gl.BLEND); gl.blendFunc(gl.ONE,gl.ONE); gl.bindVertexArray(body.halo); gl.drawArrays(gl.POINTS,0,body.spots); gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA); gl.depthMask(true)
+    }
     gl.enable(gl.BLEND); gl.disable(gl.DEPTH_TEST)
   }
   /** 只量城离镜头多远，给云海用。 */
