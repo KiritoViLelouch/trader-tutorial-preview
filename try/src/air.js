@@ -50,7 +50,7 @@ vec3 air(vec3 d, float soft) {
   if (tint.x > 0.) { // 行星：亮的一边朝着太阳，暗的一边化进天里
     vec3 m = clear > .5 ? vec3(1.) : vec3(1., -1., 1.), f = ahead * m; float fd = dot(d, f), fc = dot(ballC, f); vec3 v = d / fd - ballC / fc; vec2 b = vec2(dot(v, right * m), dot(v, above * m)) / ball.z; float r = dot(b, b);
     if (fd > .1 && fc > .1 && r < 1.9) {
-      float z = sqrt(max(1. - r, 0.)), lit = smoothstep(-.12, 1.05, dot(vec3(b, z), normalize(vec3(ball.xy, .10)))), edge = smoothstep(1. + 1.6 * dot0 / ball.z, 1. - 2.4 * dot0 / ball.z, r);
+      float z = sqrt(max(1. - r, 0.)), lit = smoothstep(-.12, 1.05, dot(vec3(b, z), normalize(vec3(ball.xy, .10)))), edge = soft > 0. ? .85 * smoothstep(1.45, .40, r) : smoothstep(1. + 1.6 * dot0 / ball.z, 1. - 2.4 * dot0 / ball.z, r);
       vec2 u = vec2(atan(b.x, z + .001) * .1592 + t * .00022, .5 - asin(clamp(b.y * .94 + b.x * .34, -1., 1.) * .94) * .3183); vec3 w = textureLod(globe, u, soft > 0. ? 3. : .5 + 1.5 * (1. - z)).rgb;
       vec3 skin = mix(vec3(.018, .075, .22), vec3(.04, .17, .36), w.b) * tint; skin = mix(skin, vec3(.13, .15, .11), smoothstep(.1, .5, w.g) * .6); skin = mix(skin, vec3(.86, .92, 1.), w.r * .92); skin = mix(skin, tint * vec3(.42, .62, .95), pow(1. - z, 2.4) * .75);      hidden = edge * veil.w; c = mix(c, mix(base * ball.w, 1. - (1. - base) * (1. - min(skin, 1.) * .92), lit), hidden); c += tint * (r < 1. ? 0. : exp(-(sqrt(r) - 1.) * 26.)) * smoothstep(-.5, .9, dot(normalize(b), normalize(ball.xy))) * .34 * veil.w; }
   }

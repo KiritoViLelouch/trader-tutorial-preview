@@ -430,7 +430,7 @@ function shot() {
     words.style.opacity = String(1-Math.min(1,Math.max(0,(screens-.14)/.28)))
     words.style.visibility = screens > .44 ? 'hidden' : ''
     toTop.hidden = p < .90
-    stars.style.opacity = String(alive() ? 0 : 1-leaving(p))
+    stars.style.opacity = String(1-leaving(p))
   } else { toTop.hidden = true; stars.style.opacity = '' }
   across = x
   if (cam instanceof HTMLElement) {
