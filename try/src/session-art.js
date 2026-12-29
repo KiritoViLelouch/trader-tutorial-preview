@@ -1,6 +1,6 @@
 import {whole} from './numbers.js'
 import {el} from './dom.js'
-import {experiment,action,row,switches} from './experiment.js'
+import {judged,experiment,action,row,switches} from './experiment.js'
 import {sessionGaps} from './session.js'
 import {times,sessionAt,buyers,sellers,matchAt,opening,receipts,cancellation,afterClose} from './session-math.js'
 import {timetable,matchTiles,cancelStub,closeTicket} from './session-visuals.js'
@@ -74,16 +74,17 @@ function tryPrices(state,save) {
         matchTiles(proposal.buy,proposal.sell,proposal.matched))
       if (correct) items.push(action('apart','卖家都要 11，买家最多给 10',()=>change({separate:true,price:10}),true))
       else items.push(action('retry-price','再选共同价',()=>change({decision:0})))
-      return {items,formula:correct?'第一笔竞价成交价叫开盘价。'+common.price+' × '+common.matched+' ＝ '+whole(common.price*common.matched)+' 元':'你选了 '+decision+' 元。这一档只配到 100 股。',
+      return {items,judgment:judged(correct,'这一档配得最多。','还有配得更多的一档。'),formula:correct?'第一笔竞价成交价叫开盘价。'+common.price+' × '+common.matched+' ＝ '+whole(common.price*common.matched)+' 元':'你选了 '+decision+' 元。这一档只配到 100 股。',
         result:correct?'这批成交全按 '+common.price+' 元算，出价高的也只付这个价。':'再比较三档，哪个价能多配 200 股？'}
     }
     function pick(i) {
       if (!accepted(i)) {
-        change({warning:i<buyers.length?'这位买家最多给 '+orders[i].price+' 元，付不到 '+price+' 元。':'卖家至少要 '+orders[i].price+' 元。'})
+        change.answer({warning:i<buyers.length?'这位买家最多给 '+orders[i].price+' 元，付不到 '+price+' 元。':'卖家至少要 '+orders[i].price+' 元。'})
         return
       }
       const list = chosen.includes(i)?chosen.filter(n=>n!==i):[...chosen,i]
-      change({selected:{...selected,[price]:list},warning:'',paired:price===11?false:paired})
+      const apply=chosen.includes(i)?change:change.answer
+      apply({selected:{...selected,[price]:list},warning:'',paired:price===11?false:paired})
     }
     if (price===9) items.push(note('示范 · 两张买单都够价，只有要价 9 元的卖单肯卖。'))
     else {
@@ -101,17 +102,19 @@ function tryPrices(state,save) {
     const show = price!==11 || paired
     items.push(matchTiles(buy,sell,show?matched:0))
     if (price===11 && !paired) {
-      items.push(action('pair','把两排配起来',()=>change(ready(11)?{paired:true,warning:''}:{warning:'还有够价的单子没选。'}),true))
+      items.push(action('pair','把两排配起来',()=>change.answer(ready(11)?{paired:true,warning:''}:{warning:'还有够价的单子没选。'}),true))
     }
     if (canChoose) {
-      items.push(switches('选共同价',prices,null,p=>change({price:p,decision:p,warning:''}),p=>'定 '+p+' 元'))
+      items.push(switches('选共同价',prices,null,p=>change.answer({price:p,decision:p,warning:''}),p=>'定 '+p+' 元'))
     }
     const formula = canChoose?'三次试价都做完了。哪档成交最多？':paired?'再试 10 元，挑出够价的单。':price===9?'买方肯出至少 9 元，卖方要价不超过 9 元。':
       (price===10?'点出所有够价的单子。':'挑好单子再配对。')+'买价 ≥ '+price+' 元，卖价 ≤ '+price+' 元。'
     let result = '试价 '+price+' 元，愿买 '+buy+' 股，愿卖 '+sell+' 股，能配成 '+matched+' 股。'
     if (price!==9 && !ready(price)) result = '已经选了 '+chosen.length+' 张，还要找出其余够价的单。'
     else if (!show) result = '买卖双方都选好了。试着把两排配起来。'
-    return {items,result:warning||result,formula}
+    const judgment=warning || price!==9 && chosen.length ?
+      judged(!warning,paired && price===11?'配好了。':'选中的单都够价。','再核对买卖双方的限价。') : undefined
+    return {items,judgment,result:warning||result,formula}
   },s=>s.decision===regular.winner.price)
 }
 

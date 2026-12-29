@@ -1,5 +1,6 @@
+import {plate} from './alert.js'
 import {el,button,keepInView} from './dom.js'
-import {action,row,switches} from './experiment.js'
+import {action,adjusters,switches} from './experiment.js'
 import {marketSketch} from './market-chart.js'
 import {reply} from './response-scenes.js'
 
@@ -37,7 +38,7 @@ export function more(title,text) {
  * @param {number} sign @param {(value:number)=>void} pick */
 export function branches(sign,pick,period='下一天') {
   return sign ? switches('换路',[1,-1,0],sign,pick,n=>n===1?'高收这条':n===-1?'低收这条':'盖回去') :
-    row(action('higher',period+'高收',()=>pick(1)),action('lower',period+'低收',()=>pick(-1)))
+    adjusters('选'+period+'的收盘方向',action('higher',period+'高收',()=>pick(1)),action('lower',period+'低收',()=>pick(-1)))
 }
 
 /** 第一次点猜题时保留全部选项和演示。开始动手后让出画图的位置，随时可原地改选。
@@ -59,9 +60,8 @@ export function foldAnswered(intro,guess,lab,record,task,save) {
     toggle.hidden=false
     toggle.setAttribute('aria-expanded',String(show))
     const i=Number(record.guess)
-    const text=i===task.answer?'✓ ':'✗ '
-    toggle.dataset.verdict=show?'':i===task.answer?'yes':'no'
-    toggle.textContent=show?'收起开头猜题':text+'你选了“'+task.options[i]+'” · 展开改选'
+    plate(toggle,show?null:i===task.answer)
+    toggle.textContent=show?'收起开头猜题':'你选了“'+task.options[i]+'” · 展开改选'
     guess.hidden=!show
     if (scene instanceof HTMLElement) scene.hidden=!show
     const lead=intro.querySelector('p.lead')
@@ -78,4 +78,29 @@ export function foldAnswered(intro,guess,lab,record,task,save) {
     if (pane) pane.scrollTop+=lab.getBoundingClientRect().top-top
     save()
   }
+}
+
+/** 移到独立练习核对时，窄屏给批语留出位置。保留原节点和当前结论，
+ * 再展开仍是刚才的图、已选条件和算到的那一格。
+ * @param {HTMLElement} lab @param {HTMLElement} exercise */
+export function foldWorkedExample(lab,exercise) {
+  const surface=lab.querySelector('.bench-surface')
+  if (!(surface instanceof HTMLElement)) return
+  const toggle=button('',()=>setFolded(!surface.hidden),'guess-toggle')
+  toggle.hidden=true
+  surface.before(toggle)
+  const setFolded=folded=>{
+    surface.hidden=folded
+    toggle.hidden=false
+    toggle.setAttribute('aria-expanded',String(!folded))
+    toggle.textContent=folded?'展开刚才的试算':'收起试算，留下结果'
+    if (!folded) keepInView(toggle)
+  }
+  // 在批改前先让出空间，由答题卡照常把反馈滚入视野。
+  exercise.addEventListener('submit',()=>{
+    const pane=lab.closest('#page')
+    if (toggle.hidden&&pane&&pane.clientWidth<600&&pane.scrollHeight>2*pane.clientHeight) {
+      setFolded(true)
+    }
+  },true)
 }

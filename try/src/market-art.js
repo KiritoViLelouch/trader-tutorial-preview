@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
-import {experiment,action,row,switches} from './experiment.js'
+import {judged,experiment,action,row,switches,adjusters} from './experiment.js'
 import {marketGaps} from './market.js'
 import {earlyDay,arcaEnd,newYork,cityZones,deviceZone,zoneName,sampleDays,hm,schedule,localSession,awake,
   reminderMinutes,clockChanges} from './market-clock.js'
@@ -37,15 +37,16 @@ function calendars(state,save) {
     items.push(calendarPair(eastern,page,revealed),
       switches('看哪一刻',['开盘','收盘'],side,v=>change({side:v,revealed:false,answer:0})))
     if (closing) {
-      items.push(switches('先猜收盘是哪天',[day,day+1],answer,n=>change({answer:n,revealed:true}),n=>n+' 日'))
+      items.push(switches('先猜收盘是哪天',[day,day+1],answer,n=>change.answer({answer:n,revealed:true}),n=>n+' 日'))
     } else items.push(action('flip',revealed?'盖住本地日期':'翻到我这里',()=>change({revealed:!revealed}),true))
     items.push(row(action('holiday','试休市日',()=>change({date:'2026-04-03',revealed:false,answer:0},'normal')),
       early ? normal : action('short','试提前收盘日',()=>change({date:earlyDay,side:'收盘',revealed:false,answer:0},'normal'))))
-    const judgment = closing?(answer===Number(page.iso.slice(-2))?'✓ 日期对了。':'✗ 再看本地日期。'):''
+    const judgment = closing && revealed ? judged(answer===Number(page.iso.slice(-2)),
+      '日期对了。','再看本地日期。','先猜收盘是哪天'+(answer-day)) : undefined
     const intro = early ? '纽约提前收盘，旗下电子市场（Arca）盘后到美东 '+hm(arcaEnd)+'。' : ''
-    const result = revealed ? judgment+'纽约 '+eastern.date+side+'，'+page.city+'是'+page.label+'。'+intro :
+    const result = revealed ? '纽约 '+eastern.date+side+'，'+page.city+'是'+page.label+'。'+intro :
       '2026 年 '+ny.open.date+'。'+(early?intro:'纽约正常全日。')+(closing?'先猜'+page.city+'的收盘日期。':'先翻到'+page.city+'。')
-    return {items,result}
+    return {items,result,judgment}
   },s=>s.revealed)
 }
 
@@ -143,8 +144,8 @@ function bedtime(state,save) {
     const adjust = (step,when)=>change(when==='睡觉'?{bed:shiftHalfHour(bed,step),skip:false}:{up:shiftHalfHour(up,step),skip:false})
     items.push(switches('纽约样日',[january,july],date,d=>change({date:d}),d=>d===january?'1 月 14 日':'7 月 15 日'),
       slider.node,
-      row(action('bed-earlier','早睡半小时',()=>adjust(-30,'睡觉')),action('bed-later','晚睡半小时',()=>adjust(30,'睡觉'))),
-      row(action('rise-earlier','早起半小时',()=>adjust(-30,'起床')),el('span','market-wake-time',hm(up)+' 起'),
+      adjusters('调整睡觉时间',action('bed-earlier','早睡半小时',()=>adjust(-30,'睡觉')),action('bed-later','晚睡半小时',()=>adjust(30,'睡觉'))),
+      adjusters('调整起床时间',action('rise-earlier','早起半小时',()=>adjust(-30,'起床')),el('span','market-wake-time',hm(up)+' 起'),
         action('rise-later','晚起半小时',()=>adjust(30,'起床'))),
       action('skip',skip?'按作息看':'全天不看',()=>change({skip:!skip})))
     if (skip) return {items,result:'主动选了全天不看，0 分钟。作息保留，随时可以再试。'}

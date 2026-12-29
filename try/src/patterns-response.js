@@ -19,14 +19,14 @@ export const patternsReplies={
   1:{
     '阴线':showChoice('第二天开 55，收 51 元',{bars:cloud,selected:1,part:'body'},'只量了第二天。','第一天是从 50 元开出来的。'),
     '阳线':showChoice('两天从 50 到 51 元',{bars:cloud,fold:{from:0,to:1},measure:{from:50,to:51,index:1}},
-      '合起来收得更高。','比较首开和末收。'),
+      '合起来收得更高。','比较第一天开盘和最后一天收盘。'),
     '开收相等':showChoice('两道横杠错开 1 元',{bars:cloud,baselines:[line,{price:51}]},
       '两端没对齐。','51 元比 50 元高 1 元。')
   },
   2:{
     '进了':showChoice('第二天从 49 回到 50 元',{bars:returnPair,part:'body',baseline:line},'收得比开得高。','回到边上还没进到里面。'),
     '正好在边上':showChoice('两次都收在 50 元',{bars:returnPair,part:'close',baseline:line},
-      '末收贴着前一根的下沿。','往上再多一点才进得去。'),
+      '最后一天收盘贴着前一根的下沿。','往上再多一点才进得去。'),
     '还差 1 元':showChoice('49 元是今开',{bars:returnPair,part:'open',baseline:line},
       '认错了价。','今天收盘已经到 50 元。')
   },

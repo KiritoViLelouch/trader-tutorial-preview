@@ -33,7 +33,7 @@ function foldLab(state,save) {
     const focus=bars.length-1
     const options=selectOne('两天样本',[0,1,2,3],group,
       sample=>change({sample,joined:first&&sample<2?s.joined:false,half:false,edge:false,sign:0}),
-      n=>['高开后收 51','次收换成 52','从里面跌出去','从里面涨出去'][n])
+      n=>['开得更高，收 51','第二天收盘换成 52','从里面跌出去','从里面涨出去'][n])
     const chart=marketChart({bars:withTail(bars,s.sign),selected:focus,title:s.joined?'两天合一根':'前面三天和末两天',
       fold:s.joined?undefined:{from:3,to:4},part:s.joined?'upper':'open',
       divider:{after:2},reads:s.joined?['open','close','volume']:['open','high','close'],
@@ -75,14 +75,20 @@ function positions(state,save) {
     if (n===4) controls.append(action('same',changed?'第二天高 54':'第二天高 53',()=>change({changed:!changed,wicks:true})))
     const leads=switches('只换前情',[false,true],down,d=>change({down:d,example:n>=6?d?6:7:n,sign:0}),
       d=>d?'先前跌来':'先前涨来')
-    const result=n<=2?'今天收在昨天实体'+place+'，比昨收 '+money(delta,2,true)+' 元。'+
+    const changeText=delta?'比昨收 '+money(delta,2,true)+' 元':'和昨收一样'
+    const result=n<=2?'今天收在昨天实体'+place+'，'+changeText+'。'+
       (n===2&&!down?'涨来后这样切进去一点，有人叫高位切入线。':''):
       n===3?'小实体往上跳，隔 '+money(distance)+' 元，叫向上跳空星形线。影线仍能搭上。':
       n===4?'两天的最高价'+(tops?'相差 '+money(tops)+' 元，合图却没变。':'相同，都是 54.00 元。'):
-      n===5?'前三天都收 51 元，末日收 46 元。'+(down?'换过前情，先不加“高档”。':'涨来后这样走，常叫高档横盘大阴线。'):
+      n===5?'前三天都收 51 元，最后一天收 46 元。'+(down?'换过前情，先不加“高档”。':'涨来后这样走，常叫高档横盘大阴线。'):
       '末两天合图相同。有人说'+(down?'“也许不再跌”。':'“也许继续涨”。')+'两种说法都不能推出该买。'
-    return {items:[strip,chart,controls,leads,lookup,branches(s.sign,sign=>change({sign}))],
-      formula:s.joined?summary(bar):'昨天的实体从 '+money(a.open)+' 到 '+money(a.close)+' 元。',result:result+endText(bars,s.sign)}
+    const find=el('div','bench-actions')
+    find.setAttribute('role','group')
+    find.setAttribute('aria-label','按册页或名称找组合')
+    find.append(strip,lookup)
+    return {items:[find,chart,controls,leads,branches(s.sign,sign=>change({sign}))],
+      formula:s.joined?summary(bar):a.open===a.close?'昨天开盘和收盘都是 '+money(a.open)+' 元。':
+        '昨天的实体从 '+money(a.open)+' 到 '+money(a.close)+' 元。',result:result+endText(bars,s.sign)}
   })
 }
 
@@ -98,7 +104,7 @@ function edges(state,save) {
     const range=width?'隔着 '+money(width)+' 元':touch?'相接，宽 0.00 元':'重叠，宽 0.00 元'
     const session=s.morning?'上午':'收盘'
     const choices=selectOne('看哪两根',[0,3,4],mode<3?0:mode,sample=>
-      change({sample,covered:sample===4,sign:0,morning:false}),value=>value===3?'往下跳':value===4?'返回星形线':'高开 3 元')
+      change({sample,covered:sample===4,sign:0,morning:false}),value=>value===3?'往下跳':value===4?'返回星形线':'今开比昨收高 3 元')
     const chart=marketChart({bars:withTail(withPrevious(rows),s.sign),title:s.covered?'先看两个实体':session+' · 量最近两端',
       selected:1,hideWicks:s.covered?[0,1]:[],volume:false,reads:['high','low','close'],
       gap:!s.covered && (width||touch)?{left:0,right:1,lower,upper,reverse:!ascending,label:'宽 '+money(width)+' 元'}:undefined,

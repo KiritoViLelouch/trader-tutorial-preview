@@ -235,7 +235,15 @@ export function createCity(gl, program, noise, shroud) {
   }
   /** 水里的倒影：同一座城上下翻过来，水面在 level 那么高。 */
   const mirror = (cam, level) => ({...cam, way:-1, city:multiply(cam.city,[1,0,0,0, 0,-1,0,0, 0,0,1,0, 0,2*level,0,1])})
+  /** 城朝镜头这边正过来 angle 这么多：上沿往前、底往后，看过去就是平视。绕着城的正中转，远近不变。 */
+  function stand(cam, angle) {
+    if (!angle) return cam
+    const [a,,b] = cam.x, n = Math.hypot(a,b), x = a/n, z = b/n, c = Math.cos(angle), s = Math.sin(angle), k = 1-c, h = .04
+    // 绕着水平的横轴 (x,0,z) 转，按列写
+    const m = [c+x*x*k,z*s,x*z*k,0, -z*s,c,x*s,0, x*z*k,-x*s,c+z*z*k,0, z*s*h,h-c*h,-x*s*h,1], v = [cam.seen[0],cam.seen[1]-h,cam.seen[2]]
+    return {...cam, city:multiply(cam.city,m), seen:[0,1,2].map(i => m[i*4]*v[0]+m[i*4+1]*v[1]+m[i*4+2]*v[2]+(i === 1 ? h : 0))}
+  }
   /** 首页第一屏的倒影：整张画面沿着水天线翻下来。line 是那条线，画面正中是 0，上沿是 1。 */
   const flip = (cam, line) => ({...cam, way:-1, city:multiply([1,0,0,0, 0,-1,0,0, 0,0,1,0, 0,2*line,0,1],cam.city)})
-  return {shape, camera, mirror, flip, drawCity, drawRange, ready:() => Boolean(body)}
+  return {shape, camera, mirror, flip, stand, drawCity, drawRange, ready:() => Boolean(body)}
 }

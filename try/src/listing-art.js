@@ -1,3 +1,4 @@
+import {tint,verdict} from './alert.js'
 import {el,keepInView} from './dom.js'
 import {artChoices, live} from './stock-art.js'
 
@@ -18,26 +19,28 @@ export function listingArt(state, save, examples) {
     const card = el('section', 'widget-card art-listing-card')
     card.setAttribute('aria-label', work + '，' + company)
     const response = live(el('div', 'art-listing-answer'))
-    const verdict = el('strong')
+    const mark = el('strong','answer-mark')
     const explanation = el('p')
     const choices = artChoices('判断 ' + company + ' 的股票是否上市', ['能买到', '买不到'], guess => {
       state.listing = {...state.listing, [key]: {guess, revealed:true}}
-      render()
+      render(true)
       keepInView(response)
       save()
     })
-    response.append(verdict, explanation)
+    response.append(mark, explanation)
     card.append(el('h3', '', work), el('div', 'widget-label', company), choices.node, response)
     cases.append(card)
 
-    function render() {
+    function render(fresh=false) {
       const entry = state.listing?.[key]
       const selected = entry?.guess === 0 || entry?.guess === 1
       const shown = selected
       choices.sync(selected ? entry.guess : -1)
       response.hidden = !shown
-      verdict.textContent = shown ? (entry.guess === Number(!listed) ? '✓ ' : '✗ ') +
-        (listed ? '这家公司已上市。' : '这家公司没上市。') : ''
+      const ok = shown ? entry.guess === Number(!listed) : null
+      mark.textContent = shown ? (listed ? '这家公司已上市。' : '这家公司没上市。') : ''
+      verdict(mark,ok,fresh)
+      for (const item of choices.node.querySelectorAll('button')) tint(item,item.ariaPressed==='true'?ok:null)
       explanation.textContent = shown ? reason : ''
     }
     render()

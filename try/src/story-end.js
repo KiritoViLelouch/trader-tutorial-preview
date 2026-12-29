@@ -1,23 +1,25 @@
 import {revisit} from './revisit.js'
+import {textInput} from './widgets.js'
 import {answerField} from './assessment.js'
 import {feedback} from './tasks.js'
 import {currentFrame} from './story.js'
 import {confirmTrade} from './dialog.js'
+import {money} from './numbers.js'
 import {plate,tint,verdict} from './alert.js'
 import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
-/** @typedef {{story:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
- * alternative?:{label:string,text:string},
- * gate?:{correct:number,message:string,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
- * figure?:(compared:boolean)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
+/** @typedef {{story:string, pin?:{key:string,line:string}, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
+ * response?:{ok:boolean,text:string}, notePrompt?:string, alternative?:{label:string,text:string},
+ * gate?:{correct:number,also?:number[],message:string,rejected?:Record<number,string>,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
+ * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
  * swap?:{label:string,choices:number[],note:string,both?:boolean}, work?:import('./tasks.js').Task[], highlight?:string,
  * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
  * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
-/** @typedef {{title:string, variants:string[], steps:number, frame:(variantIndex:number, choices:number[])=>StoryFrame}} StoryModel */
-/** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean}} Review */
-/** @typedef {{variantIndex?:number, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
+/** @typedef {{title:string, variants:string[], chooseAtStart?:boolean, steps:number, frame:(variantIndex:number, choices:number[], initial?:string[], originals?:Readonly<Record<string,string>>)=>StoryFrame}} StoryModel */
+/** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean,note?:string}} Review */
+/** @typedef {{variantIndex?:number, originals?:Record<string,string>, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
 
 /** @param {NonNullable<StoryFrame['comparison']>} pair */
 function comparePrices(pair) {
@@ -29,7 +31,7 @@ function comparePrices(pair) {
     bar.style.inlineSize = Number(n)/maximum*100+'%'
     track.append(bar)
     track.setAttribute('aria-hidden','true')
-    chart.append(el('span','',label+' '+n+' '+pair.unit),track)
+    chart.append(el('span','',label+' '+money(Number(n),Number.isInteger(n)?0:2)+' '+pair.unit),track)
   }
   return chart
 }
@@ -68,6 +70,15 @@ function checkRoute(frame,review,save,showFigure) {
         }
         sync()
         findings.append(toggle,note)
+      }
+      if (frame.notePrompt) {
+        const field=textInput(frame.notePrompt,'route-note')
+        field.input.value=review.note??''
+        field.input.oninput=()=>{
+          review.note=field.input.value
+          save()
+        }
+        findings.append(field.node)
       }
     }
     findings.hidden = !show
@@ -183,14 +194,20 @@ export function vignette(state, save, model) {
     const ended = !frame.choices.length
     status.textContent = ended ? '已走完这个情境' : '第 ' + (frame.step ?? choices.length + 1) + ' 步，共 ' + (frame.count ?? model.steps) + ' 步'
     narrative.textContent = frame.story
+    // 相同题组、相同截止日才带回第一次落笔的内容，免得较早的步骤读到后一天。
+    if (frame.pin) {
+      const originals=state.originals??={}
+      const first=originals[frame.pin.key]??=frame.pin.line
+      if (first!==frame.pin.line) narrative.append(el('span','note',' 第一次落笔 · '+first))
+    }
     const path = [index,...choices]
-    const key = path.join('/')
+    const key = path.join('/')+(frame.reviewKey==null?'':'|'+frame.reviewKey)
     const answers = frame.work ? ((state.workings ??= {})[key] ??= []) : []
     function showFigure(compared) {
       figure.replaceChildren()
       figure.hidden = !frame.figure && !frame.plot
       if (frame.plot) figure.append(frame.plot(answers))
-      else if (frame.figure) figure.append(frame.figure(compared))
+      else if (frame.figure) figure.append(frame.figure(compared,i=>steps.querySelectorAll('button')[i]?.click()))
     }
     showFigure(false)
     prompt.textContent = frame.prompt
@@ -206,14 +223,14 @@ export function vignette(state, save, model) {
       showFigure(true)
       const tip = live(el('p','feedback'))
       verification.replaceChildren(tip)
-      tip.append('你选了「'+frame.choices[previous.choice]+'」。'+frame.gate.message,' ',revisit(frame.gate.help,'章末情景'))
+      tip.append('你选了「'+frame.choices[previous.choice]+'」。'+(frame.gate.rejected?.[previous.choice]??frame.gate.message),' ',revisit(frame.gate.help,'章末情景'))
       verdict(tip,false,move)
       Array.from(steps.querySelectorAll('button'),(button,i)=>tint(button,i===previous.choice ? false : null))
       if (move) keepInView(tip)
     }
     steps.replaceChildren(...frame.choices.map((text, picked) => artAction(text, () => {
       function advance() {
-        if (frame.gate && frame.gate.correct!==picked) {
+        if (frame.gate && frame.gate.correct!==picked && !frame.gate.also?.includes(picked)) {
           state.correction = {key,choice:picked}
           correctTicket(true)
           save()
@@ -231,6 +248,13 @@ export function vignette(state, save, model) {
     verification.replaceChildren()
     if (state.correction?.key===key) correctTicket(false)
     else if (state.correction) delete state.correction
+    // 有的判断可以当场订正，保留原选后继续查下一份资料。
+    if (frame.response && state.correction?.key!==key) {
+      const response=live(el('p','feedback',frame.response.text))
+      verdict(response,frame.response.ok,moveFocus)
+      verification.append(response)
+      if (moveFocus) keepInView(response)
+    }
     if (frame.highlight) verification.append(el('mark','story-reminder',frame.highlight))
     if (frame.comparison) verification.append(comparePrices(frame.comparison))
     if (frame.swap) {
@@ -286,7 +310,7 @@ export function vignette(state, save, model) {
     if (!history.length) side.body.append(el('dt','widget-note','还没做选择'))
     back.hidden = choices.length === 0
     restart.hidden = !ended
-    variants.node.hidden = !ended || model.variants.length < 2
+    variants.node.hidden = model.variants.length < 2 || (!ended && !(model.chooseAtStart && !choices.length))
     variants.sync(index)
     if (moveFocus) {
       focus.focus({preventScroll:true})

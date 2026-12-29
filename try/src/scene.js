@@ -265,7 +265,7 @@ export function createScene(canvas) {
       gl.uniform3fv(haze.at.lit,mix(mix(mid,lit,.55),look.foam,.45)); gl.uniform3fv(haze.at.shade,mix(mix(shade,mid,.55),look.foam,.45))
       list.forEach((c,i) => { const b = put(c,i); if (b[2] < 0 || b[0] > width || b[3] < 0 || b[1] > height) return; gl.uniform2f(haze.at.size,(b[2]-b[0])/h,(b[3]-b[1])/h); gl.uniform1f(haze.at.seed,i*.237+(c.v ? .6 : .1)); gl.uniform1f(haze.at.alpha,c.o*look.cloud); plane(haze,b,0) }) }
     const around = (c,i) => { const u = c.u+power*(Math.sin(time*.043+i*1.9)*.10+rest*.03*Math.sin(time*.17+i*2.6)), v = c.v+power*.010*Math.sin(time*.11+i*2.2); return spot(u-c.w/2,v-c.h/2,u+c.w/2,v+c.h/2) }
-    world.draw({cam:eye, set, look, view:{...sight(), time, power, calm}, grain, steps, sky:{cover:0, open:0, mirror:.96, still:.55}, drawCity:kind => {
+    world.draw({cam:eye, set, look, view:{...sight(), time, power, calm}, grain, steps, sky:{cover:0, open:0, mirror:.60, still:.85}, drawCity:kind => {
       const down = kind === 'mirror'
       if (!down) mists(wisps.filter(c => c.back),around)
       if (cam) city.drawCity(down ? city.flip(cam,1-2*line/height) : cam,0,set,look,time,power,0,look.fog,!down)
@@ -283,10 +283,11 @@ export function createScene(canvas) {
   /** 飞起来以后：同一台镜头看天、海、云海和城。 */
   function film({width, height, part, time, power, look, calm = 0, grain, steps, given}) {
     const shot = given || pose(part,width/height)
-    const cam = city.camera(shot,{focus:lens(shot.fov)*height/2*(1-.10*bars(part)), middle:[width/2,height/2], width, height, sway:power*(Math.sin(time*.17)*.7+Math.sin(time*.071)*.5), lift:power*(Math.sin(time*.62)*.006+Math.sin(time*.27+1)*.003)})
-    const mirrored = city.mirror(cam,sea)
-    world.draw({cam, mirrored, set, look, view:{...sight(), time, power, calm, planet:set.wide ? 1 : 1-ramp(.48,.64,part)}, grain, steps, sky:{cover:shot.cover, open:shot.open, mirror:ramp(.60,.72,part)},
-      drawCity:(kind,eye) => kind === 'depth' ? city.drawRange(eye) : city.drawCity(eye,part,set,look,time,power,0,look.fog,kind === 'body')})
+    const cam = city.camera(shot,{focus:lens(shot.fov)*height/2*(1-.10*bars(part)), middle:[width/2,height*(.5+(shot.sink ?? 0))], width, height, sway:power*(Math.sin(time*.17)*.7+Math.sin(time*.071)*.5), lift:power*(Math.sin(time*.62)*.006+Math.sin(time*.27+1)*.003)})
+    // 停下来的时候城端端正正对着人，水里只剩它碎开的光
+    const upright = city.stand(cam,shot.stand), mirrored = city.stand(city.mirror(cam,sea),shot.stand), rest = ramp(.80,.95,part)
+    world.draw({cam, mirrored, set, look, view:{...sight(), time, power, calm}, grain, steps, sky:{cover:shot.cover, open:shot.open, mirror:ramp(.60,.72,part)*(1-.55*rest), still:1+1.2*rest},
+      drawCity:(kind,eye) => kind === 'depth' ? city.drawRange(upright) : city.drawCity(kind === 'body' ? upright : eye,part,set,look,time,power,0,look.fog,kind === 'body')})
     flight(cam,time,look)
   }
   /** 显卡第一次用一种画法要停下来准备。趁停在首页时分三帧先各画一遍，马上又被首页盖住，看不见。 */

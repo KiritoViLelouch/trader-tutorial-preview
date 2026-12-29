@@ -1,5 +1,6 @@
+import {lastDecision} from './final-account.js'
 import {isUsTrial,chapterNote} from './us-trial.js'
-import {trial,isTrial,isObservation} from './entry-math.js'
+import {trialNote,isTrial,isObservation} from './entry-math.js'
 import {revisit} from './revisit.js'
 import {el, link, button, jump, keepInView} from './dom.js'
 import {drawReply} from './response-art.js'
@@ -12,9 +13,25 @@ import {findChapter,studyPath,volumeByKey} from './catalog.js'
 import {rememberPlace,resume,readingPath,stageReview,storyPath} from './progress.js'
 import {partsOf, bookUnit, paperQuestions} from './units.js'
 
+/** @param {import('./tasks.js').Task} task */
+function taskKind(task) {
+  const fields=[task,...task.also??[]]
+  const choices=fields.filter(item=>item.options||item.words).length
+  return choices===0?'填空':choices===fields.length?'单选':'填空和点选'
+}
+
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {string} value @param {(answer:string)=>void} change */
 export function answerField(task, name, value, change, compact = false, column = '') {
+  if (task.words) {
+    // 单选按钮仍以词语本身作值，旧版手填答案可直接选中。
+    const choices=radioOptions(name,task.words,{
+      value:value?.normalize('NFKC').trim(),label:column||task.prompt,letters:false,onChange:change
+    })
+    choices.classList.add('word-choices')
+    if (!column&&task.hint) choices.querySelector('legend').after(el('p','note',task.hint))
+    return choices
+  }
   if (task.options) {
     return radioOptions(name, task.options.map((label,i) => ({label, value:String(i)})), {
       value, label:task.prompt, onChange:change, letters:!compact
@@ -23,8 +40,7 @@ export function answerField(task, name, value, change, compact = false, column =
   const field = el('div', 'number-task')
   const {node, input} = numericInput(column || '你的答案', task.unit, name)
   input.value = value ?? ''
-  if (task.words) input.inputMode = 'text'
-  input.setAttribute('aria-label',(column || task.prompt) + (task.words?' '+task.words.join('或'):' 单位' + task.unit))
+  input.setAttribute('aria-label',(column || task.prompt) + ' 单位' + task.unit)
   input.oninput = () => change(input.value)
   if (column) return task.signed ? signedEntry(node,input) : node
   field.append(el('p','',task.prompt),el('p','note',task.hint))
@@ -37,11 +53,55 @@ export function answerField(task, name, value, change, compact = false, column =
   return field
 }
 
+/** 数字要填完才知道读者的答案。暂存到一半和按下核对是两件事。
+ * @param {import('./tasks.js').Task} task
+ * @param {import('./progress.js').SectionProgress} record */
+function numberRecall(task,record) {
+  const form=el('form','predict recall-number')
+  const result=el('div','feedback')
+  result.setAttribute('role','status')
+  result.setAttribute('aria-atomic','true')
+  const field=answerField(task,'recall',record.recallDraft??record.recall,value=>{
+    record.recallDraft=value
+    delete record.recall
+    tint(field,null)
+    result.replaceChildren()
+    save()
+  })
+  const submit=el('button','button-secondary','核对')
+  submit.type='submit'
+  field.append(submit)
+  function show(value,fresh) {
+    const mark=feedback(task,value)
+    const ok=mark.missing?null:mark.ok
+    tint(field,ok)
+    result.replaceChildren()
+    if (mark.missing) result.textContent=mark.text
+    else {
+      const judgment=el('span','answer-mark',mark.text.slice(0,mark.text.indexOf('。')+1))
+      verdict(judgment,ok,fresh)
+      result.append(judgment,task.why)
+    }
+  }
+  form.onsubmit=event=>{
+    event.preventDefault()
+    record.recall=record.recallDraft??record.recall??''
+    delete record.recallDraft
+    show(record.recall,true)
+    keepInView(result)
+    save()
+  }
+  form.append(field,result)
+  if (record.recall!=null) show(record.recall,false)
+  return form
+}
+
 /** @param {import('./tasks.js').Task} task @param {string} name
  * @param {import('./progress.js').SectionProgress} record @param {'guess'|'recall'} key
  * @param {Record<string,import('./response-art.js').Reply>} [replies]
  * @param {()=>boolean} [pending] */
 export function predict(task, name, record, key = 'guess', replies, pending) {
+  if (key==='recall'&&!task.options) return numberRecall(task,record)
   const box = el('div',key==='guess' ? 'predict short-options' : 'predict')
   const message = el('div',key==='guess'?'reply':'feedback')
   message.setAttribute('role','status')
@@ -91,8 +151,8 @@ export function delayedPrediction(task,answers,replies,opened) {
     const i = Number(answers.guess)
     const value = options[i]
     anchor.hidden = !value
-    const sign = i===task.answer ? '✓ ' : '✗ '
-    badge.textContent = value ? (opened ? sign : '')+'你猜：'+value : ''
+    plate(badge,opened && value ? i===task.answer : null)
+    badge.textContent = value ? '你猜：'+value : ''
   }
   box.addEventListener('change',()=>{
     if (!box.contains(message)) box.append(message)
@@ -210,7 +270,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['compare']
+  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['A17','compare'], A17:['A18','compare'], A18:['A19','compare'], A19:['A20','compare'], A20:['A21','compare'], A21:['A22','compare'], A22:['A23','compare'], A23:['A24','compare'], A24:['A25','compare'], A25:['A26','compare'], A26:['A27','compare'], A27:['A28','compare'], A28:['A29','compare'], A29:['A30','compare'], A30:['A31','compare'], A31:['A32','compare'], A32:['A33','compare'], A33:['A34','compare'], A34:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['U8','compare'], U8:['U9','compare'], U9:['U10','compare'], U10:['U11','compare'], U11:['U12','compare'], U12:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
@@ -293,7 +353,7 @@ export function exam(chapter,book) {
       const section = el('section','exam-item')
       const head = el('div','line-heading')
       head.append(el('h2','',String(i + 1).padStart(2,'0') + '　' + topic(i)),
-        el('small','',task.options ? '单选' : '填空'))
+        el('small','',taskKind(task)))
       const error = el('p','feedback')
       error.setAttribute('role','alert')
       section.append(head)
@@ -395,6 +455,11 @@ export function exam(chapter,book) {
       el('h2','','开放题自评'),el('p','',unit.reflection))
     if (paper.reflection.trim()) page.append(el('blockquote','',paper.reflection))
     page.append(el('p','',unit.check))
+    if (unit.reflectionPart) {
+      const link=el('p','reflection-return')
+      link.append(revisit({id,part:unit.reflectionPart,label:'回看这一节'},'第 '+id.slice(1)+' 章小考'))
+      page.append(link)
+    }
     if (unit.secondReflection) {
       const extra = el('details','terms')
       extra.open = !!alternate()
@@ -413,8 +478,14 @@ export function exam(chapter,book) {
       const outcome = el('p','feedback')
       outcome.setAttribute('role','status')
       const checks = attempt.selfCheck ??= points.map(()=>false)
+      const finalRecord=id==='U12'?db.graduation?.U?.runs?.at(-1)?.certificate:null
+      const closing=el('section')
       function report() {
         const left = points.filter((_,i)=>!checks[i]).length
+        if(finalRecord) {
+          closing.replaceChildren()
+          if(!left) closing.append(lastDecision(finalRecord))
+        }
         outcome.textContent = left ? '还有 '+left+' 项，请对照自己的回答。' :
           fails ? '已经自查，接着重做错题。' : stageReview(db,id)?.passed ?
             '本章过关。客观题全对，已自查，也核对过章末情景。' : '已自查，去核对章末情景。'
@@ -435,6 +506,8 @@ export function exam(chapter,book) {
       })
       report()
       page.append(el('h3','','我已逐项核对'),group,outcome)
+      if(finalRecord) page.append(closing)
+      else if(id==='U12') page.append(link('learn/U12/6','回第 6 节，核账后写下次复查日','text-link'))
     }
     page.append(button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(book.key))
   }
@@ -443,7 +516,7 @@ export function exam(chapter,book) {
     save()
     page.replaceChildren()
     if (isUsTrial(id)) page.append(el('p','note',chapterNote(id)+'。只写题中人物的情况，不填真实资料。'))
-    if (isTrial(id)) page.append(el('p','note',trial+' · 只写题中人物的情况，不填真实资料。'))
+    if (isTrial(id)) page.append(el('p','note',trialNote(id)+' · 只写题中人物的情况，不填真实资料。'))
     if (paper.submitted) showReport()
     else showForm()
     if (page.isConnected) jump(page)

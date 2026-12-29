@@ -1,4 +1,4 @@
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {levels,lengths,measureSpan,segmentEnds} from './candle-math.js'
 import {rulerGap,samples} from './candles.js'
 import {makeCandleRuler,ends,captions,summaries} from './candle-ruler.js'
@@ -46,15 +46,16 @@ function explain(bar,{part,picked,done}) {
   if (!span.ok) {
     const extra = span.extra.length ? '多量了 '+describe(span.extra)+'，看斜纹。' : ''
     const missing = span.missing.length ? '漏掉了 '+describe(span.missing)+'，看虚框。' : ''
-    return {formula:'你量的是 '+sum+'。',result:extra+missing+'再选一次「'+positions[part]+'」的两端。'}
+    return {judgment:judged(false,'','两端没对齐。'),formula:'你量的是 '+sum+'。',result:extra+missing+'再选一次「'+positions[part]+'」的两端。'}
   }
   const next = order.find(key=>!done.includes(key))
-  if (next) return {
+  const judgment=judged(true,'这段量对了。','')
+  if (next) return {judgment,
     formula:summaries[part]+'长 '+sum+'。',
-    result:(span.size===0 ? '两端一样高，长度就是 0 元。' : '这段量对了。')+'接着点「'+positions[next]+'」。'
+    result:(span.size===0 ? '两端一样高，长度就是 0 元。' : '')+'接着点「'+positions[next]+'」。'
   }
   const {upper,body,lower,total} = lengths(bar)
-  return {
+  return {judgment,
     formula:upper+' ＋ '+body+' ＋ '+lower+' ＝ '+total+' 元，'+bar.high+' − '+bar.low+' ＝ '+(bar.high-bar.low)+' 元。',
     result:'上影 '+upper+' 元，实体 '+body+' 元，下影 '+lower+' 元。合起来 '+total+' 元，正好是最高和最低的差。'
   }
@@ -76,8 +77,9 @@ export function measureCandle(state,save) {
     const target = part ? segmentEnds[part] : null
     const next = order.find(segment=>!done.includes(segment))
     /** @param {Reading} value */
-    function record(value) {
-      change({sheets:{...sheets,[example]:value}})
+    function record(value,answer=false) {
+      const apply=answer?change.answer:change
+      apply({sheets:{...sheets,[example]:value}})
     }
     pick = key => {
       if (!part) return
@@ -89,7 +91,7 @@ export function measureCandle(state,save) {
         return
       }
       const span = measureSpan(bar,target,first,key)
-      record({part,picked:[first,key],done:span.ok ? order.filter(s=>s===part || keep.includes(s)) : keep})
+      record({part,picked:[first,key],done:span.ok ? order.filter(s=>s===part || keep.includes(s)) : keep},true)
     }
     ruler.update(bar,{target,picked,done})
     const cases = switches('换图再量',examples,example,key=>change({example:key}),key=>titles[key])

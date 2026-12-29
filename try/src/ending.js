@@ -1,3 +1,32 @@
+import {overnightStory} from './overnight-story.js'
+import {delistingStory} from './delisting-story.js'
+import {optionsStory} from './options-story.js'
+import {graduationStory} from './graduation-story.js'
+import {creditStory} from './credit-story.js'
+import {conditionsStory} from './conditions-story.js'
+import {gridStory} from './grid-story.js'
+import {rulesStory} from './rules-story.js'
+import {screenStory} from './screen-story.js'
+import {leverageStory} from './leverage-story.js'
+import {distributionsStory} from './distributions-story.js'
+import {candidateStory} from './candidate-story.js'
+import {phasesStory} from './phases-story.js'
+import {tracesStory} from './traces-story.js'
+import {payoutStory} from './payout-story.js'
+import {rankingsStory} from './rankings-story.js'
+import {queueingStory} from './queueing-story.js'
+import {rotationStory} from './rotation-story.js'
+import {leadersStory} from './leaders-story.js'
+import {sentimentStory} from './sentiment-story.js'
+import {climateStory} from './climate-story.js'
+import {noticesStory} from './notices-story.js'
+import {lockedStory} from './locked-story.js'
+import {fundsStory} from './funds-story.js'
+import {nightsStory} from './nights-story.js'
+import {exitsStory} from './exits-story.js'
+import {turnsStory} from './turns-story.js'
+import {trendsStory} from './trends-story.js'
+import {indicatorsStory} from './indicators-story.js'
 import {averagesStory} from './averages-story.js'
 import {tradesStory} from './trades-story.js'
 import {patternsStory} from './patterns-story.js'
@@ -221,6 +250,28 @@ export const endings = {
   A10:patternsStory,
   A11:tradesStory,
   A12:averagesStory,
+  A13:indicatorsStory,
+  A14:trendsStory,
+  A15:turnsStory,
+  A16:exitsStory,
+  A17:lockedStory,
+  A18:noticesStory,
+  A19:climateStory,
+  A20:sentimentStory,
+  A21:leadersStory,
+  A23:candidateStory,
+  A24:phasesStory,
+  A25:tracesStory,
+  A26:payoutStory,
+  A27:rankingsStory,
+  A28:queueingStory,
+  A29:screenStory,
+  A30:rulesStory,
+  A31:gridStory,
+  A32:conditionsStory,
+  A33:creditStory,
+  A34:graduationStory,
+  A22:rotationStory,
   A5:chargesStory,
   A6:quotesStory,
   A7:intradayStory,
@@ -229,5 +280,12 @@ export const endings = {
   U2:marketStory,
   U4:settleStory,
   U5:triggerStory,
+  U6:nightsStory,
+  U7:fundsStory,
+  U9:leverageStory,
+  U10:optionsStory,
+  U11:delistingStory,
+  U12:overnightStory,
+  U8:distributionsStory,
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

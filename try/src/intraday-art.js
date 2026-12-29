@@ -1,4 +1,4 @@
-import {action,experiment,row,switches} from './experiment.js'
+import {judged,action,experiment,row,switches} from './experiment.js'
 import {money,whole} from './numbers.js'
 import {intradayGaps} from './intraday.js'
 import {snapshot,snapshots,sampled,pieces,retreat,pace,stretch,peaks,interval,sessionPoints,priceBand} from './intraday-math.js'
@@ -133,7 +133,7 @@ function distances(state,save) {
     const possible=peaks(points)
     const choose=i=>{
       if (!points[i]) return
-      change({checked:i,selected:possible.includes(i) && !selected.includes(i)?[...selected,i]:selected})
+      change.answer({checked:i,selected:possible.includes(i) && !selected.includes(i)?[...selected,i]:selected})
     }
     const minutes=interval(points,selected)
     const items=[intradayChart({mode:'peaks',points,selected},choose)]
@@ -143,35 +143,40 @@ function distances(state,save) {
     items.push(byTime)
     if (!uncover) items.push(action('next','揭开下一格',()=>change({uncover:true,checked:-1},'点时刻标出高点3'),true))
     else items.push(switches('换第二个高点的时刻',[15,25,35],second,n=>change({second:n,selected:selected.filter(i=>i===1),checked:-1}),n=>'换到 10:'+n))
+    const judgment=checked<0 ? undefined : judged(possible.includes(checked),'这里是小高点。','这里不能确认为小高点。','点时刻标出高点'+checked)
     if (checked>=0 && !possible.includes(checked)) {
       const side=checked===0?'左边没有可比较的点。':checked===points.length-1?'右边的记录还没来，暂时不能确认这里。':'它没有同时高过左右两边。'
-      return {items,result:times[checked]+' 是 '+price(points[checked].price)+'。'+side}
+      return {items,judgment,result:times[checked]+' 是 '+price(points[checked].price)+'。'+side}
     }
-    if (!uncover) return {items,result:(selected.length?'能确认 1 个小高点。':'')+'右边的记录还没来，暂时量不出两次间隔。'}
-    if (minutes==null) return {items,result:selected.length?'已标出一个。再点另一个比两边都高的点。':'点两个各自比左右两边都高的点。'}
+    if (!uncover) return {items,judgment,result:(selected.length?'能确认 1 个小高点。':'')+'右边的记录还没来，暂时量不出两次间隔。'}
+    if (minutes==null) return {items,judgment,result:selected.length?'已标出一个。再点另一个比两边都高的点。':'点两个各自比左右两边都高的点。'}
     const [a,b]=possible
-    return {items,result:'从 '+times[a]+' 到 '+times[b]+'，两次小高点相隔 '+minutes+' 分钟。'}
+    return {items,judgment,result:'从 '+times[a]+' 到 '+times[b]+'，两次小高点相隔 '+minutes+' 分钟。'}
   },s=>s.selected.length===2)
 }
 
 /** @type {import('./story.js').Lab} */
 function rangeBox(state,save) {
-  const initial={low:false,high:false,extra:0,afternoon:false}
-  return experiment(state,save,initial,intradayGaps[6],({low,high,extra,afternoon},change)=>{
+  const initial={low:false,high:false,extra:0,afternoon:false,hit:null}
+  return experiment(state,save,initial,intradayGaps[6],({low,high,extra,afternoon,hit},change)=>{
     const points=sessionPoints(extra,afternoon)
     const range=priceBand(points)
     const fixed=low && high
     const graph=intradayChart({mode:'range',points,low:low&&range?range.low:null,high:high&&range?range.high:null},i=>{
       if (!points[i] || !range) return
-      change({low:low || points[i].price===range.low,high:high || points[i].price===range.high})
+      if (fixed) return
+      const bottom=points[i].price===range.low
+      const top=points[i].price===range.high
+      change.answer({low:low || bottom,high:high || top,hit:bottom || top})
     })
     const items=[graph]
+    const judgment=hit==null || afternoon || extra ? undefined : judged(hit,'找到了。','再看上午的最高和最低。')
     if (!fixed) {
       const controls=row()
-      if (!low) controls.append(action('low','对齐已知最低',()=>change({low:true},high?'later':'high')))
-      if (!high) controls.append(action('high','对齐已知最高',()=>change({high:true},low?'later':'low')))
+      if (!low) controls.append(action('low','对齐已知最低',()=>change({low:true,hit:null},high?'later':'high')))
+      if (!high) controls.append(action('high','对齐已知最高',()=>change({high:true,hit:null},low?'later':'low')))
       items.push(controls)
-      return {items,result:low?'已夹住最低，再找最高。':high?'已夹住最高，再找最低。':'先找出上午最低和最高的两笔。'}
+      return {items,judgment,result:low?'已夹住最低，再找最高。':high?'已夹住最高，再找最低。':'先找出上午最低和最高的两笔。'}
     }
     const buttons=row()
     if (extra<3) buttons.append(action('later','再来一笔',()=>change({extra:extra+1},extra===2?'scope':'later'),true))
@@ -181,7 +186,7 @@ function rangeBox(state,save) {
     const last=points.at(-1)
     const name=afternoon?'下午':extra?'全天':'上午'
     const result='到 '+last.time+' 为止，'+name+'最低 '+price(range.low)+'，最高 '+price(range.high)+'，相差 '+price(range.width)+'。'
-    return {items,result}
+    return {items,judgment,result}
   },s=>s.low && s.high)
 }
 

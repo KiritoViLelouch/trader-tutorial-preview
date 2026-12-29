@@ -78,9 +78,9 @@ export function queueDay(queue) {
 }
 
 export const recent=[
-  {label:'一',open:50,high:52,low:49,close:51,volume:400},
-  {label:'二',open:51,high:52,low:49,close:50,volume:400},
-  {label:'三',open:50,high:51,low:48,close:49,volume:100}
+  {label:'周一',open:50,high:52,low:49,close:51,volume:400},
+  {label:'周二',open:51,high:52,low:49,close:50,volume:400},
+  {label:'周三',open:50,high:51,low:48,close:49,volume:100}
 ]
 export const amounts=[300,800,900,1200]
 export const current=volume=>({label:'今天',open:49,high:51,low:48,close:50,volume})

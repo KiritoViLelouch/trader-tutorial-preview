@@ -1,7 +1,8 @@
 import {amount,choice} from './tasks.js'
 import {rotate} from './chart-data.js'
 
-export const chartNotice='模拟数据 · 走势是编的 · 仅作教学 · 人民币 · 规则核实于 2026-12-28 · 试算'
+export const chartNotice='模拟数据 · 走势是编的 · 人民币 · 规则核实于 2026-12-28 · 试算'
+export const chartNotice29='模拟数据 · 走势和公司是编的 · 人民币 · 规则核实于 2026-12-29 · 试算'
 
 /** 选项只轮换显示次序。回应按选项内容查找。
  * @param {number} part @param {string} prompt @param {string[]} options
