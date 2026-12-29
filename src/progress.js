@@ -1,3 +1,4 @@
+import {overnightPassed} from './overnight-math.js'
 import {delistingPassed} from './delisting-math.js'
 import {optionsPassed} from './options-math.js'
 import {graduationPassed} from './graduation-math.js'
@@ -134,6 +135,7 @@ export function stageReview(db,id) {
   if (id==='A34') return {label:chapter.task,passed:graduationPassed(routes,db.graduation?.A)}
   if (id==='U10') return {label:chapter.task,passed:optionsPassed(routes)}
   if (id==='U11') return {label:chapter.task,passed:delistingPassed(routes)}
+  if (id==='U12') return {label:chapter.task,passed:overnightPassed(routes,db.graduation?.U)}
   if (id==='U9') return {label:chapter.task,passed:leveragePassed(routes)}
   if (id==='A22') return {label:chapter.task,passed:rotationPassed(routes)}
   if (id==='U8') return {label:chapter.task,passed:distributionsPassed(routes)}

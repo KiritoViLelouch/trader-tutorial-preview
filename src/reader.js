@@ -1,3 +1,4 @@
+import {nightCourse,needsU,newNight} from './overnight-art.js'
 import {delistingLab} from './delisting-art.js'
 import {arrivalQuestion} from './options.js'
 import {optionsLab,showValueParts} from './options-art.js'
@@ -234,6 +235,7 @@ function activity(lesson, record, part, id, example=false) {
     if (part===2) return delistingLab[2](record.art ??= {},save,!!db.study?.['A29/1']?.done)
     return delistingLab[part](record.art ??= {},save)
   }
+  if (spec === 'overnight') return nightCourse(part,record.art ??= {},save,db,example)
   if (spec === 'leverage') return leverageLab[part](record.art ??= {},save)
   if (spec === 'distributions') return distributionsLab[part](record.art ??= {},save)
   if (spec === 'exits') return exitsLab[part](record.art ??= {},save)
@@ -270,7 +272,7 @@ function readSection(chapter, part) {
   // 只有本人完成的资料才用于正式回放。示范有自己的作答、进度和图，不生成前一节的记录。
   const diary = id==='A24' && part>=4 && !diariesReady(db.study?.['A24/3']?.art?.diaries)
   const queue = id==='A28' && part===4 && !fourReceipts(db.study?.['A28/2']?.art)
-  const finalExample=id==='A34'&&needsA(db,part)
+  const finalExample=id==='A34'&&needsA(db,part)||id==='U12'&&needsU(db,part)
   const example = diary || queue || finalExample
   if(finalExample&&!own.example) return sampleStart(id,part,()=>{
     own.example={}
@@ -504,7 +506,7 @@ function readSection(chapter, part) {
     footer.append(ending ? link(ending,'章末小情景　串起来试试 →','button-primary') :
       link('exam/' + book.key,'做小考 →','button-primary'))
   }
-  if(id==='A34'&&!example) tail.append(replayAccount(db,id,newRun,path=>{
+  if((id==='A34'||id==='U12')&&!example) tail.append(replayAccount(db,id,id==='U12'?newNight:newRun,path=>{
     save()
     if(location.hash==='#'+path) render()
     else location.hash=path

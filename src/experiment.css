@@ -9214,3 +9214,38 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 .delist-identity { border-inline-start: 2px dotted var(--guide); padding-inline-start: 3px; }
 .delist-stop { border-inline-start: 2px solid var(--focus); padding-inline-start: 3px; }
 .delist-guess .delist-facts { padding-block: 0; border: 0; }
+
+.overnight-panel { gap: 3px; }
+.overnight-title { padding-inline: 3px; }
+.overnight-facts { padding-block: 2px; gap: 2px 4px; }
+.overnight-cell[data-tone=gain] > strong { color: var(--gain); }
+.overnight-cell[data-tone=loss] > strong { color: var(--loss); }
+.overnight-signed-fields .grad-cell[data-tone=gain] > strong { color: var(--gain); }
+.overnight-signed-fields .grad-cell[data-tone=loss] > strong { color: var(--loss); }
+.overnight-session-rail {
+  display: grid;
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.overnight-session-rail > li {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-inline-size: 0;
+  border: 1px dashed var(--guide);
+  padding: 2px 4px;
+  color: var(--muted);
+}
+.overnight-session-rail > li[data-active] { border-style: solid; background: var(--control); color: var(--ink); font-weight: 700; }
+.overnight-session-rail > li > span { overflow-wrap: anywhere; }
+.overnight-settlement-lanes { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 4px; }
+.overnight-settlement-lanes > :first-child { border-inline-start: 2px solid var(--ink); }
+.overnight-settlement-lanes > :last-child { border-inline-start: 2px dashed var(--guide); }
+.overnight-marker { border-inline-start: 2px solid var(--focus); padding: 2px 4px; background: var(--surface); }
+.overnight-fraction-lots { display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 3px; }
+.overnight-quarter { box-sizing: border-box; block-size: 9px; border: 1px solid var(--ink); }
+.overnight-quarter > span { display: block; block-size: 100%; background: var(--ink); }
+.overnight-guess .overnight-facts { padding-block: 0; border: 0; }

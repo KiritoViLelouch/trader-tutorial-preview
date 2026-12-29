@@ -20,6 +20,7 @@ export function closingStart() {
 }
 
 const modes=['继续模拟','先放零元','只做分散投资','自己填金额']
+const dollarModes=['继续模拟','先填零元','只做分散投资','自己定金额']
 const purposeChoices=[
   '我会留这笔钱付下个月的生活费。',
   '这笔钱要留作应急。',
@@ -41,10 +42,10 @@ const validAmount=value=>{
 }
 const format=(amount,currency)=>money(amount/100,amount%100?2:0)+' '+currency
 
-/** @param {Closing} draft @returns {import('./docket.js').Closing} */
-function closingDecision(draft) {
+/** @param {Closing} draft @param {'元'|'美元'} currency @returns {import('./docket.js').Closing} */
+function closingDecision(draft,currency) {
   return {usage:(draft.needed?'近期要用 · ':'近期不用 · ')+draft.purpose,free:cents(draft.available)/100,loss:cents(draft.loss)/100,
-    choice:modes[draft.mode],budget:(cents(draft.amount)+cents(draft.fee))/100,impact:draft.impact,stop:draft.stop,date:draft.date}
+    choice:(currency==='美元'?dollarModes:modes)[draft.mode],budget:(cents(draft.amount)+cents(draft.fee))/100,impact:draft.impact,stop:draft.stop,date:draft.date}
 }
 
 /** @param {readonly Line[]} lines @param {import('./docket.js').Closing} closing @param {'元'|'美元'} currency */
@@ -91,12 +92,47 @@ async function copyDecision(text,status,panel) {
  * @returns {import('./experiment.js').Drawing} */
 function signedDecision(record,options) {
   const fields=closingLines(purposes.map((label,i)=>({label,value:record.sheet.lines[i]})),record.closing,options.currency)
-  const sheet=graduationSheet({title:'我的九句话和下一步',signed:true,fields})
-  sheet.classList.add('closing-sheet')
+  const usd=options.currency==='美元'
+  const sheet=el('div','closing-sheet')
+  const draw=plan=>{
+    const title=usd?(plan?'当时签下的九句话':'我定的下一步'):'我的九句话和下一步'
+    const rows=usd?(plan?fields.slice(0,purposes.length):fields.slice(purposes.length)):fields
+    sheet.replaceChildren(graduationSheet({title,signed:true,fields:rows}))
+  }
+  draw(false)
   const live=el('p','closing-status')
   live.setAttribute('role','status')
   const fallback=el('div')
-  const items=[sheet,action('closing-copy','复制文字',()=>copyDecision(record.text,live,fallback)),live,fallback]
+  // 手机没有剪贴板权限时，原处换成已全选的同一份文字，避免在长表后再堆一份副本。
+  const copy=action('closing-copy',options.currency==='美元'?'复制为文字':'复制文字',async()=>{
+    await copyDecision(record.text,live,fallback)
+    if(options.currency==='美元'&&fallback.querySelector('textarea')) {
+      sheet.hidden=true
+      const restore=action('closing-original','回看签好的决定',()=>{
+        fallback.replaceChildren()
+        sheet.hidden=false
+        live.textContent=''
+        copy.focus({preventScroll:true})
+        keepInView(copy)
+      })
+      fallback.append(restore)
+    }
+  })
+  const items=/** @type {HTMLElement[]} */ ([sheet])
+  if(usd) {
+    let plan=false
+    const turn=action('closing-page','核对签过的九句话',()=>{
+      plan=!plan
+      draw(plan)
+      turn.textContent=plan?'回看我定的下一步':'核对签过的九句话'
+      sheet.hidden=false
+      fallback.replaceChildren()
+      live.textContent=''
+      keepInView(sheet)
+    })
+    items.push(turn)
+  }
+  items.push(copy,live,fallback)
   const link=options.after?.()
   if (link) items.push(link)
   return {items,result:'这次自查已保存。下次按自己写的日期复查。'}
@@ -171,7 +207,7 @@ export function closingDraw(state,save,sample,change,options) {
       edit({mode,step:'consequence',amount:'0',fee:'0',problem:'',error:''},'closing-impact')
     })
     const limit=current.needed?0:Math.min(cents(current.available),cents(current.loss))
-    return {items:[row(...modes.map((label,mode)=>select(mode,label))),
+    return {items:[row(...(currency==='美元'?dollarModes:modes).map((label,mode)=>select(mode,label))),
       action('closing-back','回闲钱和承受额',()=>advance('limits','closing-available'))],
     result:current.needed?'有近期用途，本次按 0 '+currency+' 考虑。':'按两项较小的金额，这次最多拟用 '+format(limit,currency)+'。'}
   }
@@ -226,10 +262,10 @@ export function closingDraw(state,save,sample,change,options) {
     }),action('closing-back','回影响和停手条件',()=>advance('consequence','closing-impact'))],
     result:'写明哪一天再检查自己的决定。',judgment}
   }
-  if (current.step==='ready') return {items:[action('closing-show','看整张',()=>advance('whole','closing-seal'),true),
+  if (current.step==='ready') return {items:[action('closing-show',currency==='美元'?'读我的决定':'看整张',()=>advance('whole','closing-seal'),true),
     action('closing-back','回复查日期',()=>advance('date','closing-date'))],result:'复查日和停手条件已写下，可展开九句话。'}
 
-  const closing=closingDecision(current)
+  const closing=closingDecision(current,currency)
   const final=closingLines(options.lines,closing,currency)
   const sheet=graduationSheet({title:options.isExample?'模拟自查 · 整张决定':'我的九句话和下一步',signed:current.sealed,fields:final})
   sheet.classList.add('closing-sheet')

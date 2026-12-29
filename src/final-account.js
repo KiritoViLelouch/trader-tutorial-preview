@@ -20,7 +20,7 @@ export function previousSheet(db,current) {
 export function sampleStart(id,part,view) {
   const gate=el('article','lesson measure')
   const before=Math.min(part-1,4)
-  const from=part===6?'先对平十天的收盘账':'回第 '+before+' 节，接着写自己的记录'
+  const from=id==='U12'?'回第 '+(part-1)+' 节，接着核对自己的回单':part===6?'先对平十天的收盘账':'回第 '+before+' 节，接着写自己的记录'
   const demo=button('用准备好的十天记录往下看',view,'button-primary')
   demo.dataset.example='start'
   gate.append(el('h2','section-title','用谁的记录往下看？'),
@@ -40,8 +40,10 @@ export function replayAccount(db,id,start,refresh) {
   const versions=book.runs.flatMap(run=>run.versions.map(({sheet})=>({round:run.number,sheet}))).reverse()
   if(versions.length) {
     const page=el('div','note')
-    const show=({sheet})=>page.replaceChildren(el('p','','签单理由 · '+sheet.reason),
-      ...sheet.lines.map((text,i)=>el('p','',purposes[i]+' · '+text)))
+    const show=({sheet})=>page.replaceChildren(
+      el('p','','签署时间 · '+new Date(sheet.signedAt).toLocaleString('zh-CN')),
+      el('p','','签单理由 · '+sheet.reason),
+      ...sheet.lines.flatMap((text,i)=>text?[el('p','',purposes[i]+' · '+text)]:[]))
     info.append(selectOne('查签过的计划',versions,versions[0],show,
       v=>'第 '+v.round+' 遍 · 第 '+v.sheet.version+' 版'),page)
     show(versions[0])
@@ -78,4 +80,20 @@ export function appendCertificates(intro,db) {
     show(list[0])
     intro.append(details)
   }
+}
+
+/** 本人完成自查并交过小考以后，留一张能折起的末页。示范、旧遍和没签的草稿都不会自动代入。
+ * @param {import('./docket.js').Certificate} record */
+export function lastDecision(record) {
+  const end=el('details','prose')
+  end.dataset.lastDecision='U'
+  end.append(el('summary','','读我的决定 · '+record.closing.date+' 复查'))
+  for(const line of record.text.split('\n')) end.append(el('p','',line))
+  const tail=el('p')
+  tail.append('把这张单留在你下次能找到的地方。到了你写的那天，先看这笔钱什么时候要用。第一次拿着股票等财报，睡前翻回 ',
+    link('learn/U6/5','美股第 6 章第 5 节','text-link'),'。公司说要拆股，再看 ',
+    link('learn/U8/3','美股第 8 章第 3 节','text-link'),'。要是动了原来留给生活的钱，就先停下来，回 ',
+    link('learn/F17/6','共同基础第 17 章第 6 节','text-link'),' 重算。下次只想留现金，也可以把理由和日期写在这里。')
+  end.append(tail)
+  return end
 }

@@ -1,3 +1,4 @@
+import {overnightStory} from './overnight-story.js'
 import {delistingStory} from './delisting-story.js'
 import {optionsStory} from './options-story.js'
 import {graduationStory} from './graduation-story.js'
@@ -284,6 +285,7 @@ export const endings = {
   U9:leverageStory,
   U10:optionsStory,
   U11:delistingStory,
+  U12:overnightStory,
   U8:distributionsStory,
   U3:{title:'带多少股过夜？',variants:['第一晚','换一家公司'],steps:3,frame:night}
 }

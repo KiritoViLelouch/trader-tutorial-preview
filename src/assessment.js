@@ -1,3 +1,4 @@
+import {lastDecision} from './final-account.js'
 import {isUsTrial,chapterNote} from './us-trial.js'
 import {trialNote,isTrial,isObservation} from './entry-math.js'
 import {revisit} from './revisit.js'
@@ -269,7 +270,7 @@ export function independent(task, record, section = record) {
 /** @type {Record<string,string[]>} */
 const onward = {
   F1:['F2'], F2:['F3'], F3:['F4'], F4:['F5'], F5:['F6'], F6:['F7'], F7:['F8'], F8:['F9','compare'], F9:['F10','compare'], F10:['F11','compare'], 'F11/2':['F12','compare'], F12:['F13','compare'], F13:['F14','compare'], F14:['F15','compare'], F15:['F16','compare'], F16:['F17','compare'],
-  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['A17','compare'], A17:['A18','compare'], A18:['A19','compare'], A19:['A20','compare'], A20:['A21','compare'], A21:['A22','compare'], A22:['A23','compare'], A23:['A24','compare'], A24:['A25','compare'], A25:['A26','compare'], A26:['A27','compare'], A27:['A28','compare'], A28:['A29','compare'], A29:['A30','compare'], A30:['A31','compare'], A31:['A32','compare'], A32:['A33','compare'], A33:['A34','compare'], A34:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['U8','compare'], U8:['U9','compare'], U9:['U10','compare'], U10:['U11','compare'], U11:['compare']
+  compare:['A1','U1'], A1:['A2','compare'], A2:['A3','compare'], A3:['A4','compare'], A4:['A5','compare'], A5:['A6','compare'], A6:['A7','compare'], A7:['A8','compare'], A8:['compare'], A9:['A10','compare'], A10:['A11','compare'], A11:['A12','compare'], A12:['A13','compare'], A13:['A14','compare'], A14:['A15','compare'], A15:['A16','compare'], A16:['A17','compare'], A17:['A18','compare'], A18:['A19','compare'], A19:['A20','compare'], A20:['A21','compare'], A21:['A22','compare'], A22:['A23','compare'], A23:['A24','compare'], A24:['A25','compare'], A25:['A26','compare'], A26:['A27','compare'], A27:['A28','compare'], A28:['A29','compare'], A29:['A30','compare'], A30:['A31','compare'], A31:['A32','compare'], A32:['A33','compare'], A33:['A34','compare'], A34:['compare'], U1:['U2','compare'], U2:['U3','compare'], U3:['U4','compare'], U4:['U5','compare'], U5:['U6','compare'], U6:['U7','compare'], U7:['U8','compare'], U8:['U9','compare'], U9:['U10','compare'], U10:['U11','compare'], U11:['U12','compare'], U12:['compare']
 }
 
 /** 共同基础到此可以结束。也可以回看分散方案，或只比较两边的规则。 */
@@ -477,8 +478,14 @@ export function exam(chapter,book) {
       const outcome = el('p','feedback')
       outcome.setAttribute('role','status')
       const checks = attempt.selfCheck ??= points.map(()=>false)
+      const finalRecord=id==='U12'?db.graduation?.U?.runs?.at(-1)?.certificate:null
+      const closing=el('section')
       function report() {
         const left = points.filter((_,i)=>!checks[i]).length
+        if(finalRecord) {
+          closing.replaceChildren()
+          if(!left) closing.append(lastDecision(finalRecord))
+        }
         outcome.textContent = left ? '还有 '+left+' 项，请对照自己的回答。' :
           fails ? '已经自查，接着重做错题。' : stageReview(db,id)?.passed ?
             '本章过关。客观题全对，已自查，也核对过章末情景。' : '已自查，去核对章末情景。'
@@ -499,6 +506,8 @@ export function exam(chapter,book) {
       })
       report()
       page.append(el('h3','','我已逐项核对'),group,outcome)
+      if(finalRecord) page.append(closing)
+      else if(id==='U12') page.append(link('learn/U12/6','回第 6 节，核账后写下次复查日','text-link'))
     }
     page.append(button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(book.key))
   }

@@ -805,8 +805,29 @@ const delistingSources={
   6:[delistingRefs.scam,delistingRefs.warn,delistingRefs.sample]
 }
 
+const overnightRefs={
+  fraction:{label:'美国证监会 · 碎股交易说明',url:'https://www.investor.gov/introduction-investing/general-resources/news-alerts/alerts-bulletins/investor-bulletins/fractional'},
+  outside:{label:'FINRA · 常规交易时段以外的买卖',url:'https://www.finra.org/investors/insights/extended-hours-trading'},
+  day:{label:'美国证监会 · 当日有效的订单',url:'https://www.investor.gov/introduction-investing/investing-basics/glossary/day-order'},
+  sec:{label:'美国证监会 · 交收终规 15c6-1(a)',url:'https://www.sec.gov/files/rules/final/2023/34-96930.pdf'},
+  start:{label:'美国证监会 · 下一营业日交收执行日期',url:'https://www.sec.gov/newsroom/press-releases/2023-29'},
+  finra:{label:'FINRA · 11320(b)、(e)',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/11320'},
+  funds:{label:'FINRA · 现金账户和频繁交易',url:'https://www.finra.org/investors/insights/frequent-intraday-trading'},
+  trigger:{label:'FINRA · 5350(a) 止损委托',url:'https://www.finra.org/rules-guidance/rulebooks/finra-rules/5350'},
+  halt:{label:'FINRA · 交易暂停与波动说明',url:'https://www.finra.org/investors/insights/guardrails-market-volatility'}
+}
+const overnightSources={
+  1:[overnightRefs.fraction],
+  2:[overnightRefs.outside,overnightRefs.day],
+  3:[overnightRefs.sec,overnightRefs.start,overnightRefs.finra,overnightRefs.funds],
+  4:[nightsRefs.after,overnightRefs.outside],
+  5:[overnightRefs.trigger,overnightRefs.day,overnightRefs.halt],
+  6:[overnightRefs.funds,overnightRefs.start]
+}
+
 /** 给课文和资料检查共用，避免另抄一份网址。 */
 export function sourceList(id,part) {
+  if (id === 'U12') return overnightSources[part] ?? []
   if (id === 'U11') return delistingSources[part] ?? []
   if (id === 'U10') return optionsSources[part] ?? []
   if (id==='A34') return graduationSources[part]??[]
@@ -1036,7 +1057,7 @@ export function references(id,part = 1) {
   const items = sourceList(id,part)
   if (!items.length) return null
   const notes = el('details','sources')
-  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','A34','U9','U10','U11'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
+  const day = ['A25','A26','A27','A28','A29','A30','A31','A32','A33','A34','U9','U10','U11','U12'].includes(id) ? '29' : ['F1','F9','F10','F11','F12','F13','F14','F15','F16','F17'].includes(id) || isTrial(id) || isUsTrial(id) ? '28' : items.some(item => item === luld) ? '27 至 28' : '27'
   const checked = '2026 年 12 月 ' + day + ' 日'
   notes.append(el('summary','','资料来源 · ' + checked + '核实'))
   const links = isTrial(id) || isUsTrial(id) ? el('div','entry-sources') : null
@@ -1144,6 +1165,15 @@ export function references(id,part = 1) {
     if (part===1||part===2) notes.append(el('p','note','美国证监会（SEC）新股投教材料第 2、5、6 页。分配方式和可售限制要看招股书。例中的分股数量、90 天约定与买入费用都为假设，旧股还可能受到其他限制。'))
     if (part===3||part===4) notes.append(el('p','note','美国普通经营公司的主要普通股，纽交所只看主板。纳斯达克 5450(a)(1)、5550(a)(2)、5810(c)(3)(A)(i) 至 (iv)、(H) 和 5815。纽交所手册 802.01C、802.01D 和 804.00。批准令的日期只表示批准时间。'),
       el('p','note','一年内的并股记录和两年累计倍数，参见 2025 年 1 月的两份批准令、随附条文及纽交所 1 月 30 日指引。纳斯达克第二段整改期结束后提出申诉，也不保证能继续交易。'))
+  }
+  if (id==='U12') {
+    if (part===1) notes.append(el('p','note','模拟账户每次成交收 1 美元。按金额买只在常规开盘成交，向下取到百分之一股。未计利息、税和分红。'))
+    if (part===3) notes.append(el('p','note','交收终规 2023 年 5 月 5 日生效，下一营业日周期自 2024 年 5 月 28 日起执行。FINRA 第 11320 条同日起适用。这里两周各有五个交收营业日，周末不交收，模拟券商在下一营业日盘前才开放净卖款。'))
+    if (part===4) notes.append(el('p','note','先看预期，再分开读这次赚了多少、公司估计下一季能赚多少。财报和两种价格反应都是模拟条件。研究的样本和限制见美股第 6 章。'))
+    if (part===5) notes.append(el('p','note','5350(a) 自 2013 年 3 月 4 日生效。触发后另查对手价。只用可交易时段的成交，暂停时不补单，跳过的价也不算成交。'))
+    if (part===6) notes.append(el('p','note','十次决定只能用来对照当时写下的条件。模拟数据不能给出真钱盈利的概率。现金、宽基、示范与个人账户分别核算。'))
+    if (part===1||part===2||part===3||part===4||part===5||part===6) notes.append(el('p','note','每一晚对应一个美国交易日。假定睡前还没到这天盘前报单截止，醒来时盘后也已结束。翻到下一天表示跳过时间，不按设备所在时区换算。时段、委托种类、有效期和费用都按这家模拟券商的设定。'))
+    if (part===2||part===5) notes.append(el('p','note','盘前 08:00、盘后 17:00 各只查一次报价。常规盘观察 09:30、14:00 和 15:59 的成交，最后一笔当作正式收盘。日线不计盘外报价。'))
   }
   if (links) notes.append(links)
   for (const {label,url} of items) {

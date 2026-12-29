@@ -1,3 +1,4 @@
+import {overnightReplies} from './overnight-response.js'
 import {delistingReplies} from './delisting-response.js'
 import {optionsReplies} from './options-response.js'
 import {graduationReplies} from './graduation-response.js'
@@ -92,6 +93,7 @@ export const responses = {
   U9:leverageReplies,
   U10:optionsReplies,
   U11:delistingReplies,
+  U12:overnightReplies,
   U8:distributionsReplies,
   U3:usReplies,
   A1:entryReplies,

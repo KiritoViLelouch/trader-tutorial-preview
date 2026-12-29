@@ -154,12 +154,10 @@ function crossing() {
 function opening(progress) {
   const lead = el('div','atlas-intro')
   if (progress) {
-    const ready = catalog.filter(c => available(c.id))
-    const full = ready.filter(c => c.count === partsOf(c.id).length)
-    lead.append(el('h1','','建设进度'),el('p','lead',
-      '共 ' + catalog.length + ' 章。已完成 ' + full.length + ' 章，部分开放 ' + (ready.length - full.length) +
-      ' 章，准备中 ' + (catalog.length - ready.length) + ' 章。分岔口' +
-      (available('compare') ? '已开放。' : '准备中。')))
+    const full=catalog.filter(c=>c.count>0&&c.count===partsOf(c.id).length)
+    const summary=full.length===catalog.length?'全部 '+full.length+' 章、'+openSections+' 节都已开放。':
+      '已完成 '+full.length+' 章，共 '+catalog.length+' 章。'
+    lead.append(el('h1','','建设进度'),el('p','lead',summary+'分岔口另列。每章下方显示你自己的学习进度。'))
   } else {
     const headline = el('h1')
     headline.append('先走一段共同的路，',el('br'),'再分成两条')
@@ -178,6 +176,6 @@ export function mapPage(progress = false) {
   const branches = el('div','branches')
   branches.append(market('A','A 股',chaptersIn('A').length + ' 章，人民币'),market('U','美股',chaptersIn('U').length + ' 章，美元',!progress))
   root.append(opening(progress),foundation(),crossing(),branches,
-    el('p','atlas-caption note','点章名可以展开目录。标为可以学的章已经开放，可以跳着学。只买指数基金、不做交易，也是一种选择。'))
+    el('p','atlas-caption note','点章名可以展开目录。每一章都可以直接打开。只买指数基金、不做交易，也是一种选择。'))
   return root
 }
