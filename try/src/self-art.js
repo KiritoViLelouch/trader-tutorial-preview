@@ -1,6 +1,5 @@
-import {plate,verdict} from './alert.js'
 import {el} from './dom.js'
-import {action,experiment,row,switches,adjusters} from './experiment.js'
+import {action,experiment,row,switches} from './experiment.js'
 import {money} from './numbers.js'
 import {revisit} from './revisit.js'
 import {checkGap} from './methods.js'
@@ -30,7 +29,7 @@ export function checkField(label,name,value,update,numeric=false) {
   return group
 }
 
-function submitStep(label,check,canJudge=()=>false) {
+function submitStep(label,check) {
   const form = el('form','check-step')
   const message = el('p','feedback')
   message.setAttribute('role','alert')
@@ -39,12 +38,7 @@ function submitStep(label,check,canJudge=()=>false) {
   form.onsubmit = event=>{
     event.preventDefault()
     message.textContent = check()
-    if (message.isConnected && message.textContent && canJudge()) verdict(message,false)
   }
-  form.addEventListener('input',()=>{
-    message.textContent=''
-    plate(message,null)
-  })
   form.append(message,submit)
   return form
 }
@@ -88,8 +82,7 @@ export function checkNext(state,save,diary) {
         const issue = countIssue(s,expected)
         if (!issue) change({step:1},'资金用途0')
         return issue
-      },()=>readCount(s.count)!=null && readCount(s.followed)!=null && (
-        readCount(s.count)!==expected.count || readCount(s.followed)!==expected.followed))
+      })
       const counts = el('div','audit-counts')
       counts.append(field('count','模拟决定几次',true),field('followed','照做几次',true))
       form.prepend(counts,field('why','破例原因（可填待查或无）'),
@@ -105,11 +98,6 @@ export function checkNext(state,save,diary) {
     /** @type {HTMLFormElement} */
     let budgetForm
     if (s.step===1) {
-      if (!s.funds && s.shares==null) {
-        const tally=note('记录次数对上了。')
-        plate(tally,true)
-        items.push(tally)
-      }
       items.push(note(percent+' 模拟现金 30 元。每股 10 元，买一次付 1 元。不借钱，按股票归零、无额外卖出费试算。'),
         switches('资金用途',['近期要用','另有闲钱'],s.funds,funds=>change({funds})),
         backTo('F1',2,'回看预留款'))
@@ -131,7 +119,7 @@ export function checkNext(state,save,diary) {
       budgetForm.oninput = ()=>{
         budgetForm.querySelector('.feedback').textContent = '新金额待核对，下方仍是上次试算。'
       }
-      items.push(adjusters('选择股数',...controls),budgetForm,backTo('F7',5,'回看现金和损失上限'))
+      items.push(row(...controls),budgetForm,backTo('F7',5,'回看现金和损失上限'))
       if (s.shares==null) return {items,result:summary+'先选股数，或填含费金额再核对。'}
     }
     const reserved = s.funds==='近期要用' ? 30 : 0

@@ -1,4 +1,3 @@
-import {verdict} from './alert.js'
 import {ask} from './dialog.js'
 import {button,el} from './dom.js'
 import {money} from './numbers.js'
@@ -100,8 +99,8 @@ export function diaryArt(state,save) {
     fill.hidden = !state.filling
     tabs.sync(state.filling ? 1 : 0)
   }
-  function redraw(fresh=false) {
-    render(fresh)
+  function redraw() {
+    render()
     persist()
     heading.focus({preventScroll:true})
   }
@@ -114,10 +113,9 @@ export function diaryArt(state,save) {
     submit.type = 'submit'
     form.onsubmit = event=>{
       event.preventDefault()
-      const committing = !book.selected && book.acted && face===2
       const issue = complete()
       if (issue) error.textContent = issue
-      else redraw(!!committing)
+      else redraw()
     }
     form.append(submit)
     body.append(form)
@@ -180,7 +178,7 @@ export function diaryArt(state,save) {
   }
 
   /** @param {Entry} entry */
-  function readEntry(entry,fresh=false) {
+  function readEntry(entry) {
     const d = entry.fields
     if (adding) {
       body.append(note('原文保留。补记自动注明时间，不改当时的决定。'))
@@ -197,11 +195,9 @@ export function diaryArt(state,save) {
     if (face===1) body.append(note(actual(d)))
     if (face===2) {
       const {followed} = diaryResult(d)
-      const ok=(d.judgment==='是')===followed
-      const check=note(ok?'和原计划核对一致。':'再对照核实条件和股数上限。')
-      check.classList.add('answer-mark')
-      verdict(check,ok,fresh)
-      body.append(note('你记的是「'+d.judgment+'」。'),check,note(actual(d)),finalDay(d),note('下次查'+d.next+'。'))
+      body.append(note(actual(d)),finalDay(d),
+        note('你记的是「'+d.judgment+'」。'+((d.judgment==='是')===followed?'和原计划核对一致。':'再对照核实条件和股数上限。')+
+          '下次查'+d.next+'。'))
     }
     body.append(note(time([entry.planned,entry.acted,entry.finished][face])))
     if (entry.notes.length) {
@@ -212,7 +208,7 @@ export function diaryArt(state,save) {
     body.append(row(action('append','补记一行',()=>{adding=true;redraw()}),
       action('new','另记一次',()=>{book.selected=0;book.addition='';face=currentStep();redraw()},true)))
   }
-  function render(fresh=false) {
+  function render() {
     error.textContent = ''
     body.replaceChildren()
     footer.replaceChildren()
@@ -224,7 +220,7 @@ export function diaryArt(state,save) {
       const pages = [0,1,2].slice(0,entry ? 3 : step+1)
       body.append(switches('翻看日记',pages,face,n=>{face=n;redraw()},n=>faces[n]))
     }
-    if (entry) readEntry(entry,fresh)
+    if (entry) readEntry(entry)
     else if (face<step) body.append(note(face===0?before(book.draft):actual(book.draft)),
       button('接着写',()=>{face=step;redraw()}))
     else [first,second,third][step]()

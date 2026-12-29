@@ -59,7 +59,7 @@ export const linesStory = {
     const calculation = nextClose+' − '+nextOpen+' − 2 ＝ '+sign(hypothetical)
     const outcome = qualifies ? '按条件交易，'+calculation+'。'
       : '条件不成立，不交易，费用 '+paid+' 元。若交易才是 '+calculation+'。'
-    log.push(moves[path[3]]+'，明天开盘 '+nextOpen+' 元，收 '+nextClose+' 元。'+outcome)
+    log.push(moves[path[3]]+'，明开 '+nextOpen+' 元，收 '+nextClose+' 元。'+outcome)
     const movement = day.kind+'，日'+(day.change>0?'涨':'跌')+' '+Math.abs(day.change)+' 元'
     const amountChange = volumeChange>0 ? '多 20 股' : '少 20 股'
     const scene = {story:history+'今开 '+open+' 元。成交量昨天 '+yesterday+' 股，今天 '+volume+' 股。',

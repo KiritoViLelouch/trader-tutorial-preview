@@ -1,5 +1,5 @@
 import {whole} from './numbers.js'
-import {judged,experiment,action,row,switches} from './experiment.js'
+import {experiment,action,row,switches} from './experiment.js'
 import {saleCalendar,holdingRows,orderEnvelope,fundCard} from './resale-visuals.js'
 import {days,calendarTicket,sharesNow,stockChange,orderStatus,types,verdicts,sameDay} from './resale-math.js'
 import {resaleGaps} from './resale.js'
@@ -88,7 +88,7 @@ function readType(state,save) {
   return experiment(state,save,cardStart(),resaleGaps[4],({index,cards},change)=>{
     const card = cards[index]
     const {open,details,quantity,stamp} = card
-    const changeCard = (patch,answer=false)=>(answer?change.answer:change)({cards:cards.map((c,i)=>i===index?{...c,...patch}:c)})
+    const changeCard = patch=>change({cards:cards.map((c,i)=>i===index?{...c,...patch}:c)})
     const heading = open ? types[index] : index?'ETF':'股票'
     const cross = index===3
     const unit = index?'份':'股'
@@ -102,22 +102,21 @@ function readType(state,save) {
       items.push(action('read','揭开完整类别',()=>changeCard({open:true}),true))
       return {items,result:'先看完整类别，不能只凭这几个字盖章。'}
     }
-    items.push(switches('盖章',verdicts,stamp,label=>changeCard({stamp:label},true)))
+    items.push(switches('盖章',verdicts,stamp,label=>changeCard({stamp:label})))
     if (cross && !details) items.push(action('look-up','再查跟踪对象',()=>changeCard({details:true,stamp:''})))
     if (index && correct && available!=null) {
       items.push(action('zero',quantity?'换成买到 0 份':'换回 100 份',()=>changeCard({quantity:quantity?0:100})))
     }
     if (!stamp) return {items,result:'按这张说明，今天买的能不能今天再卖？选一枚章。'}
-    const judgment=judged(correct,'这枚章符合说明。','这枚章和说明不符。','盖章'+verdicts.indexOf(stamp))
     if (!correct) {
       const reason = available==null?'跨境两个字还不够，要先看跟踪的对象。':
         index?'这张基金说明符合题中的当日回转条件。':'普通 A 股今天新买的要等。'
-      return {items,judgment,result:reason+'再选一次。'}
+      return {items,result:reason+'再选一次。'}
     }
-    if (!quantity) return {items,judgment,result:'今天买到 0 份，没有新的份额可卖。'}
+    if (!quantity) return {items,result:'今天买到 0 份，没有新的份额可卖。'}
     const info = available==null?'还缺标的能否当日回转的信息':available?'可在当天再报卖':'今天不能卖'
     const formula = available==null?'先查基金跟踪的对象，也叫标的。':'这批今天可报卖 '+available+' '+unit+'。'
-    return {items,judgment,formula,result:'今天新买的'+heading+'，按这份说明'+info+'。'}
+    return {items,formula,result:'今天新买的'+heading+'，按这份说明'+info+'。'}
   },s=>{
     const current = s.cards[s.index]
     return current.stamp===sameDay(s.index,current.details,current.quantity).verdict

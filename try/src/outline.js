@@ -1,6 +1,6 @@
 import {isUsTrial,chapterNote} from './us-trial.js'
 import {el, link} from './dom.js'
-import {trialNote,isTrial,isObservation} from './entry-math.js'
+import {trial,isTrial,isObservation} from './entry-math.js'
 import {recordedDecision} from './decision.js'
 import {db} from './store.js'
 import {catalog, openChapters, openSections, numberFor, volumes, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
@@ -39,10 +39,10 @@ export function chapterPage(chapter) {
   page.append(el('p','eyebrow',blockName(id) + ' · ' + numberFor(id) + '　' + level + ' · ' + count + ' 节'),
     el('h1','',title),el('p','lead',goal + '。'))
   if (isUsTrial(id)) page.append(el('p','note',chapterNote(id)+'。机构、人物、号码和报价均为虚构。不接真实账户，不构成开户、投资或税务建议。客观题全对、开放题逐项自查、章末情景核对通过，才算过关。'))
-  else if (id==='A1') page.append(el('p','note',trialNote(id)+'。境内普通个人通过境内证券公司，用本人普通账户首次申请。不涉及特殊身份、机构、信用交易或旧权限衔接。'))
-  else if (id==='A8') page.append(el('p','note',trialNote(id)+'。沪市主板普通交易日，假设不停牌。每节之间不自动下单。小考客观题全对、逐项自查、完成三天演练后过关。'))
-  else if (isObservation(id)) page.append(el('p','note',trialNote(id)+(Number(id.slice(1))>=23?'。单列的真实资料另标日期。':'。公司和行情均为虚构。')+'试算不改练习账户。小考全对、逐项自查并核对章末情景后过关。'))
-  else if (isTrial(id)) page.append(el('p','note',trialNote(id)+' · 不改变原账户。'))
+  else if (id==='A1') page.append(el('p','note',trial+'。境内普通个人通过境内证券公司，用本人普通账户首次申请。不涉及特殊身份、机构、信用交易或旧权限衔接。'))
+  else if (id==='A8') page.append(el('p','note',trial+'。沪市主板普通交易日，假设不停牌。每节之间不自动下单。小考客观题全对、逐项自查、完成三天演练后过关。'))
+  else if (isObservation(id)) page.append(el('p','note',trial+'。公司和行情均为虚构，试算不改练习账户。小考全对、逐项自查并核对章末情景后过关。'))
+  else if (isTrial(id)) page.append(el('p','note',trial+' · 不改变原账户。'))
   for (const book of volumes(chapter)) {
     if (book.label) page.append(el('h2','',book.label+' · '+book.title))
     if (!book.parts.length) {

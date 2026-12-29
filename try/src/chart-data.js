@@ -37,7 +37,7 @@ export function oneLater(close,sign,volume=300,label='次日') {
 
 /** @param {number} change */
 export const moveText = (change,unit='元',digits=2)=>
-  !change?'和昨收一样':(change>0?'涨 ':'跌 ')+money(Math.abs(change),digits)+' '+unit
+  (change>0?'涨 ':change<0?'跌 ':'平 ')+money(Math.abs(change),digits)+' '+unit
 
 /** @param {string[]} options @param {number} n */
 export function rotate(options,n) {

@@ -72,22 +72,3 @@
   .alarm { display: none; }
   #page .hexa { clip-path: none; border: 2px solid; }
 }
-
-/* 动手区只圈住判断句，算式和原因留在外面。横排标题给手机留出看图的空间。 */
-#page :is(.answer-mark,.guess-toggle,.prediction-badge).hexa {
-  padding-block: 6px 7px; margin-block: 1px 3px;
-}
-#page :is(.answer-mark,.guess-toggle,.prediction-badge).hexa::after {
-  background: linear-gradient(var(--plate-top),var(--plate-end));
-}
-#page :is(.answer-mark,.guess-toggle,.prediction-badge).hexa::before {
-  display: inline; border: 0; margin-inline-end: .45em; font-size: 16px; line-height: 1;
-}
-#page :is(.bench-surface,.watch-review,.art-choices) button[data-verdict=no] {
-  background: var(--warn-end); color: var(--white); border-color: var(--warn-line);
-}
-#page :is(.bench-surface,.watch-review,.art-choices) button[data-verdict=yes] {
-  background: var(--clear-end); color: var(--white); border-color: var(--clear-line);
-}
-#page .bench-surface input[data-verdict=no] { outline: 2px solid var(--warn-line); outline-offset: -1px; }
-#page .bench-surface input[data-verdict=yes] { outline: 2px solid var(--clear-line); outline-offset: -1px; }

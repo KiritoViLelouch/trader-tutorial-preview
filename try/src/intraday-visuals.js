@@ -487,8 +487,6 @@ export function sharePieces(low, high, onDelta) {
       papers.append(piece)
     }
     const buttons = el('div', 'intraday-piece-controls')
-    buttons.setAttribute('role','group')
-    buttons.setAttribute('aria-label','调整'+label+'的股数')
     for (const delta of [-1, 1]) {
       const enabled = delta < 0 ? count > 0 : count < 3
       const verb = delta < 0 ? '减' : '加'

@@ -65,7 +65,6 @@ export function foldTickets(state,save) {
   function syncButtons(bar) {
     const key = selected()
     label.textContent = priceNames[key]
-    stepper.node.setAttribute('aria-label','调整'+priceNames[key])
     minus.setAttribute('aria-label','减少'+priceNames[key])
     plus.setAttribute('aria-label','增加'+priceNames[key])
     stepper.sync(bar[key]+' 元',bar[key]===priceRange.min,bar[key]===priceRange.max)

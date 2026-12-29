@@ -1,11 +1,11 @@
 import {el} from './dom.js'
 import {svg} from './widgets.js'
 import {money} from './numbers.js'
-import {judged,action,experiment,row,switches} from './experiment.js'
+import {action,experiment,row,switches} from './experiment.js'
 import {threeDayMean,ticketNet} from './lines-math.js'
 import {today,tomorrow,ticketGap} from './lines.js'
 
-/** @typedef {{latest?:'known'|'predicted',known?:boolean,predicted?:boolean,seen:number[],active:number,fee:number}} Tickets */
+/** @typedef {{known?:boolean,predicted?:boolean,seen:number[],active:number,fee:number}} Tickets */
 const mean = threeDayMean(today,3)
 const buy = today.at(-1)
 const signed = value=>money(value,0,true)+' 元'
@@ -43,15 +43,14 @@ export function testEvidence(state,save) {
     function sort(key,prompt) {
       const strip = el('div','evidence-sort')
       strip.append(el('span','',prompt),switches(prompt,[true,false],s[key],
-        flag=>change.answer({latest:key,[key]:flag}),v=>v?'已知':'还要看'))
+        flag=>change({[key]:flag}),v=>v?'已知':'还要看'))
       return strip
     }
     if (known!==true || predicted!==false) {
       items.push(sort('known','收盘在线上方'),sort('predicted','明天赚钱'))
-      const judgment=s.latest ? judged(s[s.latest]===(s.latest==='known'),'这句分对了。','这句再想想。') : undefined
       const result = known===false ? '今天有三笔收盘价，算一下就能核对位置。'
         : predicted===true ? '买卖价和费用还没揭晓，哪句话要等明天？' : '两句话里，哪一句现在就能核对？'
-      return {items,judgment,formula:'（8 ＋ 10 ＋ 12）÷ 3 ＝ '+mean+' 元，收盘高 '+(buy-mean)+' 元。',result}
+      return {items,formula:'（8 ＋ 10 ＋ 12）÷ 3 ＝ '+mean+' 元，收盘高 '+(buy-mean)+' 元。',result}
     }
     const labels = el('div','evidence-labels')
     labels.append(el('span','','已知 · 收盘在线上方'),el('span','','还要看 · 明天赚钱'))
@@ -70,7 +69,7 @@ export function testEvidence(state,save) {
       return ticket
     }))
     items.push(receipts)
-    if (!seen.length) return {items,judgment:judged(true,'两句都分对了。',''),result:'先翻一张。三张票都从同一张图出发。'}
+    if (!seen.length) return {items,result:'先翻一张。三张票都从同一张图出发。'}
     items.push(switches('来回费用',[0,2],fee,value=>change({fee:value}),v=>v?'买卖合计 2 元':'先不计费'))
     if (seen.length===tomorrow.length) {
       items.push(switches('另外两种情况',[3,4],active,i=>change({active:i}),i=>i===3?'改收 14 元':'没卖出去'))

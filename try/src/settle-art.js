@@ -1,6 +1,6 @@
 import {whole} from './numbers.js'
 import {range} from './widgets.js'
-import {judged,experiment,action,row,switches} from './experiment.js'
+import {experiment,action,row,switches} from './experiment.js'
 import {settleGaps} from './settle.js'
 import {wallet,payment,marginGap,businessDay,nextBusinessDay,receiptDays,allocation} from './settle-math.js'
 import {walletTicket,cashFolder,ruleNotice,stampedSlip,sourceSlip} from './settle-visuals.js'
@@ -116,21 +116,19 @@ function receipt(state,save) {
     const {trade,due} = dates
     if (!first) {
       const choices = [day,nextBusinessDay(day)]
-      items.push(switches('盖交易日',choices,wrong,d=>change.answer({first:d===trade,wrong:d===trade?0:d}),d=>d+' 日'))
+      items.push(switches('盖交易日',choices,wrong,d=>change({first:d===trade,wrong:d===trade?0:d}),d=>d+' 日'))
       const prompt = time==='21:30'?'晚间夜盘算下一个营业日。':'这笔在常规时段，算成交当天。'
-      const judgment = wrong ? judged(false,'','交易日盖错了。','盖交易日'+choices.indexOf(wrong)) : undefined
-      const result = wrong ? '时钟 '+clock+'，回单归 '+trade+' 日。'+prompt : '先选交易日，盖第一枚章。'
-      return {items,result,judgment}
+      const result = wrong ? '✗ 时钟 '+clock+'，回单归 '+trade+' 日。'+prompt : '先选交易日，盖第一枚章。'
+      return {items,result}
     }
     if (!last) {
       const days = steps(trade,due)
       const result = wrong?'跳过 '+wrong+' 日，'+(wrong===25?'假日不交收。':'周末不计数。'):'交易日 '+trade+' 日。再点下一个营业日，盖交收章。'
-      items.push(switches('盖交收日',days,wrong,d=>change.answer({last:d===due,wrong:d===due?0:d}),
+      items.push(switches('盖交收日',days,wrong,d=>change({last:d===due,wrong:d===due?0:d}),
         d=>d+' 日'+(businessDay(d)?'':d===25?' 假':' 休')))
-      const judgment = judged(!wrong,'交易日对了。','这天不交收。',wrong?'盖交收日'+days.indexOf(wrong):undefined)
-      return {items,result,judgment}
+      return {items,result}
     }
-    return {items,judgment:judged(true,'交收日也对了。',''),result:'美东 '+clock+' 成交。回单算 '+trade+' 日，'+asset+'预计 '+due+' 日正式交付。'}
+    return {items,result:'美东 '+clock+' 成交。回单算 '+trade+' 日，'+asset+'预计 '+due+' 日正式交付。'}
   },s=>s.last)
 }
 

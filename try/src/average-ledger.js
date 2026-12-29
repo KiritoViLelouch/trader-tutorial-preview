@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
-import {experiment,action,adjusters,row,switches} from './experiment.js'
+import {experiment,action,row,switches} from './experiment.js'
 import {more} from './chart-tools.js'
 import {averagesGaps} from './averages.js'
 import {averageFigure} from './average-figure.js'
@@ -47,14 +47,11 @@ function ledger(s,change) {
   const buttons=[action('stay',s.hold?'恢复逐日试算':'一次也没动',()=>change({hold:!s.hold,day:s.count}))]
   if (s.count>=9) buttons.push(action('suffix',s.changed?'看原来的末段':'末段换一条路',
     ()=>change({changed:!s.changed,day:9,count:9,hold:false})))
-  items.push(adjusters('选择试算路线',...buttons))
-  const navigation=[action('back','回八张票',()=>change({ledger:false}))]
-  if (s.count===11) navigation.push(action('again','从头逐日看',()=>change({count:1,day:1,hold:false},'next')))
-  items.push(row(...navigation))
+  items.push(row(...buttons))
+  items.push(row(action('back','回八张票',()=>change({ledger:false})),action('again','从头逐日看',()=>change({count:1,day:1,hold:false}))))
   items.push(more('先写好这次怎样做','现金 10,000 元，没有股票。没股时只在法则一出现后买，有 100 股时只在法则五出现后卖。今日开盘先执行昨天的决定，再看今天收盘。每次 100 股。'))
   const paid=slip?'开盘 '+money(bar.open)+' 元'+(slip.side==='buy'?'买入':'卖出')+'，收 '+money(slip.charge)+' 元。':'开盘没动。'
-  const observation=today.pending?'收盘见法则'+(today.number===1?'一':'五')+'，等下一次开盘'+(today.pending==='buy'?'买。':'卖。')+
-    (s.day===11?'记录到这里为止，这一次不算进来。':''):'收盘没有要做的。'
+  const observation=today.pending?'收盘见法则'+(today.number===1?'一':'五')+'，等下一次开盘'+(today.pending==='buy'?'买。':'卖。'):'收盘没有要做的。'
   const formula='第 '+s.day+' 日 '+paid+(today.net!=null?'这轮 '+signed(today.net)+'。':'')+observation+
     (s.day===s.count?'':'当日现金 '+money(today.account.cash)+' 元、'+today.account.shares+' 股。')
   const active=account.shares?'持股没卖，不计入已完结的轮数。':''

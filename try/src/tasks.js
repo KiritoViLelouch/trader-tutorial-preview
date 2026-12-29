@@ -2,7 +2,7 @@ import {answerNumber} from './numbers.js'
 
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
- * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], accepts?:(draft:string)=>boolean, explainMiss?:(value:number)=>string, unit?:string, hint?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
+ * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], unit?:string, hint?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
  * @typedef {{first:Task, again:Task}} Variants
  * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean}} Mark
  * @typedef {{at:number, marks:Mark[], score:number, selfCheck?:boolean[]}} Attempt
@@ -19,11 +19,11 @@ export function amount(prompt, unit, answer, hint, why) {
   return {prompt, unit, answer, hint, why}
 }
 
-/** 词语点选。题库用序号，读者的答卷始终保存原词，兼容旧版手填记录。
+/** 简短名称也可以自己填。内部沿用题库序号，读者看到和输入的始终是名称。
  * @param {string} prompt @param {string[]} words @param {number} answer
  * @param {string} hint @param {string} why @returns {Task} */
 export function wordBlank(prompt,words,answer,hint,why) {
-  return {prompt,words,answer,hint,why}
+  return {prompt,words,answer,hint,why,unit:'名称'}
 }
 
 /** @param {Variants} pair @param {number} turn */
@@ -53,16 +53,16 @@ export function readAmount(value) {
 export function feedback(task, draft) {
   const n = parseAnswer(task, draft)
   if (!Number.isFinite(n)) {
-    if (task.words) return {ok:false,missing:true,text:'请选择'+task.words.join('或')+'。'}
+    if (task.words) return {ok:false,missing:true,text:'请填'+task.words.join('或')+'。'}
     return {ok:false, missing:true, text:task.options ? '请先选一个答案。' : '请填有效的数字，单位已写在右侧。'}
   }
-  const ok = task.accepts ? task.accepts(draft) : n === task.answer
+  const ok = n === task.answer
   const label = ok ? '答对了' : task.options || task.words ? '再看判断依据'
     : n * task.answer < 0 ? '检查正负方向'
     : task.answer !== 0 && (Math.abs(n * 100 - task.answer) < 1e-8 ||
       Math.abs(n - task.answer * 100) < 1e-8) ? '检查单位'
     : '核对数字和算式'
-  return {ok, missing:false, text:label + '。' + (!ok && task.explainMiss ? task.explainMiss(n) : task.why)}
+  return {ok, missing:false, text:label + '。' + task.why}
 }
 
 /** 一道题可有几个读数。先找漏填项，全部填好后按一题批改、补考。

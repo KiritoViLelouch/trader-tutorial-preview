@@ -55,10 +55,6 @@ export function range({
   }
   const minus = stepper ? stepButton('−', '降低' + label, -step) : null
   const plus = stepper ? stepButton('+', '提高' + label, step) : null
-  if (stepper) {
-    row.setAttribute('role','group')
-    row.setAttribute('aria-label','调整'+label)
-  }
   if (minus) row.append(minus)
   row.append(field)
   if (plus) row.append(plus)

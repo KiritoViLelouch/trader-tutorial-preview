@@ -8,7 +8,7 @@ import {profitStrip} from './company-strip.js'
 import {annualRelease} from './references.js'
 import {el} from './dom.js'
 import {amount} from './tasks.js'
-import {judged,action,experiment,row,switches} from './experiment.js'
+import {action,experiment,row,switches} from './experiment.js'
 import {annualSales,linesOfBusiness,washBill,breadBill,earned,paperYear,cashDrawer,netWorth,reconcile,ownerReturn,shopCapital,auditSales} from './company-math.js'
 
 const parts = [
@@ -219,15 +219,14 @@ function sameSaleLab(state,save) {
       form.onsubmit = event=>{
         event.preventDefault()
         const mark = feedback(task,field.input.value)
-        change.answer({entry:field.input.value,error:mark.ok?'':mark.text,checked:mark.ok},mark.ok?'collect':'receipt')
+        change({entry:field.input.value,error:mark.ok?'':mark.text,checked:mark.ok},mark.ok?'collect':'receipt')
       }
       items.push(form)
-      const judgment=s.error && !feedback(task,s.entry).missing ? judged(false,'','这一格还没对上。','receipt') : undefined
-      return {items,judgment,formula:task.hint+'填整数。',result:s.error||'现金 ＋ 应收 ＝ 净资产。填好后核对这一单。'}
+      return {items,formula:task.hint+'填整数。'+s.error,result:'现金 ＋ 应收 ＝ 净资产。填好后核对这一单。'}
     }
     if (step<2) items.push(action('collect',step===0?'收到 60 元':'收清余下 40 元',
       ()=>change({step:step+1,page:step===0?2:0,checked:false,entry:'',error:''},'receipt'),true))
-    return {items,judgment:judged(true,'这一格对了。',''),formula:'现金 '+cash+' ＋ 应收 '+receivable+' ＝ 净资产 '+whole(equity)+' 元。'+(step===2?'已收齐。':''),
+    return {items,formula:'现金 '+cash+' ＋ 应收 '+receivable+' ＝ 净资产 '+whole(equity)+' 元。'+(step===2?'已收齐。':''),
       result:'店里有现金 '+cash+' 元，还有 '+receivable+' 元没收回。合计 110 元，正好比月初多了赚到的 10 元。'}
   },s=>s.checked && s.step===2)
 }

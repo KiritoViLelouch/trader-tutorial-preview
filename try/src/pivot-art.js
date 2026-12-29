@@ -1,4 +1,4 @@
-import {action,experiment,row,switches,adjusters} from './experiment.js'
+import {action,experiment,row,switches} from './experiment.js'
 import {makePivotChart} from './pivot-chart.js'
 import {turningPoint,levelResult} from './lines-math.js'
 import {oldPath,continuations,pivotGap} from './lines.js'
@@ -58,7 +58,7 @@ export function drawLevels(state,save) {
       const up = action('up','上移 1 元',()=>setLine(price+1))
       down.disabled = price<=6
       up.disabled = price>=14
-      items.push(adjusters('挪动当前这条线',down,action('align','对齐'+sides[editing],
+      items.push(row(down,action('align','对齐'+sides[editing],
         ()=>setLine(oldPath[turns.indexOf(editing)])),up))
       const draw = support!=null && resistance!=null
       if (draw) items.push(row(action('reveal','揭开第一段',()=>change({branch:0}),true)))

@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
-import {judged,action,experiment,row,switches} from './experiment.js'
+import {action,experiment,row,switches} from './experiment.js'
 import {branches,more,selectOne} from './chart-tools.js'
 import {averagesGaps} from './averages.js'
 import {clips} from './average-pieces.js'
@@ -80,23 +80,22 @@ function sorting(state,save) {
       if (kept.includes(n)) return change(reset)
       const rest=periods.filter(i=>!kept.includes(i))
       const correct=rest.every(i=>apart(windowAt(prices,n,day),windowAt(prices,i,day))>=0)
-      change.answer({picked:correct?[...kept,n]:kept,wrong:correct?0:n},'clip-'+n)
+      change({picked:correct?[...kept,n]:kept,wrong:correct?0:n},'clip-'+n)
     }))
     items.push(selectOne('原串停在第几日',stops,s.limit,limit=>change({...reset,limit,day:limit,sign:0}),n=>'第 '+n+' 日'))
     if (s.limit<12) items.push(branches(s.sign,sign=>change({...reset,sign,day:s.limit+(sign?1:0)})))
-    items.push(more('相等时怎样记？','今天相等，既不算穿过也不算排齐。昨天相等，今天短线高过或低过长线，分别算上穿或下穿。'))
+    items.push(more('相等时怎样记？','今天相等，既不算穿过也不算严格排列。昨天相等，今天短线严格高过或低过长线，分别算上穿或下穿。'))
     if (day<4) return {items,result:'凑齐四天，才能一起查三条线。'}
     const order=data.order==='多头'?'短、中、长从上到下，叫多头排列。':
-      data.order==='空头'?'长、中、短从上到下，叫空头排列。':'三条还没排齐。'
+      data.order==='空头'?'长、中、短从上到下，叫空头排列。':'三条还没严格排齐。'
     if (mode===2) return {items,formula:'最大值减最小值，不超过 0.50 元，本题叫粘合。比昨天宽，叫发散。',
       result:'最远隔 '+money(data.spread)+' 元。'+(data.closeTogether?'粘合。':'')+
         (data.wider==null?'昨天还不够三条。':data.wider>0?'比昨天宽，正在发散。':data.wider<0?'比昨天窄。':'和昨天一样宽。')+after(prices,s.sign)}
     const formula=mode===1?(data.last===null?'昨天缺线':'昨天短减长 '+money(data.last,2,true)+' 元')+
       '，今天 '+money(data.delta,2,true)+' 元。':
       s.wrong?'第 '+day+' 日，'+s.wrong+' 日线的上面还有没点的夹子。':
-        picked.length?'已点 '+picked.join('、')+' 日线。'+(picked.length===3?'':'同高的先点哪条都行。'):'先点最高的一条，再点下一条。'
-    const judgment=mode===0 && (s.wrong||picked.length) ? judged(!s.wrong,picked.length===3?'顺序对了。':'这条排对了。','上面还有一条。') : undefined
-    return {items,judgment,formula,result:(mode===1?'':order)+crossText(data)+after(prices,s.sign)}
+        picked.length?'已点 '+picked.join('、')+' 日线。'+(picked.length===3?'顺序对了。':'同高的先点哪条都行。'):'先点最高的一条，再点下一条。'
+    return {items,formula,result:(mode===1?'':order)+crossText(data)+after(prices,s.sign)}
   },s=>s.limit>4)
 }
 
@@ -111,7 +110,7 @@ function screenedRows(data,keptOnly,focus,select,waiting=false) {
       item.setAttribute('aria-pressed',String(focus===record.name))
       const values=record.test.values.map(r=>r.value==null?'缺':money(r.value))
       item.append(el('span','',record.known.join('、')),el('small','','短中长 '+values.join(' / ')))
-      if (record.after!=null) item.append(el('strong','','第二天收盘 '+money(record.after,0)+' 元，'+(record.change>0?'涨 ':'跌 ')+Math.abs(record.change)+' 元'))
+      if (record.after!=null) item.append(el('strong','','次收 '+money(record.after,0)+' 元，'+(record.change>0?'涨 ':'跌 ')+Math.abs(record.change)+' 元'))
       table.append(item)
     }
   }

@@ -1,4 +1,3 @@
-import {tint,verdict} from './alert.js'
 import {el,keepInView} from './dom.js'
 import {artAction, artChoices, live, whole} from './stock-art.js'
 import {newsComparison,newsDifference} from './price-math.js'
@@ -24,11 +23,10 @@ export function expectationArt(state, save, model) {
   const choices = artChoices('面包坊公布前的猜测',other.estimates.map(profit),picked=>{
     state.expectationGuesses = {...state.expectationGuesses,1:picked}
     state.expectationRevealed = {...state.expectationRevealed,1:true}
-    render(true)
-    keepInView(mark)
+    render()
+    keepInView(result)
     save()
   })
-  const mark = live(el('p','answer-mark'))
   const result = live(el('div'))
   const alternate = artAction('再试另一家公司',()=>{
     state.expectationVariant = state.expectationVariant===1?0:1
@@ -36,8 +34,8 @@ export function expectationArt(state, save, model) {
     keepInView(card)
     save()
   },'text')
-  card.append(context,prompt,choices.node,mark,baseline.node,result,alternate)
-  function render(fresh=false) {
+  card.append(context,prompt,choices.node,baseline.node,result,alternate)
+  function render() {
     const second = state.expectationVariant===1
     const sample = second ? other : model
     const picked = state.expectationGuesses?.[1]
@@ -48,7 +46,6 @@ export function expectationArt(state, save, model) {
     choices.sync(picked ?? -1)
     baseline.node.hidden = !ready
     result.replaceChildren()
-    mark.hidden = !second || !ready
     if (!ready) return
     const compareEstimate = state.compareBase===1
     baseline.sync(compareEstimate?1:0)
@@ -65,12 +62,9 @@ export function expectationArt(state, save, model) {
     if (second) {
       const expected = profit(sample.marketEstimate)
       const answer = sample.estimates[picked]
-      const ok = answer===sample.marketEstimate
-      mark.textContent = ok ? '和公布前留下的记录一样。' :
-        answer===sample.previous ? '你选的是去年赚到的钱。' : '你猜的数比买家记录的高。'
-      verdict(mark,ok,fresh)
-      for (const item of choices.node.querySelectorAll('button')) tint(item,item.ariaPressed==='true'?ok:null)
-      result.append(el('p','art-explain','面包坊公布前，买家猜 '+expected+'。'))
+      const reason = answer===sample.marketEstimate ? '✓ 和公布前留下的记录一样。' :
+        answer===sample.previous ? '✗ 你选的是去年赚到的钱。' : '✗ 你猜的数比买家记录的高。'
+      result.append(el('p','art-explain','面包坊公布前，买家猜 '+expected+'。'+reason))
     }
     result.append(comparison,el('strong','', (compareEstimate?'比预想':'比去年')+(gap>0?'多 ':'少 ')+profit(Math.abs(gap))),
       el('p','art-explain',newsComparison(sample)+'消息前后，成交价从 '+sample.before+' 元变到 '+sample.after+' 元。'))

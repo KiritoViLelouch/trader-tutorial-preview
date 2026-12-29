@@ -2,14 +2,10 @@ import {answerNumber,whole} from './numbers.js'
 // A 股第 1 章，规则及适用范围见 docs/plan/A01.md。这里只收纸面题给的数。
 export const checked = '模拟数据 · 人民币 · 规则核实于 2026-12-28'
 export const trial = checked+' · 试算'
-export const ruleNotice='模拟数据 · 输赢由课堂编排，只演示规则，不能证明方法有效 · 人民币 · 规则核实于 2026-12-29 · 试算'
-export const graduationNote='模拟数据 · 公司和走势是编的 · 人民币 · 规则核实于 2026-12-29 · 试算'
-export const trialNote=id=>id==='A34'?graduationNote:id==='A30'?ruleNotice:
-  ['A25','A26','A27','A28','A29','A31','A32','A33'].includes(id)?'模拟数据 · 人民币 · 规则核实于 2026-12-29 · 试算':trial
 
 // 沿用 A1 的模拟账户。旧的 A4、U3 有各自的情景账本。
 // 看盘章只读课文书签和练习账户。重播、试算和批改都有各自的进度。
-export const observationChapters = ['A6','A7','A8','A9','A10','A11','A12','A13','A14','A15','A16','A17','A18','A19','A20','A21','A22','A23','A24','A25','A26','A27','A28','A29','A30','A31','A32','A33','A34']
+export const observationChapters = ['A6','A7','A8','A9','A10','A11','A12']
 export const isObservation = id=>observationChapters.includes(id)
 export const trialChapters = ['A1','A2','A3','A5',...observationChapters]
 export const isTrial = id=>trialChapters.includes(id)

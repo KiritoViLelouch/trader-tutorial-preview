@@ -1,5 +1,5 @@
 import {plate,verdict} from './alert.js'
-import {el,button,keepInView} from './dom.js'
+import {el,button} from './dom.js'
 import {money} from './numbers.js'
 import {artChoices,live} from './stock-art.js'
 import {currentFrame} from './story.js'
@@ -52,8 +52,8 @@ function figures(report,column,show) {
 }
 
 /** @param {HTMLElement} area @param {Report} report @param {number} column
- * @param {Reading} reading @param {()=>void} save @param {(key?:string)=>void} render @param {boolean} [fresh] */
-function readFigures(area,report,column,reading,save,render,fresh=false) {
+ * @param {Reading} reading @param {()=>void} save @param {(key?:string)=>void} render */
+function readFigures(area,report,column,reading,save,render) {
   const task = meanTask(report,column)
   const shown = reading.correct && feedback(task,reading.draft).ok
   area.append(figures(report,column,shown))
@@ -69,7 +69,6 @@ function readFigures(area,report,column,reading,save,render,fresh=false) {
       if (!mark.ok) {
         message.textContent = mark.text
         verdict(message,mark.missing ? null : false)
-        keepInView(message)
         return
       }
       reading.correct = true
@@ -95,13 +94,8 @@ function readFigures(area,report,column,reading,save,render,fresh=false) {
     balancePath({...report.path,steps:4,selected:picked || null},pick),noDrop)
   if (picked!=null) {
     const reply = live(el('p','feedback',result))
-    verdict(reply,correct,fresh)
+    plate(reply,correct)
     area.append(reply)
-    if (fresh) keepInView(reply)
-  } else {
-    const mean=note('平均数对了。')
-    plate(mean,true)
-    area.append(mean)
   }
   return correct
 }
@@ -117,10 +111,8 @@ function writePlan(area,report,state,choices,key,save,render) {
   const summary = label+'，净合计 '+signed(after.net)+' 元。'
   area.append(el('strong','',summary+'这四笔只说明本段结果。'))
   if (state.reviews?.[key]?.passed && !sheetIssue(report,choices,fields)) {
-    const pass=live(el('p','answer-mark','核对通过。'))
-    plate(pass,true)
-    area.append(pass,note('净平均每笔 '+signed(after.average)+' 元，最大回撤 '+
-      money(report.drop,report.drop?2:0)+'%。照做 '+report.followed+' 次，执行率 '+report.rate+'%。'),
+    area.append(live(el('p','feedback','核对通过。净平均每笔 '+signed(after.average)+' 元，最大回撤 '+
+      money(report.drop,report.drop?2:0)+'%。照做 '+report.followed+' 次，执行率 '+report.rate+'%。')),
       el('p','bench-formula','第一笔设为 '+fields.budget+' 元。'+fields.reason+'。下一笔若没有事先记录'+fields.stop+'，就只记观察。'),
       note('共同基础到这里结束。你可以继续模拟，也可以暂不交易。'),foundationChoices())
     return
@@ -145,9 +137,6 @@ function writePlan(area,report,state,choices,key,save,render) {
     const issue = sheetIssue(report,choices,fields)
     if (issue) {
       message.textContent = issue
-      const complete=[fields.mean,fields.drop,fields.followed,fields.rate,fields.budget].every(n=>n.trim())
-      verdict(message,complete && fields.reason.trim() && fields.stop.trim()?false:null)
-      keepInView(message)
       return
     }
     const reviews = state.reviews ??= {}
@@ -193,24 +182,16 @@ export function scoreSheet(state,save) {
     let ready = true
     if (count===2) {
       const reading = (state.readings ??= {})[key] ??= {draft:'',correct:false}
-      ready = readFigures(area,report,choices[1],reading,save,render,focus!=='step')
+      ready = readFigures(area,report,choices[1],reading,save,render)
     }
     if (!ready) area.firstElementChild.textContent = '第 2 步 · 先算平均，再找低点'
     if (count===3 && choices[2]===0) {
-      const warning=note('这次判断只用了旧记录。')
-      verdict(warning,false,focus==='judgment')
-      area.append(warning,button('改写日记',()=>change(choices.slice(0,2))))
+      area.append(button('改写日记',()=>change(choices.slice(0,2))))
     } else if (count===4) {
       writePlan(area,report,state,choices,key,save,render)
     } else if (ready) {
       const actions = el('div','art-vignette-actions')
-      frame.choices.forEach((text,i)=>actions.append(button(text,()=>{
-        if (count===2 && i===0) {
-          state.choices=[...choices,i]
-          save()
-          render('judgment')
-        } else change([...choices,i])
-      })))
+      frame.choices.forEach((text,i)=>actions.append(button(text,()=>change([...choices,i]))))
       area.append(el('strong','art-vignette-prompt',frame.prompt),actions)
     }
     if (focus) {

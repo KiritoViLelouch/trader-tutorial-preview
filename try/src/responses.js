@@ -1,31 +1,3 @@
-import {delistingReplies} from './delisting-response.js'
-import {optionsReplies} from './options-response.js'
-import {graduationReplies} from './graduation-response.js'
-import {creditReplies} from './credit-response.js'
-import {conditionsReplies} from './conditions-response.js'
-import {gridReplies} from './grid-response.js'
-import {rulesReplies} from './rules-response.js'
-import {screenReplies} from './screen-response.js'
-import {leverageReplies} from './leverage-response.js'
-import {distributionsReplies} from './distributions-response.js'
-import {candidateReplies} from './candidate-response.js'
-import {phasesReplies} from './phases-response.js'
-import {tracesReplies} from './traces-response.js'
-import {payoutReplies} from './payout-response.js'
-import {rankingsReplies} from './rankings-response.js'
-import {queueingReplies} from './queueing-response.js'
-import {rotationReplies} from './rotation-response.js'
-import {leadersReplies} from './leaders-response.js'
-import {sentimentReplies} from './sentiment-response.js'
-import {climateReplies} from './climate-response.js'
-import {noticesReplies} from './notices-response.js'
-import {lockedReplies} from './locked-response.js'
-import {fundsReplies} from './funds-response.js'
-import {nightsReplies} from './nights-response.js'
-import {exitsReplies} from './exits-response.js'
-import {turnsReplies} from './turns-response.js'
-import {trendsReplies} from './trends-response.js'
-import {indicatorsReplies} from './indicators-response.js'
 import {averagesReplies} from './averages-response.js'
 import {tradesReplies} from './trades-response.js'
 import {patternsReplies} from './patterns-response.js'
@@ -87,12 +59,6 @@ export const responses = {
   U2:marketReplies,
   U4:settleReplies,
   U5:triggerReplies,
-  U6:nightsReplies,
-  U7:fundsReplies,
-  U9:leverageReplies,
-  U10:optionsReplies,
-  U11:delistingReplies,
-  U8:distributionsReplies,
   U3:usReplies,
   A1:entryReplies,
   A2:sessionReplies,
@@ -104,27 +70,5 @@ export const responses = {
   A10:patternsReplies,
   A11:tradesReplies,
   A12:averagesReplies,
-  A13:indicatorsReplies,
-  A14:trendsReplies,
-  A15:turnsReplies,
-  A16:exitsReplies,
-  A17:lockedReplies,
-  A18:noticesReplies,
-  A19:climateReplies,
-  A20:sentimentReplies,
-  A21:leadersReplies,
-  A23:candidateReplies,
-  A24:phasesReplies,
-  A25:tracesReplies,
-  A26:payoutReplies,
-  A27:rankingsReplies,
-  A28:queueingReplies,
-  A29:screenReplies,
-  A30:rulesReplies,
-  A31:gridReplies,
-  A32:conditionsReplies,
-  A33:creditReplies,
-  A34:graduationReplies,
-  A22:rotationReplies,
   A5:chargesReplies
 }

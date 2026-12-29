@@ -1,6 +1,6 @@
 import {el} from './dom.js'
 import {money} from './numbers.js'
-import {action,experiment,row,switches,adjusters} from './experiment.js'
+import {action,experiment,row,switches} from './experiment.js'
 import {limitSteps} from './limit-steps.js'
 import {advanceLimits,waitDifference} from './habit-math.js'
 import {waitingGap} from './habits.js'
@@ -32,7 +32,7 @@ export function compareWaiting(state,save) {
       const items = [
         limitSteps(s),
         row(once,action('tomorrow','再过一天',()=>advance(0,1)),early),
-        adjusters('两边一起走几步',...together),
+        row(...together),
         row(action('compare','收起卡池，比较卖价',()=>change({stock:true}),true))
       ]
       const result = (s.received?'卡已经拿到。':'这张卡最迟再试 '+(90-s.tries)+' 次就能得到。')+
