@@ -73,8 +73,8 @@
 @keyframes arrive { from { opacity: 0; transform: translateY(10px); } }
 
 /* 开场：崖边远眺。画面上只留名字和一句「点击进入」；点过以后上下收成宽银幕，落到首页时再放开。 */
-.far-still { --tall: max(106cqh, 188.4cqw); position: absolute; left: 50%; top: calc(58.5cqh - .5775 * var(--tall)); height: var(--tall); max-width: none; translate: -50% 0; }
-@media (min-aspect-ratio: 1 / 1) { .far-still { --tall: max(106cqh, 70.67cqw); top: calc(60cqh - .593 * var(--tall)); } }
+.far-still { --tall: max(106cqh, 188.4cqw); position: absolute; left: 50%; top: calc(58.5cqh - .585 * var(--tall)); height: var(--tall); max-width: none; translate: -50% 0; }
+@media (min-aspect-ratio: 1 / 1) { .far-still { --tall: max(106cqh, 70.67cqw); top: calc(60cqh - .6 * var(--tall)); } }
 .gate {
   position: absolute; z-index: 31; inset: 0; width: 100%; color: var(--white); text-align: center; cursor: pointer;
   touch-action: none; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none;

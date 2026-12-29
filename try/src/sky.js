@@ -259,17 +259,17 @@ async function dress(sky) {
     scene ??= createScene(canvas)
     if (!scene) return
     if (phase) {
-      const [woods,glide,cliff,castle,cloud] = await Promise.all([picture('woods-' + key),picture('glide-' + key),picture('cliff-' + key),picture('castle-' + sky),picture('clouds')])
+      const [back,cliff,castle,cloud] = await Promise.all([picture('far-' + key),picture('cliff-' + key),picture('castle-' + sky),picture('clouds')])
       if (dressed !== key) return
       await scene.prepared()
       if (dressed !== key) return
-      if (phase) scene.vista.load({name:sky, wide:key.startsWith('desktop'), woods, glide, cliff, castle, cloud})
+      if (phase) scene.vista.load({name:sky, wide:key.startsWith('desktop'), back, cliff, castle, cloud})
       wake()
     }
-    const [pillar,land,bank,galaxy,cirrus,globe,castle] = await Promise.all([picture('pillar-' + sky),picture('land-' + sky + (wide.matches ? '' : '-phone')),picture('bank-' + sky),sky === 'day' ? null : picture('galaxy'),sky === 'night' ? null : picture('cirrus'),picture('globe'),picture('castle-' + sky)])
+    const [pillar,land,plate,stars,castle] = await Promise.all([picture('pillar-' + sky),picture('land-' + sky + (wide.matches ? '' : '-phone')),picture('far-desktop-' + sky),sky === 'day' ? null : picture('stars'),picture('castle-' + sky)])
     await scene.prepared()
     if (dressed !== key) return
-    scene.load({name:sky, wide:key.startsWith('desktop'), land, bank, galaxy, cirrus, globe, castle, pillar})
+    scene.load({name:sky, wide:key.startsWith('desktop'), land, plate, stars, castle, pillar})
     wake()
   } catch { dressed = '' /* 图层没到齐就留着静态图。 */ }
 }

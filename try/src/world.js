@@ -41,7 +41,7 @@ void main() {
   c = mix(body, light, shine * (1. - m.a)); if (mirror > 0.) { m.rgb = mix(m.rgb, tone(0., .30) * m.a, .12); c = mix(c, c * (1. - m.a) + m.rgb, mix(.90, .66, smoothstep(.10, .50, graze))); }
   c += (light * .9 + .1) * smoothstep(.62, .92, texture(noise, p * 2.3 + w * 1.7).b * .6 + texture(noise, p.yx * 5.1 - w * 2.).a * .4) * smoothstep(.02, .18, graze) * smoothstep(.75, .35, graze) * .16 * wet * gust;
   // 越远越淡，水天相接的地方是一线薄雾，看不见一条硬边
-  float away = 1. - exp(-s * .060); c = mix(c, mix(haze, rim(d), .85), away * .30); c = mix(c, foam, clamp(mistful * .62 * exp(-graze / .016), 0., .92));
+  float away = 1. - exp(-s * .060); c = mix(c, mix(haze, rim(d), .85), away * .30); c = mix(c, foam, clamp(mistful * .62 * exp(-graze / .016), 0., .92)); c = mix(c, foam, seam(graze * 1.3, atan(d.x, -d.z)));
   o = vec4(c + speck, 1);
 }`
 // 云海。先定哪里高哪里低，再用立体噪声雕出一团一团的边

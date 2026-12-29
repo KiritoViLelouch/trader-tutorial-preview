@@ -57,3 +57,13 @@ export function axes({from, to, roll = 0}) {
 
 /** 视角换算成焦距，单位是半个画面高。 */
 export const lens = fov => 1/Math.tan(fov*Math.PI/360)
+
+/** 城这一刻浮到哪里：lift 是升起多少，lean 是左右歪多少，turned 是转过多少。rest 是停在最后一屏的程度，在路上飞的时候只轻轻动一点。 */
+export function afloat(time, rest, power = 1) {
+  const slow = Math.sin(time*.27+1)
+  return {
+    lift:power*((Math.sin(time*.62)*.006+slow*.003)*(1-rest)+rest*(.092*Math.sin(time*.80)+.016*slow)),
+    lean:power*rest*(.016*Math.sin(time*.43+.6)+.005*Math.sin(time*.97)),
+    turned:power*rest*(.12*Math.sin(time*.19)+.03*Math.sin(time*.41+2))
+  }
+}

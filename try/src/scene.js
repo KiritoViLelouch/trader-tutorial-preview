@@ -1,7 +1,7 @@
 // 首页的活背景。第一屏是天、海、浮空城和云各一层；往下滑时镜头钻进迎面的云，出来换成立体的世界（world.js），沿 voyage.js 的航线走。
 // 没有 WebGL2，或系统要求减少动态时不启动，静态图照常显示。
 import {createCity} from './city.js'
-import {bars, length, lens, pose, push, swap, white} from './voyage.js'
+import {afloat, bars, length, lens, pose, push, swap, white} from './voyage.js'
 import {createVista} from './vista.js'
 import {birds, createAir, tall, wide as broad} from './air.js'
 import {createWorld, sea} from './world.js'
@@ -152,14 +152,14 @@ export function createScene(canvas) {
     }
     return out
   }
-  const noise = texture(clouds(),true), city = createCity(gl,program,noise,shroud), air = createAir(gl,texture), world = createWorld(gl,program,noise,flat,air), vista = createVista(gl,program,noise,texture,flat,air)
+  const noise = texture(clouds(),true), city = createCity(gl,program,noise,shroud), air = createAir(gl,texture), world = createWorld(gl,program,noise,flat,air), vista = createVista(gl,program,noise,texture,flat)
   let set = null
 
   const drop = old => { if (old) for (const key of ['castle','pillar']) if (old[key]) gl.deleteTexture(old[key]); old?.views?.forEach(id => gl.deleteTexture(id)); air.drop(old?.dome) }
   /** 换天色：图片交上来以后一次换好，旧的随即释放。 */
-  function load({name, wide, castle, pillar, land, bank, galaxy, cirrus, globe}) {
+  function load({name, wide, castle, pillar, land, plate, stars}) {
     const old = set
-    set = {name, wide, dome:air.load(name,{land, bank, galaxy, cirrus, globe}), castle:texture(castle), pillar:texture(pillar)}
+    set = {name, wide, dome:air.load(name,{land, plate, stars}), castle:texture(castle), pillar:texture(pillar)}
     drop(old)
   }
   /** 往下滑要用的东西晚一步送到：城的形状、五张关键画面和各种材料的底色。一样一样往显卡里搬，中间让画面先走一帧，手机上不会顿住。 */
@@ -283,9 +283,11 @@ export function createScene(canvas) {
   /** 飞起来以后：同一台镜头看天、海、云海和城。 */
   function film({width, height, part, time, power, look, calm = 0, grain, steps, given}) {
     const shot = given || pose(part,width/height)
-    const cam = city.camera(shot,{focus:lens(shot.fov)*height/2*(1-.10*bars(part)), middle:[width/2,height*(.5+(shot.sink ?? 0))], width, height, sway:power*(Math.sin(time*.17)*.7+Math.sin(time*.071)*.5), lift:power*(Math.sin(time*.62)*.006+Math.sin(time*.27+1)*.003)})
+    // 停在水面上时城是活的：慢慢浮起来、落下去，轻轻地歪，也慢慢转过一点侧面；在路上飞的时候收着
+    const rest = ramp(.80,.95,part), {lift,lean,turned} = afloat(time,ramp(.80,.97,part),power)
+    const cam = city.camera({...shot, spin:(shot.spin ?? 0)+turned},{focus:lens(shot.fov)*height/2*(1-.10*bars(part)), middle:[width/2,height*(.5+(shot.sink ?? 0))], width, height, sway:power*(Math.sin(time*.17)*.7+Math.sin(time*.071)*.5), lift})
     // 停下来的时候城端端正正对着人，水里只剩它碎开的光
-    const upright = city.stand(cam,shot.stand), mirrored = city.stand(city.mirror(cam,sea),shot.stand), rest = ramp(.80,.95,part)
+    const upright = city.stand(cam,shot.stand,lean), mirrored = city.stand(city.mirror(cam,sea-lift),shot.stand,lean)
     world.draw({cam, mirrored, set, look, view:{...sight(), time, power, calm}, grain, steps, sky:{cover:shot.cover, open:shot.open, mirror:ramp(.60,.72,part)*(1-.55*rest), still:1+1.2*rest},
       drawCity:(kind,eye) => kind === 'depth' ? city.drawRange(upright) : city.drawCity(kind === 'body' ? upright : eye,part,set,look,time,power,0,look.fog,kind === 'body')})
     flight(cam,time,look)
@@ -310,7 +312,7 @@ export function createScene(canvas) {
     const {shot, speed, ...home} = place, {width, height, time, power} = home
     gl.viewport(0,0,canvas.width,canvas.height)
     if (shot.home) draw({...home, close:shot.close})
-    else { vista.draw({width, height, time, power, shot, speed, dome:set?.dome}); if (set) finish(looks[set.name]) }
+    else { vista.draw({width, height, time, power, shot, speed}); if (vista.name()) finish(looks[vista.name()]) }
     const spot = set && stage[set.wide ? 'desktop' : 'phone']
     vista.cover({width, height, time, amount:shot.white, travel:time*.55, part:shot.home ? 1 : 0, tone:shot.tone, foam:looks[set?.name ?? 'day'].foam, middle:spot && shot.home ? [.5+((home.x+spot.castle[0]*home.w)/width-.5)*(1-shot.close),.45] : [.5,.45]})
   }
