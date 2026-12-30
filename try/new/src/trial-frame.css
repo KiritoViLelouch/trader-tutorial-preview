@@ -1,0 +1,11 @@
+.trial-map { margin-block-start: var(--between); padding-block-start: var(--inset); }
+.trial-map > .note { margin-block: var(--tight) var(--inset); }
+.trial-page { max-inline-size: var(--measure); margin-inline: auto; overflow-wrap: anywhere; }
+.trial-nav { display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: var(--tight); border-block-end: 1px solid var(--line); margin-block-end: var(--inset); }
+.trial-nav > .text-link { min-block-size: var(--target); display: inline-flex; align-items: center; }
+.trial-page > [role=alert]:empty { display: none; }
+.trial-page > [role=alert] { padding-block: var(--tight); color: var(--red); }
+.trial-body { min-inline-size: 0; }
+.trial-body :is(input,textarea,select,button) { min-inline-size: 0; max-inline-size: 100%; }
+.trial-body :is(summary,button,select,textarea,input:not([type=radio],[type=checkbox],[type=range])) { min-block-size: var(--target); }
+.trial-body :is(summary,button) { white-space: normal; overflow-wrap: anywhere; }

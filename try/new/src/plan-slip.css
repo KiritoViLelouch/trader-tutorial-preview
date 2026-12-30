@@ -1,0 +1,43 @@
+.plan-slip {
+  box-sizing: border-box;
+  inline-size: min(100%, var(--art-chart-size));
+  margin-inline: auto;
+  padding: 8px 10px;
+  background: var(--navy);
+  color: var(--on-navy);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+.plan-slip-prices, .plan-slip-notes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.plan-slip-prices > div { min-inline-size: 0; padding-block-end: 5px; }
+.plan-slip-target { padding-inline-end: 6px; }
+.plan-slip-present {
+  padding-inline-start: 8px;
+  border-inline-start: 1px solid var(--chart-grid);
+}
+.plan-slip dt { font-size: .8125rem; color: var(--chart-note); }
+.plan-slip-amount {
+  display: flex;
+  align-items: baseline;
+  gap: 3px;
+  line-height: 1.06;
+  white-space: nowrap;
+}
+.plan-slip-amount strong { font-size: 1.75rem; }
+.plan-slip-unit, .plan-slip-relation { font-size: .8125rem; }
+.plan-slip-notes {
+  gap: 3px 8px;
+  padding-block-start: 5px;
+  border-block-start: 1px dashed var(--chart-grid);
+}
+.plan-slip-detail {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 5px;
+  font-size: .8125rem;
+  line-height: 1.35;
+}

@@ -1,0 +1,50 @@
+.pricing-year {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1fr);
+  gap: 6px;
+  align-items: center;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.35;
+  text-align: center;
+}
+.pricing-year-point {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+  padding: 5px 2px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+}
+.pricing-year-point > strong { font-size: var(--minor); }
+.pricing-year-pending { border-style: dashed; }
+.pricing-year-destination { border-color: var(--ink); background: var(--control); }
+.pricing-year-passage { display: grid; gap: 2px; min-inline-size: 0; }
+.pricing-year-arrow {
+  position: relative;
+  display: block;
+  min-inline-size: 0;
+  block-size: 2px;
+  margin: 3px 5px;
+  background: var(--ink);
+}
+.pricing-year-arrow::before {
+  position: absolute;
+  inset-block-start: 50%;
+  inset-inline-start: 0;
+  box-sizing: border-box;
+  inline-size: 8px;
+  block-size: 8px;
+  border: solid var(--ink);
+  border-width: 2px 0 0 2px;
+  content: '';
+  transform: translateY(-50%) rotate(-45deg);
+}
+.pricing-year-forward .pricing-year-arrow::before {
+  inset-inline: auto 0;
+  transform: translateY(-50%) rotate(135deg);
+}

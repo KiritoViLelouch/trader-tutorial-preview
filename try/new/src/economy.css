@@ -1,0 +1,33 @@
+.economy-windows + .bench-actions { gap: 5px; }
+.economy-windows-before .economy-windows-entry { text-align: center; }
+.economy-windows-before .economy-windows-caption {
+  justify-self: center;
+  padding: 5px 14px;
+  background: var(--control);
+  border: 3px double var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+
+.economy-bakery ~ .bench-actions[aria-label="乙店接单"] > button { flex-basis: auto; }
+
+.story-working:not([hidden]) { display: grid; gap: var(--tight); margin-block: var(--tight); }
+.story-working .widget-number-input { font-size: var(--quiz-input); }
+.story-reminder {
+  display: inline-block;
+  margin-block: var(--tight);
+  padding: var(--micro) var(--tight);
+  background: var(--control);
+  color: var(--ink);
+  border: 2px dashed var(--ink);
+  border-radius: 1em;
+  font-weight: 600;
+}
+
+@media (min-width: 370px) {
+  .economy-windows:not(.economy-windows-before) .economy-windows-entry {
+    grid-template-columns: auto minmax(0,1fr);
+    column-gap: var(--tight);
+    align-items: baseline;
+  }
+  .economy-windows-track { grid-column: 1 / -1; }
+}

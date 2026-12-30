@@ -1,0 +1,122 @@
+/* 下单窗与结算窗。窄屏保持定稿的纵向顺序，横放时把操作移到右边。 */
+.overlay[open] {
+  display: grid; align-items: safe center; justify-items: center;
+  padding: calc(var(--top) + min(11dvh,92px)) calc(var(--right) + 10px)
+    calc(var(--bottom) + min(14dvh,118px)) calc(var(--left) + 10px);
+  overflow-y: auto; overscroll-behavior: contain;
+}
+.pop-content { width: min(100%,360px); min-width: 0; line-height: 1.35; }
+.overlay h2 { font-weight: 500; font-size: 18px; text-align: center; }
+.overlay .en { font-size: .86em; }
+.tr { background: var(--pan); box-shadow: 0 0 0 1px var(--edge),0 8px 28px var(--cast); animation: trade-in .2s ease-out; }
+.tr h2 { padding: 8px 0 7px; border-bottom: 1px solid var(--ln); }
+.order-flow { display: grid; grid-template-columns: 1fr 40px 1fr; align-items: center; justify-items: center; padding: 6px 0; }
+.order-flow i, .order-line .d {
+  display: grid; place-items: center; border-radius: 50%; flex: none;
+  width: 29px; height: 29px; color: var(--dg); background: var(--disc);
+  font-style: normal; font-size: 16px;
+}
+.order-flow i { width: 34px; height: 34px; }
+.order-table {
+  display: grid; grid-template-columns: 1fr 1fr;
+  background: var(--mid); box-shadow: inset 0 8px 10px -7px var(--cast);
+}
+.order-table > div { min-width: 0; padding: 10px clamp(5px,2.5vw,10px) 8px; }
+.order-table > div + div { border-left: 1px solid var(--ln); }
+.order-line { display: flex; gap: clamp(4px,2vw,8px); align-items: center; font-size: 14px; min-height: 40px; }
+.order-line .u { display: block; font-size: clamp(17px,5.3vw,21px); line-height: 1.12; }
+.order-units { margin: 10px auto; width: calc(100% - 22px); }
+.order-units .u { margin-left: auto; font-size: 27px; color: var(--amt); -webkit-text-stroke: 2px var(--ams); paint-order: stroke fill; }
+.order-digits {
+  display: flex; position: relative; gap: 2px; margin: 10px auto 0; width: min(85%,254px);
+  box-shadow: 0 2px 8px var(--glass);
+}
+.order-digits::before {
+  content: ''; position: absolute; top: -11px; left: calc(50% - 8px);
+  border: 8px solid transparent; border-bottom-color: var(--win); border-top: 0;
+}
+.order-digits span {
+  display: grid; place-items: center; flex: 1; height: clamp(64px,15.4dvh,130px); font-size: 36px;
+  background: linear-gradient(var(--mid),var(--win) 35% 65%,var(--mid));
+}
+.order-note { color: var(--g1); font-size: 14px; line-height: 1.45; text-align: center; padding: 10px 9px 12px; }
+/* 蓝圆圈是确定，红叉是取消。实心圆盘，外面隔一道白再套一圈。 */
+.order-actions { display: flex; justify-content: space-around; border-top: 1px solid var(--ln); padding: 5px 10px 10px; }
+.order-actions button {
+  display: flex; flex-direction: column; gap: 5px; align-items: center; min-width: 104px;
+  line-height: 1.3; font-size: 15px; font-weight: 700;
+}
+.order-actions i {
+  display: grid; place-items: center; inline-size: 48px; block-size: 48px;
+  border: 2.5px solid var(--choose); border-radius: 50%;
+  background: radial-gradient(circle,var(--choose) 0 64%,var(--white) 67%);
+  box-shadow: 0 2px 6px var(--glass);
+}
+.place-order i::after {
+  content: ''; inline-size: 20px; block-size: 20px; border: 5px solid var(--white); border-radius: 50%;
+  background: none; filter: drop-shadow(0 -1px 0 var(--cast));
+}
+.skip-order i { border-color: var(--refuse); background: radial-gradient(circle,var(--refuse) 0 64%,var(--white) 67%); }
+.skip-order i::after {
+  content: ''; inline-size: 21px; block-size: 21px; transform: rotate(45deg); filter: drop-shadow(-1px -1px 0 var(--cast));
+  background: linear-gradient(var(--white),var(--white)) center/100% 5px no-repeat,
+    linear-gradient(var(--white),var(--white)) center/5px 100% no-repeat;
+}
+.order-actions button:active i { transform: scale(.92); }
+.order-actions button:focus-visible i { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+/* 提醒窗。上面是浅色标题，中间凹进去放话，下面两个圆按钮。 */
+.al { background: var(--win); box-shadow: 0 0 0 1px var(--edge),0 10px 34px var(--cast); animation: trade-in .2s ease-out; }
+.al h2 { padding: 13px 14px 12px; background: linear-gradient(var(--pan2),var(--pan)); text-wrap: balance; }
+.al h2 .en { display: block; font-size: 23px; line-height: 1.1; }
+.al-text {
+  padding: 24px 22px; background: var(--mid); line-height: 1.6; text-align: center; text-wrap: pretty;
+  box-shadow: inset 0 12px 12px -10px var(--cast),inset 0 -12px 12px -10px var(--cast);
+}
+.al .order-actions { padding-block: 14px; border: 0; }
+
+.settlement .pop-content { width: min(300px,100%); display: grid; gap: min(7.2dvh,61px); }
+.rs {
+  position: relative; isolation: isolate; filter: drop-shadow(0 8px 14px var(--cast));
+  padding: 12px 24px 10px; animation: result-in .3s cubic-bezier(.3,1.4,.5,1);
+}
+.rs::before {
+  content: ''; position: absolute; z-index: -1; inset: 0 -3px; background: var(--pan);
+  clip-path: polygon(0 0,100% 0,calc(100% - 7px) 100%,7px 100%);
+}
+.rs h2 { margin: 0 0 10px; font-size: 19px; line-height: 1.3; }
+.result-line {
+  border-top: 1.5px solid var(--edge); padding: 12px 0; display: flex; justify-content: space-between;
+  gap: 14px; align-items: baseline; font-size: 16px;
+}
+.result-line span { flex: none; }
+.result-line strong { text-align: end; text-wrap: pretty; }
+.result-line .u { font-size: 27px; line-height: 1; }
+@keyframes result-in { from { opacity: 0; transform: scale(.7); } }
+@keyframes trade-in { from { opacity: 0; transform: scaleY(.2); } }
+@media (max-height: 650px) {
+  .overlay[open] { padding-bottom: calc(var(--bottom) + 8px); }
+  .order-digits span { height: 50px; }
+  .order-note { padding-block: 6px; }
+  .order-actions i { width: 37px; height: 37px; }
+  .order-actions { padding-bottom: 6px; }
+}
+@media (max-height: 530px) and (min-width: 500px) {
+  .overlay[open] { padding-top: calc(var(--top) + 64px); }
+  .trade .pop-content { width: min(100%,620px); }
+  .tr { display: grid; grid-template-columns: 57% 43%; align-items: center; }
+  .tr h2 { grid-column: 1; }
+  .order-flow, .order-table { grid-column: 1; }
+  .order-units { grid-area: 1 / 2; min-height: 36px; padding-block: 0; margin-block: 4px; }
+  .order-digits { grid-area: 2 / 2; margin-top: 3px; }
+  .order-digits span { height: 44px; font-size: 27px; }
+  .order-note { grid-area: 4 / 1 / 5 / 3; }
+  .order-actions { grid-area: 3 / 2; }
+  .order-actions button { min-width: 0; }
+  .order-table > div { padding-block: 5px; }
+  .order-line .d { display: none; }
+  .order-line .u { font-size: 18px; }
+  .settlement .pop-content { width: min(100%,622px); grid-template-columns: 1fr .95fr; align-items: center; gap: 18px; }
+  .rs { padding: 10px 14px; }
+  .result-line { padding-block: 8px; }
+}

@@ -1,0 +1,48 @@
+/* 工具箱的输入和结果共用普通课文中的分隔线及读数。 */
+:where(#page) .fields {
+  align-content: start;
+  grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr));
+  gap: var(--subtle-gap);
+}
+:where(#page) .fields .signed-entry { grid-column: 1 / -1; align-items: end; }
+:where(#page) .fields label { font-size: var(--label); }
+:where(#page) .fields input { min-inline-size: 0; font-size: var(--body); }
+:where(#page) .fields > button { justify-self: start; align-self: end; }
+
+:where(#page) .readings {
+  align-content: start;
+  gap: var(--tight);
+  border-block-start: 1px solid var(--edge);
+  padding-block-start: var(--inset);
+}
+:where(#page) .readings > h2 {
+  font: var(--result) / 1.05 var(--num);
+}
+:where(#page) .comparison {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: var(--micro) var(--tight);
+}
+:where(#page) .comparison strong { text-align: end; }
+:where(#page) .track {
+  grid-column: 1 / -1;
+  block-size: 10px;
+  background: var(--soft);
+}
+:where(#page) .track span { display: block; block-size: 100%; background: var(--ink); }
+:where(#page) .track .negative { background: var(--surface); border: 1.5px solid var(--ink); }
+:where(#page) .growth-bars {
+  display: flex;
+  gap: 2px;
+  align-items: end;
+  block-size: 128px;
+  border-block-end: 1px solid var(--edge);
+  background: repeating-linear-gradient(to bottom, var(--line) 0 1px, transparent 1px 25%);
+}
+:where(#page) .growth-bars i { background: var(--ink); flex: 1; }
+:where(#page) .actions [aria-current="page"] {
+  border-color: var(--edge);
+  background: var(--selected);
+  color: var(--on-selected);
+}

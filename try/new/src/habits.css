@@ -1,0 +1,75 @@
+.lesson:has(:is(.plan-slip,.limit-steps,.sale-comparison,.source-threads,.source-note,.diary)) {
+  --inset: 8px;
+  --between: 12px;
+  --tight: 5px;
+  --caption-gap: 5px;
+  --reader-end: 12px;
+}
+.plan-slip ~ .bench-actions > button { flex-basis: auto; }
+.limit-steps ~ .bench-actions > button { flex-basis: 25%; }
+.sale-comparison {
+  display: grid;
+  grid-template-columns: repeat(2,minmax(0,1fr));
+  inline-size: min(100%, var(--art-chart-size));
+  margin-inline: auto;
+  text-align: center;
+  padding: var(--tight);
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: var(--nav);
+  font-variant-numeric: tabular-nums;
+}
+.sale-comparison > div { display: grid; gap: var(--micro); }
+.sale-comparison > div + div { border-inline-start: 1px solid var(--chart-grid); }
+.sale-comparison strong { font-size: 1.3rem; }
+.source-note {
+  border-inline-start: 3px solid var(--guide);
+  padding-inline-start: var(--tight);
+  font-size: var(--nav);
+  line-height: 1.45;
+}
+.source-note ~ .bench-actions > button { flex-basis: auto; }
+
+.diary-sheet, .diary-body, .diary-form, .diary-total {
+  display: grid;
+  gap: var(--tight);
+  grid-template-columns: minmax(0,1fr);
+}
+.diary-sheet {
+  padding: var(--tight);
+  border-block: 1px dashed var(--edge);
+  background: var(--soft);
+  overflow-wrap: anywhere;
+}
+.diary-heading { font-size: var(--nav); }
+.diary-field {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) minmax(5.5rem,42%);
+  align-items: center;
+  gap: var(--micro);
+  font-size: var(--nav);
+}
+.diary-field:has(select), .diary-field:has(input:not([inputmode=numeric])) {
+  grid-template-columns: minmax(0,1fr);
+}
+.diary-field :is(select,input) {
+  min-inline-size: 0;
+  inline-size: 100%;
+  min-block-size: var(--target);
+  padding: 5px;
+  border: 1px solid var(--edge);
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  text-align: start;
+}
+.diary-body .bench-actions > button { flex-basis: auto; }
+.diary-notes { max-block-size: 7rem; overflow: auto; }
+.diary-footer {
+  display: grid;
+  grid-template-columns: minmax(0,1fr) auto;
+  gap: var(--tight);
+  align-items: end;
+}
+.diary-footer .practice-reset { min-height: var(--target); margin: 0; }
+.diary-sheet .feedback:empty { display: none; }

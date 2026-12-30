@@ -1,0 +1,81 @@
+.pricing-ruler {
+  display: grid;
+  gap: 3px;
+  min-inline-size: 0;
+  max-inline-size: var(--art-chart-size);
+  margin: 0;
+  color: var(--ink);
+  font-size: var(--label);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.18;
+}
+.pricing-ruler-caption { font-weight: 600; }
+.pricing-ruler-empty {
+  margin: 0;
+  padding: 6px;
+  border: 1px dashed var(--edge);
+  background: var(--control);
+}
+.pricing-ruler-plot {
+  --pricing-rail: 73px;
+  position: relative;
+  block-size: calc(var(--pricing-rail) + 5px);
+  margin-inline: 13px;
+}
+.pricing-ruler-has-quote .pricing-ruler-plot {
+  block-size: calc(var(--pricing-rail) + 24px);
+}
+.pricing-ruler-plot::before {
+  position: absolute;
+  inset-block-start: var(--pricing-rail);
+  inset-inline: 0;
+  border-block-start: 1px solid var(--ink);
+  content: '';
+}
+.pricing-ruler-list { margin: 0; padding: 0; list-style: none; }
+.pricing-ruler-mark {
+  position: absolute;
+  inset-block: 35px auto;
+  block-size: calc(var(--pricing-rail) - 35px);
+  border-inline-start: 1px solid var(--edge);
+}
+.pricing-ruler-high { inset-block-start: 0; block-size: var(--pricing-rail); }
+.pricing-ruler-mark::after {
+  position: absolute;
+  inset-block-end: -3px;
+  inset-inline-start: -4px;
+  box-sizing: border-box;
+  inline-size: 7px;
+  block-size: 7px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--surface);
+  content: '';
+}
+.pricing-ruler-tag {
+  display: grid;
+  position: absolute;
+  justify-items: center;
+  gap: 1px;
+  padding-inline: 2px;
+  background: var(--surface);
+  transform: translateX(-50%);
+  white-space: nowrap;
+}
+.pricing-ruler-selected { border-inline-start-color: var(--ink); }
+.pricing-ruler-selected .pricing-ruler-tag { text-decoration: underline; text-underline-offset: 2px; }
+.pricing-ruler-selected::after { border-radius: 0; background: var(--ink); transform: rotate(45deg); }
+.pricing-ruler-quote {
+  position: absolute;
+  inset-block-start: calc(var(--pricing-rail) + 6px);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+.pricing-ruler-quote::before {
+  position: absolute;
+  inset-block-end: 100%;
+  inset-inline-start: calc(50% - 1px);
+  block-size: 7px;
+  border-inline-start: 2px solid var(--ink);
+  content: '';
+}

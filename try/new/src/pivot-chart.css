@@ -1,0 +1,139 @@
+.pivot-chart {
+  position: relative;
+  isolation: isolate;
+  inline-size: min(100%, var(--art-chart-size));
+  margin-inline: auto;
+  block-size: 230px;
+  background: var(--navy);
+  color: var(--on-navy);
+  box-shadow: inset 0 0 0 1px var(--edge);
+  font-variant-numeric: tabular-nums;
+}
+.pivot-unit, .pivot-follow {
+  position: absolute;
+  color: var(--chart-note);
+  font-size: .8125rem;
+  line-height: 1.15;
+}
+.pivot-unit { inset: 6px auto auto 5px; }
+.pivot-follow { inset: auto 5px 5px auto; }
+.pivot-plot {
+  position: absolute;
+  inset-block: 30px 46px;
+  inset-inline: 46px 8px;
+}
+.pivot-canvas, .pivot-backdrop, .pivot-graph, .pivot-picks {
+  position: absolute;
+  inset: 0;
+}
+.pivot-canvas {
+  cursor: crosshair;
+  touch-action: manipulation;
+}
+.pivot-canvas:focus-visible {
+  outline: 2px solid var(--on-navy);
+  outline-offset: 2px;
+}
+.pivot-backdrop {
+  inset-inline-start: 80%;
+  background: color-mix(in srgb, var(--chart-grid) 25%, transparent);
+  border-inline-start: 1px dotted var(--chart-grid);
+  pointer-events: none;
+}
+.pivot-graph, .pivot-picks { pointer-events: none; }
+.pivot-graph {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.pivot-graph polyline {
+  fill: none;
+  stroke: var(--on-navy);
+  stroke-width: 1.75;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.pivot-graph .pivot-future {
+  stroke: var(--chart-note);
+  stroke-dasharray: 3 3;
+}
+.pivot-line, .pivot-level {
+  position: absolute;
+  pointer-events: none;
+}
+.pivot-line {
+  inset-inline: 0;
+  border-block-start: 2px dashed var(--chart-mark);
+}
+.pivot-line[data-line="resistance"] { border-block-start-style: dotted; }
+.pivot-line[data-line="resistance"][data-coincident] { transform: translateY(3px); }
+.pivot-level {
+  inset-inline-end: calc(100% + 2px);
+  transform: translateY(-50%);
+  padding: 3px 2px;
+  border-block-end: 2px dashed var(--chart-mark);
+  background: var(--navy);
+  font-size: .75rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.pivot-level[data-line="resistance"] { border-block-end-style: dotted; }
+.pivot-level[data-editing] { font-weight: 700; }
+.pivot-point {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  inline-size: 44px;
+  block-size: 44px;
+  padding: 0;
+  transform: translate(-50%, -50%);
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  pointer-events: auto;
+  touch-action: manipulation;
+}
+.pivot-point:focus-visible {
+  z-index: 3;
+  outline: 2px solid var(--on-navy);
+  outline-offset: -3px;
+}
+.pivot-price {
+  position: absolute;
+  inset-block-start: calc(50% + 7px);
+  inset-inline-start: 50%;
+  transform: translateX(-50%);
+  padding-inline: 2px;
+  background: var(--navy);
+  font-size: .8125rem;
+  line-height: 1.05;
+  white-space: nowrap;
+}
+.pivot-point[data-label-above] .pivot-price {
+  inset-block-start: auto;
+  inset-block-end: calc(50% + 7px);
+}
+.pivot-dot {
+  inline-size: 10px;
+  block-size: 10px;
+  box-sizing: border-box;
+  border: 2px solid var(--on-navy);
+  border-radius: 50%;
+  background: var(--navy);
+}
+.pivot-point[aria-pressed="true"] .pivot-dot {
+  inline-size: 13px;
+  block-size: 13px;
+  border-radius: 0;
+  border-color: var(--chart-mark);
+  background: var(--chart-mark);
+  transform: rotate(45deg);
+}
+.pivot-point-future { pointer-events: none; }
+.pivot-point-future .pivot-dot { border-radius: 0; }
+.pivot-point[hidden], .pivot-line[hidden], .pivot-level[hidden] { display: none; }
+.pivot-point:disabled, .pivot-canvas[aria-disabled=true] { cursor: default; opacity: 1; }
+.pivot-chart ~ .bench-actions > button { flex-basis: auto; }

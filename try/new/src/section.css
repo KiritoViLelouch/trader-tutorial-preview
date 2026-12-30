@@ -1,0 +1,509 @@
+.lesson > :where(header, .lab, .outcome, .vignette) { min-inline-size: 0; }
+.lesson .lead, .scene, .instruction { text-wrap: pretty; }
+.lesson .lead { color: var(--muted); }
+.lesson .lead + .text-link { min-block-size: var(--target); }
+.lesson header > small { display: block; margin-block: var(--tight) var(--micro); }
+.section-title { margin-block-end: var(--tight); }
+.scene + .predict,
+.money-opening .scene + .guess-toggle + .predict { margin-block-start: var(--inset); }
+.recall { color: var(--muted); border-block-end: 1px solid var(--line); }
+.recall[open] { color: var(--ink); padding-block-end: var(--tight); }
+
+.short-options .widget-options { display: flex; flex-wrap: wrap; gap: 4px; }
+.short-options .widget-options-legend {
+  margin-block-end: var(--tight);
+  font-weight: 500;
+}
+.short-options .widget-option {
+  flex: 1 1 5em;
+  position: relative;
+  justify-content: center;
+  min-block-size: var(--target);
+  padding: 5px 6px;
+  line-height: 1.35;
+  text-align: center;
+}
+.short-options .widget-options:has(.widget-option:nth-of-type(4)) .widget-option { flex-basis: 42%; }
+.short-options .widget-option-input {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  opacity: 0;
+}
+.short-options .widget-option:has(:focus-visible) {
+  outline: var(--rule) solid var(--ink);
+  outline-offset: 1px;
+}
+.short-options .widget-option-text { text-wrap: balance; }
+
+/* 词语与数值同题提交。原生单选保留方向键和读屏语义。 */
+#page .word-choices {
+  display: flex;
+  flex: 1 1 9em;
+  min-inline-size: 0;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-content: end;
+}
+#page .word-choices > .note { flex-basis: 100%; margin: 0; }
+#page .word-choices legend { font-weight: 500; padding: 0; margin-block-end: 4px; }
+#page .word-choices .widget-option {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-block-size: 44px;
+  min-inline-size: 44px;
+  flex: 1 1 auto;
+  position: relative;
+  margin: 0;
+  padding: 4px 6px;
+  line-height: 1.35;
+}
+#page .word-choices .widget-option-input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+#page .word-choices .widget-option:has(:focus-visible) { outline: 2px solid var(--ink); outline-offset: 1px; }
+#page .word-choices .widget-option:has(:checked) { font-weight: 700; text-decoration: underline; text-underline-offset: .2em; }
+
+.instruction { margin-block-start: var(--inset); color: var(--muted); font-size: var(--nav); }
+/* 小屏做完示范后，把已经读过的提示随开头题收起，仍可点回看链接。 */
+@media (max-width: 420px) {
+  .worked-lesson header:has(.guess-toggle[aria-expanded="false"]) :is(.instruction,.reminder) { display: none; }
+  .worked-lesson header:has(.guess-toggle[aria-expanded="false"]) .bridge:not(:has(a,button)) { display: none; }
+}
+.lesson > .lab {
+  margin-block: var(--inset);
+  padding-block-start: var(--inset);
+  border-block-start: 1px solid var(--line);
+}
+.reason, .terms, .sources, .outcome > .recall { border-block-end: 1px solid var(--line); }
+.reason[open], .terms[open], .sources[open] { padding-block-end: var(--tight); }
+.reason + .terms { margin-block-start: 0; }
+.why { margin-block-start: var(--tight); }
+.terms p { font-size: var(--nav); }
+.sources summary { color: var(--muted); font-size: var(--label); }
+.outcome > .note { margin-block: var(--tight); }
+.independent {
+  margin-block-start: var(--between);
+  padding-block-start: var(--inset);
+  border-block-start: 1px solid var(--edge);
+}
+.independent:has(.number-task) {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 var(--tight);
+  align-items: end;
+}
+.independent .number-task { display: contents; }
+.independent p, .independent .practice-method { grid-column: 1 / -1; }
+.practice-method summary {
+  min-block-size: var(--target);
+  font-size: var(--nav);
+  color: var(--ink);
+  cursor: pointer;
+  align-content: center;
+}
+.independent .widget-number-field { min-inline-size: 0; }
+.independent .widget-number-input { font-size: var(--quiz-input); }
+.independent .button-secondary, .independent .feedback { font-size: var(--nav); }
+.section-nav {
+  display: flex;
+  align-items: stretch;
+  gap: var(--tight);
+  margin-block-start: var(--reader-end);
+}
+.section-nav .button-primary { flex: 1; }
+.section-nav .next-section {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  padding: 6px var(--tight);
+  line-height: 1.45;
+  gap: 0;
+  text-wrap: balance;
+}
+.next-section small { color: inherit; font-size: var(--label); line-height: 1.3; font-weight: 400; }
+@media (max-width: 480px) {
+  .section-nav:has(.next-section) { flex-wrap: wrap; }
+  .section-nav .next-section { flex: 1 1 max-content; font-size: var(--nav); }
+}
+.section-nav .button-secondary { flex: none; white-space: nowrap; }
+.outcome .shortcuts { justify-content: space-between; gap: 0 var(--tight); padding-block-start: var(--micro); }
+
+.vignette > .note { margin-block: var(--tight) var(--inset); }
+.signed-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--tight);
+  align-items: center;
+  min-inline-size: 0;
+}
+button.change-sign {
+  min-inline-size: var(--target);
+  min-block-size: var(--target);
+  padding-inline: var(--micro);
+  white-space: nowrap;
+  font-size: var(--nav);
+  font-weight: 600;
+  border: 1px solid var(--edge);
+  background: var(--control);
+}
+button.change-sign.has-minus { background: var(--soft); border-color: var(--focus); }
+.signed-entry .widget-field-label {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+.exam-next {
+  display: grid;
+  gap: var(--subtle-gap);
+  margin-block-start: var(--subtle-gap);
+  text-align: center;
+}
+.exam-next .text-link { justify-self: center; }
+
+@media (max-width: 370px) {
+  .section-nav .button-secondary { padding-inline: var(--tight); }
+  .short-options .widget-option { font-size: var(--label); }
+}
+@media (min-width: 960px) {
+  .lesson:not(.fork-page):has(> .lab:not([hidden]) > :is(.art-card, .depth, .stop)) {
+    display: grid;
+    grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+    align-items: start;
+    column-gap: var(--gutter);
+  }
+  .lesson:has(> .lab:not([hidden]) > :is(.art-card, .depth, .stop)) > .lab {
+    grid-column: 2;
+    grid-row: 1 / 3;
+    margin-block: 0;
+    padding-block: 0;
+    border-block-start: 0;
+  }
+  .lesson:has(> .lab:not([hidden]) > :is(.art-card, .depth, .stop)) > .outcome {
+    grid-column: 1;
+  }
+  .lesson:has(> .lab:not([hidden]) > :is(.art-card, .depth, .stop)) > .outcome:last-child {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 猜一猜：先展示选中的后果，再交代判断依据。 */
+.reply:empty { display: none; }
+.reply {
+  margin-block-start: var(--micro);
+  min-inline-size: 0;
+  color: var(--ink);
+  line-height: 1.25;
+}
+.reply-scene {
+  min-inline-size: 0;
+  padding: 6px var(--tight);
+  border: var(--card-line) solid var(--edge);
+  background: var(--control);
+  font-size: var(--label);
+}
+.reply-title {
+  margin: 0 0 3px;
+  font-size: var(--label);
+  font-weight: 500;
+  line-height: 1.2;
+}
+
+.reply-notice {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px var(--tight);
+  padding-block-start: 3px;
+  border-block-start: var(--card-line) dashed var(--edge);
+}
+.reply-notice strong { font-size: var(--nav); }
+
+.reply-sequence,
+.reply-pair,
+.reply-split,
+.reply-plot-labels {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  min-inline-size: 0;
+}
+.reply-sequence,
+.reply-plot-labels {
+  padding: 0;
+  list-style: none;
+}
+.reply-steps { gap: var(--micro); }
+.reply-trail { gap: 1.15em; }
+.reply-step {
+  position: relative;
+  min-inline-size: 0;
+  text-align: center;
+}
+.reply-trail .reply-step {
+  align-content: center;
+  padding: var(--micro) 2px;
+  border-block: var(--card-line) solid var(--edge);
+}
+.reply-arrow {
+  position: absolute;
+  inset-inline-start: -1.15em;
+  inset-block-start: 50%;
+  inline-size: 1.15em;
+  transform: translateY(-50%);
+}
+.reply-steps .reply-step {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 2px 2px 3px;
+  background: var(--surface);
+  border-block-end: var(--card-line) solid var(--edge);
+}
+.reply-position { font-size: 0.75rem; }
+.reply-step-text {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.reply-step:has(strong) { border-block-end-color: var(--ink); }
+.reply-step strong,
+.reply-value strong {
+  text-decoration: underline;
+  text-underline-offset: 0.16em;
+}
+
+.reply-pair .reply-reading {
+  min-inline-size: 0;
+  padding-inline: 5px;
+  text-align: center;
+}
+.reply-pair .reply-reading + .reply-reading {
+  border-inline-start: var(--card-line) solid var(--edge);
+}
+.reply-value { margin: 0; font-weight: 500; }
+.reply-label,
+.reply-value {
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+
+.reply-scene--ledger { padding-block: var(--micro); }
+.reply-ledger .reply-reading {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--tight);
+  align-items: baseline;
+  border-block-start: var(--card-line) dotted var(--edge);
+  line-height: 1.17;
+}
+.reply-ledger .reply-value { text-align: end; }
+
+.reply-share {
+  display: flex;
+  block-size: 8px;
+  margin-block-end: var(--micro);
+  background: var(--surface);
+  outline: var(--card-line) solid var(--edge);
+}
+.reply-share > span,
+.reply-split .reply-label::before {
+  background: var(--ink);
+}
+.reply-share > span:nth-child(2),
+.reply-split .reply-reading:nth-child(2) .reply-label::before {
+  background: repeating-linear-gradient(
+    135deg, var(--ink) 0 2px, var(--control) 2px 4px
+  );
+}
+.reply-share > span:nth-child(3),
+.reply-split .reply-reading:nth-child(3) .reply-label::before {
+  background: var(--control);
+  box-shadow: inset 0 0 0 var(--card-line) var(--ink);
+}
+.reply-share-mark { outline: var(--card-line) solid var(--ink); }
+.reply-split { gap: var(--micro); text-align: center; }
+.reply-split .reply-label::before {
+  content: '';
+  display: inline-block;
+  inline-size: 0.65em;
+  block-size: 0.65em;
+  margin-inline-end: 0.3em;
+}
+
+.reply-plot-labels { text-align: center; }
+.reply-plot-labels li { min-inline-size: 0; overflow-wrap: anywhere; }
+.reply-plot-body {
+  position: relative;
+  block-size: 28px;
+  border-block-end: var(--card-line) solid var(--edge);
+}
+.reply-plot-body svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.reply-plot-body polyline {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: var(--rule);
+  vector-effect: non-scaling-stroke;
+}
+.reply-dot {
+  position: absolute;
+  inline-size: 6px;
+  block-size: 6px;
+  border: var(--card-line) solid currentColor;
+  border-radius: 50%;
+  background: var(--control);
+  transform: translate(-50%, -50%);
+}
+
+.reply-say {
+  display: grid;
+  grid-template-columns: 1.35rem minmax(0, 1fr);
+  align-items: start;
+  gap: var(--tight);
+  margin-block-start: 6px;
+  font-size: var(--nav);
+  line-height: 1.3;
+}
+.reply-verdict {
+  display: grid;
+  place-items: center;
+  inline-size: 1.35rem;
+  block-size: 1.35rem;
+  border: var(--card-line) solid currentColor;
+  border-radius: 50%;
+  font-weight: 700;
+  line-height: 1;
+}
+.reply-verdict--yes {
+  background: var(--btn);
+  border-color: var(--btn);
+  color: var(--onb);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .reply-fresh .reply-notice,
+  .reply-fresh .reply-reading,
+  .reply-fresh .reply-step {
+    animation: reply-appear 160ms ease-out both;
+  }
+  .reply-fresh .reply-step:nth-child(2) { animation-delay: 75ms; }
+  .reply-fresh .reply-step:nth-child(3) { animation-delay: 150ms; }
+  .reply-fresh .reply-step:nth-child(4) { animation-delay: 225ms; }
+  .reply-fresh .reply-step:nth-child(5) { animation-delay: 300ms; }
+  .reply-fresh .reply-plot-body,
+  .reply-fresh .reply-share { animation: reply-trace 360ms ease-out both; }
+  .reply-say.reply-fresh { animation: reply-appear 160ms ease-out 510ms both; }
+  @keyframes reply-appear { from { opacity: 0; } }
+  @keyframes reply-trace {
+    from { clip-path: inset(0 100% 0 0); }
+    to { clip-path: inset(0); }
+  }
+}
+
+@media (forced-colors: active) {
+  .reply-share > span,
+  .reply-split .reply-label::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
+  .reply-share > span:nth-child(2),
+  .reply-split .reply-reading:nth-child(2) .reply-label::before {
+    background: repeating-linear-gradient(135deg, CanvasText 0 2px, Canvas 2px 4px);
+  }
+  .reply-share > span:nth-child(3),
+  .reply-split .reply-reading:nth-child(3) .reply-label::before {
+    background: Canvas;
+    box-shadow: inset 0 0 0 var(--card-line) CanvasText;
+  }
+}
+
+.reply-hundred {
+  display: grid;
+  grid-template-columns: max-content minmax(0,1fr);
+  align-items: center;
+  gap: 3px var(--tight);
+}
+.reply-hundred .art-squares { gap: 1px; }
+.reply-hundred .art-square { aspect-ratio: auto; block-size: 6px; }
+
+/* 猜一猜的缩略 K 线。价签引线和蜡烛共用同一条价格轴。 */
+.reply-candle { margin: 0; }
+.reply-candle-plot {
+  display: grid;
+  grid-template-columns: minmax(max-content, 1fr) clamp(48px, 20%, 100px) minmax(max-content, 1fr);
+  block-size: 44px;
+}
+.reply-candle-plot svg {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  overflow: visible;
+}
+.reply-candle-left,
+.reply-candle-right {
+  display: grid;
+  align-items: start;
+}
+.reply-candle-tag {
+  position: relative;
+  grid-area: 1 / 1;
+  transform: translateY(-50%);
+  padding-inline: 3px;
+  color: var(--ink);
+  font-size: 0.8125rem;
+  line-height: 1;
+  white-space: nowrap;
+}
+.reply-candle-left .reply-candle-tag { justify-self: end; }
+.reply-candle-right .reply-candle-tag { justify-self: start; }
+.reply-candle-left .reply-candle-ref {
+  font-weight: 700;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+  text-underline-offset: 0.12em;
+}
+.reply-candle-guide { fill: none; stroke: var(--edge); }
+.reply-candle-benchmark {
+  stroke: currentColor;
+  stroke-dasharray: 3 2;
+}
+.reply-candle-wick,
+.reply-candle-flat,
+.reply-candle-hollow,
+.reply-candle-solid { stroke: currentColor; }
+.reply-candle-flat { stroke-width: var(--rule); }
+.reply-candle-hollow { fill: var(--control); }
+.reply-candle-solid { fill: currentColor; }
+.reply-candle-caption {
+  margin-block-start: var(--micro);
+  padding-block-start: 2px;
+  border-block-start: var(--card-line) solid var(--edge);
+  font-size: var(--label);
+  line-height: 1.2;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .reply-fresh .reply-candle-caption { animation: reply-appear 160ms ease-out 120ms both; }
+}
+@media (forced-colors: active) {
+  .reply-candle-plot svg { forced-color-adjust: none; color: CanvasText; }
+  .reply-candle-guide { stroke: CanvasText; }
+  .reply-candle-hollow { fill: Canvas; }
+}
+
+/* 需要等到故事走完的两道猜题。结果揭开时，把标签和批改放在同一处。 */
+.prediction-badge {
+  border-inline-start: 3px solid var(--edge);
+  padding-inline-start: var(--tight);
+  font-size: var(--label);
+  line-height: 1.45;
+  font-weight: 500;
+}
+.predict .reply:not(:has(*)) {
+  color: var(--muted);
+  font-size: var(--nav);
+}

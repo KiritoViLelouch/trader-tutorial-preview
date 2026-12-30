@@ -1,0 +1,135 @@
+/* 定稿的三套天色只替换颜色。尺寸和布局共用。 */
+.app {
+  --am: #EDB124;
+  --amt: #FFFFFF;
+  --ams: #7D5400;
+  --amd: #7A5200;
+  --row: #F4F5F6;
+  --rowg: rgba(226,229,233,.975);
+  --ink: #3C4044;
+  --g1: #55595E;
+  --disc: #54585C;
+  --dg: #FFFFFF;
+  --pan: #F6F6F6;
+  --pan2: #D6D7D8;
+  --ln: #B9BCBF;
+  --win: #FFFFFF;
+  --mid: #DEDFE0;
+  --edge: #7C8186;
+  --btn: #45494D;
+  --onb: #FFFFFF;
+  --soft: #EEEFF0;
+  --red: #B8232A;
+  --green: #0A6E3C;
+  --ring: rgba(255,255,255,.92);
+  --ico: #5E646A;
+  --icb: rgba(246,247,248,.95);
+  --ro: rgba(110,74,0,.6);
+  --ri: rgba(110,74,0,.5);
+  --gl: transparent;
+  --glo: transparent;
+  --mbb: rgba(60,64,68,.78);
+  --mbr: #8F969D;
+  --mbs: rgba(40,44,48,.5);
+  --tkb: #2E3233;
+  --sh: 0 0 0 1px transparent,0 3px 14px rgba(30,40,50,.28);
+  --ol: #2B3157;
+  --fd: .72;
+  --eg: rgba(30,40,50,.12);
+  --rg: rgba(90,96,102,.45);
+}
+
+.app.day {
+  --ol: #0D4C93;
+  --fd: .72;
+  --eg: rgba(22,72,130,.55);
+  --rg: rgba(16,66,124,.75);
+  --ring: #fff;
+}
+
+.app.dark {
+  --row: rgba(25,32,62,.96);
+  --rowg: rgba(25,32,62,.92);
+  --ink: #F1F4FB;
+  --g1: #B9C3DC;
+  --disc: #EEF2FB;
+  --dg: #1B2342;
+  --pan: #202949;
+  --pan2: #171E38;
+  --ln: #4A5680;
+  --win: #151B33;
+  --mid: #10152A;
+  --edge: #8E9AC0;
+  --btn: #F1F4FB;
+  --onb: #1A2140;
+  --soft: #232C50;
+  --red: #FF9A90;
+  --green: #6FD19E;
+  --ico: #fff;
+  --icb: linear-gradient(#34426F,#1B2447);
+  --ring: #6F83C4;
+  --ro: transparent;
+  --ri: transparent;
+  --gl: rgba(150,190,255,.5);
+  --glo: rgba(255,196,70,.5);
+  --mbb: linear-gradient(#34426F,#1B2447);
+  --mbr: #6F83C4;
+  --mbs: transparent;
+  --tkb: #0E1329;
+  --sh: 0 0 0 1px rgba(150,175,240,.38),0 3px 14px rgba(2,5,20,.6);
+  --fd: .92;
+  --eg: rgba(160,185,255,.42);
+  --rg: transparent;
+}
+
+.app {
+  --white: #fff;
+  --on-am: var(--amber-ink);
+  --amber-ink: #2E2000;
+  --positive: #7FA82C;
+  --marked: #D9A01C;
+  --quote: #F0A24E;
+  --fallback: #2a2a5c;
+  --focus: #125EA8;
+  --confirm: #2069A3;
+  --cancel: #B72742;
+  --choose: #2F78BF;
+  --refuse: #C62860;
+  --alarm: rgba(214,20,32,.86);
+  --alarm-line: #6E0710;
+  --alarm-ink: #4E040B;
+  --warn-line: #FF7F7A;
+  --warn-top: #BF2B35;
+  --warn-end: #A31A27;
+  --clear-line: #8CCBFF;
+  --clear-top: #2568A8;
+  --clear-end: #1D5790;
+  --hold-line: #B9A6FF;
+  --hold-top: #5A3BE0;
+  --hold-end: #3414A6;
+  --gloss: rgba(255,255,255,.4);
+  --rule: rgba(255,255,255,.24);
+  --star: #DCE9FF;
+  --meteor: rgba(190,215,255,.7);
+  --glass: rgba(30,40,50,.32);
+  --cast: rgba(30,40,50,.45);
+  --shade: rgba(20,24,50,.35);
+  --film: #04060d;
+  --bar-bg: rgba(77,83,89,.97);
+  --bar-base: #3A3633;
+  --bar-line: #F1F4EA;
+  --bar-metal: #5B6167;
+  --bar-start: #A9CC3F;
+  --bar-end: #5F9A1E;
+  --caution-start: #F3DC4A;
+  --caution-end: #D7A514;
+  --danger-start: #EE5A50;
+  --danger-end: #B3202B;
+  --trading-start: #6DB4EA;
+  --trading-end: #2C6FB5;
+}
+.app.dark {
+  --focus: #8FCBFF;
+  --confirm: #8FCBFF;
+  --cancel: #FFA3A9;
+}

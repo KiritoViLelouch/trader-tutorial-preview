@@ -1,0 +1,49 @@
+.fork-page .lead { color: var(--muted); }
+.fork-intro .note { margin-block: var(--tight) var(--route-gap); }
+.fork-stage { display: grid; gap: var(--route-gap); margin-block: var(--inset); }
+.fork-setup, .fork-history, .fork-receipt { min-width: 0; }
+.fork-history h2, .fork-receipt h2 { font-size: var(--body); margin-block-end: var(--subtle-gap); }
+.fork-setup .instruction { margin-top: var(--tight); }
+.fork-page .race-assumptions summary { font-size: var(--label); }
+.race-log > p { color: var(--muted); }
+.race-log > :nth-child(2) { border-top: var(--rule) solid var(--ink); padding-top: var(--subtle-gap); }
+.race-record { padding-block: var(--subtle-gap); border-top: 1px solid var(--line); }
+.race-record h3 { display: flex; justify-content: space-between; gap: var(--tight); font-size: var(--label); color: var(--muted); font-weight: 500; margin-bottom: var(--micro); }
+.race-record h3 span { flex-shrink: 0; }
+.race-record .different { color: var(--ink); font-weight: 600; }
+.race-record small, .race-record strong { display: block; }
+.race-record strong { line-height: 1.45; }
+.fork-receipt .widget-ledger { margin-top: 0; min-width: 0; }
+.fork-receipt .widget-ledger-row { display: flex; gap: var(--micro); flex-wrap: wrap; justify-content: space-between; font-size: var(--label); }
+.fork-receipt .widget-ledger-total { font-weight: 600; font-size: var(--minor); }
+.fork-receipt .note { margin-block-start: var(--tight); }
+.fork-tables { display: grid; gap: var(--reader-end); margin-block: var(--reader-end) var(--between); }
+.fork-tables section > p { margin-block: var(--tight) var(--inset); color: var(--muted); }
+.common-topic { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); min-height: var(--action-height); border-bottom: 1px solid var(--line); padding-block: var(--micro); }
+.common-topic:first-of-type { border-top: var(--rule) solid var(--ink); }
+.fork-tables a { display: inline-flex; align-items: center; min-height: var(--target); font-size: var(--nav); flex-shrink: 0; }
+.fork-tables .ready { font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
+.fork-tables .preparing { color: var(--muted); }
+.fork-table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.fork-table th, .fork-table td { vertical-align: top; padding-block: var(--tight); padding-inline-end: var(--tight); line-height: 1.5; }
+.fork-table th { font-weight: 500; color: var(--muted); font-size: var(--label); text-align: left; }
+.fork-table td { font-size: var(--chapter-type); }
+.fork-table tr { border-bottom: 1px solid var(--line); }
+.fork-table tr > :first-child { width: 28%; }
+.fork-table thead tr { border-bottom: 1px solid var(--ink); }
+.fork-table td:last-child { padding-inline-end: 0; }
+.fork-page .independent { margin-block: var(--gap); }
+@media (max-width: 400px) {
+  .race-record strong, .fork-table td { font-size: var(--nav); }
+  .fork-receipt .widget-ledger-row { font-size: var(--small); }
+  .fork-receipt .widget-ledger-total { font-size: var(--body); }
+}
+@media (min-width: 960px) {
+  .fork-stage { grid-template-columns: minmax(0,1.58fr) minmax(0,1fr); gap: var(--between) var(--gutter); }
+  .fork-history { grid-column: 2; grid-row: 1 / 3; }
+  .fork-setup .predict { max-width: 30rem; }
+  .fork-setup .instruction { margin-block-end: var(--between); }
+  .fork-receipt { grid-column: 1; }
+  .fork-tables { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: var(--gutter); margin-block-start: var(--section-gap); }
+  .fork-intro .note { margin-bottom: var(--between); }
+}

@@ -1,0 +1,54 @@
+.lesson:has(:is(.rolling-chart,.pivot-chart,.level-chart,.evidence-chart)) {
+  --inset: 8px;
+  --between: 12px;
+  --tight: 5px;
+  --caption-gap: 5px;
+  --reader-end: 12px;
+}
+.evidence-chart {
+  position: relative;
+  inline-size: min(100%, var(--art-chart-size));
+  margin-inline: auto;
+  block-size: 105px;
+  background: var(--navy);
+  color: var(--on-navy);
+  font-size: .8125rem;
+  font-variant-numeric: tabular-nums;
+}
+.evidence-chart svg { width: 100%; height: 100%; }
+.evidence-chart line { stroke: var(--chart-mark); stroke-dasharray: 4 3; stroke-width: 2; }
+.evidence-chart polyline { stroke: var(--on-navy); stroke-width: 2; fill: none; }
+.evidence-close, .evidence-chart strong {
+  position: absolute;
+  padding-inline: 3px;
+  transform: translate(-50%, -50%);
+  background: var(--navy);
+  border: 1px solid var(--chart-grid);
+  white-space: nowrap;
+}
+.evidence-chart strong {
+  inset-block-start: 50%;
+  inset-inline-end: 4px;
+  transform: translateY(-50%);
+  border-color: var(--chart-mark);
+}
+.evidence-labels, .evidence-sort {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--micro);
+  flex-wrap: wrap;
+  font-size: var(--nav);
+}
+.evidence-sort .bench-actions { flex: 1 1 9em; max-width: 13em; }
+.evidence-sort .bench-actions > button { flex-basis: 4em; }
+.bench-actions .evidence-ticket {
+  display: grid;
+  place-items: center;
+  gap: var(--micro);
+  border-style: dashed;
+  min-block-size: 64px;
+  font-variant-numeric: tabular-nums;
+}
+.evidence-ticket > :is(span, strong) { display: block; font-size: var(--label); }
+.evidence-ticket[aria-pressed=true] { border-style: solid; }
