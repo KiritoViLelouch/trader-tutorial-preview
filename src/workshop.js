@@ -1,3 +1,4 @@
+import {signedEntry} from './widgets.js'
 import {readAmount} from './tasks.js'
 import {money as formatMoney, answerNumber} from './numbers.js'
 import {compound, costs} from './math.js'
@@ -108,7 +109,8 @@ export function toolbox(selected = 'book') {
     const input = el('input')
     // 浏览器的 number 输入框会丢弃带分组符的粘贴内容。金额和份数保留原稿。
     const grouped = label.endsWith('（元）') || label==='份数'
-    if (grouped) input.inputMode = step===1 ? 'numeric' : 'decimal'
+    const touchSign = min < 0 && matchMedia('(pointer: coarse)').matches
+    if (grouped || touchSign) input.inputMode = step===1 ? 'numeric' : 'decimal'
     else {
       input.type = 'number'
       input.min = String(min)
@@ -116,9 +118,11 @@ export function toolbox(selected = 'book') {
       input.step = String(step)
     }
     input.required = true
-    input.value = answerNumber(db[spec.key]?.[i] ?? start)
+    const value = db[spec.key]?.[i] ?? start
+    // 原生数字框只接受 ASCII 减号，不能写入排版用的数学负号。
+    input.value = min < 0 && !touchSign ? String(value) : answerNumber(value)
     wrap.append(input)
-    controls.append(wrap)
+    controls.append(touchSign ? signedEntry(wrap,input) : wrap)
     return input
   })
 
@@ -143,7 +147,10 @@ export function toolbox(selected = 'book') {
 
   controls.oninput = update
   controls.append(button('还原示范', () => {
-    inputs.forEach((input, i) => input.value = answerNumber(spec.fields[i].start))
+    inputs.forEach((input, i) => {
+      input.value = answerNumber(spec.fields[i].start)
+      if (input.closest('.signed-entry')) input.dispatchEvent(new Event('input'))
+    })
     update()
   }))
   update()

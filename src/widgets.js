@@ -163,17 +163,42 @@ export function radioOptions(name, choices, {value, label, letters = true, onCha
   return node
 }
 
-/** 有些手机的数字键盘不带减号。输入和切换符号共用同一次保存。 */
-export function signedEntry(node,input) {
-  const sign = button('±', () => {
-    const n = input.value.trim()
-    input.value = /^[-−]/.test(n) ? n.slice(1) : '−' + n.replace(/^\+/,'')
-    input.dispatchEvent(new Event('input',{bubbles:true}))
-    input.focus()
-  },'change-sign')
-  sign.setAttribute('aria-label','切换正负号')
+let signId = 0
+
+/** 手机小数键盘可能没有减号。只改符号，不把编辑中的小数转成数值。
+ * @param {HTMLElement} node @param {HTMLInputElement} input */
+export function signedEntry(node, input) {
   const group = el('div','signed-entry')
-  group.append(sign,node)
+  const status = el('span','sr-only')
+  status.id = 'sign-state-' + ++signId
+  status.setAttribute('role','status')
+  input.setAttribute('aria-describedby',status.id)
+  const negative = () => /^\s*[-−－]/.test(input.value)
+  const sign = button('', () => {
+    const {value, selectionStart, selectionEnd, selectionDirection} = input
+    const offset = value.length - value.trimStart().length
+    const prefix = negative() ? '' : '−'
+    input.value = value.slice(0,offset) + prefix + value.slice(offset).replace(/^[-−－+＋]/,'')
+    const delta = input.value.length - value.length
+    const move = pos => pos < offset ? pos : Math.max(offset,pos + delta)
+    input.focus()
+    input.setSelectionRange(move(selectionStart),move(selectionEnd),selectionDirection)
+    input.dispatchEvent(new Event('input',{bubbles:true}))
+  },'change-sign')
+  // 触控或鼠标操作时让软键盘保持打开，键盘仍可 Tab 到原生按钮。
+  sign.addEventListener('pointerdown',event => {
+    if (document.activeElement === input) event.preventDefault()
+  })
+  function sync() {
+    const minus = negative()
+    sign.textContent = minus ? '去负号' : '加负号'
+    sign.classList.toggle('has-minus',minus)
+    const state = minus ? '已加负号' : '无负号'
+    if (status.textContent !== state) status.textContent = state
+  }
+  input.addEventListener('input',sync)
+  sync()
+  group.append(node,sign,status)
   return group
 }
 

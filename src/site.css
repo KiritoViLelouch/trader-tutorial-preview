@@ -4,6 +4,7 @@
   grid-template-columns: repeat(auto-fit, minmax(min(8em, 100%), 1fr));
   gap: var(--subtle-gap);
 }
+:where(#page) .fields .signed-entry { grid-column: 1 / -1; align-items: end; }
 :where(#page) .fields label { font-size: var(--label); }
 :where(#page) .fields input { min-inline-size: 0; font-size: var(--body); }
 :where(#page) .fields > button { justify-self: start; align-self: end; }

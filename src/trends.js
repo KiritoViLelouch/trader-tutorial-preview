@@ -4,7 +4,7 @@ import {ask,chartNotice,readings} from './chart-lesson.js'
 const pace='后价减前价，除以两天的编号之差，得每天移动多少。再从后价按间隔往右接。'
 const gap='同日上边减下边，得到开口。'
 const size=gap+'先前的开口减后来的开口，填整数元。'
-const yuan=(label,value)=>({label,value,unit:'元',signed:value<0})
+const yuan=(label,value,signed=false)=>({label,value,unit:'元',signed})
 const prior=(part,label)=>({id:'A14',part,label})
 const lineTest=(text,value,why)=>amount(text,'元',value,pace+'填整数元。',why)
 const frames=['下降楔形','下降通道','矩形']
@@ -26,12 +26,12 @@ export const trendsGaps={
 }
 
 const corridor=readings('两天前上、下边分别是 57、51 元。今天分别是 55、49 元。两边每天各走多少？今天有多宽？',
-  [yuan('上边每天',-1),yuan('下边每天',-1),yuan('宽',6)],'今天减两天前，再除以 2，下降填负数。'+gap+'填整数元。',
+  [yuan('上边每天',-1,true),yuan('下边每天',-1,true),yuan('宽',6)],'今天减两天前，再除以 2，下降填负数。'+gap+'填整数元。',
   '两边都降了 2 元，用了两天，每天各降 1 元。55 − 49 ＝ 6 元。')
 const wedge=readings('上边从 56 元走到 54 元，下边从 48 元走到 47 元。开口怎么变？',
   [yuan('原先',8),yuan('后来',7)],gap+'填整数元。','56 − 48 ＝ 8 元，54 − 47 ＝ 7 元。上边走得快，框在变窄。')
 const returnLine=readings('下边在 47 元，三天收 46、47、45 元。依次算收盘减下边。',
-  [yuan('第一天',-1),yuan('第二天',0),yuan('第三天',-2)],'低于下边填负数，填整数元。线上算碰到。',
+  [yuan('第一天',-1,true),yuan('第二天',0,true),yuan('第三天',-2,true)],'低于下边填负数，填整数元。线上算碰到。',
   '差额为 −1、0、−2 元。向下查，只有负数才在外。')
 
 /** @type {import('./story.js').Unit} */
@@ -56,7 +56,7 @@ export const trends={
       why:'换起点会改变每天抬高多少。把用过的日期写下来，才能分清原来画得准，还是看完以后挪了线。',
       terms:{临时低点:'这次约好，比紧挨着的前、后两天最低价都低，才算一次折回。',贴线:'课堂只把实际低点减线价恰好等于零记作贴线。'},
       exercise:readings('第 1、4 天低价是 45、48 元。第 6 天最低 49 元。第 6 天线价和空隙各是多少？',
-        [yuan('线价',50),yuan('低减线',-1)],pace+'空隙＝当天低价 − 线价。可填负数，填整数元。',
+        [yuan('线价',50),yuan('低减线',-1,true)],pace+'空隙＝当天低价 − 线价。可填负数，填整数元。',
         '三天上移 3 元，后来又过两天。线到 50 元，49 − 50 ＝ −1 元。'),
       quiz:{
         first:lineTest('第 2、5 天低 50、53 元。第 7 天线价呢？',55,'第 2 天到第 5 天有三个间隔，每天升 1 元。53 ＋ 2 ＝ 55 元。'),
