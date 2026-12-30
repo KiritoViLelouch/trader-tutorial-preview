@@ -179,12 +179,12 @@ export function phaseStoryRows(group,path) {
   }
   return rows
 }
-/** 两组都核过。甲尝试卖出而未成，乙卖清后再次试卖。
+/** 两组都核过。甲要遇到一次排不到的回单，乙任选一条走法。
  * @param {string[]} routes */
 export function phasesPending(routes) {
   const pending=[]
   if (!routes.some(s=>/^0\/[01]\/0\/[01]$/.test(s))) pending.push('甲组第 3 天没排到')
-  if (!routes.some(s=>/^1\/[01]\/0\/0$/.test(s))) pending.push('乙组卖清后再报卖')
+  if (!routes.some(s=>/^1\/[01]\/[01]\/[01]$/.test(s))) pending.push('乙组任一路的回单')
   return pending
 }
 export const phasesPassed=(routes,diaries)=>diariesReady(diaries)&&phasesPending(routes).length===0

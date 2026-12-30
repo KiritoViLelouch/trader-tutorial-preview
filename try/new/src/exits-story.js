@@ -24,7 +24,7 @@ export const exitsStory={
     const start=(fresh?'今天开盘才买':'早就持有')+' 100 股。'
     const position=status(100,available,'第 0 天 · '+start)
     if (rule==null) return {log,figure:position,story:'试算 · 每股 50 元，每单费 6 元，买入已付 5,006 元。碰线就设法卖。没卖完，下一可卖日再报。',
-      prompt:'先约好看哪条线。最迟到第 2 天开盘结束。',choices:rules}
+      prompt:'先约好看哪条线。模拟最迟算到第 2 天开盘。实际买卖时，如果那时还没人接你的卖单，股票仍在手里，账面亏损还得接着算。假设你选了 48 元这条线，原计划亏 212 元。要是连着四天跌停，股价依次是 45.00、40.50、36.45、32.81 元。第四天才按 32.81 元卖掉这 100 股，加上两笔费用共 12 元，就亏了 1,731 元。止损线管不住连续跌停。能事先管住的，只有一开始买多少。',choices:rules}
     log.push(start+rules[rule]+'。')
     if (route==null) return {log,figure:position,story:'你的线在 '+price(line)+'。有两份从第 0 天开始的记录，先挑一份。',prompt:'这次接哪一段？',choices:scenes}
     log.push(scenes[route]+'。')

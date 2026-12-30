@@ -23,8 +23,8 @@ const historical = [
 ]
 
 function historicMarks() {
-  const node = el('section', 'art-historical')
-  node.append(el('strong', '', '一天跌了多少？'))
+  const node = el('details', 'art-historical')
+  node.append(el('summary', '', '真实例子里，一天跌了多少？'))
   const rows = el('div', 'art-historical-marks')
   const sample = el('div')
   const number = el('strong')
@@ -64,6 +64,9 @@ function historicMarks() {
 /** @param {UsState} state @param {()=>void} save */
 function intraday(state, save) {
   const {node, card, main, side} = artFrame('同一批股票值多少', '模拟持有 20 股')
+  const holdings = el('details', 'art-holdings')
+  side.node.replaceWith(holdings)
+  holdings.append(el('summary', '', '查看 20 股的持仓账'), side.node)
   const clock = ['9:30', '10:30', '11:30', '12:30', '13:30', '14:30', '16:00']
   const choices = artChoices('选择模拟公司的消息', ['东西卖得不好', '新药没通过'], index => {
     state.scenario = index
@@ -263,7 +266,7 @@ function marketPause(state, save) {
   actions.append(toward, increment)
   card.append(times.node, graphic, band, actions)
   card.addEventListener('click',()=>keepInView(band))
-  main.append(el('p', 'widget-note', '普通交易日，7% 和 13% 两档各只停一次。美东 15:25 起这两档不停。20% 全天有效。'))
+  main.append(el('p', 'widget-note', '普通交易日，7% 和 13% 两档各只停一次。美东 15:25 起，这两档不再暂停交易。指数跌幅达到 20%，当天的交易就结束。'))
 
   function waiting() {
     return circuitEvent(state.drop ?? 0, state.late === true) === 'pause' && !state.resumed

@@ -9,6 +9,18 @@ import {el} from './dom.js'
 /** @param {Scene} scene @param {string} say @param {string} because @returns {Reply} */
 export const reply = (scene,say,because)=>({scene,say,because})
 
+/**
+ * @param {import('./story.js').Unit} unit @param {Scene[]} scenes
+ * @returns {ChapterReplies} */
+export function chapterReplies(unit,scenes) {
+  return Object.fromEntries(scenes.map((scene,i)=>{
+    const {guess} = unit.parts[i+1]
+    return [i+1,Object.fromEntries(guess.options.map((label,index)=>[
+      label,reply(scene,guess.mistakes[index],index===guess.answer ? '' : guess.why)
+    ]))]
+  }))
+}
+
 /** @returns {Scene} */
 export const notice = (title,headline,detail)=>({kind:'notice',title,headline,detail})
 /** @returns {Scene} */

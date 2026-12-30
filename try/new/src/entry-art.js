@@ -28,7 +28,7 @@ function lookUp(state,save) {
       } else items.push(note('还没找到这项权限的办理记录。把三项手续办齐，再查一次。'))
     } else {
       items.push(accountLines(done,topic===0?1:0),
-        note('委托协议约定券商怎样代你买卖。沪市例子里，假设已选定一家券商办理交易，这叫指定交易。'))
+        note('本例已在沪市选定一家券商办理交易，这叫指定交易。新开沪市 A 股账户的普通投资者首次申购或交易主板股票前，还要签《主板投资风险揭示书》。'))
     }
     const formula = topic===0 ? '资金账户记交易用的钱。现金 '+whole(initialAccount.cash)+' 元，暂无委托。'
       : topic===1 ? '证券账户记名下的股票等证券。'+(done[0]?'现有 0 股。':'这份记录还没办。')
@@ -143,7 +143,7 @@ function compareEntry(state,save) {
     const items = [switches('申请对象',targets,target,name=>change({target:name,receipt:false}))]
     const check = eligibility(target,assets,months)
     if (target===mainBoard) {
-      items.push(note('核对本人实名普通账户、委托协议和券商办理记录。券商还要了解你的情况，评估是否适合参与，这叫适当性核查。'))
+      items.push(note('先核实名账户、协议和办理记录。普通投资者新开沪市 A 股账户，首次申购或交易主板股票前必须签《主板投资风险揭示书》。深市按券商提示核对。券商也要评估是否适合你，这叫适当性核查。'))
       return {items,result:'普通主板这一步不套用其他板块的两项专门门槛，还要核对开户和交易手续。'}
     }
     const {required,assetGap,timeGap,met} = check
@@ -152,7 +152,7 @@ function compareEntry(state,save) {
       switches('已经参与证券交易',[0,23,24],months,n=>change({months:n,receipt:false}),n=>n+' 个月'),
       action('receipt',receipt?'收起申请回执':'查申请回执',()=>change({receipt:!receipt})))
     const formula = receipt?'券商尚未确认开通。新开权限 0 项。':met?'符合这两项。还要申请，等券商核验。':'两项要分别达到。'
-    const result = '按'+target+'的一般条件，资产'+(assetGap?'差 '+assetGap+' 万元':'够')+
+    const result = target+'，资产'+(assetGap?'差 '+assetGap+' 万元':'够')+
       '，交易经验'+(timeGap?'差 '+timeGap+' 个月':'够')+'。'
     return {items,formula,result}
   })

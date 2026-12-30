@@ -54,7 +54,8 @@ export const linesStory = {
       verdicts[Number(!qualifies)]+'。'
     log.push('你选了「'+verdicts[path[2]]+'」。'+judgment)
     if (path.length===3) return {story:(correct?'判断一致。':'再看比较起点。')+judgment+
-      '明天按开盘价买、收盘价卖，来回共付 2 元。',figure,
+      '模拟中允许当天买卖。明天按开盘价买、收盘价卖，来回共付 2 元。',figure,
+      related:{id:'compare',part:1,label:'对照两地当天能否卖出'},
       prompt:'假如只在刚才那句成立时，明早才买一股，接下来会怎样？',choices:moves,log}
     const calculation = nextClose+' − '+nextOpen+' − 2 ＝ '+sign(hypothetical)
     const outcome = qualifies ? '按条件交易，'+calculation+'。'

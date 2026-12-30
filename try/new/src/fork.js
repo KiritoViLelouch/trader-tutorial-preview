@@ -25,8 +25,8 @@ const differences = [
   {name:'一次买多少',a:'100 股或其整数倍',u:'1 股起',aId:'A5',uId:'U4'},
   {name:'当天买，当天卖',a:'不能',u:'用到账款付清后可试卖，先看账户规则',aId:'A3',uId:'U4',uPart:2},
   {name:'一天最多跌多少',a:'通常 10%',u:'没有固定的每日上限',aId:'A4',uId:'U3'},
-  {name:'跌得很快',a:'到跌停价还能排队',u:'最低卖价碰到下边，卖单 15 秒没清完，个股先停 5 分钟',aId:'A4',uId:'U3',uPart:2},
-  {name:'卖出时的税费',a:'印花税 0.05%',u:'本例不计印花税，监管费看回单',aId:'A5',aPart:4,uId:'U4',uPart:4,uLabel:'U4 查卖款交付'},
+  {name:'涨跌太快时',a:'到了涨停价或跌停价，还能排队',u:'白天涨跌太快，这只股票先停 5 分钟左右',aId:'A4',uId:'U3',uPart:2},
+  {name:'卖出时的税费',a:'印花税 0.05%，另有过户费和佣金。佣金查券商收费表',u:'本例不计印花税，监管费看回单',aId:'A5',aPart:4,uId:'U4',uPart:4,uLabel:'U4 查卖款交付'},
   {name:'正常交易',a:'9:30–11:30、13:00–15:00',u:'美东时间 9:30–16:00',aId:'A2',uId:'U2'},
   {name:'常见颜色',a:'红涨绿跌',u:'绿涨红跌'}
 ]
@@ -36,6 +36,14 @@ function destination(id, label = id, part = 1) {
   const target = link(ready ? studyPath(id,part) : 'map/' + id, label, ready ? 'ready' : 'preparing')
   if (!ready) target.setAttribute('aria-label',label + ' 准备中，在地图查看目录')
   return target
+}
+
+// 同屏只展开一段长内容。保留内部节点，返回时仍是刚才的报价、费用和答案。
+function panel(kind,title,body) {
+  const box=el('details','fork-'+kind)
+  box.name='markets'
+  box.append(el('summary','',title),body)
+  return box
 }
 
 function tables() {
@@ -75,7 +83,8 @@ function tables() {
   }
   different.append(table,el('p','note','A 股以沪深主板为例，新股刚上市的前 5 个交易日另算。表中列常规交易时间。美股能否只买一股的一部分，要看你的券商。券商可能转收小额监管费，这次模拟不计。沪深普通竞价同价看先后，纽约证券交易所还会在同价订单间分配余量。'))
   different.append(destination('U5','隔夜跳过了卖价？去美股第 5 章比较两张单'))
-  group.append(common,different)
+  group.append(panel('common','两地都用得上的知识',common),
+    panel('different','对照两地的交易规则',different))
   return group
 }
 
@@ -164,12 +173,15 @@ export function forkPage(record) {
     onInput(n) { state.fee = n; update(); save() }
   })
   const settings = el('details','race-assumptions')
-  settings.append(el('summary','','改一改手续费'),fee.node)
+  settings.append(el('summary','','查看费用条件，调整手续费'),
+    el('p','note','帮你买卖的机构叫券商，每笔收多少以它的收费表为准。这里先设每笔收 5 元或 5 美元。A 股卖出另扣一笔税，叫印花税，按卖出金额的 0.05% 算。其余费用暂时忽略。'),
+    fee.node)
   const stage = el('div','lab')
   stage.append(raceArt(state,save,update))
   guess.addEventListener('change',update)
-  main.append(recall,guess,el('p','instruction',lesson.action),stage,
-    el('p','note','第一步试买 1 股，不扣钱。第二步才各买 100 股。帮你买卖的机构叫券商，每笔收多少以它的收费表为准。这里先设每笔收 5 元或 5 美元。A 股卖出另扣一笔税，叫印花税，按卖出金额的 0.05% 算。其余费用暂时忽略。'),
+  heading.append(recall,guess)
+  main.append(el('p','instruction',lesson.action),stage,
+    el('p','note','第一步试买 1 股，不扣钱。第二步才各买 100 股。'),
     settings)
   function update() {
     const frame = raceFrame(state)
@@ -185,7 +197,10 @@ export function forkPage(record) {
         : '重来一次，试试在第一天上午就卖掉美股。'))
   }
   update()
-  race.append(main,log,receiptBox)
+  race.append(main,receiptBox)
+  const simulation=panel('simulation','试一笔买卖，看两边的回单',race)
+  simulation.open=true
+  const history=panel('records','逐步核对两边的成交记录',log)
   const after = el('section','measure outcome')
   const why = el('details','reason')
   why.append(el('summary','','为什么会这样？'),el('p','',lesson.why))
@@ -194,20 +209,23 @@ export function forkPage(record) {
     const ready = available(id)
     branches.append(link(ready ? studyPath(id,1) : 'map/' + id, ready ? title : title.slice(2) + '目录','button-primary'))
   }
-  after.append(why,references('compare'),independent(lesson.exercise,record),
+  const sources=references('compare')
+  why.name=sources.name=recall.name='markets'
+  const exercise=panel('practice','自己试一次，算出跌停价',independent(lesson.exercise,record))
+  after.append(why,sources,exercise,
     link('exam/compare','分岔口小考 →','text-link'),branches)
   const table = tables()
   fee.node.addEventListener('change',()=>keepInView(receiptBox))
   fee.node.addEventListener('click',()=>keepInView(receiptBox))
   function unlock() {
     const waiting = record.guess == null
-    for (const child of [stage,log,table,after,settings,...main.querySelectorAll('.instruction,.note')]) {
+    for (const child of [simulation,history,table,after]) {
       if (child instanceof HTMLElement) child.hidden = waiting
     }
     receiptBox.hidden = waiting || raceFrame(state).step < 6
   }
   guess.addEventListener('change',()=>{ unlock(); keepInView(guess) })
   unlock()
-  page.append(heading,race,table,after)
+  page.append(heading,simulation,history,table,after)
   return page
 }

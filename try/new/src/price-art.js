@@ -9,21 +9,22 @@ import {range} from './widgets.js'
 /** @param {PriceState} state @param {()=>void} save */
 export function negotiate(state,save) {
   const card = el('div','measure widget-card art-card')
-  const ask = el('strong','art-subnumber','卖家要 10 元')
+  const ask = el('strong','art-subnumber','小岚要 10 元')
   const bid = artStepper('我出多少',delta=>{
     state.offer=(state.offer ?? 8)+delta
     state.asked=false
     render()
     save()
   })
-  const confirm = artAction('问卖家愿不愿意',()=>{
+  const confirm = artAction('问小岚愿不愿意',()=>{
     function askSeller() {
       state.asked=true
       render()
       save()
     }
     const {price} = handshake(state.offer ?? 8)
-    if (price) confirmTrade({side:'buy',plainLanguage:true,price,quantity:1,name:'茶铺股票'},askSeller)
+    if (price) confirmTrade({side:'buy',plainLanguage:true,price,quantity:1,name:'茶铺股票',
+      description:'小岚点头了，愿意按 10 元卖给你。'},askSeller)
     else askSeller()
   })
   const response = live(el('p','art-explain'))
@@ -32,8 +33,8 @@ export function negotiate(state,save) {
     const {offer,price} = handshake(state.offer ?? 8)
     bid.sync(yuan(offer),offer===8,offer===10)
     response.textContent = !state.asked ? '还没谈好。' :
-      price ? '卖家答应了。你付 10 元拿到 1 股，这一笔就叫成交。' :
-      '卖家说：“' + offer + ' 元我不卖。” 这次还没有买成。'
+      price ? '你付 10 元拿到 1 股，这一笔就叫成交。' :
+      '小岚说：“' + offer + ' 元我不卖。”'
   }
   render()
   return card
@@ -76,13 +77,19 @@ export function offersArt(state,save) {
   const actions = el('div','art-actions')
   const buy = artAction('接受要价',()=>act(true))
   const decline = artAction('只出 9 元',()=>act(false),'secondary')
+  const revise = artAction('让第一个买家改出 10 元',()=>{
+    state.accepts = [true]
+    render()
+    buy.focus({preventScroll:true})
+    save()
+  },'secondary')
   const restart = artAction('从头再来',()=>{
     state.accepts=[]
     render()
     save()
   },'text')
   actions.append(buy,decline)
-  card.append(el('span','widget-label','最近一次成交价'),price,current,actions,restart)
+  card.append(el('span','widget-label','最近一次成交价'),price,current,actions,revise,restart)
   function act(yes) {
     const sequence = state.accepts ??= []
     if (sequence.length>=5 || walkOffers(sequence).ask==null) return
@@ -96,10 +103,11 @@ export function offersArt(state,save) {
     const end = ask==null || sequence.length===5
     price.textContent = yuan(last)
     const response = !sequence.length ? '' : sequence.at(-1)
-      ? '刚按 ' + yuan(last) + '卖掉 1 股。' : '又来了一个买家，但没有谈成。'
+      ? '刚按 ' + yuan(last) + '卖掉 1 股。' : '第 ' + sequence.length + ' 个买家只出 9 元，没买到。'
     current.textContent = response + (end ? '来了 ' + sequence.length + ' 个买家，共卖掉 ' + sales.length + ' 股。'
       : '第 ' + (sequence.length+1) + ' 个买家来了。这位卖家只卖 1 股，要 ' + yuan(ask) + '。')
     actions.hidden=end
+    revise.hidden=sequence.length!==1 || sequence[0]!==false
     restart.hidden=!sequence.length
     if (ask != null) buy.textContent='愿付 ' + yuan(ask)
     side.update([10,11,12].map((value,i)=>({label:'卖家 ' + (i+1)+' · '+yuan(value),

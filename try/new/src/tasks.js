@@ -2,11 +2,11 @@ import {answerNumber} from './numbers.js'
 
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
- * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], accepts?:(draft:string)=>boolean, directMiss?:boolean, explainMiss?:(value:number)=>string, mistakes?:Record<string,string>, unit?:string, hint?:string, method?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
+ * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], accepts?:(draft:string)=>boolean, verbatim?:boolean, directMiss?:boolean, explainMiss?:(value:number)=>string, mistakes?:Record<string,string>, unit?:string, hint?:string, method?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
  * @typedef {{first:Task, again:Task, heading?:string}} Variants
  * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean, edition?:number}} Mark
- * @typedef {{at:number, marks:Mark[], score:number, selfCheck?:boolean[]}} Attempt
- * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string, secondNote?:string}} Paper
+ * @typedef {{at:number, marks:Mark[], score:number, questionVersion?:number, selfCheck?:boolean[]}} Attempt
+ * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string, secondNote?:string, filingVersion?:number, questionVersion?:number, replacedDraft?:{marks:Mark[],reflection:string}, showChange?:boolean}} Paper
  */
 
 /** @returns {Task} */
@@ -59,6 +59,7 @@ export function feedback(task, draft) {
   const ok = task.accepts ? task.accepts(draft) : n === task.answer
   // 已能定位到用错月份、股数等具体原因时，不能仅凭结果异号就归因于正负号。
   const mistake = task.mistakes?.[n]
+  if (task.verbatim) return {ok, missing:false, text:(ok ? '' : mistake ?? '') + task.why}
   if (!ok && task.directMiss) return {ok, missing:false, text:(mistake ?? '')+task.why}
   const label = ok ? '答对了' : task.options || task.words ? '再看判断依据'
     : n * task.answer < 0 && (!mistake || n === -task.answer) ? '检查正负方向'
@@ -116,6 +117,7 @@ export function submit(paper, tasks) {
   const correct = paper.marks.filter(mark => mark.ok).length
   paper.attempts.push({
     at:Date.now(), marks:structuredClone(paper.marks),
+    ...(paper.questionVersion ? {questionVersion:paper.questionVersion} : {}),
     score:Math.round(1000 * correct / tasks.length) / 10
   })
   paper.submitted = true

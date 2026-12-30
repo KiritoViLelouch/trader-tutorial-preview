@@ -65,7 +65,7 @@ export const operatingStory = {
     }
     log.push((raise?'提价':'维持')+'，毛利（'+unit+' − 6）× '+sold+' ＝ '+gross+' 元。')
     if (choices.length===2) return {
-      story:'全年共 10 股。毛利 '+gross+' 元，还得扣固定开销 10 元和利息 '+interest+' 元。把净利润平分给 10 股，再乘你选的倍数。',
+      story:'假设毛利是 36 元，扣掉 10 元固定开销和 5 元利息。把剩下的利润平分给 10 股，再按每股利润的 4 倍估价，每股就值（36 − 10 − 5）÷ 10 × 4 ＝ 8.40 元。这次毛利是 '+gross+' 元，固定开销是 10 元，利息是 '+interest+' 元。还是 10 股，这次按你选的倍数算。',
       prompt:'你愿意按全年每股利润的几倍试算？',choices:['4 倍','5 倍'],log
     }
     log.push('全年 10 股，选 '+times+' 倍试算。')

@@ -111,9 +111,10 @@ export const trends={
       }
     },
     5:{
-      activity:'trends',notice:chartNotice,remember:'越过事先画好的边叫突破。先约定看哪个价，查到哪天。',review:prior(3,'回看水平上边'),
+      activity:'trends',notice:chartNotice,remember:'越过事先画好的边叫突破。先约定看哪个价，查到哪天。',review:{id:'A12',part:1,label:'回看复权'},related:{id:'A26',part:1,label:'回看送股'},
       question:'下午冲了出去，隔两天回来看还算吗？',
       scene:'上边锁在 53 元。有人下午就发来截图说“已经过去了”。你查的是收盘，要高过 53 元，碰到不算。',
+      extraInsights:[{title:'股价突然少了一半，算跌破吗？',text:'公司送股，100 股变成 200 股，每股从 50 元变成 25 元，总值还是 5,000 元。这不是跌破。画线之前，先把送股前后的价格调到同一口径，这叫复权。'}],
       guess:ask(5,'当天最高 54 元，收 53 元。照你的约定能记一次吗？',
         ['能','不能','算向下破'],'不能','收盘只碰到了上边。'),
       action:'先揭收盘，逐日给它盖章。换一次截止日。再看上升图，比较两轮高低点。',

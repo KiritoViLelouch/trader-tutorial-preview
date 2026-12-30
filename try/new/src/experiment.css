@@ -3361,6 +3361,10 @@ button.entry-day-cell {
 .chart-more > summary::before { content: '＋'; }
 .chart-more[open] > summary::before { content: '−'; }
 .chart-more > .note { margin: 0; }
+.certificate-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .chart-real { color: var(--ink); }
 .chart-select {
   font: inherit; font-size: var(--nav); font-variant-numeric: tabular-nums;
@@ -3388,13 +3392,13 @@ button.entry-day-cell {
 .chart-lookup { text-align: end; }
 
 .candle-hits .art-action small { color: inherit; }
-:is(.chart-lesson, .money-opening) .guess-toggle {
+:is(.chart-lesson, .money-opening, .self-check-lesson) .guess-toggle {
   border: 1px solid var(--line); background: var(--soft); color: var(--ink);
   font: inherit; font-size: var(--nav); line-height: 1.45;
   min-block-size: var(--target); padding: var(--micro) var(--tight);
   text-align: start; cursor: pointer; border-radius: var(--tight);
 }
-:is(.chart-lesson, .money-opening) .guess-toggle:focus-visible { outline: 2px solid var(--ol); }
+:is(.chart-lesson, .money-opening, .self-check-lesson) .guess-toggle:focus-visible { outline: 2px solid var(--ol); }
 
 .chart-records { max-block-size: 7em; overflow: auto; }
 .chart-lesson .number-columns > .widget-options { flex: 1 0 100%; }
@@ -9241,28 +9245,28 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 
 .overnight-panel { gap: 3px; }
 /* 三项自查的长标签单占一行，给手机上的金额、日期和单位留足空间。 */
-.overnight-review .closing-form {
+.closing-form {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
 }
-.overnight-review .closing-form > .widget-number-field {
+.closing-form > .widget-number-field {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
   gap: 0 var(--micro);
   min-inline-size: 0;
 }
-.overnight-review .closing-form .widget-field-label {
+.closing-form .widget-field-label {
   grid-column: 1 / -1;
   white-space: normal;
 }
-.overnight-review .closing-form .widget-number-input {
+.closing-form .widget-number-input {
   box-sizing: border-box;
   inline-size: 100%;
   min-inline-size: 0;
   text-align: start;
 }
-.overnight-review .closing-form input:not([inputmode=decimal]) { grid-column: 1 / -1; }
+.closing-form input:not([inputmode=decimal]) { grid-column: 1 / -1; }
 .overnight-title { padding-inline: 3px; }
 .overnight-facts { padding-block: 2px; gap: 2px 4px; }
 .overnight-cell[data-tone=gain] > strong { color: var(--gain); }
@@ -9296,3 +9300,36 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 .overnight-quarter { box-sizing: border-box; block-size: 9px; border: 1px solid var(--ink); }
 .overnight-quarter > span { display: block; block-size: 100%; background: var(--ink); }
 .overnight-guess .overnight-facts { padding-block: 0; border: 0; }
+
+.charges-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.real-money-comparison {
+  display: grid;
+  gap: var(--micro);
+  margin: 0;
+  padding-block: var(--micro);
+  border-block: 1px solid var(--line);
+}
+.real-money-comparison > dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tight);
+  margin: 0;
+}
+.real-money-comparison > dl > div + div {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: var(--tight);
+}
+.real-money-comparison dd {
+  margin: 0;
+  font-size: var(--minor);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

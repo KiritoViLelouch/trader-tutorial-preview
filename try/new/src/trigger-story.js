@@ -48,6 +48,7 @@ export const triggerStory={
     const finish=closure+'下午有人出 '+late+' 美元接 2 股，收盘也按 '+late+' 美元估。'
     log.push(finish)
     const alternate=overnight(index,path,false)
+    const fall=overnight(index,path,'fall')
     const change=alternate.left?'仍持有 2 股，估计盈亏 ':'已卖完，实际盈亏 '
     const ignored=alternate.waiting && !alternate.cancelled?'最低要 '+minimum+'，单子一直没卖掉。':''
     return {account,log,story:finish,
@@ -64,7 +65,9 @@ export const triggerStory={
       findings:[x.status+'。'+x.received+' ＋ '+x.left+' × '+late+' − '+cost*2+' ＝ '+signed(x.net)+'，'+
         (x.left?'含余股估值。':'已全部卖出。')],
       alternative:{label:'下午没有回升',text:'改成仍只出 '+open+' 美元。'+ignored+change+signed(alternate.net)+'。'+
-        (alternate.left?'还有股票，仍承担后续涨跌。':'以后再涨跌也不影响这笔卖款。')},
+        (alternate.left?'还有股票，仍承担后续涨跌。':'以后再涨跌也不影响这笔卖款。')+
+          '如果下午继续跌到每股 '+fall.mark+' 美元，结果会怎样？还是算这两股，不计费用。'+
+          (fall.left?'两股都没卖掉，按收盘价算，账面盈亏是 ':'两股都卖完了，实际盈亏是 ')+signed(fall.net)+'。'},
       help:[holdingHelp,holdingHelp,statusHelp,holdingHelp]}
   }
 }

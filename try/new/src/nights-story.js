@@ -25,7 +25,7 @@ function riskQuestion(price,shares,limit) {
 
 /** @type {import('./story-end.js').StoryModel} */
 export const nightsStory={
-  title:'明早要用的那笔钱还够吗？',variants:['甲 · 4 股','乙 · 6 股'],chooseAtStart:true,steps:8,
+  title:'明早开盘时，账面总值够不够？',variants:['甲 · 4 股','乙 · 6 股'],chooseAtStart:true,steps:8,
   frame(group,path,initial=[]) {
     const [order,missed,next,direction,side,asked,other]=path
     const {name,held,price,needed,estimate,low,high}=cases[group]
@@ -66,7 +66,7 @@ export const nightsStory={
     const label=x=>x.enough?'够用':'还差'
     const report=x=>'开 '+usd(x.price)+'，余股值 '+usd(x.position)+'，总值 '+usd(x.total)+'。'
     const correction=x=>'现金 '+usd(x.cash)+'加上余股市值 '+usd(x.position)+'，再对照 '+usd(needed)+'。刚好相等也够用。'
-    if (asked==null) return {log,story:target+report(first),figure:()=>nightBalance(first),prompt:'只比账面总值。真要用钱还得成交、交收和提款。',choices:answers,
+    if (asked==null) return {log,story:target+report(first),figure:()=>nightBalance(first),prompt:'这里说的“够用”只看账面总值。股票要先卖掉，等交收。明早能不能付账，还得查可提款余额和银行到账时间。',choices:answers,
       gate:{correct:first.enough?0:1,message:correction(first),help:moneyHelp}}
     log.push(report(first)+label(first)+'。')
     if (other==null) return {log,figure:()=>nightBalance(first),story:'仍用同一张回单，保持 '+before.shares+' 股过夜。',
@@ -81,9 +81,9 @@ export const nightsStory={
     return {log,step:8,reviewKey:String(Math.round(limit*100)),figure:()=>nightBalance(second),story:target+report(second)+'承受额 '+usd(limit)+'。',
       prompt:'核对另一次开盘和自己写下的承受额。',choices:[],checks:[
         choice('这次的账面总值呢？',answers,second.enough?0:1,correction(second)),
-        choice('另看甲乙都先卖成两股的例子，为什么一人差一点，一人够用？',
-          ['卖出股数相同，保住的钱就一样','各自的卖款加余股市值，要和各自需要的钱比'],1,
-          '两人原有的股数、每股价格和要保留的金额都不同。'),
+        choice('再看一个例子。两人都卖掉了 2 股。甲收到 80 美元，手里还剩 2 股，每股值 32 美元。甲需要 145 美元。乙收到 60 美元，手里还剩 4 股，每股值 25 美元。乙需要 154 美元。为什么只有乙的账面总值够？',
+          ['卖出股数相同，保住的钱就一样','把卖款和余股市值相加，跟各自需要的钱比','乙的余股更值钱，只比余股市值就够了'],1,
+          '把卖款和手里剩下的股票加在一起算。甲的账面总值是 80 ＋ 2 × 32 ＝ 144 美元，还差 1 美元。乙的账面总值是 60 ＋ 4 × 25 ＝ 160 美元，比需要的金额多 6 美元。两人手里剩下的股票都还没换成现金。'),
         riskQuestion(price,before.shares,limit)
       ],help:[moneyHelp,moneyHelp,moneyHelp],findings:[lowResult],
       conclusion:'甲乙各核对两种开盘，至少试一次卖单没成。拿着没下单不算这一次。'}

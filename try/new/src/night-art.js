@@ -4,7 +4,7 @@ import {action,experiment,row,switches} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {numericInput} from './widgets.js'
 import {readAmount} from './tasks.js'
-import {planOf,signPlan,nightNow,orderText,submitNight,nightBars,nightTape,riskU,nightDiscipline,disciplineAt,names,orderInputs,floorPrice,stopIssue} from './overnight-math.js'
+import {planOf,signPlan,nightNow,orderText,submitNight,nightBars,nightTape,riskU,nightDiscipline,reportTarget,disciplineAt,names,orderInputs,floorPrice,stopIssue} from './overnight-math.js'
 import {overnightChart,overnightSlip,overnightReceipt,overnightSessions,overnightSettlement,overnightReport} from './overnight-visuals.js'
 import {cashPaper,sessionPaper,stopPaper,usd,qty,field,sessionName} from './night-paper.js'
 import {overnightGaps} from './overnight.js'
@@ -277,8 +277,11 @@ export function overnightLab(part) {
       if (s.view==='confirm') {
         const {risk,warning,label}=nightDiscipline(run,order,now.expected)
         const report=part===4&&day===5?risk:null
+        const target=report?reportTarget(run,order,s.staying):null
         const fieldList=[field('准备提交',orderText(order)),field('理由',s.reason)]
         if (difference) fieldList.push(field('对照原约',difference))
+        if (target) fieldList.push(field('71 号目标余股',qty(s.staying)),
+          field('委托全成后余股',target.remain==null?'无法预先确定':qty(target.remain)))
         if (report) fieldList.push(s.riskShown?field(report.added?label:'归零的保守上限',usd(report.worst)):
           field('如果没卖成会留',qty(report.fail)))
         return {items:[overnightSlip({title:report?'财报前最后核一遍':'签这一晚前最后核一遍',fields:fieldList}),
@@ -286,7 +289,8 @@ export function overnightLab(part) {
           textarea('night-fallback','没有成交怎么办',s.fallback,text=>writing('fallback',text)),
           report&&!s.riskShown?action('night-zero','看归零上限',()=>change({riskShown:true},'night-sign'),true):
             action('night-sign','签今晚这一张',commit,true),back],
-        result:s.error||(warning&&(!report||s.riskShown)?warning+'。坚持签会记一次破例。':
+        result:s.error||(target?.issue||warning&&(!report||s.riskShown)?
+          (target?.issue||'')+(warning&&(!report||s.riskShown)?warning+'。':'')+'坚持签会记一次破例。':
           report&&s.riskShown?'原定承受额 '+usd(plan.tolerance)+'。这一步仍没看到财报结果。':'签完不能半夜改。醒来再读当晚的回单。')}
       }
 
@@ -382,6 +386,8 @@ export function overnightLab(part) {
         if (rec.short>0) hist.push(field('还差',usd(rec.short)))
         if (rec.expires>move.day) hist.push(field('这张单保留到','第 '+rec.expires+' 天常规收盘'))
       }
+      const discipline=disciplineAt(run,move)
+      if (move.day===1&&discipline.over>0) hist.push(field('委托上限超出承受额',usd(discipline.over)))
       if (move.day===5&&!s.showFee) hist.push(field('醒来仍持有 71 号',qty(move.account.held[0])))
       const receipt=overnightReceipt({title:'第 '+move.day+' 天晨间回单',status:rec.status,fields:hist,
         note:move.day===5&&rec.filled&&rec.time==='17:00'?'财报公告后才成交。':undefined})
@@ -392,7 +398,7 @@ export function overnightLab(part) {
       if (part===3||part===5) items.push(action('night-settlement','钱哪天可用',()=>switchView('settlement','night-receipt')))
       items.push(action('night-journal','核当时的原稿',()=>switchView('journal','night-receipt')))
       return {items,result:move.day===1&&rec.filled?'实际用掉 '+usd(rec.amount)+'，拿到 '+qty(rec.shares)+'。':
-        move.unresolved||rec.reason||disciplineAt(run,move).excess||(move.followed?'已按原约记录。':'与原计划不同，记一次破例。'),
+        move.unresolved||rec.reason||discipline.excess||(move.followed?'已按原约记录。':'与原计划不同，记一次破例。'),
       formula:s.showFee?'按当日常规收盘价估的净值 '+usd(move.value)+'。':undefined}
     },s=>s.view==='finished'||run.moves.length>last,{locked:true})
   }

@@ -56,6 +56,16 @@ export function rightPeak({path},index) {
     drop===path.maxDrop && path.peaks[i]===path.balances[index])
 }
 
+/** @param {Report} report */
+export function trialGaps(report) {
+  const gaps = []
+  if (report.after.average<0) gaps.push('扣费后平均每笔亏 '+Math.abs(report.after.average)+' 元。')
+  if (report.followed*2<=report.actions.length)
+    gaps.push('四次决定中照做 '+report.followed+' 次，执行率 '+report.rate+'%，没有超过一半。')
+  if (!report.trial.within) gaps.push('这笔钱已预留，可用资金还缺 '+report.trial.short+' 元。')
+  return gaps
+}
+
 export const chooseReason = ['要再检验什么','为什么先停','还要核对什么证据']
 export const biasWarning = '旧冠军是看过一批结果才挑出来的。其他尝试也要记下，固定规则后用没参与挑选的记录再查。'
 
@@ -82,7 +92,8 @@ export function numberIssue(report,choices,fields) {
   if (budget!==0) {
     if (choices[3]!==2) return '继续模拟或暂不交易，金额填 0 元。'
     if (budget!==report.trial.cost) return '试算只看 1 股，10 元加 1 元费用，也可填 0 元。'
-    if (!report.trial.within) return '这笔钱已预留。可用资金还缺 '+report.trial.short+' 元，金额改为 0 元。'
+    const gaps = trialGaps(report)
+    if (gaps.length) return gaps.join('')+'这道题的试算金额填 0 元。'
   }
   return ''
 }
@@ -121,10 +132,11 @@ export const reportStory = {
         (index===1 && !period?'两段合计一样，也没有证明以后有效。':'')
     }
     if (choices.length===4) {
-      const test = trial.short ? '20 元全是下月要用的钱，可用资金还缺 '+trial.short+' 元。' :
-        '有闲钱 20 元，能承受全失 12 元。试算 '+trial.cost+' 元在这两个数以内。'
-      story = log[3]+'。'+(action===2?'先试 1 股，10 元加 1 元买入费。'+test:'第一笔设为 0 元。')+
-        '没有发生交易。执行率不能替代新段证据。'
+      const gaps = trialGaps(report)
+      const test = gaps.length?gaps.join('')+'这道题填 0 元。':
+        '有闲钱 20 元，能承受全失 12 元。可以试算 '+trial.cost+' 元，也可以填 0 元。'
+      story = log[3]+'。'+(action===2?'用虚构例子试算 1 股，10 元加 1 元买入费。'+test:'例题金额填 0 元。')+
+        '没有发生交易。执行率也要和新段记录一起看。'
     }
     return {story,prompt:decision?.prompt ?? '补完日记，再核对这条路。',choices:decision?.choices ?? [],log}
   }

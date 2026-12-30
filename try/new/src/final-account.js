@@ -1,6 +1,6 @@
 import {el,button,link} from './dom.js'
 import {selectOne} from './chart-tools.js'
-import {certificateTitle,purposes} from './docket.js'
+import {certificateSections,certificateTexts,certificateTitle,purposes} from './docket.js'
 
 /** @typedef {import('./docket.js').Sheet} Sheet */
 /** @typedef {import('./docket.js').Certificate} Certificate */
@@ -36,7 +36,7 @@ export function replayAccount(db,id,start,refresh) {
   const active=book.runs.at(-1)
   const info=el('details','chart-more')
   info.append(el('summary','','第 '+active.number+' 遍 · 旧单和重走'),
-    el('p','note','另开一遍会换一套走势，从第 1 节重走。旧账保留，已签过的决定不能回头改。'))
+    el('p','note','两套走势轮流用，第三遍回到第一套。熟悉行情后的重做只算练习，不能当成独立检验。从第 1 节重走，旧账保留，已签决定不能改。'))
   const versions=book.runs.flatMap(run=>run.versions.map(({sheet})=>({round:run.number,sheet}))).reverse()
   if(versions.length) {
     const page=el('div','note')
@@ -73,8 +73,20 @@ export function appendCertificates(intro,db) {
     const details=el('details','chart-more')
     details.dataset.graduation=id
     const page=el('div','note')
-    const show=record=>page.replaceChildren(...record.text.split('\n').map(line=>el('p','',line)))
-    details.append(el('summary','','核对十天记录 · '+certificateTitle(list[0])))
+    const summary=el('summary')
+    /** @param {Certificate} record */
+    function show(record) {
+      summary.textContent=certificateTitle(record)
+      summary.setAttribute('aria-label','核对十天记录 · '+summary.textContent)
+      const sections=certificateSections(record)
+      const content=el('p','certificate-lines')
+      content.setAttribute('role','status')
+      const pick=section=>{content.textContent=section.text}
+      const select=selectOne('核对哪一段',sections,sections[0],pick,section=>section.title)
+      page.replaceChildren(...(sections.length>1?[select]:[]),content)
+      pick(sections[0])
+    }
+    details.append(summary)
     if(list.length>1) details.append(selectOne('翻看第几遍',list,list[0],show,certificateTitle))
     details.append(page)
     show(list[0])
@@ -88,7 +100,7 @@ export function lastDecision(record) {
   const end=el('details','prose')
   end.dataset.lastDecision='U'
   end.append(el('summary','','读我的决定 · '+record.closing.date+' 复查'))
-  for(const line of record.text.split('\n')) end.append(el('p','',line))
+  for(const line of certificateTexts(record).decision.split('\n')) end.append(el('p','',line))
   const tail=el('p')
   tail.append('把这张单留在你下次能找到的地方。到了你写的那天，先看这笔钱什么时候要用。第一次拿着股票等财报，睡前翻回 ',
     link('learn/U6/5','美股第 6 章第 5 节','text-link'),'。公司说要拆股，再看 ',

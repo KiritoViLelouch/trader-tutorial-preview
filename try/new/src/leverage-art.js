@@ -13,7 +13,7 @@ const note=text=>el('p','note',text)
 const dollars=n=>money(n,Number.isInteger(n)?0:2)+' 美元'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)
 const percent=n=>signed(n)+'%'
-const pressure=m=>m===3?'三倍压力试算':m===2?'两倍':'一倍'
+const pressure=m=>m===3?'三倍压力试算':m===2?'两倍':'不借钱'
 const outcome=n=>n<0?'自己的钱用完后还欠 '+dollars(-n)+'。':n===0?'自己的钱全用来还债。':'自己的钱还剩 '+dollars(n)+'。'
 
 /** @type {import('./story.js').Lab} */
@@ -76,7 +76,7 @@ const notices=[
   '券商可能提高自己的保证金要求。',
   '券商可以不先通知就卖出你账户里的证券。',
   '券商不保证给你宽限、也不保证让你挑卖哪只。',
-  '卖掉之后还可能继续欠券商钱，缺额仍要还。'
+  '卖掉后还可能欠券商钱。假设借了 600 美元，跌得太快只卖回 450 美元，先不算利息，你还欠 150 美元。'
 ]
 const paths=['维持要求 25%','只改要求到 30%','只跌到 27 就回来']
 const startRun=()=>({day:0,sold:/** @type {number[]} */ ([]),pick:-1,missing:false})
@@ -158,6 +158,7 @@ function maintain(state,save) {
     if (data.last&&!data.pending.length) items.push(action('interest','只加利息（选看）',()=>change({view:2},'back')))
     const summary=data.rows.map(row=>pressure(row.m)+' '+(row.sold?'只剩现金 '+dollars(row.cash)+'。':outcome(row.equity))).join('')
     const formula=picked?.sold?'按回单每股 '+dollars(picked.sale)+' 结清，0 股。':
+      picked?.m===1?'不借钱，100 股市值就是净值 '+dollars(picked.equity)+'。':
       picked?'净值 '+dollars(picked.equity)+'，要求 '+dollars(picked.required)+'，差 '+dollars(picked.gap)+'。':undefined
     const result=run.missing?'缺成交回单，不能先把持股和欠款清零。':
       pending!=null?pressure(pending)+'首次低于 '+data.rate+'% 的要求。':summary
@@ -200,7 +201,7 @@ function borrowedShares(state,save) {
     if (s.recall) items.push(action('restart',s.settled?'重看借股被要回':'回到独立报价试算',()=>change({
       recall:s.settled,renewed:false,tail:-1,settled:false
     },s.settled?'replace':'独立观察报价0')))
-    items.push(more('碰到分红呢？','借来的股票分红时，通常还要向出借方补偿分红。本题没有分红，借费是示例。'))
+    items.push(more('碰到分红呢？','借来的股票分红时，通常还要向出借方补偿分红。本题没有分红。借费也会变。假设借 100 股，头两天每天每股收 1 美分，两天共 2 美元。第三天涨到每股 3 美分，这一天就要 3 美元。实际算法看合同。'))
     if (theory) return {items,formula:'40 美元 × 10 股 ＝ '+dollars(until.proceeds)+'。买回成本最低按零算。',
       result:'不计费的毛利上限是 '+dollars(until.gross)+'。能否买回、是否还股要另查。没见回单，仍欠 10 股。'}
     if (!settled) return {items,formula:'还欠 10 股。买回要花 '+dollars(until.cost)+'，原卖款是 400 美元。',

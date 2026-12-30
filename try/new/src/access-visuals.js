@@ -44,20 +44,21 @@ function envelope(title, reading) {
 }
 
 /**
- * @param {string} place
+ * @param {string} source
  * @param {string} detail
  * @param {string} verdict
+ * @param {string} [detailLabel]
+ * @param {string} [sourceLabel]
  * @returns {HTMLElement}
  */
-export function mailRoutes(place, detail, verdict) {
+export function mailRoutes(source, detail, verdict, detailLabel = '住处', sourceLabel = '资金来源') {
   const figure = el('figure', 'access-routes')
   const mail = el('div', 'access-route-mail')
-  mail.append(envelope('第一封 · 住处', place || '待选'),
-    envelope('第二封 · 待查凭据', detail || '待核对'))
+  mail.append(envelope(sourceLabel, source), envelope(detailLabel, detail))
 
   const next = el('figcaption', 'access-route-next')
   next.toggleAttribute('data-routed', Boolean(verdict))
-  next.append(el('span', '', '下一步'), el('strong', '', verdict || '等你选条件'))
+  next.append(el('span', '', '下一步'), el('strong', '', verdict || '查当地规定'))
   figure.append(mail, next)
   return figure
 }

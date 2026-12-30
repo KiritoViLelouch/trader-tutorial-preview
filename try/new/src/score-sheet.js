@@ -168,7 +168,7 @@ function writePlan(area,report,state,choices,key,save,render) {
     plate(pass,true)
     area.append(pass,note('净平均每笔 '+signed(after.average)+' 元，最大回撤 '+
       money(report.drop,report.drop?2:0)+'%。照做 '+report.followed+' 次，执行率 '+report.rate+'%。'),
-      el('p','bench-formula','第一笔设为 '+fields.budget+' 元。'),
+      el('p','bench-formula','模拟一股的试算金额为 '+fields.budget+' 元。'),
       note('你写的理由 · '+fields.reason),
       note('你写的停下条件 · '+fields.stop),
       note('共同基础到这里结束。你可以继续模拟，也可以暂不交易。'),foundationChoices())
@@ -198,7 +198,7 @@ function writePlan(area,report,state,choices,key,save,render) {
   numbers.append(checkField('最大回撤（%）','drop',fields.drop,update('drop'),true),
     checkField('照做几次','followed',fields.followed,update('followed'),true),
     checkField('执行率（%）','rate',fields.rate,update('rate'),true))
-  if (trial) numbers.append(checkField('含费金额（0 或 11 元）','budget',fields.budget,update('budget'),true))
+  if (trial) numbers.append(checkField('模拟试算含费金额（0 或 11 元）','budget',fields.budget,update('budget'),true))
   form.prepend(answerField(netTask(report),'mean',fields.mean,update('mean')),
     note('余额（元）'+path.balances.join(' → ')+'。最大回撤用少掉的金额除以此前最高额，填百分数，四舍五入到两位小数。'),
     note('四次决定依次为'+actions.join('、')+'。执行率用照做次数除以 4，填整数百分数。'),numbers,

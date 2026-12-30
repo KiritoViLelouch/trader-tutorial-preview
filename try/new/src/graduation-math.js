@@ -1,6 +1,7 @@
 import {bill} from './charges-math.js'
+import {realMoneyGate,realMoneyZero} from './real-money.js'
 import {money,whole} from './numbers.js'
-import {sealSheet,blankSheet,drawdown,rateOf,conclude,limitIssue} from './docket.js'
+import {sealSheet,blankSheet,drawdown,rateOf,conclude,limitIssue,reservePurpose,sparePurposeHint} from './docket.js'
 
 /** 公开接口一律元、股、份、整手、百分数。内部结算用整数分。
  * @typedef {import('./docket.js').Sheet} Sheet
@@ -9,7 +10,7 @@ import {sealSheet,blankSheet,drawdown,rateOf,conclude,limitIssue} from './docket
  * @typedef {{cash:number,held:number[],available:number[]}} Account
  * @typedef {{kind:'wait'|'buy'|'sell'|'swap',item?:number,lots?:number,to?:number,buyLots?:number,limit?:number}} Order
  * @typedef {{deadline:string,limit:number,item:number,basis:string}} Aim
- * @typedef {Aim & {day:number,phase:'open'|'pm',lots:number,cap:number,retry:boolean,exit:'cancel'|'loss'|'hold'|'date',exitDay?:number,exitPhase?:'open'|'pm',stop:number,stopOnCancel:boolean,review:string,reserve:string,risk:number}} Plan
+ * @typedef {Aim & {day:number,phase:'open'|'pm',lots:number,cap:number,retry:boolean,exit:'cancel'|'loss'|'hold'|'date',exitDay?:number,exitPhase?:'open'|'pm',stop:number,stopOnCancel:boolean,review:string,reserve:string,risk:number,noMoreBuys?:boolean}} Plan
  * @typedef {{item:number,kind:'buy'|'sell',filled:boolean,reason:string,lots:number,limit:number,price:number|null,amount:number,commission:number,transfer:number,tax:number,fees:number,net:number,short:number}} Receipt
  * @typedef {{cost:number,total:number,limit:number,excess:number}} LossQuote
  * @typedef {{time:number,day:number,phase:'open'|'pm',account:Account,receipts:Receipt[],order:Order,expected:Order,reason:string,fact:string,version:number,condition:string,followed:boolean,counted:boolean,value:number|null,status:string,announcement:string,riskQuote?:LossQuote,limitUnknown?:boolean}} Move
@@ -173,6 +174,7 @@ function lineText(plan) {
   lines[1]=limit==null?'旧单未记承受额':money(limit)+' 元'
   lines[2]=names[item]+'，'+plan.basis
   lines[3]=cash?'这十天保持现金，持有 0 股，不追价。':
+    plan.noMoreBuys?'从本版起停止新增，已有持仓沿用退出安排。':
     at(day,phase)+'，报价不超过 '+money(cap)+' 元就按当时的报价试买 '+names[item]+' '+whole(lots)+' 手。未成'+(retry?'下次重报。':'不追。')
   const condition=exit==='date'?at(exitDay,exitPhase):exit==='loss'?'收盘亏损达到 '+money(stop)+' 元':'34 号的这批订单取消'
   lines[4]=cash?'复查时条件还没到就继续等。':exit==='hold'?'暂不卖，按约复查。':
@@ -189,6 +191,7 @@ function lineText(plan) {
 export function signPlan(run,draft,reason,allowExcess=false) {
   if(!run.aim||run.moves.length>=20) return '请在十天账户开始后、最后一张回单前写计划。'
   if(!reason?.trim()) return '请说明这次为什么写下这条。'
+  if(draft.noMoreBuys&&!run.versions.length) return '没有持仓计划时，可以先签留现金。'
   if(!validCash(draft.stop)||!validCash(draft.risk)) return '金额请填非负数，最多到分。'
   const limit=lossLimit(run)
   if(limit==null&&!run.versions.length) return missingLimit
@@ -203,13 +206,13 @@ export function signPlan(run,draft,reason,allowExcess=false) {
     if(draft.exit==='date'&&stamp(draft.exitDay,draft.exitPhase)<run.moves.length) return '这个卖出时点已经过去，请重新选。'
     const quote=planRisk(draft)
     if(limit!=null&&!quote) return '请核对手数和最高买价。'
-    if(!run.versions.length&&quote?.excess&&!allowExcess) return excessText(quote)
+    if(quote?.excess&&!draft.noMoreBuys&&(run.versions.length||!allowExcess)) return excessText(quote)
   }
   const plan=structuredClone(draft)
   if(plan.item===4) Object.assign(plan,{cap:0,lots:0,exit:'hold'})
   const from=run.moves.length
   const lines=lineText(plan)
-  if(planRisk(plan)?.excess) lines[3]+='含费超限先留现金。'
+  if(!plan.noMoreBuys&&planRisk(plan)?.excess) lines[3]+='含费超限先留现金。'
   if(from<6) lines.fill('等第 3 天收盘后再写。',5)
   const sheet=sealSheet('A',run.versions.length+1,lines,reason)
   run.versions.push({plan,sheet,from})
@@ -283,6 +286,7 @@ export function aNow(run) {
     condition=exit==='date'?(retrySell?'上一次报卖没成，按约再报。':'到了约好的退出时间。'):exit==='cancel'?'订单已经取消。':'收盘亏损已到原定数额。'
     expected={kind:'sell',item,lots:account.held[item]/100}
   } else if(stopped||due) condition='原定理由变了，停止新买。'
+  else if(plan.noMoreBuys) condition='按新计划暂停新增，已有持仓继续按约退出。'
   else if(soldOrBought) condition='原来的买单已成，等退出条件。'
   else if(time===entry||time>entry&&plan.retry&&run.moves.slice(entry).some(m=>
     m.order.kind==='buy'&&m.order.item===item&&m.receipts[0]?.filled===false)) {
@@ -312,6 +316,18 @@ function matches(order,expected) {
     (order.kind!=='swap'||order.to===expected.to&&order.buyLots===expected.buyLots))
 }
 
+// 全程留现金也有一次主动决定。其余按约等待可跳过，额外出手仍要核对。
+export const optionalWait=(expected,time,item)=>expected.kind==='wait'&&(time>0||item!==4)
+
+/** @param {Run} run @param {Move} move */
+export function countsForExecution(run,move) {
+  if (!move.counted) return false
+  // 旧签字按留了理由的次数计。逐笔复看也要和已封存的总数对得上。
+  if (run.certificate&&run.certificate.stats.total===run.moves.filter(m=>m.counted).length) return true
+  const plan=run.versions[move.version-1]?.plan
+  return !plan||move.order.kind!=='wait'||!optionalWait(move.expected,move.time,plan.item)
+}
+
 /** 每次只交一眼。卖成后，另一腿即使失败也不能还原原股。
  * @param {Run} run @param {Order} order @param {string} reason @param {string} fact
  * @param {number} time @param {boolean} [skip] @param {boolean} [allowExcess] */
@@ -322,7 +338,7 @@ export function submitA(run,order,reason,fact,time,skip=false,allowExcess=false)
   if(!['wait','sell','buy','swap'].includes(order.kind)) return '请选择一个动作。'
   const now=aNow(run)
   const {expected,account,day,phase,condition,prices}=now
-  if(skip&&(order.kind!=='wait'||expected.kind!=='wait')) return '有原定动作时请签自己的决定。'
+  if(skip&&(order.kind!=='wait'||!optionalWait(expected,time,version.plan.item))) return '有原定动作时请签自己的决定。'
   if(order.kind==='swap'&&(phase!=='pm'||order.to===order.item||!assets.includes(order.to))) return '盘中才能换，前后选不同的对象。'
   const buying=order.kind==='buy'||order.kind==='swap'
   if(buying&&lossLimit(run)==null) return missingLimit
@@ -390,6 +406,26 @@ export function reviewedMove(run,move) {
 
 export const fundShares=2400
 
+/** 两份宽基都按首日 2 元试算，只改变买入份数。首笔预算只取已经看到的成交。 */
+function sameBudget(moves,price) {
+  const budget=moves.flatMap(m=>m.receipts).find(r=>r.filled&&r.kind==='buy')?.net??0
+  const lots=Math.floor(Math.max(0,cents(budget)-500)/20000)
+  const cost=feeA(3,2,lots).net
+  const cash=500000-cents(cost)
+  return {budget,cost,cash:cash/100,shares:lots*100,value:(cash+lots*100*cents(price))/100}
+}
+
+/** 独立模拟。第 3 天收盘才触线，第 4 天按同价全成，不读写正式账户。 */
+export function lossPaperA() {
+  const account={cash:5000,held:[0,0,0,0],available:[0,0,0,0]}
+  postLeg(account,0,4,false,10,10,10)
+  const values=[10,9.6,9.2].map(price=>(cents(account.cash)+account.held[0]*cents(price))/100)
+  const loss=(500000-cents(values.at(-1)))/100
+  account.available=[...account.held]
+  const sale=postLeg(account,0,4,true,9.2,9.2,9.2)
+  return {values,loss,sale,cash:account.cash,held:account.held[0]}
+}
+
 /** @param {Run} run */
 export function auditA(run,day) {
   if(!Number.isInteger(day)||day<1||day*2>run.moves.length) throw RangeError('只能回看已经收盘的日子。')
@@ -397,7 +433,8 @@ export function auditA(run,day) {
   const {account,value}=entries[1]
   const prices=assets.map(i=>dataFor(run)[i][day])
   const fund=(500000-cents(feeA(3,2,fundShares/100).net)+fundShares*cents(prices[3]))/100
-  return {...structuredClone(account),entries:structuredClone(entries),prices,value,fund,difference:(cents(value)-cents(fund))/100}
+  const matched=sameBudget(run.moves.slice(0,day*2),prices[3])
+  return {...structuredClone(account),matched,entries:structuredClone(entries),prices,value,fund,difference:(cents(value)-cents(fund))/100}
 }
 
 /** 回看复查日的版本，不带入后来的消息或持仓。
@@ -428,7 +465,8 @@ export function writeReview(run,day,note) {
 
 /** @param {Run} run @returns {import('./docket.js').Stats} */
 export function statsA(run) {
-  const counted=run.moves.filter(m=>m.counted).map(m=>reviewedMove(run,m))
+  if(run.certificate) return structuredClone(run.certificate.stats)
+  const counted=run.moves.filter(m=>countsForExecution(run,m)).map(m=>reviewedMove(run,m))
   const followed=counted.filter(m=>m.followed).length
   const total=counted.length
   const values=run.moves.filter(m=>m.value!=null).map(m=>m.value)
@@ -444,12 +482,17 @@ export function markAudit(run) {
   return run.audited=true
 }
 
-/** @param {Run} run @param {Closing} closing */
-export function signClosing(run,closing) {
+/** @param {Run} run @param {Closing} closing @param {any} [db] */
+export function signClosing(run,closing,db) {
   if(run.certificate) return '已经签过，原记录保留。'
   if(run.moves.length!==20||run.moves.some(pendingA)) return '请查完所有回单，补齐当时的理由和事实。'
   const error=limitIssue(closing,true)
   if(error) return error
+  if (reservePurpose(closing.usage)&&closing.usage.startsWith('近期不用'))
+    return '请回到用途核对，生活费或应急款要预留。'+sparePurposeHint
+  if ((reservePurpose(closing.usage)||closing.usage.startsWith('近期要用'))&&closing.budget>0)
+    return '这笔钱近期要用，含费拟用金额必须是 0 元。'+(reservePurpose(closing.usage)?sparePurposeHint:'')
+  if (closing.budget>0&&!realMoneyGate(db,'A').ok) return realMoneyZero
   run.certificate=conclude(run.versions.at(-1).sheet,statsA(run),closing,run.number)
   return ''
 }

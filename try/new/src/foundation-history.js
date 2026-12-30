@@ -1,3 +1,5 @@
+import {editions} from './previous-editions.js'
+import {startPaper} from './tasks.js'
 import {previousQuestions} from './previous-questions.js'
 
 /** @typedef {import('./tasks.js').Variants} Variants */
@@ -5,6 +7,67 @@ import {previousQuestions} from './previous-questions.js'
 /** @typedef {import('./progress.js').SectionProgress} SectionProgress */
 
 const edition = 2
+const currentVersion = 3
+
+/** 同一题号在三次出题时含义不同。只归档作答，读者的图、笔记、完成标记都留在原位。
+ * @param {string} id @param {SectionProgress} record */
+export function prepareLesson(id,record) {
+  if (!editions[id] || record.exerciseEdition===currentVersion) return
+  /** @type {SectionProgress} */
+  const previous = {}
+  // 权利判断第 3 行由转卖改为投票，不能沿用另一件事的答案。
+  if (id==='F2' && record.art?.can?.[3]!=null) {
+    previous.art = {can:{3:record.art.can[3]}}
+    delete record.art.can[3]
+  }
+  for (const key of ['recall','recallDraft','guess','guessOpen','tried','draft','otherDrafts','message','ending']) {
+    if (Object.hasOwn(record,key)) {
+      previous[key] = record[key]
+      delete record[key]
+    }
+  }
+  if (Object.keys(previous).length) record.previousLesson = previous
+  record.exerciseEdition = currentVersion
+}
+
+/** 仅在打开试卷时换掉未交的旧草稿。交过的卷及所有历史快照都保留。
+ * @param {string} id @param {Paper|undefined} prior @param {number} size
+ * @returns {Paper} */
+export function openPaper(id,prior,size) {
+  if (!editions[id]) return prior ?? startPaper(size)
+  if (prior?.submitted || prior?.questionVersion===currentVersion) return prior
+  const next = startPaper(size)
+  next.questionVersion = currentVersion
+  if (prior) {
+    next.attempts = prior.attempts
+    next.replacedDraft = {marks:prior.marks,reflection:prior.reflection}
+    next.showChange = true
+  }
+  return next
+}
+
+/** @param {string} id @param {number} i @param {import('./tasks.js').Mark} mark
+ * @param {Variants} current @param {number} [version] */
+export function questionAt(id,i,mark,current,version=1) {
+  const archive = editions[id]
+  if (!archive) return current
+  switch (mark.edition ?? version) {
+    case 1: return previousQuestions[id][i]?.quiz ?? current
+    case 2: return archive.preview[i] ?? current
+    default: return current
+  }
+}
+
+/** @param {string} id @param {number} i @param {import('./tasks.js').Mark} mark @param {string} current */
+export function paperTopic(id,i,mark,current) {
+  return editions[id] && (mark.edition ?? 1)<currentVersion ? editions[id].sections[i] : current
+}
+
+/** 整张旧卷连开放题一起回看。只换错题时，原先写的想法仍和原题配对。
+ * @param {string} id @param {Paper} paper @param {import('./story.js').Unit} unit */
+export function writtenQuestion(id,paper,unit) {
+  return editions[id] && paper.marks.some(mark=>mark.edition<currentVersion) ? editions[id] : unit
+}
 
 /** F1 更换了预测和章末路线。旧选项序号不能用来替读者作答。
  * @param {import('./progress.js').SectionProgress} record */
@@ -42,6 +105,16 @@ export function previousExercise(id, part, record) {
  * @param {string} id @param {Paper} paper @param {Variants[]} current
  * @returns {Variants[]} */
 export function paperEdition(id, paper, current) {
+  if (editions[id]) {
+    // 无版本号的已交卷来自线上第一版。重做时只给新出的题打新版本号。
+    if (!paper.submitted) paper.questionVersion = currentVersion
+    return current.map((pair,i)=>{
+      const mark = paper.marks[i]
+      if (!paper.submitted && !mark.ok && !mark.draft) mark.edition = currentVersion
+      mark.edition ??= paper.questionVersion ?? 1
+      return questionAt(id,i,mark,pair)
+    })
+  }
   const old = previousQuestions[id]
   if (!old) return current
   return current.map((pair, index) => {

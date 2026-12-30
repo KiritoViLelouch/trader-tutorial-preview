@@ -22,7 +22,7 @@ import {climate} from './climate.js'
 import {notices} from './notices.js'
 import {locked} from './locked.js'
 import {funds} from './funds.js'
-import {nights} from './nights.js'
+import {nights,originalFilingQuestion} from './nights.js'
 import {exits} from './exits.js'
 import {turns} from './turns.js'
 import {trends} from './trends.js'
@@ -79,10 +79,18 @@ export function bookUnit(book) {
   return units[book.id]
 }
 
-export function paperQuestions(chapter, book) {
+/** @param {import('./catalog.js').Chapter} chapter @param {any} book
+ * @param {import('./tasks.js').Paper} [paper] */
+export function paperQuestions(chapter, book, paper) {
   const unit = bookUnit(book)
   // 同一节可以出两道不同的题。回看位置只决定题头和入口，不改变原卷、补考或题号。
   const questions = (unit.quizParts ?? book.parts).map((source,i)=>{
+    if (book.id==='U6'&&source===4) {
+      const legacy=paper&&!paper.filingVersion
+      const quiz=unit.parts[source].quiz
+      const part=legacy||paper?.marks[i]?.turn%2?1:4
+      return {topic:chapter.sections[part-1],part,quiz:legacy?{...quiz,first:originalFilingQuestion}:quiz}
+    }
     const part = unit.reviewParts?.[i] ?? source
     return {topic:chapter.sections[part-1],part,quiz:unit.parts[source].quiz}
   })

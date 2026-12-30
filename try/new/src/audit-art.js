@@ -5,11 +5,11 @@ import {amount} from './tasks.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
 import {money,whole} from './numbers.js'
 import {revisit} from './revisit.js'
-import {purposes} from './docket.js'
 import {graduationBook,graduationHoldings,graduationReceipt} from './graduation-visuals.js'
-import {auditA,demoA,excessText,feeA,fundShares,markAudit,names,orderText,pendingA,signClosing,statsA,supplement} from './graduation-math.js'
+import {auditA,countsForExecution,demoA,excessText,feeA,fundShares,markAudit,names,orderText,pendingA,signClosing,statsA,supplement} from './graduation-math.js'
 import {graduationGaps} from './graduation.js'
 import {closingDraw,closingStart} from './closing-art.js'
+import {db} from './store.js'
 
 const yuan=n=>money(n,Number.isInteger(n)?0:2)+' 元'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)+' 元'
@@ -17,7 +17,7 @@ const percent=n=>money(n,Number.isInteger(n)?0:2)+'%'
 const field=(label,value)=>({label,value})
 const days=Array.from({length:10},(_,i)=>i+1)
 const dayName=i=>'第 '+i+' 天'
-const references=['我的账户','全现金','一直拿宽基']
+const references=['我的账户','全现金','一直拿宽基','按首笔预算买宽基']
 const dayParts=['开盘前签单','盘中签单']
 const routes=['示范第一种后续','示范第二种后续']
 
@@ -167,7 +167,7 @@ function auditBooks(state,save,ctx) {
       if (move&&pendingA(move)&&!ctx.demo) items.push(action('audit-supplement','补当时理由',()=>change({patching:true,
         supplementReason:'',fact:'',error:''},move.reason?'audit-fact':'audit-reason'),true))
       else if (!receipts.length) items.push(action('audit-demos','看两条示范结局',()=>change({view:'demo'},'换示范后续'),true))
-      const result=!move||!move.counted?'这一眼没有需要做的决定。':move.followed?
+      const result=!move||!countsForExecution(run,move)?'自选查看，不计入执行率。':move.followed?
         (move.limitUnknown?'原账记为照做，无法核对上限。':'这一眼照做了。')+(receipts.length?'成交与否另看回单。':''):
         '这一眼记为破例。'+(move.riskQuote?.excess?excessText(move.riskQuote):'')+(move.reason?'当时理由：'+move.reason+'。':'当时理由还待补。')
       return {items,result}
@@ -180,18 +180,22 @@ function auditBooks(state,save,ctx) {
       if (!answer.ok) return {items:[graduationBook({title,fields:[field('现金',yuan(facts.cash)),...held]}),answer.form],
         formula:task.hint,result:answer.message||'先在第十天补自己的净值。',judgment:answer.judgment}
     }
-    const compare=reference===1?5000:facts.fund
-    const delta=reference===1?facts.value-5000:facts.difference
+    const {matched}=facts
+    const compare=reference===1?5000:reference===3?matched.value:facts.fund
+    const delta=(Math.round(facts.value*100)-Math.round(compare*100))/100
+    const same=matched.budget?'第一笔买入连同费用花了 '+yuan(matched.budget)+'。用同样的预算，按第一天每份 2 元的价格整手买宽基基金，能买 '+whole(matched.shares)+
+      ' 份。实际花了 '+yuan(matched.cost)+'，账户里还保留现金 '+yuan(matched.cash)+'。跟买了 2,400 份宽基基金的账户相比，净值相差 '+
+      signed(matched.value-facts.fund)+'。差别在于两个账户留了不同比例的现金。':'截至这天，你还没买入。用来比较的账户也把钱都留成了现金。'
     const positions=facts.held.flatMap((held,i)=>held?[{label:names[i],held,sellable:facts.available[i],unit:i===3?'份':'股'}]:[])
     const own=s.pocket?graduationHoldings({rows:positions,cash:facts.cash}):
       graduationBook({title,fields:[field('净值',yuan(facts.value)),field('比起点',signed(facts.value-5000))]})
     const book=reference===0?own:
       graduationBook({title,left:{label:source,fields:[field('同日净值',yuan(facts.value))]},
         right:{label:references[reference],fields:[field('同日净值',yuan(compare))]},
-        note:reference===2?'第一天按 2 元买 '+whole(fundShares)+' 份，佣金 5 元，留现金 195 元。':undefined})
+        note:reference===2?'第一天按 2 元买 '+whole(fundShares)+' 份，佣金 5 元，留现金 195 元。':reference===3?same:undefined})
     const items=[book,
       selectOne('翻同一日的账',days,day,day=>change({day,checked:true,eye:0,reason:false}),dayName),
-      selectOne('换同日参照',[0,1,2],reference,reference=>change({reference,checked:true,pocket:false}),n=>references[n]),
+      selectOne('换同日参照',[0,1,2,3],reference,reference=>change({reference,checked:true,pocket:false}),n=>references[n]),
       action('audit-execute','翻执行账',()=>change({view:'execute',checked:true,executed:true},'同日换一眼'))]
     if (reference===0) items.push(action('audit-pocket',s.pocket?'回净值':'核现金和余股',()=>change({pocket:!s.pocket,checked:true})))
     if (s.executed) items.push(action('audit-demos','看两条示范结局',()=>change({view:'demo'},'换示范后续'),true))
@@ -219,23 +223,26 @@ function ownReview(state,save,ctx) {
   const initial={round:startRound(state,ctx),stage:'counts',exception:0,closing:closingStart(),...emptyEntry()}
   const stats=statsA(run)
   const points=drawdownPoints(run)
-  const sheet=run.versions.at(-1).sheet
   return experiment(state,save,initial,graduationGaps[6],(s,change)=>{
     if (s.stage==='close'||!!run.certificate) return closingDraw(state,save,s,change,{
-      currency:'元',guardBudget:true,lines:purposes.map((label,i)=>field(label,sheet.lines[i])),isExample:ctx.demo,
+      currency:'元',guardBudget:true,isExample:ctx.demo,
       samples:[0,1,2].map(lots=>({label:lots===0?'试 0 手':'试 '+lots+' 手',amount:String(lots*1000),fee:money(lots?feeA(0,10,lots).net-lots*1000:0)})),
-      onComplete:closing=>signClosing(run,closing),certificate:()=>run.certificate,
+      diversifiedSamples:[0,5,10].map(lots=>{
+        const {amount,fees}=feeA(3,2,lots)
+        return {label:lots?'试宽基 '+whole(lots*100)+' 份':'试 0 份',amount:String(amount),fee:money(fees)}
+      }),
+      onComplete:closing=>signClosing(run,closing,db),certificate:()=>run.certificate,
       after:()=>revisit({id:'F17',part:6,label:'带回第 17 章核对'},'第 34 章第 6 节')
     })
 
     if (s.stage==='counts') {
       const tasks=[amount('模拟决定次数','次',stats.total,'只数当时有机会和实际额外出手的眼。','无机会的查看不计。'),
-        amount('照做次数','次',stats.followed,'照约等待和报了未成，都有执行记录。','不能多过模拟决定次数。')]
+        amount('照做次数','次',stats.followed,'按约报了单，没成交也算照做。','不能多过模拟决定次数。')]
       const answer=labEntry(state,save,s,focusChecked(change,'audit-count-next'),'audit-count',tasks,'核对次数')
       if (answer.ok) return {items:[graduationBook({fields:[field('模拟决定',stats.total+' 次'),field('照做',stats.followed+' 次')]}),
         action('audit-count-next','再查破例原因',()=>change({stage:'exceptions',...emptyEntry()},'audit-exception-next'),true)],
       result:stats.rate==null?'还没有可计的决定，不算执行率。':'按原约执行 '+percent(stats.rate)+'。'}
-      return {items:[answer.form],result:answer.message||'按执行账核次数。按约等待也是决定，无机会的查看不计。',judgment:answer.judgment}
+      return {items:[answer.form],result:answer.message||'对照上一节的执行账，数一数计划要求你做了几次决定。计划外下的单也要算进去。只是自己多看几次行情，即使签字说继续等，也不多算一次决定。',judgment:answer.judgment}
     }
     if (s.stage==='exceptions') {
       const fields=stats.exceptions.length?[field('这一眼的原因',stats.exceptions[s.exception])]:[field('破例记录','这一遍没有破例')]

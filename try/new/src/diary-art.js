@@ -212,6 +212,7 @@ export function diaryArt(state,save) {
       for (const change of entry.notes) notes.append(note('补记 · '+time(change.at)+'　'+change.text))
       body.append(notes)
     }
+    body.append(note('另记一次会重做同一道题，不计入三个月练习的周账。'))
     body.append(row(action('append','补记一行',()=>{adding=true;redraw()}),
       action('new','另记一次',()=>{book.selected=0;book.addition='';face=currentStep();redraw()},true)))
   }

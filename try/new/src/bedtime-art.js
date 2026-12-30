@@ -22,6 +22,19 @@ const exitCash=['到复查日仍看不懂，就继续等。','钱还有近期用
 const usd=n=>money(n,Number.isInteger(n)?0:2)+' 美元'
 const info=(label,value)=>({label,value})
 
+function budgetOver(budget,loss) {
+  return Math.max(0,budget*100+100-Math.round(readAmount(loss)*100))/100
+}
+
+function budgetResult(raw,loss) {
+  const budget=readAmount(raw)
+  if (!Number.isSafeInteger(budget)||budget<=0||!Number.isSafeInteger(budget*100+100)) {
+    return '股款预算请填正整数美元。'
+  }
+  const over=budgetOver(budget,loss)
+  return '预算加费用最多占 '+usd(budget+1)+'。'+(over?'超出承受额 '+usd(over)+'。':'')+'实际股数等醒来核对。'
+}
+
 /** @type {import('./overnight-math.js').NightLab} */
 export function bedtimeLab(state,save,ctx) {
   if (ctx.run.versions.length) return overnightLab(1)(state,save,ctx)
@@ -46,6 +59,11 @@ export function bedtimeLab(state,save,ctx) {
       input.value=s[key]
       input.oninput=()=>{
         paperState.sample={...s,...paperState.sample,[key]:input.value,error:'',where:'',...(key==='trial'?{calculated:null}:{})}
+        if (key==='budget') {
+          const status=root.querySelector('.bench-example > .bench-result')
+          const text=budgetResult(input.value,s.loss)
+          if (status&&status.textContent!==text) status.textContent=text
+        }
         if (key==='trial') root.querySelector('[data-focus=bedtime-next]')?.setAttribute('aria-disabled','true')
         save()
       }
@@ -115,19 +133,19 @@ export function bedtimeLab(state,save,ctx) {
         selectOne('首夜的计划',item===4?[false]:[true,false],s.entry,entry=>ok({entry}),
           value=>value?'首日常规开盘按金额买':'今晚不发')])
       if (s.entry) items.push(enter('budget','股款预算，手续费另算','bedtime-budget','记下这笔计划',(number,raw)=>{
-        if (!Number.isSafeInteger(number)||number<=0) return reject('按金额买需填正整数美元。','bedtime-budget')
+        if (!Number.isSafeInteger(number)||number<=0||!Number.isSafeInteger(number*100+100)) return reject('按金额买需填正整数美元。','bedtime-budget')
         return ok({budget:raw,step:5},'什么时候重看理由')
       }))
       else items.push(action('bedtime-next','记下今晚不发',()=>ok({step:5},'什么时候重看理由'),true))
-      const amount=readAmount(s.budget)
-      return {items,judgment,result:s.entry&&Number.isSafeInteger(amount)&&amount>0?
-        '若报这笔单，预算加费用最多占 '+usd(amount+1)+'。实际股数等醒来核对。':'先记下计划，今晚还没有发单。'}
+      return {items,judgment,result:s.entry?budgetResult(s.budget,s.loss):'先记下计划，今晚还没有发单。'}
     }
 
     const draft=planOf(ctx.run)
     /** @type {import('./overnight-math.js').Order} */
     const entry=s.entry?{kind:'amount',item,budget:readAmount(s.budget)}:{kind:'wait'}
-    const items=/** @type {HTMLElement[]} */ ([graduationSheet({title:'第五句 · 什么时候认错',fields:[info('前一行计划',orderText(entry))]}),
+    const over=entry.kind==='amount'?budgetOver(entry.budget,s.loss):0
+    const items=/** @type {HTMLElement[]} */ ([graduationSheet({title:'第五句 · 什么时候认错',fields:[
+      info('前一行计划',orderText(entry)),...(over?[info('含费拟用',usd(entry.budget+1)),info('超出承受额',usd(over))]:[])]}),
       selectOne('什么时候重看理由',['',...(s.entry?exitStock:exitCash)],s.exit,exit=>ok({exit}),phrase=>phrase||'选一条认错或停手条件')])
     items.push(action('bedtime-sign','签这五句，去看首夜',()=>{
       if (!s.exit) return reject('先选什么时候重看。','什么时候重看理由')

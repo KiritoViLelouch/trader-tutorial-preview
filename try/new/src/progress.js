@@ -39,7 +39,7 @@ import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
  * @typedef {{guess?:string, guessOpen?:boolean, value?:number, draft?:string, message?:string, done?:boolean,
  *   previousMoney?:{guess?:string,recall?:string,ending?:import('./story-end.js').StoryState},
- *   exerciseEdition?:number, previousExercise?:{draft?:string,message?:string},
+ *   exerciseEdition?:number, previousLesson?:SectionProgress, previousExercise?:{draft?:string,message?:string},
  *   otherDrafts?:string[], turn?:number, recall?:string, recallDraft?:string, note?:string, art?:Record<string,any>,
  *   stageCheck?:import('./stage-check.js').StageCheckState,
  *   example?:SectionProgress, arrival?:{recall?:string}, openedLoan?:boolean, ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
@@ -79,7 +79,7 @@ export function validPlace(place) {
 /** 通常章末情景和末节共用一份存档。A8 单独保存三天流水。分篇时，篇号只用在情景、试卷和续读。 */
 export function storyPath(key) {
   const book = volumeByKey(key)
-  return book && (book.id.startsWith('F') || isTrial(book.id) || isUsTrial(book.id)) && findChapter(book.id)?.sections.length ? 'story/' + key : ''
+  return book && (book.id.startsWith('F') || book.id==='A4' || book.id==='U3' || isTrial(book.id) || isUsTrial(book.id)) && findChapter(book.id)?.sections.length ? 'story/' + key : ''
 }
 
 /** @param {Place} place */

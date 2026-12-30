@@ -5,7 +5,7 @@
 .lesson header > small { display: block; margin-block: var(--tight) var(--micro); }
 .section-title { margin-block-end: var(--tight); }
 .scene + .predict,
-.money-opening .scene + .guess-toggle + .predict { margin-block-start: var(--inset); }
+:is(.money-opening, .self-check-lesson) .scene + .guess-toggle + .predict { margin-block-start: var(--inset); }
 .recall { color: var(--muted); border-block-end: 1px solid var(--line); }
 .recall[open] { color: var(--ink); padding-block-end: var(--tight); }
 

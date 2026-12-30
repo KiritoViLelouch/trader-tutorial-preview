@@ -1,5 +1,6 @@
 import {money} from './numbers.js'
-import {sealSheet,drawdown,rateOf,conclude,limitIssue} from './docket.js'
+import {realMoneyGate,realMoneyZero} from './real-money.js'
+import {sealSheet,drawdown,rateOf,conclude,limitIssue,reservePurpose,sparePurposeHint} from './docket.js'
 
 /** 对课文、回单、图表用美元和股，记账用整数美分和百分之一股。
  * @typedef {import('./docket.js').Sheet} Sheet
@@ -374,11 +375,31 @@ export function riskU(run,order) {
     fall:Math.max(0,prices[0]-32)*cents(remain)/100,added}
 }
 
+// 只算 71 号。条件单按触发且全成试算，未成的风险仍由 riskU 单列。
+/** @param {Run} run @param {Order} order @param {number} target */
+export function reportTarget(run,order,target) {
+  const {account}=nightNow(run)
+  const intent=order.kind==='keep'?account.live?.order??order:order
+  let remain=account.held[0]
+  if(intent.item===0) {
+    if(intent.kind==='amount') remain=null
+    else if(valid(intent.shares)) {
+      const delta=cents(intent.shares)*(buying(intent)?1:-1)
+      remain=(cents(remain)+delta)/100
+      if(remain<0) remain=null
+    }
+  }
+  const matches=remain!=null&&cents(remain)===cents(target)
+  const detail=remain==null?'这张单无法确认目标余股':('委托全成后留 '+shares(remain))
+  return {remain,matches,issue:matches?'':'71 号目标留 '+shares(target)+'，'+detail+'。'}
+}
+
 /** 用签字前的持仓、收盘价和当时的那版约定。动作相同也可能超过上限。
  * @param {Run} run @param {Order} order @param {Order} expected */
 export function nightDiscipline(run,order,expected) {
   const matched=sameNightOrder(order,expected)
-  const tolerance=planOf(run).tolerance
+  const {tolerance,target}=planOf(run)
+  const issue=run.moves.length===4?reportTarget(run,order,target).issue:''
   const purchase=buying(order)
   const risk=run.moves.length===4||purchase?riskU(run,order):null
   const over=risk?Math.max(0,cents(risk.worst)-cents(tolerance))/100:0
@@ -387,7 +408,7 @@ export function nightDiscipline(run,order,expected) {
   const failedSale=risk&&['open','sell','stop','floor','keep'].includes(order.kind)&&risk.failed===risk.worst
   const basis=purchase?label+'共 ':failedSale?'若没卖成，持股归零时最多损失 ':'按委托试算，最坏损失 '
   const warning=over?basis+usd(risk.worst)+'，比承受额 '+usd(tolerance)+'多 '+usd(over):''
-  return {matched,tolerance,risk,over,label,warning,followed:matched&&!over}
+  return {matched,tolerance,risk,over,label,warning,issue,followed:matched&&!over&&!issue}
 }
 
 /** 对已签的旧回单也能还原。当夜之后的仓位、报价和新版本不能参与。
@@ -397,7 +418,9 @@ export function disciplineAt(run,move) {
     versions:run.versions.filter(row=>row.sheet.version<=move.version)}
   const check=nightDiscipline(before,move.order,move.expected)
   const excess=check.warning?(check.matched?'动作和原约相同。':'动作和原约不同。')+check.warning+'，记破例。':''
-  return {...check,excess}
+  // 已签回单依照当时的判定。新版在签署时把余股差异写进当晚条件。
+  const mismatch=check.issue&&move.condition.includes(check.issue)?check.issue:''
+  return {...check,followed:move.followed,excess:mismatch+excess}
 }
 
 /** 只有在读者签下当时的事实、依据、未成安排以后，才取这晚的新报价。
@@ -413,7 +436,7 @@ export function submitNight(run,order,reason,fact,fallback,day) {
   if(!now.account.live&&['keep','cancel'].includes(order.kind)) return '没有需要处理的旧单。'
   const path=route(run)
   const {expected,condition}=now
-  const {followed,over}=nightDiscipline(run,order,expected)
+  const {followed,over,issue}=nightDiscipline(run,order,expected)
   const {account,receipt,actual}=overnightTrade(now.account,order,day,item=>tapeAt(path,day,item))
   const prices=assets.map(item=>paths[path][item][day])
   const index=paths[path][4][day]
@@ -422,7 +445,7 @@ export function submitNight(run,order,reason,fact,fallback,day) {
     conditional(actual)&&!receipt.filled?'股票还在，退出没有成交。':''
   /** @type {Move} */
   const move={day,version:sheet.version,signedAt:new Date().toISOString(),order:structuredClone(order),expected,actual,
-    followed,reason,fact,fallback,condition:condition+(over?'按委托试算，比承受额多 '+usd(over)+'。':''),receipt,prices,index,
+    followed,reason,fact,fallback,condition:condition+issue+(over?'按委托试算，比承受额多 '+usd(over)+'。':''),receipt,prices,index,
     account,value,unresolved}
   if(day===5) move.report=path?{current:1,next:3}:{current:3,next:1}
   run.moves.push(move)
@@ -467,24 +490,20 @@ export function localReviewDay(now=new Date()) {
   return [now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,'0')).join('-')
 }
 
-/** 生活与应急款必须预留。看用途本身，不能靠换一个开关解除。 */
-export function reservePurpose(text) {
-  const purpose=text.normalize('NFKC').replace(/[\s\p{Cf}]+/gu,'')
-  return /(?:生活|日常)(?:[费費]|[开開][支销銷]|支出|成本|花[费費销銷]|所需|用度)/u.test(purpose)||
-    /房租|伙食[费費]|水[电電][费費]|[应應]急|救急|[紧緊]急(?:[预預][备備]|[备備]用|[资資]金)/u.test(purpose)||
-    /living(costs?|expenses?)|costofliving|emergency/iu.test(purpose)
-}
+export {reservePurpose} from './docket.js'
 
-/** @param {Run} run @param {Closing} closing */
-export function signClosing(run,closing) {
+/** @param {Run} run @param {Closing} closing @param {any} [db] */
+export function signClosing(run,closing,db) {
   if(run.certificate) return '已经签过，请保留这份原话。'
   if(!run.audited||!completeU(run)) return '请先核对十份回单和执行记录。'
   const error=limitIssue(closing)
   if(error) return error
   if (closing.date<localReviewDay()) return '复查日已过，请选当地今天或以后的日期。'
   if ((reservePurpose(closing.usage)||closing.usage.startsWith('近期要用'))&&closing.budget>0)
-    return '这笔钱近期要用，含费拟用金额必须是 0 美元。'
-  if (reservePurpose(closing.usage)&&closing.usage.startsWith('近期不用')) return '生活费或应急款请按近期要用预留。'
+    return '这笔钱近期要用，含费拟用金额必须是 0 美元。'+(reservePurpose(closing.usage)?sparePurposeHint:'')
+  if (reservePurpose(closing.usage)&&closing.usage.startsWith('近期不用')) return '生活费或应急款请按近期要用预留。'+sparePurposeHint
+  if (closing.budget>0&&closing.living!==false) return '请先确认全失是否影响生活。会影响就填零美元。'
+  if (closing.budget>0&&!realMoneyGate(db,'U').ok) return realMoneyZero
   run.certificate=conclude(run.versions.at(-1).sheet,statsU(run),closing,run.number)
   return ''
 }
@@ -510,7 +529,7 @@ export function demoU(path,mode='stop',upto=10) {
     if(day===5) {
       const trial=riskU(run,plan.report)
       plan.stress=trial.stress
-      plan.target=trial.remain
+      plan.target=reportTarget(run,plan.report,0).remain
       plan.worst=trial.worst
     }
     if(day===1||day===2||day===5) {

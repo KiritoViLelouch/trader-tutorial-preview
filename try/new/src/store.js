@@ -1,4 +1,4 @@
-const key = 'liubai-try-3515ca9'
+const key = 'liubai-try-33a0411'
 const warning = document.querySelector('#storage-warning')
 
 let canSave = true

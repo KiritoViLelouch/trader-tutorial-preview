@@ -5,6 +5,9 @@ import {recordedDecision} from './decision.js'
 import {db} from './store.js'
 import {catalog, openChapters, openSections, numberFor, volumes, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
 import {completed, resume, storyPath, readingPath, stageReview, stageChecks} from './progress.js'
+import {reviewAnswers} from './assessment.js'
+import {questionAt,paperTopic} from './foundation-history.js'
+import {variant,gradeQuestion} from './tasks.js'
 import {available, partsOf, units} from './units.js'
 
 export function nextPart(id) {
@@ -102,7 +105,26 @@ export function historyPage() {
       const key = book.key
       if (book.label) card.append(link(readingPath(db,id,resume(db,id,book)),book.label+' · '+book.title+' →','text-link'))
       for (const attempt of db.papers?.[key]?.attempts ?? []) {
-        card.append(el('p','note',new Date(attempt.at).toLocaleString('zh-CN') + '　'+book.label+'小考 ' + attempt.score + ' 分'))
+        const title = new Date(attempt.at).toLocaleString('zh-CN') + '　'+book.label+'小考 ' + attempt.score + ' 分'
+        if (!units[id].recall.verbatim) {
+          card.append(el('p','note',title))
+          continue
+        }
+        // 补考后也可以逐题展开当时的题目和批语。只在展开时创建长卷。
+        const saved = el('details','terms')
+        saved.append(el('summary','',title))
+        saved.ontoggle = ()=>{
+          if (!saved.open || saved.children.length>1) return
+          for (const [i,mark] of attempt.marks.entries()) {
+            const lesson = units[id].parts[i+1]
+            if (!lesson) continue
+            const pair = questionAt(id,i,mark,lesson.quiz,attempt.questionVersion)
+            const task = variant(pair,mark.turn)
+            saved.append(el('h3','',paperTopic(id,i,mark,lesson.question)),el('p','',task.prompt),
+              ...reviewAnswers(task,mark),el('p','',gradeQuestion(task,mark).text))
+          }
+        }
+        card.append(saved)
       }
       const check = stageChecks[id]
       if (check) {

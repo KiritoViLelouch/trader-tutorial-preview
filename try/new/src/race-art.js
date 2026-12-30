@@ -97,7 +97,8 @@ export function raceArt(state, save, update) {
     const price = el('div', 'race-price')
     const change = el('strong', 'race-change')
     const plot = chart('', 'race-plot')
-    const sellButton = button('卖掉' + title, () => {
+    const sellLabel = market === 'A' ? '卖掉 A 股' : '卖掉美股'
+    const sellButton = button(sellLabel, () => {
       if (sellButton.getAttribute('aria-disabled') === 'true') return
       function attempt() {
         sell(state, market)
@@ -127,9 +128,9 @@ export function raceArt(state, save, update) {
       price.textContent = money(quote.price)
       change.textContent = '比起点 ' + direction(quote.change)
       price.dataset.tone = change.dataset.tone = tone(quote.change)
-      sellButton.textContent = quote.soldAt === null ? '卖掉' + title : '卖在 ' + money(quote.soldAt)
+      sellButton.textContent = quote.soldAt === null ? sellLabel : '卖在 ' + money(quote.soldAt)
       sellButton.setAttribute('aria-disabled', String(quote.soldAt !== null))
-      sellButton.setAttribute('aria-label', quote.soldAt === null ? '卖掉' + title : title + '卖在 ' + money(quote.soldAt))
+      sellButton.setAttribute('aria-label', quote.soldAt === null ? sellLabel : title + '卖在 ' + money(quote.soldAt))
       feedback.textContent = quote.message
       marketLine(plot, market, quote, step)
     }

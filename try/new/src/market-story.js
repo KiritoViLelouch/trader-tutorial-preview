@@ -28,7 +28,7 @@ export const marketStory = {
       prompt:(waited?'纸上再比一下，':'')+'假设两种权限都可选，这张单允许在哪一段成交？',
       choices:['只许常规','也允许盘前']}
     const permission = can?(regular?'单子可进常规。':'允许参加盘前。'):
-      waited?'已决定等到睡觉，不发单。':'只许常规，现在不发单。'
+      waited?'已决定等到睡觉，不发单。':'这张单只参加常规交易。我决定等开盘再报。有的券商会先接下这样的单子，等开盘才参加撮合。'
     log.push(permission)
     const quote = regular?regularQuote:early
     if (path.length===2) {

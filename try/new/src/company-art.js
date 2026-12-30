@@ -246,7 +246,7 @@ function sameSaleLab(state,save) {
       }
       items.push(form)
       const judgment=s.error && !feedback(task,s.entry).missing ? judged(false,'','这一格还没对上。','receipt') : undefined
-      return {items,judgment,formula:task.hint+'填整数。',result:s.error||'现金 ＋ 应收 ＝ 净资产。填好后核对这一单。'}
+      return {items,judgment,formula:task.hint+'填整数。',result:s.error||'这家店只有现金和应收，没有负债。现金 ＋ 应收 ＝ 净资产。'}
     }
     if (step<2) items.push(action('collect',step===0?'改成本月收 60 元':'改成本月就收齐',
       ()=>change({step:step+1,page:step===0?2:0,checked:false,entry:'',error:''},'receipt'),true))

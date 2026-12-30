@@ -13,7 +13,8 @@ import {
 /** @param {CashState} state @param {()=>void} save */
 export function envelopesArt(state,save) {
   const {node,card,side} = artFrame('每笔钱只留一次')
-  const safe = live(el('div'))
+  node.classList.add('envelopes-art')
+  const safe = live(el('div','envelopes-reading'))
   const amount = el('strong','art-subnumber')
   safe.append(el('span','widget-label','还没分配的钱'),amount)
   const report = live(el('p','practice-detail'))
@@ -300,6 +301,7 @@ export function personalRisk(record,limit,save) {
     info.textContent = '用 ' + yuan(budget) + '除以 ' + yuan(drop) + '，只取整股。' +
       (shares ? '如果跌得更多，仍可能超出这个数。' : '连 1 股也会超过这个数，先不买也可以。')
     side.update([{label:'你选的金额',value:yuan(budget)},
+      {label:'买入要备',value:yuan(120*shares)},
       {label:whole(shares) + ' 股会少',value:yuan(loss)},
       {label:'再多 1 股会少',value:yuan(oneMore),total:true}])
   }

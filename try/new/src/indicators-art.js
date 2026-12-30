@@ -40,7 +40,7 @@ function strengthSteps(data,i,name) {
     '收盘比最低处高 '+money(t.rsv*(t.high-t.low)/100)+' 元。把全高当成 100，收盘位置是 '+read(t.rsv)+'。这格也叫 RSV。',
     (i===2?'没有前一笔，先放 50。':'昨天 K 是 '+money(t.oldK)+'。')+'旧 K 算两份，今天的位置一份。三份平均，K 为 '+read(t.k)+'。'
   ]
-  const totals=i===2?'两次一共涨 4 元、跌 2 元。各除以 2。':
+  const totals=i===2?'先算两日 RSI 的初值。这两天一共涨了 4 元，跌了 2 元。把涨额和跌额分别除以 2，就能算出各自的平均数。':
     '昨天平均涨 '+money(old.up)+' 元、跌 '+money(old.down)+' 元。各和今天相应一栏取平均。'
   return [
     (t.delta?'比前一天'+moveText(t.delta):'和昨收一样')+'。只在有变动的那栏加金额。',
@@ -284,7 +284,18 @@ export function showVarianceDraft(form) {
       line.insertCell().append(field)
     }
   }
-  draft.append(el('summary','','计算草稿（选填）'),grid,
+  const hint=note('先找布林线用的那一列。')
+  hint.setAttribute('role','status')
+  const pick=selectOne('布林线上边先用哪列',[-1,0,1,2],-1,i=>{
+    hint.textContent=[
+      '最高价只告诉你当天最高到了哪里。算布林线要用收盘价。算 CCI 时才要用到最高价、最低价和收盘价。',
+      '对，先用收盘价算布林线的上边。算 CCI 时，要把每天的最高价、最低价和收盘价加起来除以三。这道题里，每天算出的平均数恰好都等于当天的收盘价。',
+      '最高价减去最低价，只能告诉你这两个价格相差多少。这个差不能代替收盘价。'
+    ][i]??'先找布林线用的那一列。'
+    grid.hidden=i!==1
+  },i=>['先选一列','最高价','收盘价','最高减最低'][i+1])
+  grid.hidden=true
+  draft.append(el('summary','','计算草稿（选填）'),pick,hint,grid,
     note('平方后那行取平均，开平方，再加均价就得到上边。'),
     note('去掉负号那行取平均就能算 CCI，不用开平方。'),
     note('再看示范的 47、51、52 元。偏差是 −3、1、2。平方后是 9、1、4，去掉负号后是 3、1、2。'))

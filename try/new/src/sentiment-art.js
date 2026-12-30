@@ -5,7 +5,7 @@ import {action,experiment,judged,row,switches} from './experiment.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
 import {selectOne} from './chart-tools.js'
 import {stock,stocks,members,changedClose,groups,tomorrow} from './sentiment-data.js'
-import {countRows,closingList,inGroup,kind,share,volumePair,indexPage,limitResult,streak,ranking,nearHigh,comparison,mean,snapshot,deviation} from './sentiment-math.js'
+import {countRows,closingList,inGroup,kind,share,volumePair,indexPage,limitResult,boardStreak,resumedExample,ranking,nearHigh,comparison,mean,snapshot,deviation} from './sentiment-math.js'
 import {sentimentBreadth,sentimentWeights,sentimentLimits,sentimentRank,sentimentWrap,sentimentMood} from './sentiment-visuals.js'
 import {sentimentGaps} from './sentiment.js'
 
@@ -101,8 +101,7 @@ const supply=['完整记录','抽走昨天收盘','截到最近两次','遇到�
 const boards=(state,save)=>experiment(state,save,{grain:false,part:0,days:0,edit:false,page:0},sentimentGaps[3],(s,change)=>{
   const source=stock(s.grain?'grain':'cloud')
   const original=s.edit?changedClose:source.bars
-  const bars=original.map((r,i)=>{
-    if(s.page===3&&i>=2)return null
+  const bars=s.page===3?resumedExample():original.map((r,i)=>{
     if(s.page===1)return i===2?null:i===3?{...r,previous:null}:r
     if(s.page===2&&i<2)return null
     return r
@@ -129,9 +128,10 @@ const boards=(state,save)=>experiment(state,save,{grain:false,part:0,days:0,edit
   items.push(options('试算收盘',['还原青禾','把第 3 天改为没收住'],Number(s.edit),i=>change({edit:!!i,page:0})),
     selectOne('换一页记录',supply,supply[s.page],key=>change({page:supply.indexOf(key),edit:false})))
   if(s.page===1)return {items,result:'第 3 天收盘缺失。第 4 天上限待补，不能跳过去连数。'}
-  if(s.page===3)return {items,result:'第 3 天停牌一整天，没成交，收盘价沿用前收盘价。题里没给第 4 天行情，先查公司复牌公告和行情页的前收盘价栏，暂不数连板。'}
+  const run=boardStreak(record)
+  if(s.page===3)return {items,formula:'复牌日上限＝'+money(bars[1].close)+' × 1.10 ≈ '+price(active.level)+'。',
+    result:'第 3 天停牌，收盘价沿用前收盘价。假设第 4 天正常复牌，没有分红送股。第 2、4 天都收在上限，本题跳过停牌日，算 '+run.days+' 连板。'}
   if(s.page===4)return {items,result:'今天不设上限，不能贴涨停。'}
-  const run=streak(record.map(d=>d.closed))
   const market=snapshot(stocks)
   const today=record[3]
   return {items,result:s.page===2?'只收到两页，至少两天。前面的还不能定。':s.edit?
@@ -243,7 +243,7 @@ const mood=(state,save)=>experiment(state,save,
       const info=deviation(s.market)
       items.push(note('独立算例 · 沪市主板普通股，三日都设限。无除权，期间没有重新起算。起算前收 10 元，三天收盘如下。'),
         sentimentRank({stock:'另一家公司（元）',prices:[10,10.50,11.50,12].map((p,i)=>read(i?'第 '+i+' 天':'前收',p))}),
-        note('连续三个交易日内，股票区间涨跌幅减对应指数同期涨跌幅，达到 +20 或 −20 个百分点，是异常波动条件之一。'),
+        note('沪市主板 A 股要按交易所的规则另算，不能用刚才的冷热分数。连续三个交易日内，股票这段时间的涨跌幅减去上证 A 股指数同期涨跌幅，达到 +20 或 −20 个百分点，是异常波动条件之一。'),
         switches('指数从 100 点到',[101,100],s.market,market=>change({market}),n=>'最后一天收盘 '+n+' 点'),
         action('resume','回原来的温度尺',()=>change({market:0})))
       return {items,formula:'股票 '+pct(info.stockMove,true)+'，指数 '+pct(info.market,true)+'。相减得 '+money(info.diff,2,true)+' 个百分点。',

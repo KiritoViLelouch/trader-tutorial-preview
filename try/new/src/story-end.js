@@ -16,7 +16,7 @@ import {artAction, artChoices, artFrame, live} from './stock-art.js'
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
  * swap?:{label:string,choices:number[],note:string,both?:boolean}, work?:import('./tasks.js').Task[], highlight?:string,
  * table?:{head:string[],rows:string[][]}, passedText?:string|((passedRoutes:string[])=>string), checks?:import('./tasks.js').Task[], conclusion?:string,
- * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
+ * related?:{id:string,part:number,label:string}, help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], chooseAtStart?:boolean, steps:number, frame:(variantIndex:number, choices:number[], initial?:string[], originals?:Readonly<Record<string,string>>)=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean,note?:string}} Review */
 /** @typedef {{variantIndex?:number, originals?:Record<string,string>, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
@@ -211,6 +211,7 @@ export function vignette(state, save, model) {
     const ended = !frame.choices.length
     status.textContent = ended ? '已走完这个情境' : '第 ' + (frame.step ?? choices.length + 1) + ' 步，共 ' + (frame.count ?? model.steps) + ' 步'
     narrative.textContent = frame.story
+    if (frame.related) narrative.append(' ',revisit(frame.related,'章末情景'))
     // 相同题组、相同截止日才带回第一次落笔的内容，免得较早的步骤读到后一天。
     if (frame.pin) {
       const originals=state.originals??={}

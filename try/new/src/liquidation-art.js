@@ -60,6 +60,13 @@ function liquidation(state,save) {
     if (day>=6) items.push(action('other-track',down?'换回原来的后续':'换另一段后续',()=>change({down:!down,day:6})))
     items.push(action('queue-switch','试跌停没轮到',()=>change({queue:true},'换跌停排队情况')))
 
+    if (!detail&&day>=4) {
+      const sales=tracks.slice(1).map(t=>t.soldDay==null?'还没卖':dayName(t.soldDay)+'卖出')
+      const sameDay=debts.slice(1).map(debt=>creditTrack(debt,150,false,4).rows[4].net)
+      items.push(creditFacts({title:'先查各自的卖出日',fields:sales.map((when,i)=>record(accounts[i+1],when))}))
+      return {items,result:'假设两个账户都在第 4 天按每股 7 元卖出。还完本金和利息后，借了 4,000 元的账户还剩 '+yuan(sameDay[0])+
+        '，借了 5,000 元的账户还剩 '+yuan(sameDay[1])+'。实际哪天卖出要看各自的合同，两个账户可能不在同一天卖。'}
+    }
     if (!detail) return {items,result:dayName(day)+'股价 '+yuan(current[0].price)+'。点一份账户再查它的通知和回单。'}
     if (active.notice) return {items,result:'比例低过合同的 '+line+'%。今天发通知，'+dayName(day+1)+'收盘前补到 '+(line+10)+'%。股还在。'}
     if (active.due) return {items,result:'今天按本息重算。若不补，按题里的约定在下一交易日处置。'}
@@ -78,9 +85,9 @@ function borrowStock(state,save) {
   const initial={phase:'where',which:-1,fund:false,quote:-1,beforeTrade:false,returned:-1,pausedInfo:false,seen:false}
   return experiment(state,save,initial,creditGaps[5],(s,change)=>{
     const {phase,which,fund,quote,beforeTrade,returned,pausedInfo}=s
-    const pause=()=>action('pause-lending',pausedInfo?'回借股记录':'暂停的是什么',()=>change({pausedInfo:!pausedInfo}))
-    if (pausedInfo) return {items:[creditFacts({title:'转融券',note:'中证金融向券商出借证券的这一环，自 2024 年 7 月 11 日起暂停。券商今天有没有券可借，要另查。'}),pause()],
-      result:'这是两层不同的借股关系。'}
+    const pause=()=>action('pause-lending',pausedInfo?'回借股记录':'在名单里就能借吗',()=>change({pausedInfo:!pausedInfo}))
+    if (pausedInfo) return {items:[creditFacts({title:'今天能借多少股',note:'名单里有这只股票，也得看券商今天能借给你多少股。'}),pause()],
+      result:'没查到可借数量，先别报单。'}
     if (phase==='where') {
       /** @type {HTMLElement[]} */
       const items=[selectOne('先查券源和资格',[-1,0,1,2,3],which,which=>change({which}),

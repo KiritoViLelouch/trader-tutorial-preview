@@ -4,11 +4,12 @@ import {amount,readAmount} from './tasks.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
 import {answerNumber,money} from './numbers.js'
 import {revisit} from './revisit.js'
-import {purposes,validDay,livingImpact} from './docket.js'
+import {validDay,livingImpact,sparePurposeHint} from './docket.js'
 import {overnightBook,overnightReceipt,overnightSlip} from './overnight-visuals.js'
 import {auditU,demoU,disciplineAt,localReviewDay,markAudit,reservePurpose,names,orderText,signClosing,statsU} from './overnight-math.js'
 import {overnightGaps} from './overnight.js'
 import {closingDraw,closingStart} from './closing-art.js'
+import {db} from './store.js'
 
 const usd=n=>money(n,Number.isInteger(n)?0:2)+' 美元'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)+' 美元'
@@ -73,20 +74,19 @@ export function overnightReview(state,save,ctx) {
     exception:0,trial:0,trialAnswer:-1,closing:closingStart(),...emptyEntry()}
   const stats=statsU(run)
   const points=cashDrawdown(run)
-  const sheet=run.versions.at(-1).sheet
   const lab=experiment(state,save,initial,overnightGaps[6],(s,change)=>{
     if (s.view==='closing'||run.certificate) {
       const drawing=closingDraw(state,save,s,change,{
-        currency:'美元',policy:{prepare:prepareClosing,today:localReviewDay,reserve:reservePurpose},
-        lines:purposes.map((label,i)=>field(label,sheet.lines[i])),isExample:ctx.demo,
+        currency:'美元',guardBudget:true,policy:{prepare:prepareClosing,today:localReviewDay,reserve:reservePurpose},
+        isExample:ctx.demo,
         samples:[{label:'试拟买 80 美元，加费 1 美元',amount:'80',fee:'1'}],
-        onComplete:closing=>signClosing(run,closing),certificate:()=>run.certificate,
+        onComplete:closing=>signClosing(run,closing,db),certificate:()=>run.certificate,
         after:()=>revisit({id:'F17',part:6,label:'带回第 17 章核对'},'美股第 12 章第 6 节')
       })
       if (run.certificate&&run.certificate.closing.date<localReviewDay())
         drawing.result='这是当时签下的决定，原复查日已过。'
       else if (!run.certificate&&s.closing.step==='purpose')
-        drawing.result='生活费和应急款要预留，含费拟用 0 美元。另有闲钱请改写用途。'
+        drawing.result='生活费和应急款要预留，含费拟用 0 美元。'+sparePurposeHint
       return drawing
     }
 
@@ -205,7 +205,10 @@ export function overnightReview(state,save,ctx) {
       const tasks=[amount('模拟决定次数','次',stats.total,'签过的等待也算一次，回放不重复算。','按已经签下的晚数查。'),
         amount('照做次数','次',stats.followed,'按当夜原约和承受额核对。',hint)]
       const entry=labEntry(state,save,s,focusAfterCheck(change,'night-exceptions'),'night-count',tasks,'核对次数')
-      if (entry.ok) return {items:[overnightBook({title:'我的执行自查',fields:[field('模拟决定',stats.total+' 次'),field('照做',stats.followed+' 次')]}),
+      const practiced=kinds=>run.moves.some(m=>kinds.includes(m.order.kind))?'已报过':'尚未练报'
+      if (entry.ok) return {items:[overnightBook({title:'我的执行自查',fields:[
+        field('模拟决定',stats.total+' 次'),field('照做',stats.followed+' 次'),
+        field('模拟买单',practiced(['amount','buy'])),field('模拟卖单',practiced(['open','sell','stop','floor']))]}),
         action('night-exceptions','查破例原因',()=>change({view:'exceptions',...emptyEntry()},'night-drawdown'),true),checkLedger],
       result:stats.rate==null?'还没有可计的决定，不算执行率。':'按原约执行 '+percent(stats.rate)+'。'}
       return {items:[entry.form,checkLedger],result:entry.message||'把十晚的签字和照做次数对上。守约等待也算，超额记破例。',judgment:entry.judgment}

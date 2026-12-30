@@ -140,7 +140,7 @@ const splitStock=(state,save)=>experiment(state,save,
       items.push(switches('实际新价',[9,10,11],quote,quote=>change({quote}),n=>'实际 '+usd(n)))
       if(quote)items.push(action('event','翻英伟达公告',()=>change({document:true})))
     }
-    const formula='旧单也换成拆后的单位，100 ÷ '+factor+' ＝ '+usd(r.reference)+'。'
+    const formula='原来的每股价格换成拆后的单位，100 ÷ '+factor+' ＝ '+usd(r.reference)+'。'
     return {items,formula,movement:r.delta,judgment:quote?undefined:field.judgment,
       result:quote?'实际合计 '+usd(r.actual)+'，'+against('原来',r.delta)+'。':
         '拆成 '+r.shares+' 股，总值仍是 200 美元。'+(factor===10?'再选实际成交价。':'改成每股拆 10 份，再试一次。')}

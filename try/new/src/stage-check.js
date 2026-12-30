@@ -4,16 +4,23 @@ import {answerField} from './assessment.js'
 import {feedback,variant} from './tasks.js'
 
 /** @typedef {{route:string,label:string}} StageLink */
-/** @typedef {{path:string,label:string,title:string,tasks:import('./tasks.js').Variants[],story:StageLink,next:StageLink,fork?:StageLink}} StageCheckSpec */
+/** @typedef {{path:string,label:string,title:string,tasks:import('./tasks.js').Variants[],story:StageLink,next:StageLink,fork?:StageLink,edition?:number,vertical?:boolean}} StageCheckSpec */
 /** @typedef {{draft:string,turn:number,ok:boolean}} StageAttempt */
 /** @typedef {{draft:string,turn:number,attempts:StageAttempt[]}} StageMark */
-/** @typedef {{index?:number,marks?:StageMark[],passed?:boolean}} StageCheckState */
+/** @typedef {{index?:number,marks?:StageMark[],passed?:boolean,edition?:number,previousMarks?:StageMark[]}} StageCheckState */
 
 /** @param {StageCheckSpec} spec @param {StageCheckState} state @param {()=>void} save */
 export function stageCheck(spec,state,save) {
   const page = el('article','lesson stage-check')
   const sheet = el('div')
   page.append(el('h1','',spec.label),sheet)
+  // 旧任务的完成标记仍有效，旧题的选项序号和草稿不能带入新卷。
+  if (spec.edition && state.edition!==spec.edition) {
+    if (state.marks?.length) state.previousMarks = state.marks
+    state.edition = spec.edition
+    state.index = 0
+    state.marks = []
+  }
   const marks = state.marks ??= []
   const total = spec.tasks.length
   let index = state.index ?? 0
@@ -38,7 +45,7 @@ export function stageCheck(spec,state,save) {
     const task = variant(spec.tasks[question],mark.turn)
     const latest = mark.attempts.at(-1)
     let checked = latest?.turn===mark.turn ? latest : undefined
-    const form = el('form','story-check short-options')
+    const form = el('form',spec.vertical ? 'story-check' : 'story-check short-options')
     const result = el('p','feedback')
     result.setAttribute('role','status')
     result.setAttribute('aria-atomic','true')
@@ -46,7 +53,7 @@ export function stageCheck(spec,state,save) {
       mark.draft = draft
       result.textContent = ''
       save()
-    },true)
+    },!spec.vertical)
     const submit = el('button','button-primary full','核对答案')
     submit.type = 'submit'
     const skip = button(question+1===total?'先看结果':'先做下一题',()=>go(question+1),'text-link')

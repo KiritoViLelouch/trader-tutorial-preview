@@ -27,7 +27,7 @@ export const phasesStory={
     const [wait,stay,retry]=path
     if(!path.length) return {log,story:'试算 · '+(group?'乙组':'甲组')+'。只知道前收 20 元。现金 3,000 元，每次 100 股，每笔成交扣 5 元。',
       prompt:'现在选好开盘买的日子，买进当天不能卖。',choices:['第 1 天开盘买','等到第 2 天开盘买'],
-      highlight:'甲组试一次排不到，乙组试一次卖清后再报卖。过关还要有第 3 节的三份原稿。'}
+      highlight:'在甲组，试一次卖单排了队却没轮到你的情况。乙组任选一种走法。两组都要核对股票有没有卖掉、哪天卖掉的，以及账户里最后还剩多少钱。要过关，还得写完第 3 节的三份原稿。'}
     const rows=phaseStoryRows(group,path)
     const [,two,three,four]=rows
     const bought=rows[wait]
@@ -39,8 +39,9 @@ export const phasesStory={
     const notice=three.bar.close<20?'低于 20 元，提醒重看。':'没有低于 20 元。'
     const receipt='第 3 天'+sale(three)+'收盘 '+money(three.bar.close)+' 元，'+notice
     if (path.length===2) return {log,story:receipt+holdings(three),
-      figure:figure(rows),prompt:'这是最后一次决定。即使已经空仓，也能试着再报卖。',choices:['明早卖清','留到收盘估值']}
-    log.push('第 3 天晚上决定'+(retry?'留到收盘估值。':'卖清。')+'第 4 天'+sale(four))
+      figure:figure(rows),prompt:three.shares?'这是最后一次决定。':'股票已经卖完了。你可以点“不再报单，直接核账”，也可以试试手里没有股票时再报卖单会怎样。',
+      choices:three.shares?['明早卖清','留到收盘估值']:['试报卖单（选做）','不再报单，直接核账']}
+    log.push('第 3 天晚上决定'+(three.shares?(retry?'留到收盘估值。':'卖清。'):(retry?'不再报单。':'空仓试报卖单。'))+'第 4 天'+sale(four))
     const sold=rows.find(r=>r.order==='卖'&&r.status==='成交')
     const when=sold?'第 '+sold.day+' 天卖清。':'还持有 100 股，按收盘价估值。'
     const span=sold?.day===3?'第 2 天决定，第 3 天卖成，跨了两段。':
@@ -56,7 +57,7 @@ export const phasesStory={
       help:[help(3,'回看成交'),help(5,'回看对账'),help(4,'回看分段')],
       passedText(routes){
         const pending=phasesPending(routes)
-        return pending.length?'还差'+pending.join('、')+'。':'排不到和空仓再报都核过了。'
+        return pending.length?'还差'+pending.join('、')+'。':'两组的回单都核过了。'
       }}
   }
 }

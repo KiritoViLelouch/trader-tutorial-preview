@@ -5,31 +5,63 @@ import {accessGaps} from './access.js'
 import {firms,searchSample,verifyFirm,fundPremium,exchange} from './access-math.js'
 import {mailRoutes,reportCard,navTape,exchangeReceipts,taxLetter} from './access-visuals.js'
 
-const routes = {
-  个人购汇:['停止','这笔钱打算用来直买境外股票。境内个人用上述购汇款，哪怕只试 1 美元也要停。'],
-  境内基金:['查投向','合格境内机构投资者（QDII）获准按规定投向境外。买这类基金拿到的是份额。查合同和招募说明书的投资范围、风险和购买限制。'],
-  原有境外账户:['停止','若境外机构未经批准在境内非法展业，整治期内这类老账户不能追加买入或转钱进去，只许单向卖出并转出。'],
-  没查:['先查当地监管','先查当地监管对服务资格、资金来源和汇出的限制，再问机构是否接收当地客户。'],
-  已查且允许:['独立核验','当地允许，机构也说有资格。自己查监管名录，核实它能否在当地接单。'],
-  身份不明:['先确认适用规则','跨地居住，先问当地监管机构和办理银行，确认适用规则。']
+const sourceChoices = {
+  exchange:'是，境内购汇款',
+  wages:'否，境外工资',
+  unknown:'来源没查清'
 }
+const places = ['中国大陆','澳大利亚','其他地方','跨地居住']
+const routes = {
+  境内基金:['查投向','这里用尚未购汇的人民币买合规基金份额。查合同和招募说明书的投向、风险和购买限制。'],
+  原有境外账户:['停止','若境外机构未经批准在境内非法展业，整治期内这类老账户不能追加买入或转钱进去，只许单向卖出并转出。'],
+  没查:['先查当地监管','先查当地的服务资格、资金用途和汇出限制，再问机构是否接收当地客户。'],
+  已查且允许:['独立核验','即使当地允许，也要自己查监管名录，核实机构能否在当地提供这项服务。'],
+  身份不明:['先确认适用规则','跨地居住，先问当地监管机构和办理银行，确认身份和资金用途适用哪些规则。']
+}
+const wageRule = '境外工作挣的工资不适用这份境内购汇申请书。'
 
 /** @type {import('./story.js').Lab} */
 function letters(state,save) {
-  const start = {place:'',use:'',open:false}
-  return experiment(state,save,start,accessGaps[1],({place,use,open},change)=>{
-    const mainland = place==='中国大陆'
-    const [verdict,result] = routes[use] ?? ['',
-      !place?'先选来信中的住处。':mainland?'翻开资金用途，看看这笔钱要用在哪里。':'当地关于这项业务的规定，查过了吗？']
-    const items = [mailRoutes(place,use,verdict),
-      switches('来信中的住处',['中国大陆','其他地方','跨地居住'],place,
-        p=>change({place:p,open:false,use:p==='跨地居住'?'身份不明':''}),p=>p==='跨地居住'?p:'住在'+p)]
-    if (mainland && !open) items.push(action('use','资金用途',()=>change({open:true},'资金用途0')))
-    if (mainland && open) items.push(switches('资金用途',['个人购汇','境内基金','原有境外账户'],use,t=>change({use:t})))
-    if (place==='其他地方') items.push(switches('当地规定',['没查','已查且允许'],use,t=>change({use:t})))
-    const formula = mainland && use ? '港股通和跨境理财通各有范围和资格，别当成直买美国个股的入口。' : ''
-    return {items,result,formula}
-  },s=>!!s.use)
+  const start = {source:'',place:'',review:''}
+  return experiment(state,save,start,accessGaps[1],({source,place,review},change)=>{
+    const changeSource=action('letter-source','换资金来源',()=>change(start,'资金来源0'))
+    const changePlace=action('letter-place','换住处',()=>change({place:'',review:''},'来信中的住处0'))
+    if (source==='channels') {
+      const [verdict,result] = routes[review] ?? ['','选一个要另查的渠道。']
+      /** @type {HTMLElement[]} */
+      const items = [switches('另查的渠道',['境内基金','原有境外账户'],review,
+        review=>change({review})),changeSource]
+      if (review==='境内基金') items.unshift(mailRoutes('尚未购汇的人民币','境内基金',verdict,'用途'))
+      if (review==='原有境外账户') items.unshift(mailRoutes('境外老账户','机构是否获准展业',verdict,'要查的凭据','账户'))
+      const formula = review==='境内基金'?'港股通和跨境理财通各有范围和资格，别当成直买美国个股的入口。':''
+      return {items,result,formula}
+    }
+    if (source!=='exchange' && source!=='wages') {
+      // 旧版只记录住处和用途。没有新问的资金来源，就回到第一问。
+      const chooseSource = next=>change({...start,source:next},next==='unknown'?'资金来源2':'来信中的住处0')
+      return {items:[el('strong','','这笔钱是在中国境内用人民币购汇来的吗？'),
+        switches('资金来源',Object.keys(sourceChoices),source,chooseSource,key=>sourceChoices[key]),
+        action('letter-channels','另查境内基金或老账户',()=>change({...start,source:'channels'},'另查的渠道0'))],
+      result:source==='unknown'?'先问银行核清钱的来源和用途。身份也拿不准，就问当地监管机构。':'先看第一封来信。'}
+    }
+    const exchange = source==='exchange'
+    const choosePlace = p=>change({place:p,review:''},exchange?'':p==='跨地居住'?'letter-place':'当地规定0')
+    const placeKeys = switches('来信中的住处',places,place,choosePlace,p=>p==='跨地居住'?p:'住在'+p)
+    if (!place) return {items:[el('strong','','来信人住在哪儿？'),placeKeys,changeSource],
+      result:exchange?'例子里的来信人是持中国居民身份证的中国公民。':wageRule}
+    if (exchange) return {items:[mailRoutes('境内购汇款',place,'停止'),placeKeys,changeSource],
+      result:'这位持中国居民身份证的中国公民属于境内个人。用这笔购汇款直买美股，1 美元也要停。'}
+    if (place==='跨地居住') {
+      const [verdict,result] = routes.身份不明
+      return {items:[mailRoutes('境外工资',place,verdict),row(changePlace,changeSource)],result:wageRule+result}
+    }
+    const [verdict,result] = routes[review] ?? ['','先查当地规定和这笔钱的用途。']
+    return {items:[mailRoutes('境外工资',place,verdict),
+      switches('当地规定',['没查','已查且允许'],review,review=>change({review})),
+      row(changePlace,changeSource)],result:wageRule+result}
+  },s=>s.source==='exchange'&&places.includes(s.place)||
+    s.source==='wages'&&(s.place==='跨地居住'||Boolean(s.review))||
+    s.source==='channels'&&Boolean(s.review)||s.source==='unknown')
 }
 
 const queries = ['溪石','801001','801002','801009']

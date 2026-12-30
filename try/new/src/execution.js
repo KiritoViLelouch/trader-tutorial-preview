@@ -6,7 +6,7 @@ import {db, snapshot} from './store.js'
 const format = n => n.toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' 元'
 
 
-export function depth() {
+export function depth(lesson = false) {
   const key = 'replay-base'
   const base = 120
   const step = 1
@@ -15,7 +15,7 @@ export function depth() {
   const caption = el('p')
   const table = el('table')
   const header = table.createTHead().insertRow()
-  for (const text of ['原档位','单价','剩余股数']) header.append(el('th','', text))
+  for (const text of [lesson ? '档位' : '原档位','单价','剩余股数']) header.append(el('th','', text))
   const body = table.createTBody()
   const log = el('ol')
   const status = el('output')
@@ -47,7 +47,7 @@ export function depth() {
     order.index--
     update()
   })
-  const reset = button('重置', () => {
+  const reset = button(lesson ? '恢复 120 元' : '重置', () => {
     selector.value = String(base)
     order = {index:0, limit:base}
     update()
@@ -58,7 +58,8 @@ export function depth() {
   function update() {
     const {buy, sell, fills, requested} = replay('base', order.limit)
     order.index = Math.max(0, Math.min(order.index, fills.length))
-    caption.textContent = '按第 6 次报价，试买 ' + requested + ' 股。改最高买价会从原盘口重来。'
+    caption.textContent = lesson ? '试买 100 股。改了最高买价，就从头重来。'
+      : '按第 6 次报价，试买 ' + requested + ' 股。改最高买价会从原盘口重来。'
     body.replaceChildren()
     log.replaceChildren()
     const done = fills.slice(0,order.index)

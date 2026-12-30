@@ -75,7 +75,7 @@ import {progress, oldPath, restoreTools, storyPath, rememberPlace, stageChecks} 
 import {upgradeFoundation, answerRecord} from './chapter-upgrade.js'
 import {units, available, bookUnit, partsOf} from './units.js'
 import {exam, predict, delayedPrediction, independent} from './assessment.js'
-import {previousExercise,prepareMoney} from './foundation-history.js'
+import {previousExercise,prepareMoney,prepareLesson} from './foundation-history.js'
 import {endings} from './ending.js'
 import {decisionSheet} from './decision.js'
 import {vignette} from './story-end.js'
@@ -266,7 +266,7 @@ function activity(lesson, record, part, id, example=false) {
   if (spec === 'discipline') return disciplineArt(record.art ??= {},save)
   if (spec === 'rounds') return tripsArt(record.art ??= {},save)
   if (spec === 'limit') return limitOrder(db['chart-base'] ??= {}, save)
-  if (spec === 'depth') return depth()
+  if (spec === 'depth') return depth(true)
   if (spec === 'stop') return stopDemo()
   return practice(spec, record, save)
 }
@@ -306,15 +306,9 @@ function readSection(chapter, part) {
   if (id==='F11' && part===5) prepareDrawer(record)
   const answers = answerRecord(db,id,part,record)
   if (id==='F1') prepareMoney(answers)
-  const priorExercise = previousExercise(id,part,answers)
-  // 旧版奶茶题在股东权利清单的第 0 行，原值 1 表示“能”。
-  if (id==='F2' && part===4 && answers.guess==null && [0,1].includes(record.art?.can?.[0])) {
-    answers.guess = String(1-record.art.can[0])
-  }
-  if (lesson.activity==='expectation' && answers.guess==null) {
-    const old = record.art?.expectationGuesses?.[0]
-    if (Number.isInteger(old) && lesson.guess.options[old]) answers.guess = String(old)
-  }
+  const scripted = !!lesson.guess.verbatim
+  prepareLesson(id,answers)
+  const priorExercise = scripted ? undefined : previousExercise(id,part,answers)
   const trip = db.reviewTrip
   if (!trip&&!example) rememberPlace(db,{id,part})
   save()
@@ -348,7 +342,7 @@ function readSection(chapter, part) {
   const intro = el('header','measure')
   const first = book.parts[0] === part
   const compactMoney = id==='F1' && part>=2 && part<=5
-  const foldMoney = compactMoney || (id==='F1' && first)
+  const foldMoney = scripted || compactMoney || (id==='F1' && first)
   if (foldMoney) page.classList.add('money-opening')
   const fromCredit=id==='U10'&&first&&trip?.from==='learn/A33/6'
   if (first) {
@@ -359,10 +353,10 @@ function readSection(chapter, part) {
       recall.open=true
       recall.append(el('summary','','先想一想'),predict(arrivalQuestion,'arrival',record.arrival??={},'recall'))
     } else recall.append(el('summary','','开始前，先回想一下'),predict(unit.recall,'recall',record,'recall'))
-    if (id === 'F1') {
+    if (id === 'F1' || scripted) {
       recall.open = answers.guess == null
       recall.querySelector('summary').textContent = '开章题 · 模拟情境'
-      intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
+      if (id==='F1') intro.append(link(studyPath('F2',1),'直接看「股票是什么」 →','text-link note'))
     }
     intro.append(recall)
   }
@@ -401,7 +395,7 @@ function readSection(chapter, part) {
     // 早期的作品卡和感受选择没有单独的开头题，续读时仍能直接看已做的部分。
     const continuing = (lesson.activity==='listing' && Object.keys(record.art?.listing ?? {}).length>0) ||
       (lesson.activity==='reaction' && record.art?.thought!=null)
-    const waiting = answers.guess == null && !continuing
+    const waiting = answers.guess == null && (scripted || !continuing)
     instruction.hidden = lab.hidden = outcome.hidden = waiting
     if (finalCase) finalCase.hidden = waiting
     if (sketch) sketch.hidden = !waiting
@@ -418,8 +412,6 @@ function readSection(chapter, part) {
       outcome.hidden = record.art?.later == null
     }
     if (lesson.activity === 'expectation') {
-      const art = record.art
-      outcome.hidden = art?.expectationVariant===1 && !art.expectationRevealed?.[1]
       // 先留出比较两个数的机会，由读者自己点开原因。
       reason.open = false
       return
@@ -430,15 +422,28 @@ function readSection(chapter, part) {
     ? delayedPrediction(lesson.guess,answers,replies,!!record.art?.tried)
     : null
   const guess = held?.box ?? predict(lesson.guess,'guess',answers,'guess',replies)
-  if (id==='F1') guess.classList.remove('short-options')
+  if (id==='F1' || scripted) guess.classList.remove('short-options')
   guess.addEventListener('change',() => {
-    if (id==='F1' && first) intro.querySelector('details.recall').removeAttribute('open')
+    if ((id==='F1' || scripted) && first) intro.querySelector('details.recall').removeAttribute('open')
     updateReason()
     refreshBar()
     keepInView(guess)
   })
   intro.append(guess)
-  const foldGuess = (compactExperiment || foldMoney) ? foldAnswered(intro,guess,lab,record,lesson.guess,save) : null
+  const marketLesson = id==='A4' || id==='U3'
+  const foldGuess = (compactExperiment || foldMoney || marketLesson) ? foldAnswered(intro,guess,lab,record,lesson.guess,save) : null
+  // 第 17 章开始核对金额时，窄屏给两本账让出空间，仍能原地改选。
+  let selfGuessReady = false
+  function foldPassedSelfGuess() {
+    if (id!=='F17' || part!==6 || selfGuessReady || record.guess==null ||
+        !matchMedia('(max-width: 420px)').matches ||
+        !lab.querySelector('.bench-surface > [data-real-money-gate="open"]')) return
+    selfGuessReady = true
+    page.classList.add('self-check-lesson')
+    const keepOpen = !!record.guessOpen
+    const close = foldAnswered(intro,guess,lab,record,lesson.guess,save,keepOpen)
+    if (!keepOpen) close()
+  }
   if (compactMoney) {
     const toggle = /** @type {HTMLButtonElement} */ (intro.querySelector('.guess-toggle'))
     const scene = /** @type {HTMLElement} */ (intro.querySelector('.scene'))
@@ -465,6 +470,7 @@ function readSection(chapter, part) {
   page.append(intro)
   if (['depth','stop'].includes(String(lesson.activity))) lab.classList.add('measure')
   lab.append(activity(lesson,record,part,id,example))
+  foldPassedSelfGuess()
   refreshExample()
   // 同图换经过时，第四次搭配只开放练习。把收起猜题提前到“合上两种经过”，避免挪动报价。
   const compareStories=lesson.activity==='traces' && part===3
@@ -473,11 +479,15 @@ function readSection(chapter, part) {
   }
   foldBeforeComparison()
   if (held) lab.querySelector('.bench-result').after(held.anchor)
-  function tried() {
+  /** @param {Event} event */
+  function tried(event) {
+    // 读对照资料或账本时保留刚才的答题反馈。
+    if (id==='U3' && part===1 && event.target instanceof Element && event.target.closest('summary')) return
     if (document.querySelector('.trade[open]')) return
     refreshExample()
     refreshBar()
-    if (foldMoney && (first || narrowReader.matches) && !record.guessOpen) foldGuess?.()
+    if (foldMoney && (scripted || first || narrowReader.matches) && !record.guessOpen) foldGuess?.()
+    foldPassedSelfGuess()
     if (lesson.remember) {
       foldBeforeComparison()
       if (!record.art?.tried) return
@@ -488,6 +498,7 @@ function readSection(chapter, part) {
         return
       }
     }
+    if (marketLesson && !record.tried) foldGuess?.()
     record.tried = true
     updateReason()
     save()
@@ -501,15 +512,17 @@ function readSection(chapter, part) {
     const words = el('details','terms')
     words.append(el('summary','','再看一眼这些词'))
     for (const [name,meaning] of Object.entries(lesson.terms)) {
+      const [first,...rest] = Array.isArray(meaning) ? meaning : [meaning]
       const line = el('p')
-      line.append(el('strong','',name + '　'),meaning)
-      words.append(line)
+      line.append(el('strong','',name + '　'),first)
+      words.append(line,...rest.map(text=>el('p','',text)))
     }
     outcome.append(words)
   }
-  if (lesson.insight) {
+  for (const insight of [lesson.insight,...(lesson.extraInsights ?? [])]) {
+    if (!insight) continue
     const more = el('details','terms')
-    more.append(el('summary','',lesson.insight.title),el('p','',lesson.insight.text))
+    more.append(el('summary','',insight.title),el('p','',insight.text))
     outcome.append(more)
   }
   if (lesson.review && !lesson.remember) {
@@ -524,10 +537,25 @@ function readSection(chapter, part) {
     outcome.append(real,verify)
   }
   const sources = references(id,part)
-  if (sources) outcome.append(sources)
+  const afterFeedback = id==='F6' && part===4
+  if (sources && !afterFeedback) outcome.append(sources)
   const exercise=independent(lesson.exercise,answers,record)
-  if (id==='F1') exercise.classList.remove('short-options')
+  if (id==='U3' || scripted) {
+    // 也可以跳过演示直接答题。只收起猜题，不把这次答题记成操作图表。
+    if (!record.tried && record.message && !record.guessOpen) foldGuess?.()
+    exercise.addEventListener('submit',()=>foldGuess?.(),true)
+  }
+  if (id==='F1' || scripted) exercise.classList.remove('short-options')
   outcome.append(exercise)
+  if (sources && afterFeedback) {
+    // 论文的说明会直接提示练习答案。按这次作答的批语恢复，旧完成标记不代替答题。
+    const showSource = ()=>{
+      if (answers.message) exercise.after(sources)
+      else sources.remove()
+    }
+    exercise.addEventListener('submit',showSource)
+    showSource()
+  }
   if (priorExercise) {
     const earlier = el('details','terms')
     earlier.append(el('summary','','查看上次的旧题记录'),
@@ -580,6 +608,8 @@ function readSection(chapter, part) {
   // 同一时间只展开一份补充说明。切换时保留回想题的作答与互动数据。
   if (lesson.remember) {
     for (const note of page.querySelectorAll('details')) note.setAttribute('name','lesson-note')
+  } else if (id==='U3') {
+    for (const note of page.querySelectorAll('details:not(.reason)')) note.setAttribute('name','lesson-note')
   }
   return page
 }
@@ -590,6 +620,7 @@ function readStory(chapter,book) {
   const part = book.parts.at(-1)
   const record = progress(db,id,part)
   if (id==='F1') prepareMoney(record)
+  prepareLesson(id,record)
   if (id==='A33') prepareCreditStory(record.ending ??= {})
   // 试算可随时从目录重开并续做，不挪动读课文的书签。
   if (!isUsTrial(id) && !isObservation(id)) rememberPlace(db,{id,part,story:true})
@@ -684,6 +715,7 @@ function render() {
 
 skip.addEventListener('click',event => { event.preventDefault(); jump(main) })
 upgradeFoundation(db,partsOf)
+for (const [key,section] of Object.entries(db.study ?? {})) prepareLesson(key.split('/')[0],section)
 restoreTools(db)
 bindMenu()
 startSky(openMenu)

@@ -207,7 +207,7 @@ const news=(state,save)=>experiment(state,save,
   },s=>s.tag===1)
 
 const codes=['甲','乙','丙','丁','戊']
-const resetGraph={stage:0,mark:-1,later:0,seen:0,month:0}
+const resetGraph={stage:0,direction:-1,mark:-1,later:0,seen:0,month:0}
 const rules='缺一个月就写“缺资料”。六点齐了，涨幅达到方向线就写“偏牛”，跌幅达到就写“偏熊”。都没到，再看跨度。跨度不超过 3%，像牛皮市。跨度至少 8%、折返至少两次、头尾相差不超过 3%，才像猴市。其余写“分不清”。'
 
 /** @type {import('./story.js').Lab} */
@@ -242,6 +242,14 @@ const identify=(state,save)=>{
       return {items,result:sample+'只看第 1 至 6 月。涨跌幅达到 '+s.line+'% 就停，按方向写偏牛或偏熊。'}
     }
     const edge=caption(1,6,values)
+    const direction=over?(info.delta>0?0:1):2
+    if(s.stage===1&&!checked&&s.direction!==direction) {
+      items.push(switches('先看头尾',[0,1,2],s.direction??-1,direction=>change.answer({direction}),
+        i=>['涨到方向线','跌到方向线','都没到'][i]))
+      const why=s.direction===2?'涨跌幅等于门槛也算达到。':'先看末点比起点高还是低，再把涨跌幅和门槛比。'
+      return {items,result:sample+edge+'方向线是 '+s.line+'%。',
+        judgment:s.direction>=0?judged(false,'',why,'先看头尾'+s.direction):undefined}
+    }
     if(!ready) {
       if(s.stage===1)items.push(action('span','再量跨度',()=>change({stage:2}),true))
       else items.push(action('turns','数折返',()=>change({stage:3}),true))

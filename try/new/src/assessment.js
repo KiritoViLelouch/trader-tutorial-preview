@@ -8,15 +8,16 @@ import {settlement} from './dialog.js'
 import {plate,tint,verdict,warn} from './alert.js'
 import {db, save} from './store.js'
 import {radioOptions, numericInput, signedEntry, textInput} from './widgets.js'
-import {feedback, startPaper, extendPaper, submit, retry, variant, gradeQuestion, questionAnswer} from './tasks.js'
+import {feedback, extendPaper, submit, retry, variant, gradeQuestion, questionAnswer} from './tasks.js'
 import {findChapter,studyPath,volumeByKey} from './catalog.js'
 import {rememberPlace,resume,readingPath,stageChecks,stageReview,storyPath} from './progress.js'
 import {partsOf, bookUnit, paperQuestions} from './units.js'
-import {paperEdition} from './foundation-history.js'
+import {openPaper,paperEdition,paperTopic,writtenQuestion} from './foundation-history.js'
 
 /** @param {HTMLElement} container @param {import('./tasks.js').Task} task */
 function practicePrompt(container, task) {
-  container.append(el('p','',task.prompt),el('p','note',task.hint))
+  container.append(el('p','',task.prompt))
+  if (task.hint) container.append(el('p','note',task.hint))
   if (!task.method) return
   const hint = el('details','practice-method')
   hint.append(el('summary','','看解题提示'),el('p','note',task.method))
@@ -211,7 +212,7 @@ export function independent(task, record, section = record) {
     const fields = task.columns ? el('div','number-columns') : form
     if (task.columns) {
       fields.setAttribute('role','group')
-      fields.setAttribute('aria-label',task.prompt+' '+task.hint)
+      fields.setAttribute('aria-label',[task.prompt,task.hint].filter(Boolean).join(' '))
       practicePrompt(form,task)
       form.append(fields)
     }
@@ -256,7 +257,7 @@ export function independent(task, record, section = record) {
         label.textContent = '已完成'
       }
     }
-    record.message = mark.text.trimEnd() + (mark.ok ? '本节已完成。' : '')
+    record.message = mark.text.trimEnd() + (mark.ok && !task.verbatim ? '本节已完成。' : '')
     result.textContent = record.message
     show(marks,true)
     if (missing<0 || !more.length) keepInView(result)
@@ -285,6 +286,17 @@ export function independent(task, record, section = record) {
     form.append(field,check,result)
   }
   return form
+}
+
+/**
+ * @param {import('./tasks.js').Task} task @param {import('./tasks.js').Mark} mark */
+export function reviewAnswers(task,mark) {
+  if (!task.options) return [el('p','note','你的答案　'+questionAnswer(task,mark)+'　正确答案　'+questionAnswer(task))]
+  return task.options.map((text,i)=>{
+    const chosen = i===Number(mark.draft)
+    const label = chosen ? (mark.ok ? '（你选对了）' : '（你的选择）') : i===task.answer ? '（正确答案）' : ''
+    return el('p','note',String.fromCharCode(65+i)+'　'+text+label)
+  })
 }
 
 // 直接指向能打开的第一节，未开放的章不生成入口。
@@ -347,21 +359,26 @@ export function exam(chapter,book) {
   const title = chapter.title + (book.label ? ' · '+book.label : '')
   const unit = bookUnit(book)
   if (book.label || (isTrial(id) && !isObservation(id))) rememberPlace(db,{id,part:book.parts.at(-1),exam:true})
-  const questions = paperQuestions(chapter,book)
+  const existing=db.papers?.[book.key]
+  let questions = paperQuestions(chapter,book,existing)
   const currentTasks = questions.map(item => item.quiz)
   db.papers ??= {}
   /** @type {import('./tasks.js').Paper} */
-  const paper = db.papers[book.key] ??= startPaper(currentTasks.length)
+  const paper = db.papers[book.key] = openPaper(id,existing,currentTasks.length)
+  const scripted = !!unit.recall.verbatim
+  if (id==='U6'&&!existing) paper.filingVersion=2
   extendPaper(paper,currentTasks.length)
   let tasks = paperEdition(id,paper,currentTasks)
   const page = el('article', 'narrow exam')
   const taskAt = i => variant(tasks[i], paper.marks[i].turn)
-  const topic = i => questions[i].topic
+  const topic = i => paperTopic(id,i,paper.marks[i],questions[i].topic)
   const alternate = () => unit.secondReflection && paper.marks.every(mark=>mark.turn>0)
 
   function repeat() {
     retry(paper)
-    tasks = paperEdition(id,paper,currentTasks)
+    // 在同一页换题时，题头和回看入口也要跟随本次题目。
+    questions = paperQuestions(chapter,book,paper)
+    tasks = paperEdition(id,paper,questions.map(item => item.quiz))
     refresh()
   }
 
@@ -372,6 +389,11 @@ export function exam(chapter,book) {
     const outline = left < tasks.length ? '答对的题已保留，只重做 ' + left + ' 题。' :
       '共 ' + tasks.length + ' 题，分值相同。开放题用于自评，不计分。'
     page.append(el('p','lead','小考 · ' + outline))
+    if (paper.showChange) {
+      page.append(el('p','note','这一章的题目换过了，请重新做一次。'))
+      delete paper.showChange
+      save()
+    }
     const fields = new Map()
     paper.marks.forEach((mark, i) => {
       if (mark.ok) return
@@ -436,7 +458,7 @@ export function exam(chapter,book) {
       const seconds = Math.floor((performance.now()-opened)/1000)
       refresh()
       if (missed.length) warn()
-      settlement({total:tasks.length,missed,seconds,chapter:id},repeat)
+      settlement({total:tasks.length,missed,seconds,chapter:id,scripted},repeat)
     }
     page.append(form)
   }
@@ -463,7 +485,8 @@ export function exam(chapter,book) {
       review.open = !mark.ok
       review.append(el('summary','',(i + 1) + '　' + topic(i)),
         el('p','',task.prompt))
-      if (task.options) {
+      if (scripted) review.append(...reviewAnswers(task,mark))
+      else if (task.options) {
         review.append(el('p','note','你选了「' + task.options[Number(mark.draft)] +
           '」。正确答案是「' + task.options[task.answer] + '」。'))
       }
@@ -476,17 +499,25 @@ export function exam(chapter,book) {
       notes.append(review)
     })
     // 另设自查项的补考，先展示这次回答的题。前一题和笔记仍可展开。
-    const original={prompt:unit.reflection,check:unit.check,note:paper.reflection,points:unit.reflectionPoints}
+    const written = writtenQuestion(id,paper,unit)
+    const original={prompt:written.reflection,check:written.check,note:paper.reflection,points:unit.reflectionPoints}
     const second=unit.secondReflection && {...unit.secondReflection,note:paper.secondNote}
     const switched=!!(alternate() && second?.points)
     const current=switched?second:original
     const other=switched?original:second
     page.append(el('p','eyebrow',title + ' · 第 ' + paper.attempts.length + ' 次小考'),score,
-      el('p','lead',fails ? '答对 ' + (tasks.length - fails) + (id==='F1' ? ' 题。看看错在哪里。' : ' 题。看看哪里算错了。') : '全部答对了。'),
+      el('p','lead',fails ? '答对 ' + (tasks.length - fails) + (id==='F1' || scripted ? ' 题。看看错在哪里。' : ' 题。看看哪里算错了。') : '全部答对了。'),
       table,el('h2','',fails ? '错题讲解' : '逐题回顾'),notes,
       el('h2','','开放题自评'),el('p','',current.prompt))
     if (current.note?.trim()) page.append(el('blockquote','',current.note))
-    page.append(el('p','',current.check))
+    const answer = el('p','',current.check)
+    if (!switched && unit.checkSummary) {
+      const explanation = el('details','terms')
+      explanation.append(el('summary','',unit.checkSummary),answer)
+      page.append(explanation)
+    } else {
+      page.append(answer)
+    }
     if (unit.reflectionPart) {
       const link=el('p','reflection-return')
       link.append(revisit({id,part:unit.reflectionPart,label:'回看这一节'},'第 '+id.slice(1)+' 章小考'))
@@ -545,7 +576,8 @@ export function exam(chapter,book) {
       if(finalRecord) page.append(closing)
       else if(id==='U12') page.append(link('learn/U12/6','回第 6 节，核账后写下次复查日','text-link'))
     }
-    page.append(button(fails ? '只重做错题（' + fails + '）' : '换一组题再试', repeat,'button-primary full'),nextSteps(book.key))
+    const retryLabel = scripted ? '错题换一题再做' : '只重做错题（' + fails + '）'
+    page.append(button(fails ? retryLabel : '换一组题再试', repeat,'button-primary full'),nextSteps(book.key))
   }
 
   function refresh() {

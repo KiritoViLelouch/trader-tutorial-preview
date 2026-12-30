@@ -19,7 +19,7 @@ export const accessStory = {
     if (!path.length) return {account,log,story:first,prompt:'先走哪条路？',
       choices:['用个人便利化购汇款直买境外股票','查境内基金合同']}
     const stopped = path[0]===0
-    const use = stopped ? '用途受限，停止。'+yuan(start)+'原款未动。' :
+    const use = stopped ? '这笔境内购汇款不能用来直买境外股票，停止。'+yuan(start)+'原款未动。' :
       '合同确认，这只境内合规的场内基金通过合格境内机构投资者渠道投美股。净值已折成人民币。'
     log.push(use)
     if (!stopped) {

@@ -106,7 +106,7 @@ function diagram(groups) {
       svg('circle',{cx:x,cy:y,r:11,fill:'var(--pan)',stroke:'var(--edge)','stroke-width':1.5}),
       svg('circle',{cx:x,cy:y,r:6.5,fill,stroke:'var(--pan)','stroke-width':1.5}))
     split.forEach((line,n) => chart.append(svg('text',{...text,y:top+n*20,'font-size':13.5},line)))
-    chart.append(svg('text',{...text,y:top+26+(split.length-1)*20,'font-size':21,class:'u'},done+' / '+count))
+    chart.append(svg('text',{...text,y:top+30+(split.length-1)*20,'font-size':21,class:'u'},done+' / '+count))
   })
   return chart
 }

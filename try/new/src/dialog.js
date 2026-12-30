@@ -64,9 +64,9 @@ function stat(label,value,large = true) {
   return line
 }
 
-/** @param {{total:number, missed:string[], seconds:number, chapter:string}} result
+/** @param {{total:number, missed:string[], seconds:number, chapter:string, scripted?:boolean}} result
  * @param {()=>void} again */
-export function settlement({total,missed,seconds,chapter}, again) {
+export function settlement({total,missed,seconds,chapter,scripted}, again) {
   const {box,heading,show,dismiss} = overlay('settlement','小考结算')
   const card = el('section','rs')
   const duration = (seconds >= 60 ? Math.floor(seconds/60) + ' 分 ' : '') + seconds%60 + ' 秒'
@@ -81,12 +81,12 @@ export function settlement({total,missed,seconds,chapter}, again) {
     control.append(disc,el('span','tx',label))
     actions.append(control)
   }
-  const retryLabel = chapter==='F1' ? '错题换一题再做' : '错题换个数字再做'
+  const retryLabel = chapter==='F1' || scripted ? '错题换一题再做' : '错题换个数字再做'
   row('↻',missed.length ? retryLabel : '换一组题再试',() => {
     dismiss()
     again()
   },'r on')
-  row('看','看每题的解释',dismiss,'r show-answers')
+  row('看',missed.length && scripted ? '看看错在哪里' : '看每题的解释',dismiss,'r show-answers')
   row('目','回到课程目录','chapter/'+chapter,'r')
   box.append(card,actions)
   show()

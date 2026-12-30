@@ -82,7 +82,7 @@ function positionsList(positions,selected,pending,onPick) {
   for (const position of positions) {
     const m=position.multiple
     const item=onPick?el('button','leverage-position'):el('div','leverage-position')
-    const title='起初'+multiplier(m)+(position.sale==null?' · '+sharesOf(position.shares):'')
+    const title=(m===1?'不借钱':'起初'+multiplier(m))+(position.sale==null?' · '+sharesOf(position.shares):'')
     let amount=own(position.equity)
     if (position.sale!=null) amount=['卖完还款，现金剩',usd(position.cash??position.equity),'own']
     if (position.equity===0&&position.debt>0) amount=['全用来还债',usd(0),'debt']
@@ -178,7 +178,7 @@ export function leverageMaintain({price,rows,selected,onPick,pending=[],rate,tim
   }
   node.append(positionsList(rows,selected,pending,onPick))
   const active=rows.find(position=>position.multiple===(selected??pending[0]))
-  if (active?.sale!=null) node.append(openPosition(active))
+  if (active&&(active.multiple===1||active.sale!=null)) node.append(openPosition(active))
   else if (active&&active.required!=null&&active.shortfall!=null) {
     const bars=el('div','leverage-limit-check')
     const max=Math.max(1,active.equity,active.required)

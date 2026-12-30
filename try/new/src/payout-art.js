@@ -27,12 +27,12 @@ function distributionWork(plan) {
 /** @param {import('./experiment.js').Experiment} state @param {()=>void} save
  * @param {{cash?:boolean,shares?:boolean}} [learned] */
 function openDistribution(state,save,learned={}) {
-  const initial={open:false,plan:2,converted:false,late:false,...emptyEntry()}
+  const initial={open:false,plan:0,converted:false,late:false,...emptyEntry()}
   return experiment(state,save,initial,payoutGaps[1],(s,change)=>{
     const entitlementOnDate=entitlement(s.plan)
-    if (!s.open) return {items:[payoutLedger({data:entitlementOnDate,stage:'prices'}),
-      action('notice','翻开分派公告',()=>change({open:true},'分派哪种2'),true)],
-      result:'昨晚收 21 元。先看公告上是谁在登记日持有。'}
+    if (!s.open) return {items:[payoutLedger({data:entitlement(2),stage:'prices'}),
+      action('notice','翻开分派公告',()=>change({open:true},'分派哪种'+s.plan),true)],
+      result:'昨天的收盘价是 21 元。公告说这次既发钱又送股。先把两件事分开试，再合起来看。'}
     const data=s.late?entitlement(s.plan,true):entitlementOnDate
     const {cash,stock,total,per,ratio,shares:count,ref}=data
     const cashLine='除息是把应收的钱从原来的股价里分出来。每股现金＝每 10 股派额 ÷ 10。'
@@ -81,7 +81,7 @@ function holdDates(state,save) {
     const band=slip.portion===1?'不超过一个月，全额计入。':slip.portion?'超过一个月到一年，计一半。':'超过一年，暂免。'
     const formula=band+'计税基数 '+yuan(slip.base)+' × 计入 '+pct(slip.portion*100)+' × 税率 20% ＝ '+yuan(slip.tax)+'。'
     const paid=slip.tax?'在题给交割时补扣 '+yuan(slip.tax)+'。':'持有超过一年，这笔红利暂免。'
-    const result=s.shares?'这次用利润送 20 股红股，持两个月。按每股面额 1 元计税，补扣 '+yuan(slip.tax)+'。公告若写“转增”，要另查来源和适用规则。':
+    const result=s.shares?'这次用利润送 20 股红股，持两个月。按每股面额 1 元计税，补扣 '+yuan(slip.tax)+'。送股分的是利润，转增要先查钱从哪里来。两种做法都会让股数变多，扣税办法却可能不同。':
       '最后持有日是 '+dividendDate(slip.last)+'。'+paid+(s.shown?'这笔现金最终留下 '+yuan(slip.net)+'。':'')
     return {items,formula,result}
   },s=>s.opened)

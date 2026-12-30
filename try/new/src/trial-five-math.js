@@ -135,6 +135,15 @@ export function drawdown(high,value,percent) {
   return {line:Number(limit/(100n*r.d))/100,stopped:BigInt(v)*100n*r.d<=limit}
 }
 
+/** 把月账复核绑定到本人账本、结算周和更正版本。
+ * @param {import('./trial-records.js').Ledger} [ledger] */
+export function monthReview(ledger) {
+  const end = ledger?.details.rows.findLast(row=>row.month)
+  const period = end ?
+    [ledger.id,end.week,ledger.details.corrections.length,end.own.totalCents,end.base.totalCents].join('/') : ''
+  return {end,period}
+}
+
 /** @param {import('./trial-records.js').Ledger | undefined} ledger */
 export function audit(ledger) {
   const rows = ledger?.details?.rows ?? []
@@ -149,9 +158,12 @@ export function audit(ledger) {
   const stopped = rows.filter(r=>r.stopped).map(r=>r.week)
   const major = rows.filter(r=>r.major).map(r=>r.week)
   const pending = ledger?.details?.pending ?? []
-  const ok = months>=3 && weeks>=12 && kept*10>=weeks*9 && !pending.length &&
+  const enoughMonths = months>=3
+  const enoughWeeks = weeks>=12
+  const enoughExecution = kept*10>=weeks*9
+  const ok = enoughMonths && enoughWeeks && enoughExecution && !pending.length &&
     !major.length && (!ledger?.paused || ledger.paused==='已结束') && !stopped.length
-  return {weeks,months,attended,attendance:pct(attended,weeks),kept,missed,major,stopped,pending,rate:pct(kept,weeks),ok}
+  return {weeks,months,attended,attendance:pct(attended,weeks),kept,missed,major,stopped,pending,rate:pct(kept,weeks),enoughMonths,enoughWeeks,enoughExecution,ok}
 }
 
 // 在整批数量上用二分查找最大可行档位，费用固定，只对非零数量收取。

@@ -276,7 +276,7 @@ function dismiss() {
   if (history.state?.menu) history.back()
 }
 
-// A4、U3 的小情景沿用末节网址，点账户时直接定位到这笔模拟买卖。
+// 只有情景仍在课文内时，才需要在打开账户后滚到对应位置。
 function focusCase() {
   const story = document.querySelector('#page .lesson > .vignette:not([hidden])')
   if (story) {

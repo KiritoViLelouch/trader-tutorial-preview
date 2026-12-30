@@ -1,6 +1,6 @@
 import {fiveMonths,stockBudget} from './cash-math.js'
 import {format} from './story.js'
-import {totalValue} from './price-math.js'
+import {profitStory} from './foundation-stories.js'
 
 /** @typedef {import('./story-end.js').StoryFrame} Frame */
 /** @typedef {import('./story-end.js').StoryModel} StoryModel */
@@ -39,59 +39,8 @@ function savings(index,choices) {
   return {story,prompt:'换几个选择，再走一遍'+(index?'第一组':'第二组')+'。',choices:[],log}
 }
 
-const stalls = [
-  {last:9, first:10, second:12, previous:4, guess:9, actual:6, count:1000},
-  {last:14, first:15, second:18, previous:5, guess:7, actual:9, count:2000}
-]
-
-/** @returns {Frame} */
-function town(index, choices) {
-  const {last,first,second,previous,guess,actual,count} = stalls[index]
-  const log = []
-  if (!choices.length) return {
-    story:'另看一家茶铺。最近一笔成交价是 ' + format(last) + '。两人各卖 1 股，一人要 ' + format(first) +
-      '，另一人要 ' + format(second) + '。你来扮演第一位买家。',
-    prompt:'先问要价低的那个人。你愿出多少？', choices:[format(last),format(first)],log
-  }
-  const bought = choices[0]===1
-  const price = bought ? first : last
-  const ask = bought ? second : first
-  log.push((bought ? '按要价拿到 1 股。' : '卖家没答应。') + '屏幕显示 ' + format(price) + '。')
-  if (choices.length === 1) return {
-    story:'现在换你扮演新来的买家。最低的要价是 ' + format(ask) + '。茶铺去年赚了 ' + previous +
-      ' 万元，大家原先以为今年能赚 ' + guess + ' 万元。',
-    order:picked => picked ? {side:'buy',plainLanguage:true,quantity:1,price:ask} : null,
-    prompt:'在公布消息前，你打算怎么办？', choices:['等一等','按 ' + format(ask) + '买 1 股'],log
-  }
-  const latest = choices[1] ? ask : price
-  log.push((choices[1] ? '又成交了 1 股。' : '这一次没有成交。') + '最近一笔是 ' + format(latest) + '。')
-  const gap = actual - guess
-  const comparison = '比大家原先想的' + (gap < 0 ? '少' : '多') + '赚了 ' + Math.abs(gap) + ' 万元'
-  if (choices.length === 2) return {
-    story:'茶铺实际赚了 ' + actual + ' 万元，比去年多赚了 ' + (actual-previous) + ' 万元，' + comparison +
-      '。还没有新成交，屏幕上仍是 ' + format(latest) + '。',
-    prompt:'选一位卖家单独谈，谈成就按你的出价买一股。小周最低只肯按上次成交价卖，小林急用钱，少 1 元也肯卖。你怎么出价？',
-    choices:['向小周出 ' + format(latest-1),'向小周出 ' + format(latest+1),'向小林出 ' + format(latest-1)],log
-  }
-  // 保留旧记录中 0（没成交）和 1（加价成交）的含义。
-  const change = [0,1,-1][choices[2]]
-  const final = latest + change
-  const value = totalValue(final,count)
-  const result = ['你少出 1 元，小周没同意。','你多出 1 元，小周接受了。','你少出 1 元，小林也愿意卖。'][choices[2]]
-  log.push(result + '最近成交价 ' + format(final) + '。')
-  if (choices.length === 3) return {
-    story:'茶铺一共 ' + format(count,'股') + '。最近一笔成交价是 ' + format(final) + '。',
-    prompt:'每股价钱乘总股数。现在的总市值是多少？', choices:[format(totalValue(final-1,count)),format(value)],log
-  }
-  log.push((choices[3] ? '算对了。' : '重新核对最后一笔。') + final + ' × ' + format(count,'股') + '，总市值 ' + format(value) + '。')
-  return {
-    story:'茶铺' + comparison + '。' + result + '消息可能让人改价，只有双方谈成了，屏幕才会显示新的成交价。',
-    prompt:'回到第三步，都比当时的最近成交价 ' + format(latest) + '少出 1 元，分别问小周和小林。哪次会让股价下降？',choices:[],log
-  }
-}
-
 /** @type {Record<string,StoryModel>} */
 export const startingStories = {
   F1:{title:'同一个人，两种结局',variants:['第一组','第二组'],steps:4,frame:savings},
-  F3:{title:'茶铺公布消息的下午',variants:['第一家茶铺','换一家茶铺'],steps:4,frame:town}
+  F3:profitStory
 }

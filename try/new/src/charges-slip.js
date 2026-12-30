@@ -4,7 +4,7 @@ import {money} from './numbers.js'
 import {readAmount} from './tasks.js'
 import {judged,experiment,action,row,switches} from './experiment.js'
 import {chargesGaps} from './charges.js'
-import {buyTicket,roundTrip} from './charges-math.js'
+import {bill,buyTicket,roundTrip} from './charges-math.js'
 import {foldedSlip} from './charges-visuals.js'
 
 const prices = [1000,1010,1011]
@@ -15,7 +15,7 @@ function startSlip() {
   const drafts = {}
   /** @type {Record<string,boolean>} */
   const done = {}
-  return {drafts,done,sell:false,price:1010,short:false,error:''}
+  return {drafts,done,limit:'10.20',sell:false,price:1010,short:false,error:''}
 }
 
 /** 一张买入面和三张卖出面各留最后一格。已经核对的数字不随换价丢失。
@@ -69,6 +69,30 @@ export function fillSlip(state,save) {
         keepInView(/** @type {HTMLElement} */ (panel.querySelector('.bench-result')))
       }
       items.push(form)
+    }
+    if (!sell && done.buy) {
+      const {node,input}=numericInput('再试买 100 股的每股限价','元','slip-buy-limit')
+      input.value=s.limit??'10.20'
+      const comparison=el('div','charges-compare')
+      comparison.setAttribute('aria-live','polite')
+      const update=()=>{
+        const price=readAmount(input.value)
+        const cents=Math.round(price*100)
+        if (!Number.isSafeInteger(cents)||cents<1||cents>99999||Math.abs(price*100-cents)>1e-6) {
+          comparison.textContent='练习限价填 0.01 到 999.99 元，最多两位小数。'
+          return
+        }
+        comparison.replaceChildren(
+          el('span','','按限价备款 '+yuan(bill(cents*100).net)),
+          el('span','',cents<1000?'买不到 10 元的报价，实付 0 元':'按 10 元成交，实付 '+yuan(bought.net)))
+      }
+      input.oninput=()=>{
+        state.sample={...s,limit:input.value}
+        save()
+        update()
+      }
+      update()
+      items.push(node,comparison)
     }
     const controls = [limited]
     if (sell) controls.unshift(action('return','看买入面',()=>change({sell:false,error:''})))

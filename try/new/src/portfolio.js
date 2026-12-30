@@ -110,7 +110,7 @@ export function portfolio(state, save) {
   const breakEven = stat('每股回本价')
   const side = ledger('这笔怎么计算', '单位为元')
   const slider = range({
-    label: '当前股价', min: 50, max: 250, step: 0.5, ticks: [50, 100, 150, 200, 250],
+    label: '卖价（每股）', min: 50, max: 250, step: 0.5, ticks: [50, 100, 150, 200, 250],
     value: state.spot ?? 170, format: priceText, showValue: false,
     onInput: value => {
       state.spot = value
@@ -430,7 +430,7 @@ export function compareAveraging(state, save) {
   const description = el('p','widget-note')
   const slider = range({
     label:'假设卖价', min:80, max:240, step:0.5, ticks:[80,120,160,200,240],
-    value:state.future ?? 150, format:priceText, showValue:false, onInput:choose
+    value:state.future ?? 100, format:priceText, showValue:false, onInput:choose
   })
   const prices = scenarioChart(choose)
   slider.input.addEventListener('change',()=>keepInView(result.node))

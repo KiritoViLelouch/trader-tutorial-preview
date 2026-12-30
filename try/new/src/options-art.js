@@ -92,7 +92,7 @@ function contract(state,save) {
     selectOne('交接时的股价',deliveryPrices,spot,spot=>change({spot}),n=>'股价 '+n)])
     if (side==='put') items.push(action('contract-hold',held?'试手上没有股票':'放回 100 股旧股',()=>change({held:!held})))
     items.push(action('contract-skip','放弃这张',()=>change({stage:'abandon'},'contract-offer')),back)
-    return {items,result:shortage?'还缺 '+receipt.missingShares+' 股，交不出。不能假定能借到。':!receipt.used?
+    return {items,result:shortage?'还缺 '+receipt.missingShares+' 股，交不出。不能假定能借到。先问券商能否借股、几点前要给指示，还要问它会不会提前平仓或放弃行权。':!receipt.used?
       (spot===50?'以 50 美元按约交接，和按当前价一样。':'按约不比按当前价有利。'):
       '交出 '+(side==='call'?usd(receipt.giveCash):receipt.giveShares+' 股')+'，收到 '+
         (side==='call'?receipt.takeShares+' 股':usd(receipt.takeCash))+'。按约比按市价'+(side==='call'?'少付 ':'多收 ')+usd(receipt.advantage)+'。',

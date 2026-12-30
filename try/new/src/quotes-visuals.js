@@ -2,10 +2,10 @@ import {button, el} from './dom.js'
 import {money, whole} from './numbers.js'
 import {svg, tone} from './widgets.js'
 
-/** @typedef {{price:number, qty:number}} Level 价格单位为元，数量单位为股。 */
+/** @typedef {{price:number, qty:number}} Level 价格单位为元。数量默认按股，切成手时跟随表头。 */
 /** @typedef {'买'|'卖'} BookSide */
 /** @typedef {{aligned:boolean, percent:boolean, scope:boolean, price:number, indexRate:number, stockRate:number}} PairView 涨跌幅以百分数传入。 */
-/** @typedef {{side:'总览'|BookSide, bids:Level[], asks:Level[], count:number, total:number|null, slip:boolean}} BookView */
+/** @typedef {{side:'总览'|BookSide, bids:Level[], asks:Level[], count:number, total:number|null, slip:boolean, unit?:string}} BookView */
 /** @typedef {{bids:Level[], total:number|null, latest:number, volume:number, unknown:boolean, event:'原状'|'全撤'|'成交'|'部分', open:boolean}} ChangedView */
 /** @typedef {'rise'|'percent'|'amount'} Column */
 /** @typedef {{name:string, prev:number, price:number, rise:number|null, percent:number|null, amount:number|null, rank:number|null, included:boolean}} Rank */
@@ -127,9 +127,9 @@ function bookCells(name, level, note = '') {
   ]
 }
 
-function bookHead() {
+function bookHead(unit='股') {
   const head = el('div', 'quotes-book-row quotes-book-head')
-  head.append(el('span', '', '档位'), el('span', '', '价格 · 元'), el('span', '', '数量 · 股'))
+  head.append(el('span', '', '档位'), el('span', '', '价格 · 元'), el('span', '', '数量 · '+unit))
   return head
 }
 
@@ -161,7 +161,8 @@ export function quoteBook(view, onSide, onCount) {
   const overview = view.side === '总览'
   const figure = panel(overview ? '晴禾纸品 · 五档报价' : '晴禾纸品 · ' + view.side + '方', 'quotes-book')
   figure.classList.toggle('quotes-book-zoom',!overview)
-  figure.append(bookHead())
+  const unit=view.unit??'股'
+  figure.append(bookHead(unit))
   if (view.side === '总览') {
     const options = el('div', 'quotes-book-options')
     for (const side of /** @type {BookSide[]} */ (['卖', '买'])) {
@@ -184,7 +185,7 @@ export function quoteBook(view, onSide, onCount) {
     const rank = index + 1
     const row = control('quote-count-' + rank, '', () => onCount(rank), 'quotes-book-row')
     row.setAttribute('aria-pressed', String(rank === view.count))
-    row.setAttribute('aria-label', name + '，' + money(level.price) + ' 元，' + whole(level.qty) + ' 股。数到这里')
+    row.setAttribute('aria-label', name + '，' + money(level.price) + ' 元，' + whole(level.qty) + ' '+unit+'。数到这里')
     row.toggleAttribute('data-in-range', rank <= view.count)
     row.toggleAttribute('data-slip', view.slip && rank === 6)
     row.append(...bookCells(name, level, rank === 6 ? '底单' : rank === view.count ? '数到这里' : ''))
@@ -197,7 +198,7 @@ export function quoteBook(view, onSide, onCount) {
     stack.append(bracket)
   }
   const summary = view.count === 0 ? '点一个档位，数到这里' :
-    view.total === null ? '合计未知' : '合计 ' + whole(view.total) + ' 股'
+    view.total === null ? '合计未知' : '合计 ' + whole(view.total) + ' '+unit
   const total = el('strong', 'quotes-book-total', summary)
   if (levels.length === 2) total.prepend(el('span', '', '只见两档 · '))
   figure.append(stack, total)

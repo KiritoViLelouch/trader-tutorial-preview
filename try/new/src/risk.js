@@ -109,10 +109,11 @@ export const risk = {
           heading:'这个假设下最多买', value:qty, unit:'股',
           visual:{kind:'compare',bars:[bar('买 ' + qty + ' 股会少',drop*qty),bar('多 1 股会少',drop*(qty+1))]},
           detail:'每股少 ' + drop + ' 元。再多买一股就超过 50 元。',
-          rows:[row('能承受的损失','50 元'),row('一股会少',format(drop)),row('整股数量',qty+' 股',true)]
+          rows:[row('能承受的损失','50 元'),row('一股会少',format(drop)),row('买入要备',format(120*qty)),row('整股数量',qty+' 股',true)]
         }
       }),
       why:'能承受的损失除以每股可能少的钱，买整股时舍去小数。股价要是跌得比假设还多，损失仍可能超过你定的上限。',
+      insight:{title:'两只股票能各用一次这 50 元吗？',text:'如果两只股票各亏 50 元，合起来就亏了 100 元。假如你总共只能承受 50 元的损失，买之前就要把这 50 元分给两只股票。'},
       exercise:amount('最多承受 35 元，每股可能少 8 元。钱够，不计费，最多买几股？','股',4,sizeHint,'35 ÷ 8 ＝ 4 余 3，多买 1 股就要承受 40 元。'),
       quiz:{
         first:amount('最多承受 45 元，每股可能少 10 元。钱够，不计费，最多买几股？','股',4,sizeHint,'45 ÷ 10 ＝ 4.5。向下取整得 4 股。'),

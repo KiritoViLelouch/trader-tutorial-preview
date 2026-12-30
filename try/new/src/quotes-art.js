@@ -29,8 +29,8 @@ function commonLine(state,save) {
 /** 先呈现完整盘口，放大后同一只手即可从一档数到另一档。
  * @type {import('./story.js').Lab} */
 function countLevels(state,save) {
-  const initial={side:/** @type {'总览'|'买'|'卖'} */ ('总览'),count:0,slip:false,sample:'五档'}
-  return experiment(state,save,initial,quotesGaps[2],({side,count,slip,sample},change)=>{
+  const initial={side:/** @type {'总览'|'买'|'卖'} */ ('总览'),count:0,slip:false,sample:'五档',unit:'股'}
+  return experiment(state,save,initial,quotesGaps[2],({side,count,slip,sample,unit='股'},change)=>{
     const five=sample==='五档'
     const size=five ? 5 : sample==='只见两档' ? 2 : 0
     const buy=bids.slice(0,slip?6:size)
@@ -38,21 +38,25 @@ function countLevels(state,save) {
     const levels=side==='买'?buy:sell
     const total=depth(levels,count)
     const openSide=s=>change({side:s,count:0,slip:false,sample:'五档'},'quote-count-1')
-    const chart=quoteBook({side,bids:buy,asks:sell,count,total,slip},openSide,n=>{
+    const divisor=unit==='手'?100:1
+    const display=levels=>levels.map(level=>({...level,qty:level.qty/divisor}))
+    const chart=quoteBook({side,bids:display(buy),asks:display(sell),count,total:total==null?null:total/divisor,slip,unit},openSide,n=>{
       if (Number.isInteger(n) && n>0 && n<=levels.length) change({count:n})
     })
     const items=[chart]
     if (side==='总览') return {items,result:'这里叫盘口。每行把同价的数量合在一起，叫一档。两边各显示最靠前的五档。'}
     const other=side==='买'?'卖':'买'
-    const buttons=row(action('all','回到总览',()=>change(initial,'quote-side-'+side)),
+    const buttons=row(action('all','回到总览',()=>change({...initial,unit},'quote-side-'+side)),
       action('other','看'+other+'方',()=>openSide(other)))
     if (side==='买' && five) buttons.append(action('six',slip?'只看五档':'看买六底单',()=>change({slip:!slip,count:slip?5:6})))
     items.push(buttons)
     if (side==='买') items.push(switches('试另一张画面',['五档','只见两档','无行情'],sample,
       value=>change({sample:value,count:value==='只见两档'?2:0,slip:false})))
+    items.push(switches('数量单位',['股','手'],unit,unit=>change({unit}),u=>u==='手'?'手（100 股）':'股'))
     if (!size) return {items,result:'没有行情数据。能看见的股数未知，不能说没有人愿意买卖。'}
     if (total==null) return {items,result:'从'+side+'一开始，点要数到的那一行。'}
-    const formula=count>1?levels.slice(0,count).map(l=>whole(l.qty)).join(' ＋ ')+' ＝ '+whole(total)+' 股。':''
+    const sum=count>1?levels.slice(0,count).map(l=>whole(l.qty/divisor)).join(' ＋ ')+' ＝ '+whole(total/divisor)+' '+unit+'。':''
+    const formula=sum+(unit==='手'?whole(total/100)+' × 100 ＝ '+whole(total)+' 股。':'')
     const range=count===1?'只看'+side+'一':'从'+side+'一数到第 '+count+' 档'
     const result=(size===2?'只见两档。':'')+range+'，'+(count===6?'连底单一共 ':'屏幕上合计挂着 ')+
       whole(total)+' 股。'+(count===6?'买六不算在五档内。':'这些单子还没成交。')

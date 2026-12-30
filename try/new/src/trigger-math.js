@@ -128,7 +128,8 @@ export function firstHit(rule,start,count) {
 
 export const nights=[{cost:20,top:24,open:19,late:21},{cost:30,top:33,open:28,late:30}]
 
-/** 周二只核仍有效的单。有效限价单的底价在触发时定住，撤销后再高的买价也不参加。 */
+/** 周二只核仍有效的单。有效限价单的底价在触发时定住，撤销后再高的买价也不参加。
+ * @param {number} index @param {number[]} path @param {boolean|'fall'} [recovery] */
 export function overnight(index,path,recovery=true) {
   const {cost,top,open,late}=nights[index]
   const distance=path[0]===1?4:2
@@ -139,7 +140,7 @@ export function overnight(index,path,recovery=true) {
   const morning=cross && (!limit || open>=minimum)
   const waiting=cross && !morning
   const cancelled=waiting && path[3]===1
-  const mark=recovery?late:open
+  const mark=recovery==='fall'?open-1:recovery?late:open
   const soldLate=waiting && !cancelled && mark>=minimum
   const price=morning?open:soldLate?mark:null
   const left=price==null?2:0

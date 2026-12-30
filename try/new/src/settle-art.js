@@ -1,3 +1,4 @@
+import {el} from './dom.js'
 import {whole} from './numbers.js'
 import {range} from './widgets.js'
 import {judged,experiment,action,row,switches} from './experiment.js'
@@ -117,14 +118,14 @@ function receipt(state,save) {
     if (!first) {
       const choices = [day,nextBusinessDay(day)]
       items.push(switches('盖交易日',choices,wrong,d=>change.answer({first:d===trade,wrong:d===trade?0:d}),d=>d+' 日'))
-      const prompt = time==='21:30'?'晚间夜盘算下一个营业日。':'这笔在常规时段，算成交当天。'
+      const prompt = time==='21:30'?'本题的晚间夜盘算下一个交易日。':'这笔在常规时段，算成交当天。'
       const judgment = wrong ? judged(false,'','交易日盖错了。','盖交易日'+choices.indexOf(wrong)) : undefined
       const result = wrong ? '时钟 '+clock+'，回单归 '+trade+' 日。'+prompt : '先选交易日，盖第一枚章。'
       return {items,result,judgment}
     }
     if (!last) {
       const days = steps(trade,due)
-      const result = wrong?'跳过 '+wrong+' 日，'+(wrong===25?'假日不交收。':'周末不计数。'):'交易日 '+trade+' 日。再点下一个营业日，盖交收章。'
+      const result = wrong?'跳过 '+wrong+' 日，'+(wrong===25?'假日不交收。':'周末不计数。'):'交易日 '+trade+' 日。再点下一个交收营业日，盖交收章。'
       items.push(switches('盖交收日',days,wrong,d=>change.answer({last:d===due,wrong:d===due?0:d}),
         d=>d+' 日'+(businessDay(d)?'':d===25?' 假':' 休')))
       const judgment = judged(!wrong,'交易日对了。','这天不交收。',wrong?'盖交收日'+days.indexOf(wrong):undefined)
@@ -153,6 +154,7 @@ function source(state,save) {
     const items = [
       switches('重新开始的条件',[fromSale,original,refused],mode,m=>change({mode:m,step:0})),
       sourceSlip(day,source,assigned,sold?22:mode===refused?0:funds.free,sold?'乙卖款待收':'未占用买力')]
+    items.push(el('p','note','本例美东 '+day+' 日常规时段，悉尼已是 '+(day+1)+' 日。交收看回单的美东日期。'))
     if (!step) {
       items.push(next(1,'卖甲'))
       return {items,result:'周一。手里 1 股甲已付清，另有已交收现金 '+cash+' 美元。先卖甲，得 20 美元。'}

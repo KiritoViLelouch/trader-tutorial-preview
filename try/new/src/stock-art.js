@@ -107,10 +107,10 @@ function stripedAwning() {
 
 /** @param {StockState} state @param {()=>void} save */
 function ownership(state, save) {
-  const {node, card, main, side} = artFrame('买下的份额', '每份 1,000 元')
+  const {node, card, main, side} = artFrame('买下的股份', '每股 1,000 元')
   const grid = artSquares(100, 10, true)
   grid.node.setAttribute('role', 'group')
-  grid.node.setAttribute('aria-label', '奶茶店的 100 份。可以用方向键切换格子。')
+  grid.node.setAttribute('aria-label', '晴天茶铺的 100 股。可以用方向键切换格子。')
   const active = ownedLots(state.own)
   let focusIndex = 0
   let pointer = null
@@ -119,17 +119,17 @@ function ownership(state, save) {
   const totals = el('div', 'art-measure-row')
   const paid = el('strong')
   totals.append(el('span', '', '一共付出'), paid)
-  const step = artStepper('持有份数', direction => {
+  const step = artStepper('股数', direction => {
     const index = direction > 0 ? grid.cells.findIndex((_, i) => !active.has(i)) : [...active].at(-1)
     if (index != null && index >= 0) toggle(index, direction > 0)
   })
   card.append(status, stripedAwning(), grid.node, step.node, totals)
-  main.append(el('p', 'widget-note', '点一格可以买下或取消这一份。按住划过可以选几份，也可以用下面的加减按钮。'))
+  main.append(el('p', 'widget-note', '点一格选中或取消 1 股。也可以按住划过，或用加减按钮。'))
 
   function render() {
     const count = active.size
-    status.textContent = count ? '这家店，' + count + '% 是你的' : '点一格，就是买下 1 份'
-    step.sync(count + ' 份', count === 0, count === 100)
+    status.textContent = count ? '你占整家店的 ' + count + '%' : '每格是 1 股'
+    step.sync(count + ' 股', count === 0, count === 100)
     paid.textContent = yuan(count * shareCost)
     for (const [index, cell] of grid.cells.entries()) {
       cell.classList.toggle('art-square-dark', active.has(index))
@@ -137,7 +137,7 @@ function ownership(state, save) {
       cell.tabIndex = index === focusIndex ? 0 : -1
     }
     side.update([
-      {label: '买下的份数', value: count + ' 份'},
+      {label: '买下的股数', value: count + ' 股'},
       {label: '占整家店的比例', value: count + ' ÷ 100 = ' + count + '%'},
       {label: '一共付出', value: yuan(count * shareCost), total: true}
     ])
@@ -175,7 +175,7 @@ function ownership(state, save) {
   })
   grid.node.addEventListener('lostpointercapture', () => { pointer = null })
   grid.cells.forEach((cell, index) => {
-    cell.setAttribute('aria-label', '第 ' + (index + 1) + ' 份')
+    cell.setAttribute('aria-label', '第 ' + (index + 1) + ' 股')
     cell.addEventListener('click', event => {
       if (event.detail === 0) toggle(index, !active.has(index))
     })
@@ -196,7 +196,7 @@ function ownership(state, save) {
 /** @param {StockState} state @param {()=>void} save */
 function raiseMoney(state, save) {
   const {node, card, side} = artFrame('两种办法，钱怎么走', '单位为元')
-  const top = artChoices('开店的钱从哪里来', ['去借', '卖掉 40 份'], index => {
+  const top = artChoices('开店的钱从哪里来', ['借 4 万元', '卖 40% 的股份'], index => {
     state.how = index
     update()
     save()
@@ -216,7 +216,7 @@ function raiseMoney(state, save) {
   const kept = largeNumber(0, {digits: 0})
   kept.classList.add('art-medium-number')
   const outstanding = el('strong', 'art-subnumber')
-  figures.append(el('div', 'widget-label', '这一年，店主自己留下'), kept,
+  figures.append(el('div', 'widget-label', '店主这一年的收支'), kept,
     el('div', 'widget-label art-owe-label', '借款还欠'), outstanding)
   two.append(sharePicture, figures)
   const outcome = el('p', 'art-explain')
@@ -233,17 +233,17 @@ function raiseMoney(state, save) {
       cell.classList.toggle('art-square-dark', index % 10 < result.shares / 10)
       cell.classList.toggle('art-square-hollow', index % 10 >= result.shares / 10)
     }
-    caption.textContent = '店主留 ' + result.shares + ' 份'
-    grid.node.setAttribute('aria-label', caption.textContent + '，共 100 份')
-    setNumber(kept, result.kept, {digits: 0, unit: '元'})
+    caption.textContent = '店主留 ' + result.shares + '% 的股份'
+    grid.node.setAttribute('aria-label', caption.textContent + '，共 100 股')
+    setNumber(kept, result.kept, {digits: 0, unit: '元', signed: true})
     outstanding.textContent = yuan(result.outstanding)
-    outcome.textContent = sold
-      ? '店主用 40 份换来 40,000 元。如果分钱，拿着那 40 份的人也有份。'
-      : '店主保留全部份额，借的钱仍要还，这一年还要付 4,000 元利息。'
+    const annualProfit = year ? '这一年没赚到钱。' : '这一年赚了 2 万元。'
+    const expense = sold ? '赚到的钱分给新股东四成。' : '不管赚多少，都要付 4,000 元利息。'
+    outcome.textContent = annualProfit + expense
     side.update([
       {label: '店今年赚了', value: whole(profit)},
-      {label: sold ? '分给那 40 份' : '付一年利息', value: signedWhole(-result.cost)},
-      {label: '店主留下', value: signedWhole(result.kept), total: true},
+      {label: sold ? '分给新股东' : '付一年利息', value: signedWhole(-result.cost)},
+      {label: '店主这一年的收支', value: signedWhole(result.kept), total: true},
       {label: '借款还欠', value: whole(result.outstanding)}
     ])
   }
@@ -255,13 +255,13 @@ function raiseMoney(state, save) {
 function payouts(state, save) {
   const {node, card, side} = artFrame('你的账', '单位为元')
   const group = artSquares(100, 20)
-  const dividend = artAction('年底了，店里拿 10,000 元来分', () => {
+  const dividend = artAction('领分红', () => {
     state.paid = true
     update()
     save()
   })
   const divided = el('div', 'art-measure-row')
-  divided.append(el('span', '', '10,000 ÷ 100 份'), el('strong', 'art-subnumber', '每份 100 元'))
+  divided.append(el('span', '', '每股分 100 元'), el('strong', 'art-subnumber', '5 股共领 500 元'))
   const hold = live(el('div', 'art-measure-row'))
   const offerGroup = el('div', 'art-offers')
   const controls = offers.map((offer, index) => {
@@ -278,8 +278,8 @@ function payouts(state, save) {
         save()
       }
       if (state.sold === index) select(null)
-      else confirmTrade({side:'sell',plainLanguage:true,quantity:1,price:offer,piece:'份',
-        description:'只卖给这一个人，卖掉后还剩 4 份。'},() => select(index))
+      else confirmTrade({side:'sell',plainLanguage:true,quantity:1,price:offer,piece:'股',
+        description:'卖出 1 股后，还剩 4 股。'},() => select(index))
     }, 'secondary')
     accept.setAttribute('aria-label', '选择第 ' + (index + 1) + ' 个买家，出价 ' + yuan(offer))
     row.append(label, accept)
@@ -287,7 +287,7 @@ function payouts(state, save) {
     return accept
   })
   group.node.setAttribute('aria-hidden', 'true')
-  card.append(group.node, dividend, divided, el('h4', 'art-small-heading', '有三个人想买你的 1 份'), offerGroup, hold)
+  card.append(group.node, dividend, divided, el('h4', 'art-small-heading', '有三个人想买你的 1 股'), offerGroup, hold)
 
   function update() {
     const {paid, sold, remaining, proceeds, dividend:received, start} = shopLedger(state)
@@ -302,13 +302,16 @@ function payouts(state, save) {
       control.setAttribute('aria-pressed', String(sold === index))
       control.setAttribute('aria-disabled', String(!paid))
     })
-    hold.textContent = !paid ? '先分一次钱，再试着卖 1 份。' : '手里还有 ' + remaining + ' 份。这里只问了 1 份的卖价。左上角把收到的钱和剩下几份的买价相加。'
+    const difference = proceeds - shareCost
+    const sale = difference < 0 ? '亏了 ' + yuan(-difference) : '赚了 ' + yuan(difference)
+    hold.textContent = !paid ? '先领分红，再挑一个买家。' : sold === null ? '挑一个买家试试。' :
+      '这 1 股只算买卖差价，' + sale + '。手里还剩 ' + remaining + ' 股。'
     side.update([
-      {label: '买 5 份', value: signedWhole(-start)},
-      {label: '店里分的钱', value: paid ? signedWhole(received) : '–', detail: paid ? '5 份 × 100 元' : ''},
-      {label: '卖掉 1 份', value: sold === null ? '–' : signedWhole(proceeds)},
-      {label: '手里还有', value: remaining + ' 份', total: true,
-        detail: sold === null ? '' : '这一份的买卖差价 ' + signedWhole(proceeds - shareCost) + ' 元'}
+      {label: '买 5 股', value: signedWhole(-start)},
+      {label: '领到的分红', value: paid ? signedWhole(received) : '–', detail: paid ? '5 股 × 100 元' : ''},
+      {label: '卖掉 1 股', value: sold === null ? '–' : signedWhole(proceeds)},
+      {label: '手里还有', value: remaining + ' 股', total: true,
+        detail: sold === null ? '' : '这 1 股的买卖差价 ' + signedWhole(difference) + ' 元'}
     ])
   }
   update()
@@ -318,7 +321,7 @@ function payouts(state, save) {
 const claims = [
   {label:'店赚了钱，可能分到一点', answer:1, explanation:'店可能分钱，也可能留着经营。'},
   {label:'让店把 1,000 元退给你', answer:0, explanation:'店没有义务按买入价退钱。'},
-  {label:'把这 1 份卖给别人', answer:1, explanation:'可以卖，但得有人肯买，还要谈得拢价格。'},
+  {label:'去股东会投票', answer:1, explanation:'可以投票。一般是 1 股算 1 票。'},
   {label:'进后厨指挥店员', answer:0, explanation:'买下这一股，不会让你成为店员的上司。'}
 ]
 
@@ -331,7 +334,7 @@ function rights(state, save) {
   main.append(items, total)
   side.update([{label: '把份额换成钱', value: '有人肯买才行', detail: '买入时花了多少，和现在能卖多少，是两个数。'}])
   const controls = claims.map(({label, answer, explanation}, offset) => {
-    const index = offset + 1 // 奶茶题移到开头，后四行仍按原来的编号存档。
+    const index = offset + 1 // 保留旧编号，0 行属于旧版开头的奶茶题。
     const block = el('div', 'art-claim')
     const row = el('div', 'art-claim-row')
     const group = artChoices(String(label), ['能', '不能'], choice => {
@@ -421,7 +424,8 @@ function closing(state, save) {
     const proceeds = lot * 10000
     const result = closingPayout(proceeds, current)
     sale.sync(yuan(proceeds), lot <= 1, lot >= 8)
-    left.replaceChildren(el('span', '', '还剩多少钱可以还'), el('strong', '', yuan(result.remaining)))
+    left.replaceChildren(el('span', '', current < 3 ? '还剩多少钱可以还' : '这三笔付完后还剩'),
+      el('strong', '', yuan(result.remaining)))
     meterBar.style.width = result.remaining / scale * 100 + '%'
     rows.forEach(({amount, bar}, index) => {
       const paid = result.paid[index]
@@ -432,13 +436,13 @@ function closing(state, save) {
     debt.hidden = paidLast === null || paidLast >= closingClaims[2]
     debt.textContent = debt.hidden ? '' : '银行和供货商只收到 ' + yuan(paidLast) +
       '，还差 ' + yuan(closingClaims[2]-paidLast) + '。股东没有余款可分。'
-    owners.replaceChildren(el('strong', '', '买了份的人'), el('span', '', result.owners === null ? '–' : yuan(result.owners)))
-    next.textContent = ['先还员工', '再还欠的税', '再还银行和供货商', '最后看持有份额的人', '从头再来'][current]
+    owners.replaceChildren(el('strong', '', '股东一共分到'), el('span', '', result.owners === null ? '–' : yuan(result.owners)))
+    next.textContent = ['先付工资', '再交欠的税', '再还银行和供货商', '看股东分到多少', '从头再来'][current]
     side.update([
       {label: '东西一共卖了', value: whole(proceeds)},
       ...names.map((label, index) => ({label, value: result.paid[index] === null ? '–' : signedWhole(-result.paid[index])})),
-      {label: '每份分到', value: result.owners === null ? '–' : money(result.owners / 100, 2), total: true,
-        detail: result.owners === null ? '先看看钱怎么用来还债' : whole(result.owners) + ' ÷ 100 份'}
+      {label: '每股分到', value: result.owners === null ? '–' : money(result.owners / 100, 2), total: true,
+        detail: result.owners === null ? '先看看钱怎么用来还债' : whole(result.owners) + ' ÷ 100 股'}
     ])
   }
 

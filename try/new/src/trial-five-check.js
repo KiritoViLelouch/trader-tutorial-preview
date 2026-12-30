@@ -1,7 +1,8 @@
+import {realMoneyComparison} from './real-money-comparison.js'
 import {button, el, jump, keepInView, link} from './dom.js'
 import {schedule,activeLedger} from './trial-five-ledger.js'
 import {audit, budget, drawdown} from './trial-five-math.js'
-import {savedReport} from './trial-six-state.js'
+import {realMoneyGate} from './real-money.js'
 
 // Node 校验课程目录时没有浏览器。只复核本路线的卷面，不改动原答。
 const store = typeof document==='undefined' ? null : await import('./store.js')
@@ -28,6 +29,8 @@ function personalAudit(ctx) {
   }
 
   const review = audit(ledger)
+  const comparison = realMoneyComparison(realMoneyGate(store?.db,ctx.market))
+  if (comparison) detail.append(comparison)
   const checks = el('ul','s5q-check-list')
   checks.append(el('li','',review.months + ' 张月结。' + (review.months>=3?'下面只算最近三个整月的应练周。':'先看目前的记录。')))
   checks.append(el('li','','按时到场 ' + review.attended + '／' + review.weeks + ' 周' +
@@ -61,21 +64,6 @@ function personalAudit(ctx) {
   return detail
 }
 
-/** @param {import('./trial-records.js').Ledger | undefined} ledger */
-function currentDrawdown(ledger) {
-  if (!ledger || !Array.isArray(ledger.details?.rows)) return null
-  const capital = Number(ledger.details.config?.capital)
-  const stop = Number(ledger.details.config?.stop)
-  const latest = ledger.balanceCents / 100
-  if (!Number.isFinite(capital) || !Number.isFinite(stop) || !Number.isFinite(latest) ||
-      capital <= 0 || stop <= 0 || stop > 100 || latest < 0) return null
-  const high = ledger.details.rows.reduce((max,row)=>{
-    const total = row?.own?.totalCents
-    return Number.isFinite(total) ? Math.max(max,total / 100) : max
-  },Math.max(capital,latest))
-  return {high,latest,...drawdown(high,latest,stop)}
-}
-
 const readiness = [
   '钱能长期闲置，眼下没有急要还的债或生活缺口。',
   '资格、交易单位和实际费用已经核过。',
@@ -105,12 +93,9 @@ function personalBudget(ctx,lot) {
   const root = el('details','s5q-check-personal s5q-budget-self')
   const data = ctx.state.demo.personalBudget ??= {at:0,open:false,values:{},checked:[]}
   const {cap,stale,revision} = budgetSource(ctx.papers,ctx.market)
-  const ledger = activeLedger(ctx.papers,ctx.market)
-  const draw = currentDrawdown(ledger)
-  const exam = store?.db['trial/S6']?.[ctx.market]?.v1
-  const examPassed = exam?.passed===true && savedReport(exam,ctx.market)?.passed===true
-  const verified = Boolean(ctx.book.passed && examPassed && draw && !draw.stopped && ledger && audit(ledger).ok && ctx.book.recovered)
-  const confirmedFor = [ledger?.id,ledger?.weeks,revision,cap,!!ctx.book.passed,examPassed].join('/')
+  const gate = realMoneyGate(store?.db,ctx.market)
+  const {ledger,draw} = gate
+  const confirmedFor = [ledger?.id,ledger?.weeks,revision,cap,gate.reviewed,gate.examPassed].join('/')
   if (data.confirmedFor!==confirmedFor) {
     data.confirmedFor = confirmedFor
     data.checked = []
@@ -142,6 +127,8 @@ function personalBudget(ctx,lot) {
     const heading = el('h4','',titles[data.at])
     const result = el('p','s5q-check-result')
     const verdict = el('p','s5q-meta')
+    const comparison = el('div')
+    comparison.hidden = true
     result.setAttribute('role','status')
     function update() {
       const C = Math.min(cap,amount('C'))
@@ -160,7 +147,11 @@ function personalBudget(ctx,lot) {
         const value = Number(raw)
         return raw !== '' && raw !== undefined && Number.isFinite(value) && value >= 0 && value <= maxAmount
       })) && amount('r') <= 100 && Number.isInteger(amount('wanted')) && price > 0
-      const hasEvidence = verified && ledger && !schedule(ledger).due && !ledger.paused
+      const evidence = realMoneyGate(store?.db,ctx.market)
+      const hasEvidence = evidence.ok
+      const totals = data.at === 2 ? realMoneyComparison(evidence) : null
+      comparison.replaceChildren(...(totals?[totals]:[]))
+      comparison.hidden = !totals
       const eligible = fieldsSet && hasEvidence && readiness.every((_,index)=>data.checked[index] === true)
       const model = budget({L,r,B,C,D,price,fee,lot,wanted:amount('wanted'),lossPerShare,
         lossLimit,exitFee,stopped:!eligible})
@@ -246,7 +237,7 @@ function personalBudget(ctx,lot) {
     })
     reset.dataset.action = 'reset-personal'
     moves.append(reset)
-    pane.append(result,verdict,moves)
+    pane.append(result,verdict,comparison,moves)
     update()
   }
   paint()

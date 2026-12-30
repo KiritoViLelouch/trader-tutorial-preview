@@ -47,7 +47,9 @@ export const queueingStory={
     log.push(exits[close]+'。'+(bought?'成交价 '+yuan(sale.price)+'。':'无股可卖。'))
     const other=queueSale(1-group,late,cancel,close)
     const compare='相同位置、撤留和卖出时间，另一组剩 '+yuan(other.balance)+'。'
-    if(path.length===4) return {log,story:ticket+exit+'末款 '+yuan(sale.balance)+'。'+compare,
+    if(path.length===4) return {log,story:ticket+exit+'末款 '+yuan(sale.balance)+'。'+compare+
+      (bought?'假如这次没卖掉，收盘价是每股 20 元，手里的股票就值 2,000 元。加上现金 795 元，账户共值 2,795 元。因为没有成交，实际收到的卖款是 0 元。':''),
+      related:{id:'A16',part:3,label:'回看卖不掉的情形'},
       prompt:'早排就能保证赚钱吗？',choices:guarantees,comparison:{left:sale.balance,right:other.balance,
         unit:'元',leftLabel:'这一次',rightLabel:'另一组'},
       gate:{correct:1,message:'早排只改变位置。乙组即使早排买到，第二天也可能低价卖出。',help:help(4,'回看自己的买价')}}

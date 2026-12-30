@@ -1,96 +1,7 @@
 import {format} from './story.js'
-import {sharedFee, roundTrips} from './fee-math.js'
 
 /** @typedef {import('./story-end.js').StoryFrame} Frame */
 /** @typedef {import('./story-end.js').StoryModel} StoryModel */
-
-const counters = [
-  {low:10, quantity:2, high:11, second:3},
-  {low:18, quantity:3, high:20, second:2}
-]
-
-/** @returns {Frame} */
-function order(index, choices) {
-  const {low,quantity,high,second} = counters[index]
-  const log = []
-  if (!choices.length) return {
-    story:'买家最高出 ' + format(low-1) + '。两位卖家分别要 ' + format(low) + '和 ' + format(high) +
-      '。前一位卖 ' + quantity + ' 股，后一位卖 ' + second + ' 股。你想现在买。',
-    prompt:'要买几股？只按眼前的卖价买这一次，未成交的部分取消，不计费用。',choices:['4 股','6 股'],log
-  }
-  const wanted = choices[0] ? 6 : 4
-  log.push('想买 ' + wanted + ' 股，卖一只有 ' + quantity + ' 股，买卖价差 1 元。')
-  if (choices.length === 1) return {
-    story:'第一位只卖 ' + quantity + ' 股，每股 ' + format(low) + '。你还想要 ' + (wanted-quantity) +
-      ' 股。第二位要 ' + format(high) + '。假设两人都不改价。',
-    order:picked => ({side:'buy',quantity:wanted,pending:true,limit:picked ? undefined : low,
-      description:(picked ? '市价单，尽快买。' : '限价单，超过上限不买。') + '能买到多少，等成交后看。'}),
-    prompt:'你让系统怎么买？',choices:['下限价单，每股最多付 ' + format(low),'下市价单，尽快买'],log
-  }
-  const expensive = choices[1] ? Math.min(wanted-quantity,second) : 0
-  const bought = quantity+expensive
-  const total = quantity*low+expensive*high
-  const missing = wanted-bought
-  const report = '委托 ' + wanted + ' 股，已成 ' + bought + ' 股，未成 ' + missing + ' 股'
-  log.push('按 ' + format(low) + '买到 ' + quantity + ' 股。' +
-    (expensive ? '再按 ' + format(high) + '买到 ' + expensive + ' 股。' : '') +
-    (missing ? '还有 ' + missing + ' 股没买到。' : '全部买齐。'))
-  if (choices.length === 2) return {
-    story:report + '。只算买到的股票：' + quantity + ' × ' + low + ' 元' +
-      (expensive ? ' ＋ ' + expensive + ' × ' + high + ' 元。' : '。'),
-    prompt:'实际花了多少？',choices:[format(total),format(wanted*high)],log
-  }
-  log.push((choices[2] ? '你把想买的每股都按高价算了。' : '只算成交的股数，对了。') +
-    '实际付款 ' + format(total) + '。')
-  return {
-    story:report + '，实付 ' + format(total) + '。' + (missing
-      ? expensive ? '两人一共只卖 ' + (quantity+second) + ' 股。' : '限价挡住了更高的卖价。'
-      : '你买齐了，比全按最低价买多付了 ' + format(total-wanted*low) + '。'),
-    prompt:(missing ? '本例未成交的部分已取消。' : '') + '回去只改下单方式，比较实际股数和花掉的钱。',choices:[],log
-  }
-}
-
-/** @returns {Frame} */
-function receipts(index, choices) {
-  const log = []
-  const sale = index ? 12 : 11
-  if (!choices.length) return {
-    account:{start:1000, now:1000, day:1},
-    story:'手头 1,000 元。每股 10 元，一次买入收 3 元，一次卖完再收 3 元。只算这两笔费用。',
-    order:picked => ({side:'buy',quantity:picked ? 6 : 2,price:10,fee:3}),
-    prompt:'第一轮买几股？',choices:['2 股','6 股'],log
-  }
-  const qty = choices[0] ? 6 : 2
-  const {expense,each,breakEven} = sharedFee(qty)
-  const paid = 10*qty+3
-  log.push('买入花了 ' + format(paid) + '。买卖两笔费用共 ' + format(expense) + '，每股摊 ' + format(each) + '。')
-  if (choices.length === 1) return {
-    account:{start:1000, now:1000-paid+sale*qty, day:1, note:'卖出前'},
-    story:'每股买价 10 元，加上分到的 ' + format(each) + '，回本价是 ' + format(breakEven) +
-      '。现在能以每股 ' + format(sale) + '卖出。假设等到明天又会回到 10 元。',
-    order:picked => ({side:'sell',quantity:qty,price:picked ? 10 : sale,fee:3,
-      description:picked ? '按题中假设的明日价格卖完。' : '今天卖完。'}),
-    prompt:'这一轮何时卖完？',choices:['今天卖','等到明天再卖'],log
-  }
-  const price = choices[1] ? 10 : sale
-  const received = price*qty-3
-  const change = received-paid
-  log.push('卖出实收 ' + format(received) + '，' + outcome(change) + '。')
-  if (choices.length === 2) return {
-    account:{start:1000, now:1000+change, day:choices[1] ? 2 : 1},
-    story:'现在有 ' + format(1000+change) + '。接下来每轮都按 10 元买入，又按 10 元卖完。每轮共付 6 元费用。',
-    prompt:'你打算再做几轮？',choices:['就此停下','再做 3 轮','再做 5 轮'],log
-  }
-  const extra = [0,3,5][choices[2]]
-  const {cost} = roundTrips(extra)
-  const balance = 1000+change-cost
-  log.push('后来又做了 ' + extra + ' 轮，再付 ' + format(cost) + '。总费用 ' + format(cost+expense) + '。')
-  return {
-    account:{start:1000, now:balance, note:'周五'},
-    story:'从 1,000 元到 ' + format(balance) + '，合计' + outcome(balance-1000) + '。第一轮已经扣了两笔费用，不能再扣一次。',
-    prompt:'只改最后一步，看看相同的第一笔买卖能留下多少钱。',choices:[],log
-  }
-}
 
 function outcome(change) {
   return change === 0 ? '不赚不亏' : (change>0?'赚了 ':'亏了 ') + format(Math.abs(change))
@@ -201,8 +112,6 @@ function resolve(index, choices) {
 
 /** @type {Record<string,StoryModel>} */
 export const tradingStories = {
-  F5:{title:'两位卖家的报价',variants:['第一组报价','换一组报价'],steps:3,frame:order},
-  F6:{title:'周五还剩多少钱',variants:['第一组卖价','换一组卖价'],steps:3,frame:receipts},
   F7:{title:'再买几股之前',variants:['第一份账户','换一份账户'],steps:3,frame:account},
   F8:{title:'那天我写了一条计划',variants:['第一段走势','换一段走势'],steps:3,frame:resolve}
 }

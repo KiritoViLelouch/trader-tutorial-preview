@@ -26,13 +26,13 @@ export const settleStory = {
     log.push(purchase)
     if (path.length===2) return {account,log,story:purchase,
       prompt:short?'买单没发，现在有多少新股？':'卖价都设为每股 18 美元。什么时候全卖？',
-      choices:short?['查持仓','再卖']:['买入当天下午','下一营业日确认付清后']}
+      choices:short?['查持仓','再卖']:['买入当天下午','下一交收营业日确认付清后']}
     const review = risk?'早卖有违规风险，假设交易照常交收。':'本例没有未付清就卖的问题。'
     const receipt = short ? (path[2]?'卖单被拦。':'查到新股 0 股。')+'只有 14 日旧股卖款。' :
       saleDay+' 日卖新股，收 '+qty+' × 18 ＝ '+sold+' 美元。'+review
     log.push(receipt)
     if (path.length===3) return {account,log,story:receipt,prompt:'最后一笔卖款，哪天能盖已交收章？',
-      choices:[last-1+' 日',last+' 日'],gate:{correct:1,message:'这是成交当天。回到回单，从交易日再数一个营业日。',help:dates}}
+      choices:[last-1+' 日',last+' 日'],gate:{correct:1,message:'这是成交当天。回到回单，从交易日再数一个交收营业日。',help:dates}}
     log.push(last+' 日，最后一笔交收。')
     const counter = '周一用旧股待收款买新股，没别的钱，当天下午亏着卖掉。'
     return {account,log,story:last+' 日全部交收。未用 '+free+' 美元，卖新股所得 '+sold+' 美元。'+(risk?review:''),

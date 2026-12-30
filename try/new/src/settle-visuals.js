@@ -186,7 +186,7 @@ export function stampedSlip(clock, asset, trade, due) {
 export function sourceSlip(day, source, assignment, free, label = '未占用买力') {
   const figure = el('figure', 'settle-source')
   const head = el('figcaption', 'settle-source-head')
-  head.append(el('span', '', '12 月 ' + day + ' 日'), el('strong', '', label + ' ' + usd(free)))
+  head.append(el('span', '', '美东 12 月 ' + day + ' 日'), el('strong', '', label + ' ' + usd(free)))
 
   const paper = el('div', 'settle-source-ticket')
   const namedSource = /\d$/.test(source.trim()) ? source.trim() + ' 美元' : source

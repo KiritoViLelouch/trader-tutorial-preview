@@ -3,7 +3,7 @@ import {trials} from './trial-catalog.js'
 import {open} from './trial-five-index.js'
 import {weekly} from './trial-five-weekly.js'
 import {quiz} from './trial-five-quiz.js'
-import {audit} from './trial-five-math.js'
+import {audit,monthReview} from './trial-five-math.js'
 import {activeLedger} from './trial-five-ledger.js'
 import {demo as lab1} from './trial-five-demo-one.js'
 import {demo as lab2} from './trial-five-demo-two.js'
@@ -242,8 +242,7 @@ export function render(ctx) {
   const active = activeLedger(ctx.papers,ctx.market)
   const review = audit(active)
   // 自查绑定这本账的这一期。新一期或更正后要用新数字再说明一次。
-  const end = active?.details.rows.findLast(r=>r.month)
-  const period = end ? [active.id,end.week,active.details.corrections.length,end.own.totalCents,end.base.totalCents].join('/') : ''
+  const {end,period} = monthReview(active)
   const examState = book.sections.exam
   if (examState && (active || !ctx.papers.ledgers.length) && examState.period!==period) {
     examState.period = period
