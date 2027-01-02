@@ -60,6 +60,13 @@ function liquidation(state,save) {
     if (day>=6) items.push(action('other-track',down?'换回原来的后续':'换另一段后续',()=>change({down:!down,day:6})))
     items.push(action('queue-switch','试跌停没轮到',()=>change({queue:true},'换跌停排队情况')))
 
+    if (!detail&&day>=4) {
+      const sales=tracks.slice(1).map(t=>t.soldDay==null?'还没卖':dayName(t.soldDay)+'卖出')
+      const sameDay=debts.slice(1).map(debt=>creditTrack(debt,150,false,4).rows[4].net)
+      items.push(creditFacts({title:'先查各自的卖出日',fields:sales.map((when,i)=>record(accounts[i+1],when))}))
+      return {items,result:'假设两个账户都在第 4 天按每股 7 元卖出。还完本金和利息后，借了 4,000 元的账户还剩 '+yuan(sameDay[0])+
+        '，借了 5,000 元的账户还剩 '+yuan(sameDay[1])+'。实际哪天卖出要看各自的合同，两个账户可能不在同一天卖。'}
+    }
     if (!detail) return {items,result:dayName(day)+'股价 '+yuan(current[0].price)+'。点一份账户再查它的通知和回单。'}
     if (active.notice) return {items,result:'比例低过合同的 '+line+'%。今天发通知，'+dayName(day+1)+'收盘前补到 '+(line+10)+'%。股还在。'}
     if (active.due) return {items,result:'今天按本息重算。若不补，按题里的约定在下一交易日处置。'}
@@ -78,9 +85,9 @@ function borrowStock(state,save) {
   const initial={phase:'where',which:-1,fund:false,quote:-1,beforeTrade:false,returned:-1,pausedInfo:false,seen:false}
   return experiment(state,save,initial,creditGaps[5],(s,change)=>{
     const {phase,which,fund,quote,beforeTrade,returned,pausedInfo}=s
-    const pause=()=>action('pause-lending',pausedInfo?'回借股记录':'暂停的是什么',()=>change({pausedInfo:!pausedInfo}))
-    if (pausedInfo) return {items:[creditFacts({title:'转融券',note:'中证金融向券商出借证券的这一环，自 2024 年 7 月 11 日起暂停。券商今天有没有券可借，要另查。'}),pause()],
-      result:'这是两层不同的借股关系。'}
+    const pause=()=>action('pause-lending',pausedInfo?'回借股记录':'在名单里就能借吗',()=>change({pausedInfo:!pausedInfo}))
+    if (pausedInfo) return {items:[creditFacts({title:'今天能借多少股',note:'名单里有这只股票，也得看券商今天能借给你多少股。'}),pause()],
+      result:'没查到可借数量，先别报单。'}
     if (phase==='where') {
       /** @type {HTMLElement[]} */
       const items=[selectOne('先查券源和资格',[-1,0,1,2,3],which,which=>change({which}),
@@ -106,8 +113,8 @@ function borrowStock(state,save) {
         action('quote-base',beforeTrade?'换回有成交的例子':'试今天还没成交',()=>change({beforeTrade:!beforeTrade,quote:-1}))]
       if (ok) items.push(action('short-submit','按 10 元成交，查借股回单',()=>change({phase:'borrowed'},'return-day'),true))
       const judgment=quote<0?undefined:judged(ok,'10 元和比较价相等，可以报。',quote===2?'这个例子不接市价申报。':
-        '9.99 元低过比较价，这一笔无效。','short-quote-'+quote)
-      return {items,result:label+'融券卖出的限价要达到这一价或更高。',judgment}
+        '9.99 元比 10 元低一分钱，系统不收这张卖单。','short-quote-'+quote)
+      return {items,result:label+'借来的股票要按这一价或更高报卖。',judgment}
     }
     if (phase==='borrowed') return {items:[creditBorrow({shares:100,price:10,proceeds:1000,
       fields:[record('借入的股票','还欠 100 股'),record('卖款用途','受限')]}),
@@ -143,7 +150,7 @@ function findOptionAccount(state,save) {
   return experiment(state,save,initial,creditGaps[6],(s,change)=>{
     const {product,account,step,choice,borrowed,third,done,other}=s
     if (product<0) return {items:[row(...products.map((item,index)=>action('option-product-'+index,item.title,
-      ()=>change({product:index},'option-account-0'))))],result:'先按合约的完整名称找场所。'}
+      ()=>change({product:index},'option-account-0'))))],result:'看品种末尾分 ETF 和股指。分沪深要看交易场所。'}
 
     const selected=products[product]
     const indexed=product===2
@@ -168,8 +175,8 @@ function findOptionAccount(state,save) {
       const correct=Number(met)
       const fields=indexed?[record('各日结算后可用（万元）',data.days.join('、')),record('最低一天',assets+' 万元'),record('五天平均',data.mean+' 万元')]:
         [record('证券市值与可用余额','32 万元 + 20 万元'),record('剔除融入的','减 '+borrowed+' 万元'),record('核对数',assets+' 万元')]
-      const guide=indexed?'连续 5 个交易日，每日结算后可用资金都要达到 50 万元。':product===1?
-        '本例各日相同。查开户前 20 个交易日的日均资产，剔除两融借入项。':'本例核验日的数字相同，剔除融资融券借入的资金和证券。'
+      const guide=indexed?'本题按连续 5 个交易日，每日结算后可用资金都要达到 50 万元。':product===1?
+        '本题各日相同。按开户前 20 个交易日的日均资产算，剔除两融借入项。':'本例各日相同，剔除借入项。沪市两份材料写法不同，申请前请向机构确认核验哪几天。'
       const items=[creditContract({...selected,fields}),productSelect,
         action('funds-change',indexed?(third===49?'把第三天改到 50 万元':'把第三天改回 49 万元'):
           (borrowed===3?'改为融入 2 万元':'改回融入 3 万元'),()=>change(indexed?{third:third===49?50:49,choice:-1}:{borrowed:borrowed===3?2:3,choice:-1})),
@@ -183,7 +190,7 @@ function findOptionAccount(state,save) {
 
     const securitiesPath=product===1?'证券公司开户满 6 个月':'在证券公司指定交易满 6 个月'
     const topics=indexed?[
-      ['交易经历','境内仿真累计至少 10 个交易日且至少 20 笔，或近三年合规实际成交至少 10 笔。具体品种和豁免另核。'],
+      ['交易经历','本题按境内仿真累计至少 10 个交易日且至少 20 笔，或近三年合规实际成交至少 10 笔。具体品种和豁免另核。'],
       ['基础知识','核应具备的基础知识和相应测试。'],
       ['民事行为能力','普通个人一般路径要有完全民事行为能力。'],
       ['诚信与其他条件','核诚信、限制及交易所与期货公司的其他条件。']

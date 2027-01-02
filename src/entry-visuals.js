@@ -71,9 +71,10 @@ export function codeTicket(prefix, lit, onInspect) {
  * @param {boolean} even 是否显示摊匀后的金额。
  * @param {(() => void) | null} onLast 点击最后一天的操作，空值表示只读。
  * @param {number | null} mean 已算好的均值，缺记录时为 null。
+ * @param {boolean} [distributed] 是否在演示逐格分配。
  * @returns {HTMLElement}
  */
-export function assetDays(values, even, onLast, mean) {
+export function assetDays(values, even, onLast, mean, distributed=false) {
   const figure = el('figure', 'entry-days')
   const grid = el('ol', 'entry-days-grid')
   grid.setAttribute('role', 'list')
@@ -81,7 +82,7 @@ export function assetDays(values, even, onLast, mean) {
   const average = even && last !== undefined ? mean : null
   const max = Math.max(30, ...values, average ?? 0)
   grid.setAttribute('aria-label', average === null
-    ? '二十个交易日的可计资产实录，单位万元'
+    ? (distributed?'二十个交易日分配后的资产，单位万元':'二十个交易日的可计资产实录，单位万元')
     : '二十个交易日摊匀后的可计资产，单位万元')
 
   for (let i = 0; i < 20; i++) {
@@ -89,7 +90,7 @@ export function assetDays(values, even, onLast, mean) {
     const value = values[i]
     const amount = average ?? value
     const label = '第 ' + (i + 1) + ' 个交易日，' + (amount === undefined
-      ? '缺记录' : (average === null ? '实录 ' : '摊匀后 ') + answerNumber(amount) + ' 万元')
+      ? '缺记录' : (average === null ? (distributed?'分配后 ':'实录 ') : '摊匀后 ') + answerNumber(amount) + ' 万元')
     const control = i === 19 && onLast
       ? button('', onLast, 'entry-day-cell')
       : el('span', 'entry-day-cell')

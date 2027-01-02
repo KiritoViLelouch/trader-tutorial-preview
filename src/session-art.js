@@ -62,7 +62,7 @@ function tryPrices(state,save) {
       const {buy,sell,matched} = noDeal.trials[price-10]
       items.push(note('买家最多给 10 元，卖家都要 11 元。各有 300 股。'),
         switches('试价',[10,11],price,p=>change({price:p}),p=>'试 '+p+' 元'),
-        matchTiles(buy,sell,matched),action('apart','换回原单',()=>change({price:9,separate:false})))
+        matchTiles(buy,sell,matched),action('apart','换回原单',()=>change({price:decision,separate:false})))
       return {items,formula:'买卖双方没有一个都能接受的价。',
         result:'试价 '+price+' 元，愿买 '+buy+' 股，愿卖 '+sell+' 股，能配成 '+matched+' 股。没产生开盘价，等连续竞价第一笔成交。'}
     }
@@ -74,8 +74,8 @@ function tryPrices(state,save) {
         matchTiles(proposal.buy,proposal.sell,proposal.matched))
       if (correct) items.push(action('apart','卖家都要 11，买家最多给 10',()=>change({separate:true,price:10}),true))
       else items.push(action('retry-price','再选共同价',()=>change({decision:0})))
-      return {items,judgment:judged(correct,'这一档配得最多。','还有配得更多的一档。'),formula:correct?'第一笔竞价成交价叫开盘价。'+common.price+' × '+common.matched+' ＝ '+whole(common.price*common.matched)+' 元':'你选了 '+decision+' 元。这一档只配到 100 股。',
-        result:correct?'这批成交全按 '+common.price+' 元算，出价高的也只付这个价。':'再比较三档，哪个价能多配 200 股？'}
+      return {items,judgment:judged(correct,'这一档配得最多。','还有配得更多的一档。'),formula:correct?'第一笔竞价成交价叫开盘价。'+common.price+' × '+common.matched+' ＝ '+whole(common.price*common.matched)+' 元':'你选了 '+decision+' 元。这一档只配到 '+proposal.matched+' 股。',
+        result:correct?'这批成交全按 '+common.price+' 元算，出价高的也只付这个价。':'再比较三档，哪个价能多配 '+(common.matched-proposal.matched)+' 股？'}
     }
     function pick(i) {
       if (!accepted(i)) {
@@ -99,15 +99,15 @@ function tryPrices(state,save) {
     }
     const {buy,sell,matched} = matchAt(price,
       buyers.filter((_,i)=>chosen.includes(i)),sellers.filter((_,i)=>chosen.includes(i+buyers.length)))
-    const show = price!==11 || paired
-    items.push(matchTiles(buy,sell,show?matched:0))
+    const show = ready(price) && (price!==11 || paired)
+    items.push(matchTiles(buy,sell,show?matched:null))
     if (price===11 && !paired) {
       items.push(action('pair','把两排配起来',()=>change.answer(ready(11)?{paired:true,warning:''}:{warning:'还有够价的单子没选。'}),true))
     }
     if (canChoose) {
       items.push(switches('选共同价',prices,null,p=>change.answer({price:p,decision:p,warning:''}),p=>'定 '+p+' 元'))
     }
-    const formula = canChoose?'三次试价都做完了。哪档成交最多？':paired?'再试 10 元，挑出够价的单。':price===9?'买方肯出至少 9 元，卖方要价不超过 9 元。':
+    const formula = canChoose?'三次试价都做完了。哪档成交最多？':paired && price!==10?'再试 10 元，挑出够价的单。':price===9?'买方肯出至少 9 元，卖方要价不超过 9 元。':
       (price===10?'点出所有够价的单子。':'挑好单子再配对。')+'买价 ≥ '+price+' 元，卖价 ≤ '+price+' 元。'
     let result = '试价 '+price+' 元，愿买 '+buy+' 股，愿卖 '+sell+' 股，能配成 '+matched+' 股。'
     if (price!==9 && !ready(price)) result = '已经选了 '+chosen.length+' 张，还要找出其余够价的单。'
@@ -126,7 +126,7 @@ function tryCancel(state,save) {
     const {cancelled,reply} = cancellation(time,filled,pending)
     const items = [switches('交易所时刻',receipts.map((_,i)=>i),index,i=>change({...start,index:i}),i=>receipts[i].time),
       cancelStub(time,filled,flipped,time+' · '+reply)]
-    const flip = action('revoke',flipped?'看正面':'试撤',()=>change({flipped:!flipped}),true)
+    const flip = action('revoke',flipped?'看正面':'撤单',()=>change({flipped:!flipped}),true)
     if (flipped && (pending || cancelled>0)) {
       items.push(row(flip,action('pending',pending?'收到确认':'仍待确认',()=>change({pending:!pending}))))
     } else items.push(flip)

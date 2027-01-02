@@ -189,13 +189,14 @@ export function noticesShares({mode,simulation,record}) {
   return node
 }
 
-/** @param {{steps?:readonly Day[],holdings?:readonly Reading[],plan?:readonly Reading[],
+/** @param {{steps?:readonly Day[],holdings?:readonly Reading[],source?:string,plan?:readonly Reading[],
  * actual?:readonly Reading[],limit?:readonly Reading[]}} view
  * 没有结果文件时不假定为零。plan 与 actual 分栏，省略整个栏目也不留下旧内容。 */
-export function noticesReduction({steps,holdings,plan,actual,limit}) {
+export function noticesReduction({steps,holdings,source,plan,actual,limit}) {
   const node=panel('reduction')
   if (steps?.length) node.append(dayList(steps,'notices-timeline',false))
   if (holdings?.length) node.append(readings(holdings,true))
+  if (source) node.append(el('p','notices-note',source))
   if (plan||actual) {
     const split=el('div','notices-pages')
     if (plan) split.append(paper('减持计划',plan,'notices-paper-plan'))

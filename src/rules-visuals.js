@@ -46,8 +46,8 @@ export function rulesSheet({time,quote,limit,fields=[],status,budget,need}) {
   if (fields.length) node.append(facts(fields))
   /** @type {Field[]} */
   const budgetFields=[]
-  if (budget!==undefined) budgetFields.push({label:'可承受损失',value:yuan(budget)})
-  if (need!==undefined) budgetFields.push({label:'本单至少留',value:yuan(need)})
+  if (budget!==undefined) budgetFields.push({label:'最多能花的钱',value:yuan(budget)})
+  if (need!==undefined) budgetFields.push({label:'买 100 股要付',value:yuan(need)})
   if (budgetFields.length) node.append(facts(budgetFields))
   if (status) node.append(el('strong','rules-status',status))
   return node

@@ -7,13 +7,15 @@ import {money} from './widgets.js'
  * @typedef {import('./practice.js').Result} Result
  * @typedef {{id:string,part:number,label:string}} ReviewLink
  * @typedef {(state:import('./experiment.js').Experiment, save:()=>void)=>HTMLElement} Lab
+ * @typedef {{title:string,text:string}} Insight
  * @typedef {{question:string, scene:string, guess:Task, action:string,
  *   activity:Activity|Lab|'us'|'china'|'race'|'pnl'|'stock'|'listing'|'limit'|'depth'|'portfolio'|'averaging'|'compareAveraging'|'stop'|'reaction'|'discipline'|'rounds'
  *      |'scam'|'envelopes'|'runway'|'debt'|'car'|'sleep'|'negotiate'|'tape'|'offers'|'expectation'|'wholeCompany'|'basket'|'timing'|'pricing'|'economy'|'company'|'candles'|'lines'|'habits'|'methods'|'entry'|'session'|'resale'|'charges'|'funds'|'nights'|'locked'|'notices'|'climate'|'sentiment'|'leaders'|'candidate'|'phases'|'traces'|'payout'|'rankings'|'screen'|'rules'|'grid'|'conditions'|'credit'|'graduation'|'options'|'delisting'|'overnight'|'queueing'|'leverage'|'rotation'|'distributions'|'exits'|'turns'|'trends'|'indicators'|'averages'|'trades'|'patterns'|'week'|'watch'|'intraday'|'quotes'|'trigger'|'settle'|'market'|'access',
- *   remember?:string, notice?:string, condition?:string, insight?:{title:string,text:string},
- *   why:string, terms?:Record<string,string>, exercise:Task, quiz:Variants,
+ *   remember?:string, notice?:string, condition?:string, insight?:Insight, extraInsights?:Insight[],
+ *   why:string, exampleNow?:(record:Readonly<import('./progress.js').SectionProgress>,db:Readonly<Record<string,any>>)=>string,
+ *   terms?:Record<string,string|string[]>, exercise:Task, quiz:Variants,
  *   revealAtResult?:boolean, assumption?:string, review?:ReviewLink, related?:ReviewLink}} Section
- * @typedef {{intro?:string, quizParts?:number[], reviewParts?:number[], reflectionPart?:number, extraQuiz?:{topic:string,part:number,position?:number,quiz:Variants}[], recall:Task, reflection:string, check:string, reflectionPoints?:string[], secondReflection?:{prompt:string,check:string}, parts:Record<number,Section>}} Unit
+ * @typedef {{intro?:string, quizParts?:number[], reviewParts?:number[], reflectionPart?:number, extraQuiz?:{topic:string,part:number,position?:number,quiz:Variants}[], recall:Task, reflection:string, check:string, checkSummary?:string, reflectionPoints?:string[], secondReflection?:{prompt:string,check:string,points?:string[]}, parts:Record<number,Section>}} Unit
  */
 
 export function format(n, unit = '元') {
@@ -46,7 +48,9 @@ export function currentFrame(model, state = {}) {
   let frame = model.frame(index, choices, initial, state.originals)
   if (Array.isArray(state.choices)) {
     for (const decision of state.choices.slice(0, model.steps)) {
-      if (!Number.isInteger(decision) || decision < 0 || decision >= frame.choices.length) break
+      // 部分旧选项已从界面撤下。重放时保留原编号，才能找到这条路的答案和批改。
+      if (!Number.isInteger(decision) || decision < 0 ||
+          (decision >= frame.choices.length && !frame.replayOnly?.includes(decision))) break
       choices.push(decision)
       frame = model.frame(index, choices, initial, state.originals)
     }

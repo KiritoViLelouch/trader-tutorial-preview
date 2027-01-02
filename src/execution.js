@@ -6,7 +6,7 @@ import {db, snapshot} from './store.js'
 const format = n => n.toLocaleString('zh-CN',{minimumFractionDigits:2, maximumFractionDigits:2}) + ' 元'
 
 
-export function depth() {
+export function depth(lesson = false) {
   const key = 'replay-base'
   const base = 120
   const step = 1
@@ -15,7 +15,7 @@ export function depth() {
   const caption = el('p')
   const table = el('table')
   const header = table.createTHead().insertRow()
-  for (const text of ['档位','单价','剩余股数']) header.append(el('th','', text))
+  for (const text of [lesson ? '档位' : '原档位','单价','剩余股数']) header.append(el('th','', text))
   const body = table.createTBody()
   const log = el('ol')
   const status = el('output')
@@ -47,7 +47,7 @@ export function depth() {
     order.index--
     update()
   })
-  const reset = button('重置', () => {
+  const reset = button(lesson ? '恢复 120 元' : '重置', () => {
     selector.value = String(base)
     order = {index:0, limit:base}
     update()
@@ -58,7 +58,8 @@ export function depth() {
   function update() {
     const {buy, sell, fills, requested} = replay('base', order.limit)
     order.index = Math.max(0, Math.min(order.index, fills.length))
-    caption.textContent = '按第 6 次报价，试买 ' + requested + ' 股。先找卖一，再决定是否继续。'
+    caption.textContent = lesson ? '试买 100 股。改了最高买价，就从头重来。'
+      : '按第 6 次报价，试买 ' + requested + ' 股。改最高买价会从原盘口重来。'
     body.replaceChildren()
     log.replaceChildren()
     const done = fills.slice(0,order.index)
@@ -87,9 +88,10 @@ export function depth() {
     }
     const remaining = requested - qty
     const message = !remaining ? '已经全部成交。'
-      : fills.length === order.index ? '下一档超过限价，剩余 ' + remaining + ' 股未成交。'
+      : fills.length === order.index ? '下一档超过限价，剩余 ' + remaining + ' 股未成交，本例已取消。'
       : '还需 ' + remaining + ' 股，箭头指向下一档。'
-    status.textContent = '已买 ' + qty + ' 股，成交额 ' + format(sum) + '。' + message
+    const best = done[0]?.size === buy[0].size ? '原卖一已买完，现在最低卖价是 ' + format(buy[1].price) + '。' : ''
+    status.textContent = '已买 ' + qty + ' 股，共花 ' + format(sum) + '。' + best + message
     next.disabled = fills.length === order.index
     back.disabled = !order.index
     snapshot(key, order)
@@ -103,7 +105,7 @@ export function depth() {
 export function stopDemo() {
   const key = 'stop-base'
   const panel = el('section','widget-card stop')
-  const label = el('label','','碰到 120 元后　')
+  const label = el('label','','跌到或跌破 120 元后　')
   const scenario = el('select')
   const options = {normal:'买家正好出 120 元',gap:'买家只出 114 元',empty:'一时没有买家'}
   for (const [value, title] of Object.entries(options)) {
@@ -133,7 +135,7 @@ export function stopDemo() {
     text.textContent = r.filled ? '卖出额 ' + format(r.gross) + ' − 手续费 3 元。' +
         (r.bid < r.price ? '价格直接跨过触发线，这叫跳空。' : '这次恰好在触发价成交。')
       : '没人出钱买，触发后也卖不出去。未卖出不产生本例的卖出费用。'
-    summary.textContent = '模拟卖出 ' + r.qty + ' 股。只看触发后的第一笔可用报价，假设它能覆盖全部股数。'
+    summary.textContent = '打算卖出 ' + r.qty + ' 股。假设有人出价时，第一位买家就能全买下。'
     snapshot(key, scenario.value)
   }
   scenario.onchange = () => { show(); keepInView(text) }

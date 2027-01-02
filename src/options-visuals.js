@@ -47,24 +47,24 @@ export function optionsSlip({title,fields,note}) {
 
 /** @param {{left:Slip,right?:Slip,delta?:number,note?:string}} view */
 export function optionsCompare({left,right,delta,note}) {
-  const node=panel('compare','并排核对两张票')
+  const node=panel('compare','把两笔记录放在一起比')
   const pair=el('div','grid-pair opt-pair')
   pair.append(optionsSlip(left))
   if (right) pair.append(optionsSlip(right))
   node.append(pair)
-  if (delta!==undefined) node.append(facts([read('两笔相抵',signed(delta),delta)]))
+  if (delta!==undefined) node.append(facts([read('两笔钱抵掉以后还剩多少',signed(delta),delta)]))
   if (note) node.append(el('p','screen-key',note))
   return node
 }
 
 /** @param {{quote?:number,expanded?:boolean,shares?:number,total?:number,right?:Side,strike?:number,spot?:number,animate?:boolean}} view */
 export function optionsContract({quote:price,expanded=false,shares:unit=100,total,right,strike,spot,animate=false}) {
-  const node=panel('contract','分开看每股报价和整张要付的钱')
+  const node=panel('contract','比较每股的报价和买一整张要付的钱')
   /** @type {Field[]} */
   const fields=[]
-  if (price!==undefined) fields.push(read('每股报价',quote(price)))
-  if (strike!==undefined) fields.push(read(right==='put'?'有权按此价卖':'有权按此价买',quote(strike)))
-  if (spot!==undefined) fields.push(read('股票现价',quote(spot)))
+  if (price!==undefined) fields.push(read('期权每股收多少钱',quote(price)))
+  if (strike!==undefined) fields.push(read(right==='put'?'你可以用这个每股价格卖':'你可以用这个每股价格买',quote(strike)))
+  if (spot!==undefined) fields.push(read('股票目前每股多少钱',quote(spot)))
   if (fields.length) node.append(facts(fields))
   if (expanded) {
     const grid=el('div','opt-share-grid')
@@ -75,18 +75,18 @@ export function optionsContract({quote:price,expanded=false,shares:unit=100,tota
       tile.style.setProperty('--opt-tile',String(i))
       grid.append(tile)
     }
-    node.append(el('p','screen-key','一格代表一股 · 一张管 '+shares(unit)),grid)
-    if (total!==undefined) node.append(facts([read('整张先付',usd(total))]))
+    node.append(el('p','screen-key','每格是 1 股，一张期权管 '+shares(unit)),grid)
+    if (total!==undefined) node.append(facts([read('买一整张期权先付多少钱',usd(total))]))
   }
   return node
 }
 
 /** @param {{give:string,receive:string,label?:string,note?:string}} view */
-export function optionsDelivery({give,receive,label='按约交接',note}) {
+export function optionsDelivery({give,receive,label='按说好的价格买卖股票',note}) {
   const node=panel('delivery',label)
   node.append(el('strong','',label))
   const lane=el('div','opt-delivery-lanes')
-  for (const [direction,name,text] of /** @type {const} */ ([['out','我交出',give],['in','我收到',receive]])) {
+  for (const [direction,name,text] of /** @type {const} */ ([['out','我要拿出',give],['in','我会收到',receive]])) {
     const item=cell(read(name,text))
     item.dataset.direction=direction
     const arrow=el('span','opt-direction')
@@ -102,13 +102,13 @@ export function optionsDelivery({give,receive,label='按约交接',note}) {
 /** @param {{strike:number,breakEven?:number,spot:number,value?:number,premium?:number,net?:number,right?:Side}} view */
 export function optionsPayoff({strike,breakEven,spot,value,premium,net,right}) {
   const name=right==='put'?'看跌':right==='call'?'看涨':'到期合约'
-  const node=panel('payoff',name+'的到期价值和回本价')
+  const node=panel('payoff',name+'到期时值多少，股价到哪儿正好回本')
   const thresholds=[strike,breakEven??strike,spot]
   const min=Math.min(...thresholds)-.5
   const max=Math.max(...thresholds)+.5
   const rail=el('div','opt-price-rail')
   rail.setAttribute('aria-hidden','true')
-  const ticks=/** @type {const} */ ([['strike',strike,'约定的行权价'],['even',breakEven,'回本股价'],['spot',spot,'股票收盘价']])
+  const ticks=/** @type {const} */ ([['strike',strike,'说好的买卖价格'],['even',breakEven,'刚好回本时的股价'],['spot',spot,'股票收盘价']])
   const labels=el('div','screen-facts opt-price-labels')
   for (const [kind,price,label] of ticks) {
     if (price===undefined) continue
@@ -123,28 +123,28 @@ export function optionsPayoff({strike,breakEven,spot,value,premium,net,right}) {
   node.append(rail,labels)
   /** @type {Field[]} */
   const account=[]
-  if (value!==undefined) account.push(read('到期整张价值',usd(value)))
-  if (premium!==undefined) account.push(read('先付的权利金',usd(premium)))
-  if (net!==undefined) account.push(read('这张合约的净额',signed(net),net))
+  if (value!==undefined) account.push(read('到期时整张期权值多少',usd(value)))
+  if (premium!==undefined) account.push(read('买期权时先付的钱',usd(premium)))
+  if (net!==undefined) account.push(read('这张期权一共赚了或亏了多少',signed(net),net))
   if (account.length) node.append(facts(account))
   return node
 }
 
 /** @param {{days?:number,intrinsic?:number,time?:number,total?:number,previous?:number,maximum?:number,unit?:'每股'|'整张'}} view */
 export function optionsValue({days,intrinsic,time,total,previous,maximum,unit='整张'}) {
-  const node=panel('value','内在价值和时间价值分段')
+  const node=panel('value','看期权现在能省多少钱，以及还能等这件事值多少钱')
   /** @type {Field[]} */
   const summary=[]
-  if (days!==undefined) summary.push(read('还能等',whole(days)+' 天'))
-  if (previous!==undefined) summary.push(read('原来'+unit,usd(previous)))
-  if (total!==undefined) summary.push(read('现在'+unit,usd(total)))
+  if (days!==undefined) summary.push(read('离到期还有多久',whole(days)+' 天'))
+  if (previous!==undefined) summary.push(read('上一次的价格，按'+unit+'算',usd(previous)))
+  if (total!==undefined) summary.push(read('现在的价格，按'+unit+'算',usd(total)))
   if (summary.length) node.append(facts(summary))
   if (intrinsic!==undefined&&time!==undefined) {
     const scale=Math.max(maximum??0,total??0,intrinsic+time,previous??0,1)
     const bar=el('div','opt-value-bar')
     bar.setAttribute('aria-hidden','true')
     const legend=el('div','screen-facts opt-value-labels')
-    for (const [kind,value,label] of /** @type {const} */ ([['intrinsic',intrinsic,'现在用 · 内在价值'],['time',time,'还能等 · 时间价值']])) {
+    for (const [kind,value,label] of /** @type {const} */ ([['intrinsic',intrinsic,'现在就用能省的钱，叫内在价值'],['time',time,'为了还能等，你多付的这部分叫时间价值']])) {
       const part=el('span','opt-value-part')
       part.dataset.kind=kind
       part.style.inlineSize=(value/scale*100)+'%'
@@ -160,13 +160,13 @@ export function optionsValue({days,intrinsic,time,total,previous,maximum,unit='�
 
 /** @param {{spot?:number,strike?:number,difference?:number,due?:number,cash?:number,shortfall?:number,shareDue?:number,owned?:number,shortShares?:number,status?:string,fields?:readonly Field[]}} view */
 export function optionsExercise({spot,strike,difference,due,cash,shortfall,shareDue,owned,shortShares,status,fields=[]}) {
-  const node=panel('exercise','把一股差价和整张交付分开算')
+  const node=panel('exercise','先看每股差多少，再看整张要交多少')
   if (status) node.append(el('strong','opt-slip-title',status))
   /** @type {Field[]} */
   const core=[]
-  if (difference!==undefined) core.push(read('每股能省的差价',quote(difference)))
-  if (due!==undefined) core.push(read('行权要交的股款',usd(due)))
-  if (shareDue!==undefined) core.push(read('行权要交的股票',shares(shareDue)))
+  if (difference!==undefined) core.push(read('按说好的价格买卖，每股划算多少',quote(difference)))
+  if (due!==undefined) core.push(read('真用掉期权，要付多少钱买股票',usd(due)))
+  if (shareDue!==undefined) core.push(read('真用掉期权，要交多少股',shares(shareDue)))
   if (core.length) {
     const row=facts(core)
     row.classList.add('opt-exercise-core')
@@ -175,11 +175,11 @@ export function optionsExercise({spot,strike,difference,due,cash,shortfall,share
   /** @type {Field[]} */
   const account=[]
   if (spot!==undefined) account.push(read('股票收盘价',quote(spot)))
-  if (strike!==undefined) account.push(read('约定行权价',quote(strike)))
-  if (cash!==undefined) account.push(read('手里可用',usd(cash)))
-  if (shortfall!==undefined) account.push(read('还差现金',usd(shortfall)))
-  if (owned!==undefined) account.push(read('手里可交',shares(owned)))
-  if (shortShares!==undefined) account.push(read('还差股票',shares(shortShares)))
+  if (strike!==undefined) account.push(read('说好买卖的每股价格',quote(strike)))
+  if (cash!==undefined) account.push(read('手里能拿出来的钱',usd(cash)))
+  if (shortfall!==undefined) account.push(read('账户里的钱还差多少',usd(shortfall)))
+  if (owned!==undefined) account.push(read('手里现在能交的股数',shares(owned)))
+  if (shortShares!==undefined) account.push(read('手里的股票还差几股',shares(shortShares)))
   if (account.length||fields.length) node.append(facts([...account,...fields]))
   return node
 }

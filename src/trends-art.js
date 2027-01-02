@@ -266,28 +266,44 @@ function compareTails(s,change) {
 
 /** @type {import('./story.js').Lab} */
 function outside(state,save) {
-  const initial={sample:0,count:0,horizon:3,compare:false,tail:0}
+  const initial={sample:0,count:0,horizon:3,compare:false,tail:0,stamped:0,
+    choice:/** @type {boolean|null} */ (null)}
   return experiment(state,save,initial,trendsGaps[5],(s,change)=>{
     if (s.compare) return compareTails(s,change)
     const {bars,gaps,note:verdict,shape,waiting}=boundary(s.sample,s.count,s.horizon)
     const chartBars=s.count?bars:[...bars,null]
     const lines=[segment('上边',shape.upper,0,7),segment('下边',shape.lower,0,4)]
-    const stamps=gaps.slice(0,s.horizon).map((n,i)=>({index:i+5,text:stamp(n)}))
+    // 旧存档中的已揭日期原本已经盖章。
+    const stamped=s.stamped??s.count
+    const waitingForStamp=stamped<s.count
+    const stamps=gaps.slice(0,Math.min(s.horizon,stamped)).map((n,i)=>({index:i+5,text:stamp(n)}))
     const partial=s.count?undefined:{index:5,label:'第 6 天',high:54}
     const items=[trendPaper({bars:chartBars,axis:{min:46,max:57,ticks:[47,50,53,56]},
       partial,lines,stamps,cover:8-chartBars.length})]
-    if (s.count<3) items.push(action('close','揭第 '+(6+s.count)+' 天收盘',()=>change({count:s.count+1}),true))
+    if (waitingForStamp) {
+      const passed=gaps.at(-1)>0
+      items.push(switches('给当天收盘盖章',[true,false],s.choice,choice=>
+        change.answer({choice,stamped:choice===passed?s.count:stamped},choice===passed?'close':''),
+        choice=>choice?'过了':'没过'))
+    } else if (s.count<3) items.push(action('close','揭第 '+(6+s.count)+' 天收盘',()=>
+      change({count:s.count+1,stamped,choice:null},'给当天收盘盖章0'),true))
     else items.push(switches('跟踪天数',[2,3],s.horizon,n=>change({horizon:n}),n=>n===2?'只查到次日':'多查一天'))
     items.push(selectOne('另选一段收盘',labels,labels[s.sample],name=>change({...initial,sample:labels.indexOf(name)})))
-    if (s.count===3) items.push(action('trend','回到上升图，再接四天',()=>change({compare:true})))
+    if (s.count===3&&!waitingForStamp) items.push(action('trend','回到上升图，再接四天',()=>change({compare:true})))
     if (!s.count) return {items,result:'上边 53 元。第 6 天盘中最高 54 元，多了 1 元。还在等收盘。'}
     const cut=Math.min(s.horizon,s.count)
     const table=gaps.slice(0,cut).map((d,i)=>day(5+i)+'收 '+money(bars[5+i].close)+'（'+signed(d)+'）')
+    const formula='收盘（比上边多几元）· '+table.join('，')+'。'
+    const latest=bars.at(-1)
+    if (waitingForStamp) return {items,formula,
+      result:day(4+s.count)+'收盘 '+price(latest.close)+'。上边 53 元，给当天盖章。',
+      judgment:s.choice==null?undefined:judged(false,'','比收盘和 53 元，高于才算过。','给当天收盘盖章'+(s.choice?0:1))}
     const category=waiting||gaps[0]<=0?'':gaps.slice(0,cut).some(n=>n<0)?'，按约定记假突破':
       gaps.slice(0,cut).includes(0)?'，碰边另记':'，暂记真突破'
-    return {items,formula:'收盘（比上边多几元）· '+table.join('，')+'。',
-      result:'第 6 天'+(gaps[0]>0?'收盘':'盘中')+'越过。查到第 '+(5+s.horizon)+' 天，'+verdict+category+'。'}
-  },s=>s.count>0)
+    const pastStamp=s.choice==null||s.count>s.horizon?'':day(4+s.count)+'盖「'+(s.choice?'过了':'没过')+'」。'
+    return {items,formula,
+      result:pastStamp+'第 6 天'+(gaps[0]>0?'收盘':'盘中')+'越过。查到第 '+(5+s.horizon)+' 天，'+verdict+category+'。'}
+  },s=>(s.stamped??s.count)>0)
 }
 
 /** @type {Record<number,import('./story.js').Lab>} */

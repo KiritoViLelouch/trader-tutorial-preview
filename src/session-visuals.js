@@ -48,7 +48,7 @@ export function timetable(times, index, labels, holiday, select) {
 /**
  * @param {number} buy 愿买股数。
  * @param {number} sell 愿卖股数。
- * @param {number} matched 已配对的股数。
+ * @param {number|null} matched 已配对的股数。还没配对时用 null。
  * @returns {HTMLElement}
  */
 export function matchTiles(buy, sell, matched) {
@@ -62,10 +62,10 @@ export function matchTiles(buy, sell, matched) {
 
   for (const {name, count, mark} of rows) {
     const line = el('div', 'session-match-row')
-    line.append(el('span', 'session-match-label', name + ' ' + count + ' 股'))
+    line.append(el('span', 'session-match-label', count === null ? '待配对' : name + ' ' + count + ' 股'))
     for (let slot = 1; slot <= 3; slot++) {
-      const available = count >= slot * 100
-      const paired = matched >= slot * 100
+      const available = count !== null && count >= slot * 100
+      const paired = matched !== null && matched >= slot * 100
       const tile = el('span', 'session-match-tile', available ? (paired ? mark : '•') : '')
       tile.toggleAttribute('data-available', available)
       tile.setAttribute('aria-hidden', 'true')

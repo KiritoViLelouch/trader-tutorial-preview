@@ -19,15 +19,35 @@ const exitName=close=>close?'第二天收盘卖':'第二天开盘卖'
 const triggerLabels={now:'十点最新成交在涨停价才报',later:'等今天收涨停再十点报',vague:'越早越好'}
 const unfilledLabels={skip:'当天没买到就算了',repeat:'没成就再报一张'}
 const slots=[['trigger'],['price','shares'],['unfilled'],['close'],['budget']]
-const inputNames={price:['限价','元'],shares:['买入股数','股'],budget:['损失预算','元']}
+const inputNames={price:['限价','元'],shares:['买入股数','股'],budget:['最多能花的钱','元']}
 const cash=5000
 const cap=11
+
+/** 交出的单跟着同一份可回退的草稿走。旧档可能只有 order，或 order 的卖点已经被撤销。
+ * @param {OrderState} [state] @returns {Order|undefined} */
+export function activeRuleOrder(state) {
+  const draft=state?.sample
+  if (draft?.step==null) return state?.order
+  if (draft.step!==5||typeof draft.close!=='boolean') return undefined
+  const budget=readAmount(String(draft.budget))
+  return Number.isInteger(budget)&&budget>=0&&budget<=cash?{close:draft.close,budget}:undefined
+}
 
 /** @param {OrderState} state @param {()=>void} save */
 function draftOrder(state,save) {
   const initial={step:0,trigger:/** @type {Trigger|null} */ (null),price:'',shares:'',
     unfilled:/** @type {Unfilled|null} */ (null),close:/** @type {boolean|null} */ (null),budget:'',latest:cap,checked:false}
-  return experiment(state,save,initial,rulesGaps[1],(s,change)=>{
+  if (state.order&&state.sample?.step==null) {
+    state.sample={...initial,step:5,trigger:'now',price:'11',shares:'100',unfilled:'skip',
+      close:state.order.close,budget:String(state.order.budget)}
+  }
+  function saveOrder() {
+    const order=activeRuleOrder(state)
+    if (order) state.order=order
+    else delete state.order
+    save()
+  }
+  return experiment(state,saveOrder,initial,rulesGaps[1],(s,change)=>{
     /** @param {typeof initial} draft */
     function check(draft) {
       const number=text=>text.trim()?readAmount(text):null
@@ -49,7 +69,6 @@ function draftOrder(state,save) {
       if (failed>=0&&failed<=step&&!(result.field==='budget'&&validBudget)) {
         change.answer({step:failed,checked:true},controlKey(result.field))
       } else if (step===4) {
-        state.order={close:draft.close,budget}
         change.answer({step:5,checked:true},'order-latest'+(draft.latest===cap?1:0))
       } else {
         change({step:step+1,checked:false},firstField(step+1))
@@ -70,7 +89,7 @@ function draftOrder(state,save) {
         if (key==='price'||key==='shares') input.placeholder=key==='price'?'11':'100'
         input.oninput=()=>{
           state.sample={...s,...state.sample,[key]:input.value,checked:false}
-          save()
+          saveOrder()
         }
         items.push(node)
       }
@@ -79,7 +98,7 @@ function draftOrder(state,save) {
         line='按 11 元限价报一手。一手是 100 股。'
       } else {
         fields.push({label:'你的退出时间',value:exitName(s.close),state:'checked'})
-        line='最坏按股票一文不值留预算。填 0 到 5,000 元之间的整数。'
+        line='最多能花的钱也是这笔可能亏掉的钱。填 0 到 5,000 的整数，再交给同桌。'
       }
     } else if (step===2) {
       fields.push({label:'买入委托',value:priceText(cap)+' · 100 股',state:'checked'},
@@ -95,15 +114,13 @@ function draftOrder(state,save) {
       const target=!s.close
       fields.push({label:'退出时间',value:exitName(s.close),state:'checked'})
       items.push(switches('十点的最新一笔',[10.99,cap],s.latest,latest=>change.answer({latest,checked:true}),priceText),
-        action('order-exit','改为'+exitName(target),()=>{
-          state.order={close:target,budget}
-          change({close:target})
-        }),action('order-edit','修改损失预算',()=>edit({step:4})))
+        action('order-exit','改为'+exitName(target),()=>change({close:target})),
+        action('order-edit','改最多能花的钱',()=>edit({step:4})))
       const result=outcome.ok?'已报／等回单。排在涨停价的买单队尾。':
-        outcome.field==='latest'?'未报。十点最新成交还没到 11 元。':'未报。预算比 '+yuan(outcome.required)+'少 '+yuan(outcome.short)+'。'
+        outcome.field==='latest'?'未报。十点最新成交还没到 11 元。':'未报。买 100 股要 '+yuan(outcome.required)+'，还差 '+yuan(outcome.short)+'。'
       return {items:[rulesSheet({time:'10:00',quote:s.latest,limit:cap,fields,budget,need:outcome.required}),...items],
         formula:'股款＝11 元 × 100 股＝'+yuan(outcome.required)+'。',result,
-        judgment:s.checked?judged(outcome.ok,'条件齐备。',outcome.field==='latest'?'只看十点当时的成交。':'现金够，还要核对损失预算。'):undefined}
+        judgment:s.checked?judged(outcome.ok,'条件齐备。',outcome.field==='latest'?'只看十点当时的成交。':'这笔钱不够付整张买单。'):undefined}
     }
     const nav=action('order-next',step===4?'交给同桌':'下一行',submit,true)
     items.push(step?row(back,nav):nav)
@@ -124,27 +141,32 @@ const finishNames={H:'第 4 天收在 12.30 元',F:'第 4 天收在 11.90 元',t
 
 /** @type {import('./story.js').Lab} */
 function termCheck(state,save) {
-  const initial={step:0,third:paths[0],fourth:dFinishes[0],test:0,answer:/** @type {boolean|null} */ (null),relay:false,done:false}
+  const initial={step:0,third:paths[0],fourth:dFinishes[0],test:0,answer:/** @type {boolean|null} */ (null),
+    thirdClose:/** @type {number|null} */ (null),relay:false,done:false}
   return experiment(state,save,initial,rulesGaps[2],(s,change)=>{
     const {step,third,fourth,test,answer,relay}=s
-    const info=dayTerms(third,fourth,step)
+    const info=dayTerms(third,fourth,step,s.thirdClose)
     const bars=info.bars
     const soft=third==='Y'
     const move=(patch,focus)=>change({answer:null,...patch},focus)
     const openNext=(label,next,target='rules-uncover')=>action('rules-uncover',label,()=>move({step:next},target),true)
     const switchThird=action('switch-third',soft?'换回收低于开盘':'低开却收高',()=>
-      move({third:soft?'D':'Y',fourth:soft?'H':'up',step:3,test:0,relay:false},'核对这一项0'))
+      move({third:soft?'D':'Y',fourth:soft?'H':'up',thirdClose:null,step:3,test:0,relay:false},'核对这一项0'))
     if (step<3) return {items:[rulesCandles({bars}),openNext('揭第 '+(step+1)+' 天',step+1,step===2?'核对这一项0':'rules-uncover')],
       result:step===0?'从昨收 10 元开始。每天收盘后打开一根日线。':step===1?'第一天收在涨停价。':'连着两天收在涨停价。'}
+    const thirdOption=soft?null:selectOne('只换第 3 天收盘',[11.80,12.25],s.thirdClose??11.80,
+      close=>move({thirdClose:close,step:3,test:0,relay:false},'只换第 3 天收盘'),
+      close=>close===11.80?'原收盘 11.80 元':'改收盘为 12.25 元')
     if (step===4) return {items:[rulesCandles({bars,intraday:{label:'第 4 天盘中',price:12.40}}),
-      openNext('揭第 4 天收盘',5,'核对这一项0'),switchThird],result:'第 4 天已到过 12.40 元。要等收盘，才能查是否盖全实体或收过旧高。'}
+      openNext('揭第 4 天收盘',5,'核对这一项0'),switchThird,...(thirdOption?[thirdOption]:[])],result:'第 4 天已到过 12.40 元。要等收盘，才能查是否盖全实体或收过旧高。'}
 
     const date=step===3?3:4
     const bar=bars[date-1]
     const previous=bars[2]
     const earlierHigh=Math.max(bars[0].close,bars[1].close)
-    const options=step===5?selectOne('只换第 4 天收盘',soft?yFinishes:dFinishes,fourth,
-      fourth=>move({fourth,test:soft?0:2,relay:false},'只换第 4 天收盘'),i=>finishNames[i]):null
+    const fourthLabel=soft?'换第 4 天走法':'只换第 4 天收盘'
+    const options=step===5?selectOne(fourthLabel,soft?yFinishes:dFinishes,fourth,
+      fourth=>move({fourth,test:soft?0:2,relay:false},fourthLabel),i=>finishNames[i]):null
     if (relay) {
       const yes=answer===true
       return {items:[rulesCandles({bars,selected:date-1,checks:[{label:'后来有没有买单',value:'没有回单'}]}),
@@ -157,26 +179,29 @@ function termCheck(state,save) {
     if (step===5&&soft) return {items:[rulesCandles({bars,selected:3}),options,switchThird,relayButton],
       result:'第 4 天收在 '+priceText(bar.close)+'。第三天没有收涨停，断板已在第三天发生。'}
 
-    const kind=step===3?test:test===3?3:2
+    const kind=step===3?test:test===3||!info.firstDown?3:2
     const expected=[!info.broken,info.firstDown,info.covered,info.started][kind]
     const questions=['第 3 天收在涨停价了吗？','第 3 天收盘低于开盘吗？','第 4 天收盘后，阳线实体盖全前一根了吗？','第 4 天收盘高过前两天的最高收盘价吗？']
     const labels=[['收在涨停价','没收在涨停价'],['收盘低于开盘','收盘不低于开盘'],['盖全了','没有盖全'],['收盘高过旧高','收盘没有高过旧高']]
     const correct=answer!=null&&answer===expected
     const correctNotes=[
       '第 3 天没有收在 '+priceText(info.cap)+' 的涨停价。连续收涨停中断，叫断板。',
-      soft?'第 3 天低开却收高。只有断板，没有首阴。':'第 3 天第一次收盘低于开盘，这根叫首阴。同一天也断板。',
+      info.firstDown?'第 3 天第一次收盘低于开盘，这根叫首阴。同一天也断板。':
+        '第 3 天收盘没有低过开盘。只有断板，没有首阴。',
       info.covered?'第 4 天盖全了上一根实体，这里叫反包。':'第 4 天没盖全，收盘还差 '+priceText(info.short)+'。',
       info.started?'第 4 天收过 12.10 元。课堂把歇一天后第一次收过这个旧高叫二次启动。':
         '第 4 天'+(bar.close===earlierHigh?'正好收在 12.10 元，相等不算。':'收盘没到 12.10 元。')
     ]
     const lines=[{label:'收盘',value:priceText(bar.close),active:true}]
     if (kind===3) lines.push({label:'前两天最高收盘',value:priceText(earlierHigh),active:false})
+    if (step===3&&!soft&&s.thirdClose===12.25) lines.push({label:'第 3 天原收盘',value:priceText(11.80),active:false})
     const items=/** @type {HTMLElement[]} */ ([rulesCandles({bars,selected:date-1,checks:lines,
       top:kind===0?info.cap:undefined,open:kind===1?bar.open:undefined,
       body:kind===2?{low:previous.close,high:previous.open}:undefined}),
       switches('核对这一项',[true,false],answer,answer=>change.answer({answer,done:s.done||kind===3&&answer===expected}),
         choice=>labels[kind][choice?0:1])])
     if (options) items.push(options)
+    else if (thirdOption) items.push(thirdOption)
     items.push(switchThird)
     if (correct) {
       if (kind===0) items.push(action('next-term','再查第 3 天开盘和收盘',()=>move({test:1},'核对这一项0'),true))

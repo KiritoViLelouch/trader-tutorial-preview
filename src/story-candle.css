@@ -1,0 +1,11 @@
+.story-candle {
+  margin: 0;
+}
+
+.story-candle-chart {
+  display: block;
+  inline-size: 100%;
+  max-inline-size: 21rem;
+  margin-inline: auto;
+  color: var(--ink);
+}

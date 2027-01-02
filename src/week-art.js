@@ -123,10 +123,21 @@ function sameDate(state,save) {
 }
 
 const directions=['高收','低收','收平']
+const paths=['遮住左边','从 41 涨来','从 59 跌来']
 /** 一次猜测只对应一次揭晓，重换前情或日期时保留各自看到的记录。
  * @typedef {{guess:number,shown:number,history:{guess:number,shown:number}[]}} Ticket */
 /** @type {Ticket} */
 const empty={guess:-1,shown:-1,history:[]}
+
+/** 真实日子只供对照，提示和练习入口都只查两段模拟记录。
+ * @param {Record<string,Ticket>} tickets */
+function missingReveals(tickets) {
+  return [1,2].flatMap(path=>{
+    const history=tickets['sample'+path]?.history??[]
+    const todo=[0,1].filter(n=>!history.some(h=>h.shown===n))
+    return todo.length?[paths[path]+'（'+todo.map(n=>directions[n]).join('、')+'）']:[]
+  })
+}
 
 /** @type {import('./story.js').Lab} */
 function leftSide(state,save) {
@@ -135,6 +146,9 @@ function leftSide(state,save) {
     const id=s.real?'real'+s.date:'sample'+s.path
     const t=s.tickets[id]??empty
     const reveal=t.shown>=0
+    const missing=missingReveals(s.tickets)
+    const guide=state.tried || !missing.length?'已看过两段的高收和低收。可以做下方练习了。':
+      (s.real?'这四天供对照。回到“模拟走势”。':'')+'还差'+missing.join('、')+'。'
     function write(ticket) {change({tickets:{...s.tickets,[id]:ticket}})}
     const tabs=switches('记录种类',[false,true],s.real,real=>change({real}),v=>v?'真实日子':'模拟走势')
     /** @type {HTMLElement[]} */
@@ -146,24 +160,32 @@ function leftSide(state,save) {
     if (s.real) {
       const dates=selectOne('上证综指日期',actualDays.map((_,i)=>i),s.date,date=>change({date}),
         i=>actualDays[i].date+' · 上证综指')
-      items.push(dates,el('strong','chart-real','真实记录 · 上证综指 · 单位为点'),
+      items.push(dates,el('strong','chart-real','上证综指 · 原始点位待核 · 单位为点'),
         el('p','bench-formula','前第 4 个交易日到昨收　'+money(record.early)+' → '+money(record.previous)+
           '\n当日开 '+money(record.open)+'　高 '+money(record.high)+'\n低 '+money(record.low)+'　收 '+money(record.close)),
-        el('small','note','腾讯行情 · 特意挑了相反结果，不能用四天估概率。'),
+        el('small','note','腾讯行情 · 特选相反结果，不能用四天估概率。'),
         more('怎样挑这四天？','阳线，下影至少是实体两倍，上影至多半个实体。前情只比前第 4 个交易日收盘和昨收。'))
     } else {
       const bars=[...prior,pin,...reveal?[endings[t.shown]]:[]]
       items.push(switches('前面走过什么',[0,1,2],s.path,path=>change({path,picked:path?4:0}),
-        n=>['遮住左边','从 41 涨来','从 59 跌来'][n]),
+        n=>paths[n]),
         marketChart({bars,selected:Math.min(s.picked,bars.length-1),cover:reveal?0:1,title:'同一根下影阳线',
           part:s.picked===prior.length?'lower':undefined,reads:['low','close','volume']},picked=>change({picked})))
-      if (!s.path) return {items,result:'只看到今天。左边还没展开，先不取位置名。'}
+      if (!s.path) return {items,result:'左边还没展开，先不取位置名。'+guide}
     }
     if (!reveal && t.guess<0) {
       items.push(switches('先猜明天',[0,1,2],t.guess,guess=>write({...t,guess}),i=>'猜'+directions[i]))
     } else if (!reveal) {
       const delta=difference(record.next,record.close)
-      function show(shown) {write({...t,shown,history:[...t.history,{guess:t.guess,shown}].slice(-12)})}
+      function show(shown) {
+        const history=[...t.history,{guess:t.guess,shown}]
+        // 只淘汰重复记录，反复试同一条也不会挤掉另一条。
+        if (history.length>12) {
+          const duplicate=history.findIndex((a,i)=>history.some((b,j)=>j>i && a.shown===b.shown && a.guess===b.guess))
+          history.splice(duplicate,1)
+        }
+        write({...t,shown,history})
+      }
       items.push(s.real?row(action('next-day','揭开下个交易日',()=>show(delta>0?0:delta<0?1:2),true)):
         adjusters('选择下一天的走法',...directions.map((name,i)=>action('show'+i,'揭'+name+'那条',()=>show(i)))))
     } else {
@@ -175,13 +197,8 @@ function leftSide(state,save) {
       '。':''
     // 揭不同的后来只是对照演示，切换路径不再警告。
     const judgment=reveal?judged(t.guess===t.shown,'这条路猜中了。','这条路没猜中。'):undefined
-    const seen=[...new Set(t.history.map(h=>directions[h.shown]))]
-    const todo=[0,1].find(i=>!seen.includes(directions[i]))
-    const other=s.tickets[s.path===1?'sample2':'sample1']
-    const ready=[0,1].every(i=>other?.history.some(h=>h.shown===i))
-    const guide=todo!=null?'还可试'+directions[todo]+'。':ready?'两段都看过一涨一跌了。':'再换另一段前情。'
-    return {items,judgment,result:label+picked+outcome,formula:!s.real&&seen.length?'已看过'+seen.join('、')+'。'+guide:undefined}
-  },s=>['sample1','sample2'].every(id=>[0,1].every(n=>s.tickets[id]?.history.some(h=>h.shown===n))))
+    return {items,judgment,result:label+picked+outcome+guide}
+  },s=>missingReveals(s.tickets).length===0)
 }
 
 /** @type {Record<number,import('./story.js').Lab>} */

@@ -24,8 +24,8 @@ const shares=n=>whole(n)+' 股'
 const name=id=>id+' 号'
 const originalRule='等到第 5 天收盘，从第 0 天算起涨得最多的，才算这组第一。'
 
-/** @param {Experiment & FirstState} state @param {()=>void} save */
-function firstLook(state,save) {
+/** @param {Experiment & FirstState} state @param {()=>void} save @param {ReviewState} [reviewState] */
+function firstLook(state,save,reviewState={}) {
   const archive=state.candidateNotes??={}
   const initial={...emptyNote(),extra:false,by:/** @type {'rate'|'volume'} */ ('rate')}
   return experiment(state,save,initial,candidateGaps[1],(s,change)=>{
@@ -58,11 +58,13 @@ function firstLook(state,save) {
     }
     if (archive.first&&!drafting) items.push(noteSlip('第一天已封存',archive.first))
     if (archive.later&&!drafting) items.push(more('查看后来另记的一条',noteSlip('另记',archive.later)))
+    const checked=archive.first&&!drafting&&reviewState.reviewed?.[0]
+    if (checked) items.push(link('learn/A23/6','回第 6 节看核对结果','review-link'))
     const leader=rows[0]
     const order='按'+(s.by==='rate'?'涨幅':'成交股数')+'排，当前第一是 '+name(leader.id)+'（'+
       (s.by==='rate'?signedPct(leader.rate):shares(leader.volume))+'）。'
-    return {items,formula:originalRule,result:s.warning||(archive.first&&!drafting?
-      '第一天你选了 '+name(archive.first.id)+'，当时排第 '+archive.first.rank+' 名。第五天还空着。':
+    return {items,formula:checked?undefined:originalRule,result:s.warning||(archive.first&&!drafting?
+      '第一天你选了 '+name(archive.first.id)+'，涨幅第 '+archive.first.rank+' 名。'+(checked?'甲组第 5 天已核对。':'第五天还空着。'):
       chosen?order+'给 '+name(chosen.id)+' 留一句理由和一项凭据。':order+'点一个编号看当天的图。')}
   },()=>!!archive.first)
 }
@@ -96,7 +98,7 @@ function topic(state,save) {
     }
     return {items,judgment:picked,formula:'签单占试用 '+pct(rates.contract)+'。'+(s.open?'后来没有给新交付数。':'已交付占已签 '+pct(rates.delivery)+'。'),
       result:s.tried+' 家试用，'+signed+' 家已签。消息没说订单金额，暂不能估利润。'}
-  },s=>s.later>=0)
+  },candidateReady[2])
 }
 
 /** @type {import('./story.js').Lab} */
@@ -121,17 +123,21 @@ function floating(state,save) {
       return {items,formula:shares(tradeable)+' × 每股 '+yuan(s.price)+' ＝ '+yuan(value)+'。',
         result:'按每股 '+yuan(s.price)+' 折合 '+yuan(value)+'。只改价格时，能交易多少股没有变。'}
     }
-    const {filled,left}=fillOrder(300,s.bids)
-    const items=[candidateFloat({stage:'order',total,locked:s.locked,price:10,bids:s.bids,
+    const quantity=300,limit=10
+    const {filled,left}=fillOrder(quantity,s.bids)
+    const proceeds=yuan(filled*limit)
+    const items=[candidateFloat({stage:'order',total,locked:s.locked,price:limit,bids:s.bids,
       filled:s.submitted?filled:undefined,left:s.submitted?left:undefined}),
       switches('肯按 10 元接多少',[100,500,0],s.bids,bids=>change({bids,submitted:false}),n=>n?'10 元有人接 '+shares(n):'10 元没有买单'),
       action('sell',s.submitted?'再试一张相同的卖单':'提交模拟卖出',()=>confirmTrade({
-        side:'sell',quantity:300,price:10,fee:0,name:'模拟原股',
-        description:'限价 10 元。没有更高买价，你在同价卖方前面。只计这张单，不沿用前一张的余额。'
+        side:'sell',quantity,limit,pending:true,name:'模拟原股',
+        description:'按当前盘口能成交 '+shares(filled)+'，未扣费金额 '+proceeds+'。'+
+          shares(quantity)+' 全部按限价成交才有 '+yuan(quantity*limit)+'。'
       },()=>change({submitted:true})),true),
       action('back-value','回到按价格折钱',()=>change({step:2,submitted:false},'order'))]
     return {items,formula:s.submitted?'按 10 元或更高愿接 '+shares(s.bids)+'；9.99 元的 500 股达不到限价。':undefined,
-      result:s.submitted?'你这张单实际卖了 '+shares(filled)+'，没成交 '+shares(left)+'。':'你有可卖的 300 股。先定限价 10 元，再看有多少人肯按这个价格接。'}
+      result:s.submitted?'你这张单实际卖了 '+shares(filled)+'，没成交 '+shares(left)+'。未扣费金额 '+proceeds+'。':
+        '可卖 '+shares(quantity)+'，限价 '+yuan(limit)+'。没有更高买价，你在同价卖方最前面。每次独立试一单。'}
   },s=>s.step===3&&s.submitted)
 }
 
@@ -201,7 +207,7 @@ function verifySource(state,save) {
       action('record','回看真实记录',()=>change({mode:1},'screenshot'))]
     const judgment=s.answer<0?undefined:judged(s.answer===0,'先停下来找原文。','截图缺出处，不能拿来作下单依据。','怎么处理'+s.answer)
     return {items,judgment,result:'能核对的是截图上写了什么。账号归谁、为什么交易都缺少依据。'}
-  },s=>s.answer===0)
+  },candidateReady[5])
 }
 
 /** @param {ReviewState} state @param {()=>void} save @param {FirstState} [firstState] */
@@ -241,6 +247,9 @@ function review(state,save,firstState={}) {
         (s.replay?'十只都在。另写一张重放纸条，原日期和原选仍保留。':'第二组先看十只。写下新理由再开封后四天。')}
     }
     const group=s.group===0?'甲组':'乙组'
+    const originals=[firstState.candidateNotes?.first,state.secondNote]
+    const tally=!s.replay&&originals.every((record,i)=>record&&state.reviewed?.[i])?
+      '两组原选共猜中 '+originals.filter((record,i)=>standings(i,5).some(row=>row.id===record.id&&row.top)).length+' 次。':''
     if (s.mode==='winner') {
       // 只借最终排名决定哪些编号留下。画面上的数据仍严格停在第一天。
       const winners=standings(s.group,5).filter(row=>row.top).map(row=>row.id)
@@ -273,7 +282,7 @@ function review(state,save,firstState={}) {
         items.push(more('同时核对第一次和重放',copies))
       }
       items.push(repeat)
-      return {items,result:group+'第一天，你本来有十个选择。'}
+      return {items,result:group+'第一天，你本来有十个选择。'+tally}
     }
     const rows=standings(s.group,s.day).slice().sort((a,b)=>a.rank-b.rank||a.id-b.id)
     const picked=rows.find(row=>row.id===archived.id)
@@ -294,11 +303,14 @@ function review(state,save,firstState={}) {
     }
     items.push(action('hide-nine','把其他九只藏起来',()=>change({mode:'winner',tooNarrow:false},'only'),true),
       noteSlip(s.replay?'重放原话':'你当时写的是',archived))
-    const originals=[firstState.candidateNotes?.first,state.secondNote]
-    const tally=!s.replay&&originals.every((record,i)=>record&&state.reviewed?.[i])?
-      '两组原选共猜中 '+originals.filter((record,i)=>standings(i,5).some(row=>row.id===record.id&&row.top)).length+' 次。':''
     return {items,result:result+lead+(s.replay?'这是重放，不计事前成绩。':picked.top?'原选是最后的累计第一。':'原选没有成为最后的累计第一。')+tally}
   },s=>s.day===5)
+}
+
+// 兼顾新版操作结点和已经通过旧版后续题的记录。
+export const candidateReady={
+  2:s=>s?.count===3&&(s.tried===200||s.later>=0),
+  5:s=>s?.record>=recordFacts.length-1||s?.answer===0
 }
 
 /** @satisfies {Record<number,import('./story.js').Lab>} */

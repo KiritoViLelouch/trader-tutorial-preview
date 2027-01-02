@@ -16,7 +16,7 @@ export function pairedStops(rows, expanded, toggle) {
   const figure = el('figure', 'trigger-stops')
   const group = ++pairSequence
   const head = el('figcaption', 'trigger-stop-head')
-  head.append(el('span', '', '两张独立试算单'), el('span', '', '成交价 · 美元'))
+  head.append(el('span', '', '小安和小北各有一张单'), el('span', '', '每股卖了多少美元？'))
   figure.append(head)
 
   rows.forEach(({kind, status, price, detail, net}, index) => {
@@ -30,12 +30,12 @@ export function pairedStops(rows, expanded, toggle) {
     row.setAttribute('aria-expanded', String(open))
     row.setAttribute('aria-controls', panel.id)
     const reading = el('span', 'trigger-stop-price', price === null ? '—' : answerNumber(price))
-    if (price === null) reading.setAttribute('aria-label', '成交价留空')
+    if (price === null) reading.setAttribute('aria-label', '还没有卖出价')
     row.append(el('strong', '', kind), el('span', 'trigger-stop-status', status), reading)
     if (open) {
       if (detail) panel.append(el('span', '', detail))
       if (net !== null) {
-        const result = el('strong', '', '卖出盈亏 ' + money(net, 2, true) + ' 美元')
+        const result = el('strong', '', '这笔卖单赚了或亏了 ' + money(net, 2, true) + ' 美元')
         result.dataset.tone = tone(net)
         panel.append(result)
       }
@@ -59,10 +59,10 @@ export function shareStubs(fills, minimum) {
     const ticket = el('div', 'trigger-stub')
     ticket.toggleAttribute('data-sold', sold)
     ticket.append(el('span', 'trigger-stub-name', '第 ' + (index + 1) + ' 股'),
-      el('strong', '', sold ? '已卖 · ' + answerNumber(fills[index]) + ' 美元' : '仍在手上'))
+      el('strong', '', sold ? '已经卖了，收到 ' + answerNumber(fills[index]) + ' 美元' : '这股还在手里'))
     tickets.append(ticket)
   }
-  figure.append(el('figcaption', 'trigger-stubs-head', '最低卖 ' + answerNumber(minimum) + ' 美元'), tickets)
+  figure.append(el('figcaption', 'trigger-stubs-head', '小北每股最低要 ' + answerNumber(minimum) + ' 美元'), tickets)
   return figure
 }
 
@@ -75,13 +75,13 @@ export function shareStubs(fills, minimum) {
 export function trailPlot(points, line, gap) {
   const figure = el('figure', 'trigger-trail')
   const caption = el('figcaption', 'trigger-trail-head')
-  caption.append(el('span', '', '每股价格 · 美元'))
-  if (gap && points.length > 1) caption.append(el('strong', '', '隔夜跳空'))
-  if (line === null) caption.append(el('span', '', '触发线已遮住'))
+  caption.append(el('span', '', '每笔成交时，一股多少钱？'))
+  if (gap && points.length > 1) caption.append(el('strong', '', '第二天开盘跳过了一段价位'))
+  if (line === null) caption.append(el('span', '', '先选开始卖的价格，再画线'))
 
-  let description = '依次成交 ' + points.map(answerNumber).join('、') + ' 美元'
-  if (gap && points.length > 1) description += '。末笔隔夜跳空'
-  description += line === null ? '。触发线已遮住' : '。触发线 ' + answerNumber(line) + ' 美元'
+  let description = '先后成交的价格是 ' + points.map(answerNumber).join('、') + ' 美元'
+  if (gap && points.length > 1) description += '。最后一笔是第二天开盘，跳过了一段价位。'
+  description += line === null ? '。先选择开始卖的价格' : '。开始卖的线在 ' + answerNumber(line) + ' 美元'
   const plot = chart(description, 'trigger-trail-svg')
   plot.setAttribute('viewBox', '0 0 100 106')
   plot.setAttribute('preserveAspectRatio', 'none')
@@ -102,7 +102,7 @@ export function trailPlot(points, line, gap) {
     plot.append(svg('line', {class: 'trigger-trail-line', x1: 0, y1: at, x2: 76, y2: at}))
     const label = el('div', 'trigger-trail-stop-label')
     label.style.insetBlockStart = Math.min(86, Math.max(19, at)) / 106 * 100 + '%'
-    label.append(el('span', '', '触发线'), el('strong', '', answerNumber(line)))
+    label.append(el('span', '', '开始卖'), el('strong', '', answerNumber(line)))
     readings.append(label)
   }
   for (const [index, {x, y}] of coordinates.entries()) {
@@ -132,7 +132,7 @@ export function trailPlot(points, line, gap) {
  * @param {string} label
  * @param {number|null} quantity
  */
-function expiryAmount(label, quantity, empty = '待翻开') {
+function expiryAmount(label, quantity, empty = '还没打开看') {
   const value = el('div', 'trigger-expiry-field')
   value.append(el('dt', '', label),
     el('dd', '', quantity === null ? empty : whole(quantity) + ' 股'))
@@ -150,11 +150,11 @@ function expiryAmount(label, quantity, empty = '待翻开') {
 export function expiryTicket(until, when, held, active, status) {
   const figure = el('figure', 'trigger-expiry')
   const header = el('figcaption', 'trigger-expiry-head')
-  header.append(el('span', '', '有效到'), el('strong', '', until))
+  header.append(el('span', '', '这张单能留到'), el('strong', '', until))
   const window = el('div', 'trigger-expiry-window')
   window.append(el('span', '', when), el('strong', '', status))
   const amounts = el('dl', 'trigger-expiry-amounts')
-  amounts.append(expiryAmount('仍持有', held), expiryAmount('仍挂单', active, status === '撤单处理中' ? '待确认' : '待翻开'))
+  amounts.append(expiryAmount('手里还有几股？', held), expiryAmount('单子里还有几股？', active, status === '券商还没确认撤单' ? '还在等券商确认' : '还没打开看'))
   figure.append(header, window, amounts)
   return figure
 }
@@ -181,11 +181,11 @@ function clause(key, label, value, swap) {
  */
 export function triggerCard(period, basis, switchPeriod, switchBasis) {
   const card = el('section', 'trigger-card')
-  const kind = basis === '买一' ? '报价条件单' : '止损限价单'
-  card.setAttribute('aria-label', kind + '条款')
+  const kind = basis === '买一' ? '按买家出价决定是否开始卖' : '按成交价决定是否开始卖'
+  card.setAttribute('aria-label', kind+'的模拟说明')
   card.append(el('strong', 'trigger-card-kind', kind),
-    clause('period', '生效时段', period, switchPeriod),
-    clause('basis', '触发依据', basis, switchBasis),
-    el('div', 'trigger-card-minimum', '启动后最低卖 45 美元'))
+    clause('period', '点这里换看价格的时段', period, switchPeriod),
+    clause('basis', '点这里换看的价格', basis==='买一'?'买家出的最高价':'刚刚的成交价', switchBasis),
+    el('div', 'trigger-card-minimum', '单子开始卖以后，每股最少要卖 45 美元。'))
   return card
 }

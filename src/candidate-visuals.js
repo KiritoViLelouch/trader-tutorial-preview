@@ -2,7 +2,7 @@ import {el} from './dom.js'
 import {marketChart} from './market-chart.js'
 import {money,whole} from './numbers.js'
 import {svg,tone} from './widgets.js'
-import {evidence,floatOf,standings} from './candidate-math.js'
+import {evidence,floatOf,standings,firstVolumeRank} from './candidate-math.js'
 
 /** @typedef {ReturnType<typeof standings>[number]} Standing */
 /** @typedef {'tried'|'signed'|'delivered'} OrderStep */
@@ -57,7 +57,7 @@ export function candidateBoard({rows,selected,onPick,by='rate',day,chart=true}) 
     const {id,rate,volume,top}=row
     const cell=onPick?el('button','candidate-name'):el('div','candidate-name')
     cell.dataset.id=String(id)
-    if (top) cell.dataset.leading=''
+    if (by==='volume'?firstVolumeRank(volume)===1:top) cell.dataset.leading=''
     if (chosen?.id===id) cell.dataset.selected=''
     const sign=el('span','candidate-sign',movement(rate))
     const value=el('span','candidate-total',by==='volume'?whole(volume):percent(rate))
@@ -89,8 +89,9 @@ export function candidateBoard({rows,selected,onPick,by='rate',day,chart=true}) 
     if (bars.length) node.append(marketChart({bars,title:numberOf(chosen.id),
       alt:dateOf(day)+'为止，'+numberOf(chosen.id)+'模拟收盘记录',selected:bars.length-1,
       reads:['close','volume'],volume:false}))
-    const spot=el('p','candidate-axis',numberOf(chosen.id)+'，'+compared(chosen.rate)+'，排第 '+chosen.rank+'。')
-    spot.dataset.tone=tone(chosen.rate)
+    const spot=el('p','candidate-axis',numberOf(chosen.id)+'，'+(by==='volume'?
+      '成交 '+sharesOf(chosen.volume)+'，量第 '+firstVolumeRank(chosen.volume):compared(chosen.rate)+'，涨幅第 '+chosen.rank)+'。')
+    if (by==='rate') spot.dataset.tone=tone(chosen.rate)
     node.append(spot)
   }
   return node

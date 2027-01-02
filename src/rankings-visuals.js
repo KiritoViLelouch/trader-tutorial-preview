@@ -77,24 +77,30 @@ export function rankingGate({board,metric,rank,threshold,value,qualified,selecte
   return node
 }
 
-/** @param {{row?:Seat,face?:'buy'|'sell',missing?:boolean,split?:boolean,total?:number}} view */
-export function rankingSeat({row,face='buy',missing=false,split=false,total}) {
+/** A27.2 的榜单把旧样本的每个金额放大 1,000 倍，再按万元展示。
+ * @param {number} original @param {boolean} [sign] */
+export const seatAmount=(original,sign=false)=>money(original/10,0,sign)+' 万元'
+
+/** @param {{row?:Seat,face?:'buy'|'sell',missing?:boolean,split?:boolean,total?:number,wide?:boolean}} view */
+export function rankingSeat({row,face='buy',missing=false,split=false,total,wide=false}) {
+  const amount=wide?seatAmount:yuan
+  const difference=wide?n=>seatAmount(n,true):signed
   const node=paper('seat','同一行的买卖金额')
   if (!row) {
-    if(total!=null)node.append(metricLine([['全场买入合计',yuan(total)],['全场卖出合计',yuan(total)]]))
+    if(total!=null)node.append(metricLine([['全场买入合计',amount(total)],['全场卖出合计',amount(total)]]))
     return node
   }
   const rank=face==='buy'?row.buyRank:row.sellRank
   const facing=face==='buy'?'买入榜':'卖出榜'
   const label=missing||rank>5?facing+'未列 · 保留原行':facing+'第 '+rank+' 名'
   node.append(el('strong','ranking-title',row.label+' · '+label),
-    metricLine([['买入',yuan(row.buy)],['卖出',yuan(row.sell)],['买卖差额',signed(row.net)]]))
+    metricLine([['买入',amount(row.buy)],['卖出',amount(row.sell)],['买卖差额',difference(row.net)]]))
   if (split&&row.buy===27000) {
-    const slips=metricLine([['一张客户小票',yuan(16200)],['另一张客户小票',yuan(10800)]])
+    const slips=metricLine([['一张客户小票',amount(16200)],['另一张客户小票',amount(10800)]])
     slips.classList.add('ranking-seat-split')
     node.append(slips)
   }
-  if (total!=null) node.append(metricLine([['全场买入合计',yuan(total)],['全场卖出合计',yuan(total)]]))
+  if (total!=null) node.append(metricLine([['全场买入合计',amount(total)],['全场卖出合计',amount(total)]]))
   return node
 }
 
@@ -218,7 +224,7 @@ export function rankingTotals({result,chosen,fees,onPick}) {
       if (receipt.sell!=null) notes.append(el('span','','卖价 '+yuan(receipt.sell)))
       if (fees||receipt.fees) notes.append(el('span','','实扣 '+yuan(receipt.fees)))
       item.append(notes)
-    }
+    } else if (receipt.state==='未成交') item.append(el('span','ranking-ticket-detail','最低价高于限价'))
     if (item instanceof HTMLButtonElement) {
       item.type='button'
       item.dataset.focus='ranking-ticket-'+i

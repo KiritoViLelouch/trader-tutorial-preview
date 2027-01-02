@@ -27,7 +27,8 @@ export function tapeDay(group,step=4) {
   const prices=prints.map(p=>p.price)
   const bar={label:names[group],previous:20,open:prices[0],high:Math.max(...prices),low:Math.min(...prices),
     close:prices.at(-1),volume:prints.reduce((n,p)=>n+p.volume,0)}
-  return {bar,prints,sealed:step<4?null:group!==2,shape:step<4?'':queueShape(bar)}
+  // 甲乙丙丁另给 10 点的委托队列，成交价和数量本身说明不了这一点。
+  return {bar,prints,earlyQueue:days[group][0]===opening,sealed:step<4?null:group!==2,shape:step<4?'':queueShape(bar)}
 }
 
 /** 独立练习固定一手。价量在进入本次排队以前先核对。 */

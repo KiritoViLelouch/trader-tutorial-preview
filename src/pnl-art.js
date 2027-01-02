@@ -152,7 +152,7 @@ function dailyHolding(state, save) {
   const table = el('table', 'widget-ledger-table art-holding-table')
   table.setAttribute('aria-label', '每天的股价和 6 股的盈亏')
   const head = table.createTHead().insertRow()
-  for (const name of ['日子', '股价（元）', '6 股一共', '状态']) {
+  for (const name of ['日子', '股价（元）', '6 股盈亏（元）', '状态']) {
     const cell = el('th', '', name)
     cell.scope = 'col'
     head.append(cell)
@@ -168,7 +168,7 @@ function dailyHolding(state, save) {
   const sell = artAction('现在就卖', () => {
     if (state.sold == null) {
       const day = state.day ?? 0
-      confirmTrade({side:'sell',price:dayPrices[day],quantity:6},() => {
+      confirmTrade({side:'sell',plainLanguage:true,price:dayPrices[day],quantity:6},() => {
         state.sold = day
         render()
         save()
@@ -182,8 +182,9 @@ function dailyHolding(state, save) {
     save()
     keepInView(figure)
   }, 'secondary')
+  const replayNote = el('p', 'widget-note')
   controls.append(next, sell)
-  figure.append(meaning, reading)
+  figure.append(meaning, reading, replayNote)
   card.append(table, figure, controls)
 
   function render() {
@@ -195,6 +196,8 @@ function dailyHolding(state, save) {
     setNumber(reading, value, {digits: 0, unit: '元', signed: true})
     reading.dataset.tone = ''
     meaning.textContent = sold === null ? '还没卖，按现在的价格算' : '卖出时确定的盈亏'
+    replayNote.hidden = sold === null || sold + 2 < dayPrices.length
+    replayNote.textContent = replayNote.hidden ? '' : '卖出后不足两天。点「从头再来」，换一天卖。'
     tape.replaceChildren(...dayPrices.map((quotation, index) => {
       const entry = el('tr')
       const date = el('th', '', '第 ' + (index + 1) + ' 天')

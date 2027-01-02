@@ -1,12 +1,11 @@
 import {action,experiment,row} from './experiment.js'
 import {forecastSlips} from './forecast-slips.js'
-import {forecastGap} from './methods.js'
 import {scoreSlips} from './method-math.js'
 
 /** @type {import('./story.js').Lab} */
 export function tryMany(state,save) {
   const start = {count:1,show:false,transferred:false}
-  return experiment(state,save,start,forecastGap,({count,show,transferred},change)=>{
+  return experiment(state,save,start,null,({count,show,transferred},change)=>{
     const {slips,best,champion,nextScore} = scoreSlips(count,show,transferred)
     const board = forecastSlips({slips,champion,transferred})
     const items = [board]

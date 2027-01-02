@@ -36,13 +36,15 @@ function placePoints(state,save) {
       return {items,result:'9:35 的记录没传来，留空。不能当成已知没有新成交。'}
     }
     if (placing) {
-      const record=next.trade==null?'有人报卖 '+price(next.ask)+'，没成交。':'成交 '+price(next.trade)+'。'
+      const last=snapshot(count+1).last
+      const record=next.trade==null?'有人报卖 '+price(next.ask)+'，没成交。':'刚成交 '+price(next.trade)+'。'
+      const hint=last.from===cursor?'用这一笔。':'别用报价，沿用 '+last.from+' 成交的 '+price(last.price)+'。'
       const tags=count<3?[10,10.2,10.3]:[10,10.2,next.trade].sort((a,b)=>a-b)
       items.push(priceTags(tags,n=>{
-        if (n!==snapshot(count+1).last.price) return change({miss:true})
+        if (n!==last.price) return change({miss:true})
         change({placing:false,count:count+1,view:count,miss:false},count===2?'later':count===5?'index':'next')
       }))
-      return {items,result:cursor+' '+record+(miss?'再往左找这一刻最近的成交，别用报价。':'请点价签。')}
+      return {items,result:cursor+' '+record+(miss?hint:'请点价签。')}
     }
     const controls=row()
     if (!index && count===3 && !day) {

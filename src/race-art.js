@@ -21,7 +21,7 @@ function marketLine(plot, market, quote, step) {
   if (market === 'A' && step >= 4) {
     graph.push(
       svg('line', {x1: 0, x2: '70%', y1: level(18), y2: level(18), class: 'race-limit-line'}),
-      svg('text', {x: 6, y: level(18), dy: 22, class: 'chart-label'}, '首日最低 18')
+      svg('text', {x: 6, y: level(18), dy: 22, class: 'chart-label'}, '首日跌停 18')
     )
   }
   for (let index = 1; index < path.length; index++) {
@@ -46,7 +46,8 @@ function marketLine(plot, market, quote, step) {
   const chartName = market === 'A' ? 'A 股' : '美股'
   const marketPath = path.length ? '报价依次为 ' + path.map(price => money(price)).join('、') + '。' : '还没有展开报价。'
   const receipt = soldAt === null ? '' : '本次模拟在 ' + money(soldAt) + ' 卖出。'
-  plot.setAttribute('aria-label', chartName + '模拟走势。' + marketPath + receipt)
+  const limit = market==='A' && step>=4 ? '首日跌停价 18 元。' : ''
+  plot.setAttribute('aria-label', chartName + '模拟走势。' + marketPath + limit + receipt)
 }
 
 /**
@@ -96,7 +97,8 @@ export function raceArt(state, save, update) {
     const price = el('div', 'race-price')
     const change = el('strong', 'race-change')
     const plot = chart('', 'race-plot')
-    const sellButton = button('卖掉' + title, () => {
+    const sellLabel = market === 'A' ? '卖掉 A 股' : '卖掉美股'
+    const sellButton = button(sellLabel, () => {
       if (sellButton.getAttribute('aria-disabled') === 'true') return
       function attempt() {
         sell(state, market)
@@ -124,11 +126,11 @@ export function raceArt(state, save, update) {
     /** @param {RaceQuote} quote @param {number} step */
     function sync(quote, step) {
       price.textContent = money(quote.price)
-      change.textContent = direction(quote.change)
+      change.textContent = '比起点 ' + direction(quote.change)
       price.dataset.tone = change.dataset.tone = tone(quote.change)
-      sellButton.textContent = quote.soldAt === null ? '卖掉' + title : '卖在 ' + money(quote.soldAt)
+      sellButton.textContent = quote.soldAt === null ? sellLabel : '卖在 ' + money(quote.soldAt)
       sellButton.setAttribute('aria-disabled', String(quote.soldAt !== null))
-      sellButton.setAttribute('aria-label', quote.soldAt === null ? '卖掉' + title : title + '卖在 ' + money(quote.soldAt))
+      sellButton.setAttribute('aria-label', quote.soldAt === null ? sellLabel : title + '卖在 ' + money(quote.soldAt))
       feedback.textContent = quote.message
       marketLine(plot, market, quote, step)
     }

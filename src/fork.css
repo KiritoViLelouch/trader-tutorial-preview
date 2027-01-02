@@ -17,7 +17,12 @@
 .fork-receipt .widget-ledger-row { display: flex; gap: var(--micro); flex-wrap: wrap; justify-content: space-between; font-size: var(--label); }
 .fork-receipt .widget-ledger-total { font-weight: 600; font-size: var(--minor); }
 .fork-receipt .note { margin-block-start: var(--tight); }
-.fork-tables { display: grid; gap: var(--reader-end); margin-block: var(--reader-end) var(--between); }
+.fork-page > details, .fork-tables, .fork-page > .outcome {
+  max-width: 48rem;
+  margin-inline: auto;
+}
+.fork-page summary { min-height: var(--target); }
+.fork-tables section { padding-block: var(--inset); }
 .fork-tables section > p { margin-block: var(--tight) var(--inset); color: var(--muted); }
 .common-topic { display: flex; align-items: center; justify-content: space-between; gap: var(--gap); min-height: var(--action-height); border-bottom: 1px solid var(--line); padding-block: var(--micro); }
 .common-topic:first-of-type { border-top: var(--rule) solid var(--ink); }
@@ -39,11 +44,9 @@
   .fork-receipt .widget-ledger-total { font-size: var(--body); }
 }
 @media (min-width: 960px) {
-  .fork-stage { grid-template-columns: minmax(0,1.58fr) minmax(0,1fr); gap: var(--between) var(--gutter); }
-  .fork-history { grid-column: 2; grid-row: 1 / 3; }
-  .fork-setup .predict { max-width: 30rem; }
+  .fork-stage { gap: var(--between); }
+  .fork-intro .predict { max-width: 30rem; }
   .fork-setup .instruction { margin-block-end: var(--between); }
   .fork-receipt { grid-column: 1; }
-  .fork-tables { grid-template-columns: minmax(0, 1fr) minmax(0, 1.55fr); gap: var(--gutter); margin-block-start: var(--section-gap); }
   .fork-intro .note { margin-bottom: var(--between); }
 }

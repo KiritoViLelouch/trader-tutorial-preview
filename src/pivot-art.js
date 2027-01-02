@@ -1,7 +1,7 @@
 import {action,experiment,row,switches,adjusters} from './experiment.js'
 import {makePivotChart} from './pivot-chart.js'
 import {turningPoint,levelResult} from './lines-math.js'
-import {oldPath,continuations,pivotGap} from './lines.js'
+import {oldPath,continuations} from './lines.js'
 
 /** @typedef {'support'|'resistance'} Line */
 /** @typedef {{selected:number[],support:number|null,resistance:number|null,editing:Line,
@@ -24,7 +24,7 @@ export function drawLevels(state,save) {
   const current = ()=> /** @type {Sketch} */ (state.sample ?? start)
   /** @type {ReturnType<typeof makePivotChart>} */
   let chart
-  return experiment(state,save,start,pivotGap,(s,change)=>{
+  return experiment(state,save,start,null,(s,change)=>{
     const {editing,support,resistance,selected,branch} = s
     const visible = branch>=0
     const future = visible ? continuations[branch] : []

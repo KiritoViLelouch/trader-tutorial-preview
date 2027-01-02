@@ -3,12 +3,11 @@ import {money} from './numbers.js'
 import {experiment,action,row,switches} from './experiment.js'
 import {balancePath} from './balance-path.js'
 import {tenReceipts,accountPath} from './method-math.js'
-import {dropGap} from './methods.js'
 
 /** @type {import('./story.js').Lab} */
 export function addReceipts(state,save) {
   const start = {step:0,loss:5,apart:false}
-  return experiment(state,save,start,dropGap,({step,loss,apart},change)=>{
+  return experiment(state,save,start,null,({step,loss,apart},change)=>{
     const net = tenReceipts(loss,apart).slice(0,step)
     const {balances,peaks,maxDrop,high,low} = accountPath(100,net)
     const current = balances.at(-1)

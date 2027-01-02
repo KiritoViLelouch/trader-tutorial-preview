@@ -17,11 +17,12 @@ export function wallet({budget,cash,entry,broker,type,listed}) {
   const fractional = entry==='按金额'
   const estimate = sizedOrder(budget,20,fractional)
   let reason = ''
-  if (!budget) reason = '0 美元不发单'
-  else if (budget>cash) reason = '超过余额，还差 '+(budget-cash)+' 美元'
-  else if (!estimate.quantity) reason = '离 1 股还差 '+(20-budget)+' 美元'
-  else if (fractional && !listed) reason = '这只不在碎股名单里'
-  else if (fractional && type==='限价' && broker==='甲') reason = '甲的碎股只接市价，不接限价'
+  if (!budget) reason = '打算花 0 美元，单子就不送出去'
+  else if (budget>cash) reason = '账户里的钱不够，还差 '+(budget-cash)+' 美元'
+  else if (!estimate.quantity) reason = '你打算花的钱还差 '+(20-budget)+' 美元。'+
+    (cash>=20?'账户里的钱够。把打算花的钱调到 20 美元，就能试买 1 股':'账户里的钱也不够买 1 股')
+  else if (fractional && !listed) reason = '这只股票不在券商允许买零头的名单里'
+  else if (fractional && type==='限价' && broker==='甲') reason = '券商甲不收写了最高买价的碎股单。可以试试不写最高买价，或换一家券商'
   return {...estimate,reason,allowed:!reason}
 }
 

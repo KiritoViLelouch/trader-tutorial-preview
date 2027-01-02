@@ -1,6 +1,6 @@
 import {judged,action,experiment,row,switches} from './experiment.js'
 import {levels,lengths,measureSpan,segmentEnds} from './candle-math.js'
-import {rulerGap,samples} from './candles.js'
+import {samples} from './candles.js'
 import {makeCandleRuler,ends,captions,summaries} from './candle-ruler.js'
 
 /** @typedef {import('./candle-math.js').Candle} Candle */
@@ -70,7 +70,7 @@ export function measureCandle(state,save) {
   /** @type {(key:Endpoint)=>void} */
   let pick
   const ruler = makeCandleRuler(key=>pick(key))
-  return experiment(state,save,start,rulerGap,({example,sheets},change)=>{
+  return experiment(state,save,start,null,({example,sheets},change)=>{
     const bar = samples[example]
     const reading = sheets[example] ?? blank
     const {part,picked,done} = reading

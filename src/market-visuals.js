@@ -13,14 +13,14 @@ let stampCount = 0
  */
 function calendarPage(clock, visible) {
   const page = el('div', 'market-calendar-page')
-  page.append(el('strong', 'market-calendar-city', clock.city || '本地'))
+  page.append(el('strong', 'market-calendar-city', clock.city || '你所在的地方'))
   if (!visible) {
-    page.append(el('span', 'market-calendar-cover', '日期和时间已盖住'))
+    page.append(el('span', 'market-calendar-cover', '日期和时间还没有翻开'))
     return page
   }
-  page.append(el('span', 'market-calendar-date', clock.date || '待选日期'),
+  page.append(el('span', 'market-calendar-date', clock.date || '还没选日期'),
     el('strong', 'market-clock', clock.time || '—'))
-  if (clock.next) page.append(el('span', 'market-calendar-next', '次日'))
+  if (clock.next) page.append(el('span', 'market-calendar-next', '纽约日期的第二天'))
   return page
 }
 
@@ -32,7 +32,7 @@ function calendarPage(clock, visible) {
  */
 export function calendarPair(ny, local, flipped) {
   const figure = el('figure', 'market-calendar')
-  figure.setAttribute('aria-label', '纽约与本地日历')
+  figure.setAttribute('aria-label', '比较纽约和你所选城市的日期和时间')
   figure.append(calendarPage(ny, true), calendarPage(local, flipped))
   return figure
 }
@@ -58,10 +58,10 @@ function alarmNote(label, clock) {
 export function pinnedAlarm(city, alarm, current, date, changed) {
   const figure = el('figure', 'market-alarm')
   const head = el('figcaption', 'market-alarm-head')
-  head.append(el('strong', '', city), el('span', 'market-alarm-change', changed || '两地时钟未切换'))
+  head.append(el('strong', '', city), el('span', 'market-alarm-change', changed || '先记下一月开盘时，钟上是几点。'))
   if (changed) head.dataset.changed = ''
   const notes = el('div', 'market-alarm-notes')
-  notes.append(alarmNote('一月旧提醒', alarm), alarmNote(date ? date + ' 开盘' : '这次开盘', current))
+  notes.append(alarmNote('一月设的闹钟', alarm), alarmNote(date ? date + '几点开盘？' : '这次几点开盘？', current))
   figure.append(head, notes)
   return figure
 }
@@ -83,16 +83,16 @@ export function venueStamp(clock, venue, phase, allowed, reveal) {
   stamp.dataset.focus = 'stamp'
   stamp.setAttribute('aria-expanded', String(Boolean(venue)))
   stamp.setAttribute('aria-controls', reading.id)
-  stamp.append(el('strong', '', '美东 ' + clock), el('span', '', venue ? '已翻开' : '翻看回单'))
+  stamp.append(el('strong', '', '纽约时间 ' + clock), el('span', '', venue ? '收起这笔成交的记录' : '查看成交时间和地点'))
   if (venue) {
     reading.append(el('strong', 'market-stamp-venue', venue))
     const labels = el('div', 'market-stamp-details')
-    labels.append(el('span', '', '场所时段 ' + (phase || '待核对')),
-      el('span', '', '账户权限 ' + (allowed || '信息不足')))
+    labels.append(el('span', '', '这笔记录的交易时段：' + (phase || '还没查清')),
+      el('span', '', allowed || '还不知道这张单能不能送出去。'))
     reading.append(labels)
     stamp.setAttribute('aria-describedby', reading.id)
   } else {
-    reading.append(el('span', 'market-stamp-covered', '场所、时段和权限已盖住'))
+    reading.append(el('span', 'market-stamp-covered', '打开记录，再看在哪里成交、是什么时段、你能不能送单。'))
   }
   card.append(stamp, reading)
   return card
@@ -120,9 +120,9 @@ export function wakingStrip(start, end, segments) {
   const figure = el('figure', 'market-wake')
   const labels = el('div', 'market-wake-labels')
   const open = el('div', 'market-wake-endpoint')
-  open.append(el('span', '', '开盘'), el('strong', '', start))
+  open.append(el('span', '', '这里几点开盘？'), el('strong', '', start))
   const close = el('div', 'market-wake-endpoint')
-  close.append(el('span', '', '收盘'), el('strong', '', end))
+  close.append(el('span', '', '这里几点收盘？'), el('strong', '', end))
   labels.append(open, close)
 
   const bar = el('div', 'market-wake-bar')
@@ -137,14 +137,14 @@ export function wakingStrip(start, end, segments) {
 
   const caption = el('figcaption', 'market-wake-caption')
   if (!segments.length) {
-    caption.textContent = '开市时段没有清醒交集'
+    caption.textContent = '交易的时候，你一直在睡觉。'
   } else if (segments.length === 1 && segments[0].from === 0 && segments[0].to === 1) {
-    caption.textContent = '开市全程醒着'
+    caption.textContent = '从开盘到收盘，你都醒着。'
   } else {
     const awake = el('span', 'market-wake-caption-awake', '醒着')
     const asleep = el('span', 'market-wake-caption-asleep', '睡觉')
     caption.append(awake, asleep)
-    if (segments.length > 1) caption.append(el('span', '', '醒着的时间有两段'))
+    if (segments.length > 1) caption.append(el('span', '', '交易的时候，你有两段时间醒着。'))
   }
   figure.append(labels, bar, caption)
   return figure
@@ -163,7 +163,7 @@ function wallTime(minute) {
  */
 export function bedtimeSlider(minute, preview, commit) {
   const {node, input, set} = range({
-    label: '睡觉时间', min: 0, max: 1410, step: 30, value: minute,
+    label: '把睡觉时间拨到几点？', min: 0, max: 1410, step: 30, value: minute,
     format: wallTime, onInput: preview
   })
   node.classList.add('market-bedtime')
@@ -185,7 +185,7 @@ function dollars(cents) {
 function quoteField(label, cents) {
   const item = el('div', 'market-quote-field')
   const value = el('dd', '', cents === null ? '—' : dollars(cents))
-  if (cents === null) value.setAttribute('aria-label', '无卖单，留空')
+  if (cents === null) value.setAttribute('aria-label', '现在没有人出价卖')
   item.append(el('dt', '', label), value)
   return item
 }
@@ -198,24 +198,24 @@ function quoteField(label, cents) {
  */
 export function askTickets(asks, filled, bid) {
   const figure = el('figure', 'market-asks')
-  figure.append(el('figcaption', 'market-asks-head', '卖单票根 · 每张 1 股 · 美元'))
+  figure.append(el('figcaption', 'market-asks-head', '每张卖单上写的是 1 股要卖多少钱，单位是美元。'))
 
   const slips = el('ul', 'market-tickets')
   slips.setAttribute('role', 'list')
-  slips.setAttribute('aria-label', '卖单票根')
+  slips.setAttribute('aria-label', '逐股查看卖家开的价格')
   if (!asks.length) {
-    slips.append(el('li', 'market-ticket-empty', '无人报价'))
+    slips.append(el('li', 'market-ticket-empty', '现在没有人出价卖'))
   } else {
     asks.forEach((ask, index) => {
-      slips.append(index < filled ? el('li', 'market-ticket-gone', '已成交') :
+      slips.append(index < filled ? el('li', 'market-ticket-gone', '以 '+dollars(ask)+' 美元买到') :
         el('li', 'market-ticket', dollars(ask)))
     })
   }
 
   const quote = el('dl', 'market-quote')
   const best = asks[0] ?? null
-  quote.append(quoteField('成交前买一', bid), quoteField('成交前卖一', best),
-    quoteField('成交前价差', best === null ? null : best - bid))
+  quote.append(quoteField('成交前，买家最高出价', bid), quoteField('成交前，卖家最低要价', best),
+    quoteField('成交前，两种价格差多少', best === null ? null : best - bid))
   figure.append(slips, quote)
   return figure
 }

@@ -1,3 +1,4 @@
+import {trialResume} from './trial-frame.js'
 import {isTrial} from './entry-math.js'
 import {el, link} from './dom.js'
 import {svg, money} from './widgets.js'
@@ -8,6 +9,14 @@ import {endings} from './ending.js'
 import {db} from './store.js'
 
 export function home() {
+  const trial = trialResume()
+  if (trial) {
+    const next = document.getElementById('continue')
+    next.setAttribute('href','#'+trial.path)
+    next.querySelector('.d').textContent = trial.id
+    next.querySelector('.tx').textContent = '接着学：'+trial.title
+    return
+  }
   const resume = validPlace(db.lastRead)
   const {id,part,story} = resume ? db.lastRead : {id:'F1',part:1}
   const book = volumeFor(id,part)
@@ -29,7 +38,7 @@ export function refreshBar() {
   const chapter = findChapter(id)
   const fallback = validPlace(db.lastRead) ? db.lastRead.id : 'F1'
   const current = chapter?.id ?? (route === 'compare' ? 'compare' : fallback)
-  const label = current === 'compare' ? '分岔口' : '第 ' + badge(current) + ' 章'
+  const label = route==='trial' ? '自己试一次' : current === 'compare' ? '分岔口' : '第 ' + badge(current) + ' 章'
   let account
   if (chapter && route === 'story') account = storyBalance(db,chapter.volumes ? id+'/'+index : id)
   if (chapter && route === 'learn' && document.querySelector('#page .lab:not([hidden])')) {
@@ -39,8 +48,13 @@ export function refreshBar() {
     account = inStory ? storyBalance(db,id) : lessonBalance(db,id,part)
   }
   if (isTrial(id) && ['learn','chapter','exam'].includes(route)) account = lessonBalance(db,id,part)
+  if (!account && route === 'learn' && id === 'A4') {
+    // 猜题前只显示本题起点，不能把后面几天的价格带进来。
+    const start = lessonBalance(db,id,part)?.start
+    if (start != null) account = {start,now:start}
+  }
   if (!Number.isFinite(account?.now) || !Number.isFinite(account.start) || account.start < 0) account = {start:1000,now:1000}
-  const {now,start,day,floor,unit = '元', note} = account
+  const {now,start,day,floor,unit = route==='trial' && db.trialMarket==='U' ? '美元' : '元', note} = account
   const {ratio,tone} = barStyle(account)
   const bar = document.querySelector('.hp')
   const stamp = day != null ? '第 ' + day + ' 天' : label
@@ -67,7 +81,7 @@ export function refreshBar() {
   number.setAttribute('x',String(274-width/2))
   number.textContent = digits
   const period = document.getElementById('hp-day')
-  period.textContent = stamp
+  period.textContent = route==='trial' ? '试一次' : stamp
   period.setAttribute('font-size',stamp.length > 5 ? '13' : '15')
 }
 
@@ -92,7 +106,7 @@ function diagram(groups) {
       svg('circle',{cx:x,cy:y,r:11,fill:'var(--pan)',stroke:'var(--edge)','stroke-width':1.5}),
       svg('circle',{cx:x,cy:y,r:6.5,fill,stroke:'var(--pan)','stroke-width':1.5}))
     split.forEach((line,n) => chart.append(svg('text',{...text,y:top+n*20,'font-size':13.5},line)))
-    chart.append(svg('text',{...text,y:top+26+(split.length-1)*20,'font-size':21,class:'u'},done+' / '+count))
+    chart.append(svg('text',{...text,y:top+30+(split.length-1)*20,'font-size':21,class:'u'},done+' / '+count))
   })
   return chart
 }

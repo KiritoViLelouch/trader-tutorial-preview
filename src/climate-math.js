@@ -84,7 +84,7 @@ export function follow(graph,guess,ending) {
   return {price,delta,result}
 }
 
-export function climatePassed(routes) {
+export function climatePending(routes) {
   const valid=[]
   for(const route of routes) {
     if (!/^[01]\/[01]\/[0-4]\/[01]\/[0-2]\/[01]\/[0-2]\/[01]$/.test(route))continue
@@ -92,5 +92,10 @@ export function climatePassed(routes) {
     const report=article(graph,threshold?10:6,missing,late)
     if(labels[name]===report.name&&busy===(missing?2:graph))valid.push({graph,missing,late})
   }
-  return new Set(valid.map(row=>row.graph)).size===2&&valid.some(row=>row.missing)&&valid.some(row=>row.late)
+  const pending=[]
+  for (const [i,book] of books.entries()) if (!valid.some(row=>row.graph===i)) pending.push(book.label+'图')
+  if (!valid.some(row=>row.missing)) pending.push('天数漏印')
+  if (!valid.some(row=>row.late)) pending.push('交稿后发布')
+  return pending
 }
+export const climatePassed=routes=>climatePending(routes).length===0

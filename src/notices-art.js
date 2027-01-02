@@ -1,6 +1,7 @@
 import {el} from './dom.js'
 import {whole,money} from './numbers.js'
-import {amount} from './tasks.js'
+import {amount,readAmount} from './tasks.js'
+import {numericInput} from './widgets.js'
 import {action,experiment,judged,row,switches} from './experiment.js'
 import {more} from './chart-tools.js'
 import {confirmTrade} from './dialog.js'
@@ -70,7 +71,7 @@ function extraReports(page,change) {
     note('这一项也要单独查退市风险警示，不能因为收入足够就划掉。'))
   if (page===1) check.append(noticesWarning({document:{title:'第三份年报 · 模拟',rows:[read('财务报告审计意见','否定意见',true)]}}),
     note('否定意见，审计师发现严重且影响广泛的错误。若换成无法表示意见，是审计师无法给出意见，例如关键证据拿不到，影响可能既大又广。两种都要单查退市风险警示。见资料来源的审计准则。'))
-  if (page===2) check.append(note('首次因这类财务指标触及警示，先看实施日。下一年仍触及相应指标，要查终止上市程序。若改善，要看是否符合全部撤销条件以及交易所的决定。'),
+  if (page===2) check.append(note('沪市主板公司首次因这类财务指标被警示，先看实施日。下一年仍触及指标，就要查终止上市程序。即使数字好转，也要翻两份审计报告。先看财报审计。保留意见、否定意见和无法表示意见都会影响撤销警示。哪怕只是保留意见，公司也可能进入终止上市程序。再看内控审计，它查的是公司内部的把关办法。如果审计师给出否定意见、无法表示意见，或公司没按规定披露内控审计报告，通常也不能撤销警示。破产重整等情形另查，最后看交易所决定。'),
     note('自 2026-07-06 起，沪市主板风险警示股票常规涨跌幅限制为 10%。'),
     revisit({id:'A4',part:1,label:'回看限幅'},'第 18 章第 2 节'))
   return check
@@ -121,8 +122,14 @@ const warning=(state,save)=>experiment(state,save,{step:0,min:-1,scenario:0,page
     result:'只查这一项，'+reason+(announce?'公告明确生效，简称前用 *ST。':'简称还要看实施公告。')}
 },s=>s.step===3&&s.submitted&&Number(s.values[0]?.replaceAll(',',''))===31000-reportCases[s.scenario].deduct)
 
+/** @param {{index:number,closing?:number}} sample */
+function shownCloses(sample) {
+  return outcomes[sample.index]?.quotes??(sample.index===5?[sample.closing]:[])
+}
+
 /** @type {import('./story.js').Lab} */
-const calendar=(state,save)=>experiment(state,save,{counted:false,page:-1,index:-1,method:0,period:false,...emptyEntry()},
+const calendar=(state,save)=>experiment(state,save,{counted:false,page:-1,index:-1,method:0,period:false,
+  editPrice:false,draftPrice:'',closing:0,priceError:'',...emptyEntry()},
   noticesGaps[3],(s,change)=>{
     if (s.method) {
       const closing=s.method===1?2.49:2.50
@@ -136,8 +143,8 @@ const calendar=(state,save)=>experiment(state,save,{counted:false,page:-1,index:
     }
     const page=s.page
     const history=page<0?[]:prior.slice(page*9,page*9+9).map((value,i)=>({label:'第 '+(page*9+i+1)+' 天',value:yuan(value)}))
-    const last=outcomes[s.index]
-    const closes=last?.quotes??[]
+    const closes=shownCloses(s)
+    const last=closes.length>0
     const data=consecutive([...prior,...closes],8)
     const answer=labEntry(state,save,s,change,'days',[integer('现在连续','天',data.priceCount,'只看收盘。正好 1 元就断开，全天停牌跳过。')])
     /** @type {import('./notices-visuals.js').Day[]} */
@@ -155,8 +162,34 @@ const calendar=(state,save)=>experiment(state,save,{counted:false,page:-1,index:
       items.push(action('count','数第 19 天',()=>change({counted:true}),true))
       return {items,result:'前 18 个交易日已连续收在 1 元以下。把这一叠放好，再看一格。'}
     }
-    const select=index=>change({index,period:false,...emptyEntry()})
+    const select=index=>change({index,period:false,editPrice:false,priceError:'',...emptyEntry()})
     items.push(switches('换今天的记录',[0,1,2,3],s.index,select,i=>outcomes[i].label))
+    if (s.editPrice) {
+      const form=el('form','lab-entry')
+      const {node,input}=numericInput('第 20 天的收盘价','元','notices-close')
+      input.dataset.focus='notices-close'
+      input.value=s.draftPrice
+      input.oninput=()=>{
+        state.sample={...s,draftPrice:input.value,priceError:''}
+        save()
+      }
+      const submit=el('button','button-secondary','用这个收盘价')
+      submit.type='submit'
+      form.append(node,submit)
+      form.onsubmit=event=>{
+        event.preventDefault()
+        const closing=readAmount(input.value)
+        const cents=Math.round(closing*100)
+        if (!Number.isSafeInteger(cents)||cents<1||Math.abs(closing*100-cents)>1e-8) {
+          change({priceError:'收盘价须大于 0，最多两位小数。'},'notices-close')
+          return
+        }
+        change({index:5,closing:cents/100,editPrice:false,period:false,priceError:'',...emptyEntry()},'days-0')
+      }
+      items.push(form)
+      return {items,result:s.priceError||'填第 20 个交易日的收盘价，再数连续多少天。'}
+    }
+    items.push(action('edit-price','自己填收盘价',()=>change({editPrice:true},'notices-close')))
     if (!last) return {items,result:'第 19 天收 0.99 元，已经连续 19 天。最新这格是空的，等收盘。'}
     if (!answer.ok) return {items:[...items,answer.form],judgment:answer.judgment,
       formula:'低于 1 元加一天，否则从零开始。全天停牌跳过。填整数天。',result:answer.message||'从已经确认的 19 天往后数。'}
@@ -171,7 +204,7 @@ const calendar=(state,save)=>experiment(state,save,{counted:false,page:-1,index:
     const extra=s.period?'整理期是部分股票被决定终止上市后、摘牌前还能交易的一段日子。交易类强制退市不进整理期。':''
     return {items,judgment:answer.judgment,result:'截至'+(s.index===4?'复牌日':'今天')+'，股价这一项连续 '+data.priceCount+' 天。'+next+extra,
       formula:s.index===4?'市值另算，0.98 × 8 ＝ 7.84 亿元。':'只检查这一项，不能由天数直接认定已经摘牌。'}
-  },s=>s.index>=0&&s.submitted&&s.values[0]?.trim()!==''&&Number(s.values[0])===consecutive([...prior,...outcomes[s.index].quotes],8).priceCount)
+  },s=>s.index>=0&&s.submitted&&s.values[0]?.trim()!==''&&Number(s.values[0])===consecutive([...prior,...shownCloses(s)],8).priceCount)
 
 /** @type {import('./story.js').Lab} */
 const shares=(state,save)=>experiment(state,save,{mode:0,page:0,proof:-1,...emptyEntry()},noticesGaps[4],(s,change)=>{
@@ -224,7 +257,7 @@ const reductionLab=(state,save)=>{
   const explanation=el('div','')
   explanation.append(
     note('解禁公告说哪些股票解除了转让限制，减持计划说打算卖多少，结果公告才说实际卖了多少。'),
-    note('持股达到 5% 的股东和实际控制人，都属于这里说的大股东。这位股东单独持股 8%，不控制公司。首次公开发行前取得的旧股已解禁。题中无其他限制、合并对象或同段其他减持。'),
+    note('持股达到 5% 的股东和实际控制人，都属于这里说的大股东。题中无其他限制、合并对象或同段其他减持。'),
     note('集中竞价是日常撮合，大宗交易是大额买卖的专门方式。两种计划都要在首次卖出前 15 个交易日报告并披露。'))
   const documentsNote=more('为什么分三份文件？',explanation)
   return experiment(state,save,
@@ -235,7 +268,9 @@ const reductionLab=(state,save)=>{
     const holdings=s.stage?[read('股东原有','800 万股',true),read('占公司','8%')]:[]
     const show=s.stage>=2&&!s.block&&s.known
     const result=labEntry(state,save,s,change,'holder',[integer('实际余股','万股',details.left,'原有减实际卖出，不减计划上限。')])
-    const panel=noticesReduction({steps,holdings,plan:show?[read('最多','80 万股')]:undefined,
+    const panel=noticesReduction({steps,holdings,
+      source:s.known?'这位股东单独持股，不控制公司。首次公开发行前取得的旧股已解禁。':undefined,
+      plan:show?[read('最多','80 万股')]:undefined,
       actual:show?[read('已卖',sold==null?'未知':lots(sold)),...(result.ok?[read('余下',lots(details.left),true)]:[])]:undefined,
       limit:s.known?[read('三个月内'+(s.block?'大宗':'竞价')+'比例上限',lots(details.limit))]:undefined})
     /** @type {HTMLElement[]} */

@@ -3,12 +3,13 @@ import {money,whole} from './numbers.js'
 import {action,adjusters,experiment,judged,switches} from './experiment.js'
 import {more} from './chart-tools.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
-import {amount} from './tasks.js'
+import {amount,feedback} from './tasks.js'
 import {tracesGaps} from './traces.js'
 import {accountDays,checkDocument,chipModel,traceBars,traceBucket,traceClaims} from './traces-math.js'
 import {traceAccounts,traceChart,traceCheck,traceChips,traceFacts} from './traces-visuals.js'
 
 const bids=/** @type {const} */ (['看得见的','猜出来的','缺原件'])
+const claimLabels=['查得到的','猜的','缺原件']
 const fact=(label,value,featured=false)=>({label,value,featured})
 const note=text=>el('p','note',text)
 const shares=n=>whole(n)+' 股'
@@ -45,17 +46,17 @@ function splitClaims(state,save) {
     if (claim===4) items.push(note('原句前半「'+traceClaims[3]+'」已经单独核过。只分“所以”后的半句。'))
     items.push(switches('这一句放哪儿',s.notice?[0,1]:choices,answer,i=>change.answer({
       answers:s.answers.map((previous,n)=>n===claim?i:previous)
-    }),i=>bids[i]))
+    }),i=>claimLabels[i]))
     if (!checked) items.push(action('copy',s.proof?'先折回原件':'翻一下对应原件',()=>change({proof:!s.proof})))
     const turns=[]
     if (claim>0) turns.push(action('previous','前一句',()=>change({claim:claim-1,proof:false})))
     if (claim<5&&right) turns.push(action('next','下一句',()=>change({claim:claim+1,proof:false})))
     if (turns.length) items.push(adjusters('逐句核对',...turns))
-    if (all) items.push(action('notice',s.notice?'撤掉公告原件':'把公告原件放回',()=>{
-      const notice=!s.notice
-      change({notice,claim:3,proof:true,answers:s.answers.map((i,n)=>n===3?(notice?0:2):i)},'notice')
+    if (all) items.push(action('notice',s.notice?'盖住公告':'揭开公告',()=>{
+      const answers=s.answers.map((pick,i)=>i===3?-1:pick)
+      change({notice:!s.notice,claim:3,proof:true,answers},'这一句放哪儿0')
     }))
-    const tally=all?'分完了。看得见的 '+(s.notice?4:3)+' 条，猜出来的 2 条。'+(s.notice?'':'缺原件 1 条。'):''
+    const tally=all?'分完了。查得到的 '+(s.notice?4:3)+' 条，猜的 2 条。'+(s.notice?'':'缺原件 1 条。'):''
     const wrong=active===bids[0]?'这一句能回到具体数字或原话。':
       active===bids[1]?'这里多猜了一个人的身份或动机。':'缺了对应原件，暂时不能核。'
     const judgment=checked?judged(right,'这半句放对了。',wrong,'这一句放哪儿'+answer):undefined
@@ -64,6 +65,8 @@ function splitClaims(state,save) {
 }
 
 const plans=['一笔买完','分三次买','第三天卖了一些','第三天试卖 500 股']
+const balanceTask=(day,value)=>amount('第 '+day+' 天末还剩多少？','股',value,
+  '期初加买入，再减卖出。','按当日的期初股数加买入，再减实际卖出。')
 
 /** @type {import('./story.js').Lab} */
 function receipts(state,save) {
@@ -72,7 +75,7 @@ function receipts(state,save) {
     const title='独立模拟流水'
     const days=accountDays(s.plan).slice(0,s.day)
     const entry=days.at(-1)
-    const all=days.reduce((sum,row)=>({buy:sum.buy+row.buy,sell:sum.sell+row.sell}),{buy:0,sell:0})
+    const all=days.reduce((sum,row)=>({buy:sum.buy+row.buy,sell:sum.sell+row.filled}),{buy:0,sell:0})
     const move=(patch,focus='')=>change({...emptyEntry(),...patch},focus)
     if (s.market) return {items:[traceFacts({label:'只剩全场成交',fields:[
       fact('三个交易日合计','3,000 股',true),fact('这方的余股','查不到')]}),
@@ -81,9 +84,7 @@ function receipts(state,save) {
     if (!s.open) return {items:[traceAccounts({rows:days,day:s.day,hide:'sell'}),
       action('open','展开卖出一栏',()=>change({open:true},'balance-0'),true)],
       result:'先看到这方买入多少股，还缺卖出一栏。'}
-    const task=entry.valid?labEntry(state,save,s,change,'balance',[
-      amount('第 '+s.day+' 天末还剩多少？','股',entry.end,'期初加买入，再减卖出。','按当日的期初股数加买入，再减实际卖出。')
-    ]):null
+    const task=entry.valid?labEntry(state,save,s,change,'balance',[balanceTask(s.day,entry.end)]):null
     const items=[traceAccounts({rows:days,day:s.day,hide:task&&!task.ok?'balance':undefined}),
       switches('这方怎样买卖',s.done?[0,1,2,3]:choices,s.plan,plan=>move({plan,day:plan===3?3:1}),i=>plans[i])]
     if (task&&!task.ok) items.push(task.form)
@@ -93,11 +94,17 @@ function receipts(state,save) {
     if (turn.length) items.push(adjusters('逐日翻回单',...turn))
     if (task?.ok&&s.day===3) items.push(action('market','关掉这方的回单',()=>change({market:true,done:true},'personal')))
     const formula='期末＝期初＋买入−卖出。今天最多卖昨天已有的 '+shares(entry.start)+'。'
-    const result=!entry.valid?'期初只有 '+shares(entry.start)+' 可卖。报卖 500 股整笔不可用，不能改成只卖 400 股。':
+    const result=!entry.valid?'报卖 '+shares(entry.sell)+' 整笔不可用，不会自动改成只卖 '+shares(entry.start)+'。'+
+      '今天已买 '+shares(entry.buy)+'，卖出 '+shares(entry.filled)+'。不再下单就剩 '+shares(entry.end)+'。':
       task.message||(task.ok?'截至第 '+s.day+' 天，这方买了 '+shares(all.buy)+'，卖了 '+shares(all.sell)+'，剩 '+shares(entry.end)+'。':
         title+'，每天全场成交 1,000 股。请补这方今天的余股。')
     return {items,judgment:task?.judgment,formula,result}
-  },s=>s.done)
+  },s=>{
+    if (s.done) return true
+    if (s.day!==3||!s.submitted) return false
+    const last=accountDays(s.plan)[2]
+    return last.valid&&feedback(balanceTask(s.day,last.end),s.values[0]??'').ok
+  })
 }
 
 const accounts=['同一方有意控制','各人独立决定']
@@ -175,13 +182,13 @@ function chips(state,save) {
 }
 
 const caseFile=[
-  {button:'对文号',label:'文号',value:'行政处罚决定书〔2022〕44 号'},
-  {button:'对期间',label:'行为期间',value:'2017 年 7 月至 2019 年 3 月'},
-  {button:'对对象',label:'对象',value:'宜华企业（集团）有限公司联合私募机构，涉及“宜华健康”股票'}
+  {button:'对人',label:'当事人',value:'宜华企业（集团）有限公司联合私募机构 · 行政处罚决定书〔2022〕44 号'},
+  {button:'对时间',label:'行为期间',value:'2017 年 7 月至 2019 年 3 月'},
+  {button:'对股票',label:'股票',value:'宜华健康' }
 ]
-const variants=['原截图','只换今天的日期','只换另一只','去掉落款']
-const changedFields=[-1,1,2,0]
-const changedText=['','2026 年，截图标为今天','另一只股票','缺文号和落款']
+const variants=['原截图','只换时间','只换股票','去掉落款','只换人']
+const changedFields=[-1,1,2,0,0]
+const changedText=['','2026 年，截图标为今天','另一只股票','缺文号和落款','另一家企业']
 const release='证监会 2023 年 3 月 24 日公布的典型案例第十三项'
 
 /** @type {import('./story.js').Lab} */
@@ -206,7 +213,7 @@ function documentCheck(state,save) {
       change({field:s.field+1,done:s.field===1},s.field===1?'怎么换截图0':'check-'+(s.field+2))
     },true))
     else {
-      items.push(switches('怎么换截图',[0,1,2,3],s.variant,variant=>change({variant,field:variant?changedFields[variant]:2}),i=>variants[i]))
+      items.push(switches('怎么换截图',[0,1,2,3,4],s.variant,variant=>change({variant,field:variant?changedFields[variant]:2}),i=>variants[i]))
       items.push(switches('核对哪一格',choices,s.field,field=>change({field}),i=>caseFile[i].button))
       const source=el('a','review-link',release)
       source.href='https://www.csrc.gov.cn/csrc/c100028/c7397653/content.shtml'

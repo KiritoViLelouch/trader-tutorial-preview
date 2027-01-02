@@ -88,12 +88,15 @@ function ticket(title,readings) {
   return node
 }
 
-/** @param {{buy?:readonly Reading[],sell?:readonly Reading[],readings?:readonly Reading[]}} view */
-export function gridFees({buy,sell,readings=[]}) {
+/** @param {{buy?:readonly Reading[],sell?:readonly Reading[],readings?:readonly Reading[],sellFirst?:boolean}} view */
+export function gridFees({buy,sell,readings=[],sellFirst=false}) {
   const node=panel('本次买卖的费用小票')
   const pair=el('div','grid-pair')
-  if (buy) pair.append(ticket('买单',buy))
-  if (sell) pair.append(ticket('卖单',sell))
+  if (buy) pair.append(ticket(sellFirst?'再买':'买单',buy))
+  if (sell) {
+    if (sellFirst) pair.prepend(ticket('先卖',sell))
+    else pair.append(ticket('卖单',sell))
+  }
   if (pair.childElementCount) node.append(pair)
   if (readings.length) node.append(facts(readings))
   return node

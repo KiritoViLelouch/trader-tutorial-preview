@@ -61,7 +61,7 @@ export function limitOrder(state, save) {
   const lowIndex = firstBook.prices.indexOf(lowest)
   const x = index => pct(index / (firstBook.prices.length - 1) * 100)
   const lineLabels = [130, 125, 120, 115, 110]
-  const receipt = ledger('成交回报', '单位为元')
+  const receipt = ledger('买入结果', '单位为元')
   const limitControl = range({
     label: '最高买价', min: minLimit, max: maxLimit, step: 0.5,
     value: Number.isFinite(state.limit) ? state.limit : 120, format: displayPrice,
@@ -72,7 +72,7 @@ export function limitOrder(state, save) {
   limitControl.node.addEventListener('change',()=>keepInView(result))
   limitControl.node.addEventListener('click',()=>keepInView(result))
   tag.addEventListener('lostpointercapture',()=>keepInView(result))
-  main.append(card, el('p', 'widget-note', '模拟数据。上下拖动价格牌，或用滑块和加减按钮调价。只在一个实际给出的报价上成交。'), quoteTable(firstBook))
+  main.append(card, el('p', 'widget-note', '拖价签或点加减号，先试 120 元，再试 119.50 元。'), quoteTable(firstBook))
   receipt.node.append(explanation)
   outer.append(main, receipt.node)
 
@@ -122,16 +122,17 @@ export function limitOrder(state, save) {
       }, (filled ? '成交 ' : '最低 ') + money(price))
     )
     receipt.update([
-      {label: '委托', value: '限价买入 ' + book.requested + ' 股'},
+      {label: '想买', value: '限价买入 ' + book.requested + ' 股'},
       {label: '最高买价', value: money(limit)},
       {label: '成交价', value: filled ? money(book.price) : '–'},
-      {label: '首次成交时点', value: filled ? '第 ' + (book.index + 1) + ' 个报价' : '–'},
-      {label: '成交股数', value: book.qty + ' 股'},
-      {label: '剩余股数', value: (book.requested - book.qty) + ' 股'},
-      {label: '付出（练习不计费用）', value: money(book.amount), total: true}
+      {label: '第几次买到', value: filled ? '第 ' + (book.index + 1) + ' 个报价' : '–'},
+      {label: '实际买到', value: book.qty + ' 股'},
+      {label: '还差', value: (book.requested - book.qty) + ' 股'},
+      {label: '实际付款（不计费用）', value: money(book.amount), total: true}
     ])
     explanation.textContent = filled
-      ? status + '。该报价有 ' + book.sizes[book.index] + ' 股可买。模拟在这一笔报价停下。'
+      ? status + '。该报价有 ' + book.sizes[book.index] + ' 股可买。' +
+        (book.qty < book.requested ? '剩下 ' + (book.requested-book.qty) + ' 股已取消。' : '已经买齐。')
       : status + '。这 10 个报价里，卖家要的价格都高于你的限价。'
   }
 

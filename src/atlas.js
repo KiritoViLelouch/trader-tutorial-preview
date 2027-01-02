@@ -1,3 +1,5 @@
+import {archivedAttempt,revised} from './chapter-editions.js'
+import {trialMap,trialResume} from './trial-frame.js'
 import {chartGuide} from './revisit.js'
 import {isObservation} from './entry-math.js'
 import {isUsTrial,checkedPaper} from './us-trial.js'
@@ -5,7 +7,7 @@ import {paperQuestions} from './units.js'
 import {el, link} from './dom.js'
 import {svg} from './widgets.js'
 import {db} from './store.js'
-import {catalog, openChapters, openSections, chaptersIn, stages, volumes, readingOrder, sectionKey, studyPath} from './catalog.js'
+import {catalog, companyBooks, openChapters, openSections, chaptersIn, stages, volumes, readingOrder, sectionKey, studyPath} from './catalog.js'
 import {completed, validPlace, readingPath, stageReview} from './progress.js'
 import {available, partsOf, units} from './units.js'
 import {nextPart} from './outline.js'
@@ -44,21 +46,22 @@ function status(chapter) {
   if (!available(id)) return '准备中'
   const size = partsOf(id).length
   const done = completed(db,chapter)
-  const task = stageReview(db,id)
-  if (isUsTrial(id) || isObservation(id)) {
+  const task = /^[AU]/.test(id) && revised(id) ? null : stageReview(db,id)
+  if ((isUsTrial(id) || isObservation(id)) && !revised(id)) {
     const paper = db.papers?.[id]
-    const checked = checkedPaper(paper,units[id].reflectionPoints.length)
+    const checked = checkedPaper(paper,units[id].reflectionPoints.length,units[id].secondReflection?.points?.length)
     if (checked) return task.passed ? '本章过关' : '小考通过，情景待核对'
     if (paper?.attempts.some(attempt=>attempt.score===100)) return '客观题全对，待自查'
     if (task.passed) return '情景通过，待做小考'
   }
-  if (size === count && volumes(chapter).every(book=>db.papers?.[book.key]?.attempts.some(attempt =>
-    attempt.marks.length===paperQuestions(chapter,book).length && attempt.score===100))) {
+  const passed = book=>db.papers?.[book.key]?.attempts.some(attempt =>
+    attempt.marks.length===(archivedAttempt(book.key,attempt)?.questions ?? paperQuestions(chapter,book)).length && attempt.score===100)
+  if (size === count && (volumes(chapter).every(passed) || (id==='F11' && companyBooks.every(passed)))) {
     if (task) return task.passed ? '小考和综合任务通过' : '小考通过，综合任务待核对'
     return '小考通过'
   }
   if (task?.passed) return '综合任务通过，小考待完成'
-  if (done === count) return (isUsTrial(id) || isObservation(id)) ? '已读完，待核对' : '已学完'
+  if (done === count) return ((isUsTrial(id) || isObservation(id)) && !revised(id)) ? '已读完，待核对' : '已学完'
   if (done) return '已学 ' + done + ' 节'
   if (db.lastRead?.id === id) return '在读'
   return size === count ? '可以学' : '开放 ' + size + ' 节'
@@ -155,7 +158,7 @@ function opening(progress) {
   const lead = el('div','atlas-intro')
   if (progress) {
     const full=catalog.filter(c=>c.count>0&&c.count===partsOf(c.id).length)
-    const summary=full.length===catalog.length?'全部 '+full.length+' 章、'+openSections+' 节都已开放。':
+    const summary=full.length===catalog.length?'基础与两地市场全部 '+full.length+' 章、'+openSections+' 节都已开放。':
       '已完成 '+full.length+' 章，共 '+catalog.length+' 章。'
     lead.append(el('h1','','建设进度'),el('p','lead',summary+'分岔口另列。每章下方显示你自己的学习进度。'))
   } else {
@@ -167,7 +170,8 @@ function opening(progress) {
   const id = resume ? db.lastRead.id : 'F1'
   const legend = el('div','atlas-legend')
   for (const level of levels) legend.append(difficulty(level),level)
-  lead.append(diagram(),link(readingPath(db,id,nextPart(id)),resume ? '继续上次的学习' : '从“这个群能信吗”开始','button-primary'),legend)
+  const trial = trialResume()
+  lead.append(diagram(),link(trial?.path ?? readingPath(db,id,nextPart(id)),trial || resume ? '继续上次的学习' : '从“这个群能信吗”开始','button-primary'),legend)
   return lead
 }
 
@@ -175,7 +179,7 @@ export function mapPage(progress = false) {
   const root = el('section','atlas')
   const branches = el('div','branches')
   branches.append(market('A','A 股',chaptersIn('A').length + ' 章，人民币'),market('U','美股',chaptersIn('U').length + ' 章，美元',!progress))
-  root.append(opening(progress),foundation(),crossing(),branches,
-    el('p','atlas-caption note','点章名可以展开目录。每一章都可以直接打开。只买指数基金、不做交易，也是一种选择。'))
+  root.append(opening(progress),foundation(),crossing(),branches,trialMap(difficulty),
+    el('p','atlas-caption note','点章名可以展开目录。已开放的章节都可以直接打开。只买指数基金、不做交易，也是一种选择。'))
   return root
 }

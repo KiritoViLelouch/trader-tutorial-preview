@@ -63,6 +63,25 @@
   transform: translateY(-50%) rotate(45deg);
 }
 .company-fold-chart { align-items: start; }
+.company-fold-assets {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+}
+.company-fold-assets-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 8px;
+}
+.company-fold-assets-equity {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 1px .45em;
+}
+.company-fold-assets-equity > * { white-space: nowrap; }
+.company-fold-assets + .company-fold-assets { margin-block-start: 4px; }
 .company-fold-details { display: grid; gap: 3px; min-inline-size: 0; }
 .company-fold-track {
   display: flex;

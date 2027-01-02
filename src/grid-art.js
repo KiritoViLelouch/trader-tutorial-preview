@@ -42,14 +42,14 @@ function intraday(state,save) {
       step===1?'11:00 成交价 '+yuan(latest)+'。现在只再决定一次。':step===2?'两次决定都记下了，可以揭开尾盘。':'收盘价 '+yuan(latest)+'。'
     if (account===start) result+='现金 '+yuan(start.cash)+'。'
     else if (!account.filled&&s.picks[step===1?0:1]!==0) {
-      result=(s.picks[step===1?0:1]<0?'旧股少 '+shares(account.short)+'，卖单没成。':
+      result=(s.picks[step===1?0:1]<0?'今天能卖 '+shares(account.sellable)+'，还差 '+shares(account.short)+'。这张卖单不成交。':
         '现金差 '+yuan(account.short)+'，买单没成。')+result
     } else if (step===1) result+='现金 '+yuan(account.cash)+'，今天还能卖 '+shares(account.sellable)+'。'
     if (step>=2) result+='现金 '+yuan(account.cash)+'，总股数 '+shares(account.shares)+'。'+
       (one?.filled&&two?.filled&&delta===0?'股数已还原。':'')
     if (step===0) {
       items.push(selectOne('换哪条走势',[0,1],s.group,group=>change({group}),i=>groups[i]),
-        action('old-holding',old?'把旧股清零':'恢复 200 股旧股',()=>change({old:old?0:200})))
+        action('old-holding',old?'把底仓改成 0 股':'把底仓改回 200 股',()=>change({old:old?0:200})))
     }
     if (step<2) {
       const choices=step===0||!one?.filled?[-100,100,0]:[-one.filled,0]
@@ -78,19 +78,19 @@ function fees(state,save) {
     const {step,opponent,limit}=s
     const [buy,sell]=quotes[s.price]
     const initialAccount=startT(limit===2?0:200,limit===1?1900:4000)
-    const checkBuy=tOrder(initialAccount,buy,100,true)
-    const checkSell=tOrder(initialAccount,sell,-100,true)
-    const absent=!checkBuy.filled||!checkSell.filled
-    const sale=opponent||s.price>=3
-    const outcome=!absent?tRound(buy,sell,sale):null
+    const sellFirst=s.price===3
+    const outcome=tRound(buy,sell,opponent,initialAccount,sellFirst)
+    const {purchase,sale,oldShort}=outcome
+    const absent=oldShort>0||!sellFirst&&!purchase?.filled
     const buyBill=tBill(buy,100)
     const sellBill=tBill(sell,-100)
     const ticket=(bill,side)=>step<2?[field('成交额',yuan(bill.amount)),field(step===0?'按比例算佣金':'实际佣金',yuan(step===0?bill.proportional:bill.commission))]:
       [field('佣金',yuan(bill.commission)),field('过户费',yuan(bill.transfer)),...(side?[field('印花税',yuan(bill.tax))]:[]),field('本单费用',yuan(bill.fees))]
     const cost=absent?[field('可用现金',yuan(initialAccount.cash)),field('今天能卖',shares(initialAccount.sellable))]:undefined
     const items=/** @type {HTMLElement[]} */ ([gridFees({
-      buy:absent?undefined:ticket(buyBill,false),
-      sell:absent?undefined:step<2||sale?ticket(sellBill,true):[field('状态','没成交'),field('费用','0 元')],
+      sellFirst,
+      buy:absent?undefined:purchase?.filled?ticket(buyBill,false):[field('状态','未发单'),field('费用','0 元')],
+      sell:absent?undefined:step<2||sale?.filled?ticket(sellBill,true):[field('状态','没成交'),field('费用','0 元')],
       readings:cost})])
     if (step===0) {
       items.push(action('fee-next','改按最低佣金算',()=>change({step:1},'fee-next'),true))
@@ -102,12 +102,18 @@ function fees(state,save) {
     }
     items.push(selectOne('换卖价',[0,1,2,3,4],s.price,price=>change({price,opponent:true}),i=>cents[i]),
       selectOne('检查现金和旧股',[0,1,2],limit,limit=>change({limit}),i=>limits[i]))
-    if (s.price<3&&!absent) items.push(action('seller',opponent?'卖出没人接':'恢复卖出对手',()=>change({opponent:!opponent})))
+    if (!absent) items.push(action('seller',opponent?'卖出没人接':'恢复卖出对手',()=>change({opponent:!opponent})))
     items.push(action('fee-back','回看按比例的佣金',()=>change({step:0,opponent:true,limit:0},'fee-next')))
-    const result=absent?(!checkBuy.filled?'买单还差 '+yuan(checkBuy.short)+'。':'可卖旧股少 '+shares(checkSell.short)+'。')+'这次先不发单。':
-      !sale?'卖出没成交，只成买单，已付费用 '+yuan(buyBill.fees)+'，现有 '+shares(outcome.account.shares)+'。':
+    const warning='万一卖单没成，买单也就不能发。'
+    const result=absent?(oldShort?'可卖旧股少 '+shares(oldShort)+'。':'买单还差 '+yuan(purchase.short)+'。')+'这次先不发单。':
+      !sale?.filled?sellFirst?'卖出没成交，买单未发。现金仍有 '+yuan(outcome.account.cash)+'，两边都没扣费。':
+        '卖出没成交，只成买单，已付费用 '+yuan(outcome.fees)+'，现有 '+shares(outcome.account.shares)+'。':
+      !purchase?.filled?'卖出已成，买单还差 '+yuan(purchase.short)+'。':
         '毛差 '+signed(outcome.gross)+'，两边费用 '+yuan(outcome.fees)+'，净差 '+signed(outcome.net)+'。'
-    return {items,formula:absent||!sale?undefined:'（'+money(sell)+' − '+money(buy)+'）× 100 股 − 两张单费用。',result}
+    const formula=sellFirst?(!sale?.filled?'':'卖成后可用 '+yuan(initialAccount.cash)+' ＋ '+yuan(sale.change)+' ＝ '+yuan(sale.cash)+
+      '。'+(purchase?.filled?'买入用 '+yuan(purchase.required)+'，余 '+yuan(purchase.cash)+'。':''))+warning:
+      outcome.net==null?undefined:'（'+money(sell)+' − '+money(buy)+'）× 100 股 − 两张单费用。'
+    return {items,formula,result}
   },s=>s.step===2)
 }
 

@@ -4,7 +4,7 @@ import {action,experiment,row,switches} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {numericInput} from './widgets.js'
 import {readAmount} from './tasks.js'
-import {planOf,signPlan,nightNow,orderText,submitNight,nightBars,nightTape,riskU,names} from './overnight-math.js'
+import {planOf,signPlan,nightNow,orderText,submitNight,nightBars,nightTape,riskU,nightDiscipline,reportTarget,disciplineAt,names,orderInputs,floorPrice,stopIssue} from './overnight-math.js'
 import {overnightChart,overnightSlip,overnightReceipt,overnightSessions,overnightSettlement,overnightReport} from './overnight-visuals.js'
 import {cashPaper,sessionPaper,stopPaper,usd,qty,field,sessionName} from './night-paper.js'
 import {overnightGaps} from './overnight.js'
@@ -16,9 +16,24 @@ const spans={1:[1,1],2:[2,3],3:[4,4],4:[5,5],5:[6,10]}
 const assets=[0,1,2,3]
 const sessions=/** @type {Session[]} */ (['pre','regular','after'])
 const sellKinds=/** @type {Order['kind'][]} */ (['open','stop','floor'])
-const reasons=['原条件到了','还没到','钱或股不够','临时改意']
-const fallbackText='未成不补第二张，醒来查余股和下一晚的可卖数。'
-const stopText={open:'常规开盘卖',stop:'触发后按接盘价卖',floor:'触发后守住最低价'}
+const reasonLabels={
+  原条件到了:'计划里说的情况已经出现',
+  还没到:'计划里说的情况还没出现',
+  钱或股不够:'钱或股票不够完成这笔交易',
+  临时改意:'我临时改了主意'
+}
+const reasons=Object.keys(reasonLabels)
+const revisionLabels={
+  按原退出思路再查:'还是按原计划，到时再看要不要卖',
+  '信息仍不足，明晚先查':'我知道得还不够，明晚先查清楚',
+  '暂停新买，先查账户现金':'暂时不再买，先看账户还有多少钱'
+}
+const reviewLabels={
+  '第六天醒来，第十天收盘再核总账':'第六天醒来查单子，第十天收盘再看整个账户',
+  '第六天醒来，醒来先查是否成交':'第六天醒来先查这张单子有没有成交'
+}
+const fallbackText='如果这张单没成交，就先不补下第二张。醒来再查剩了几股，下一晚能卖几股。'
+const stopText={open:'常规开盘卖',stop:'到触发价后，按买家出价卖',floor:'到触发价后，低于最低卖价就不卖'}
 const fresh=()=>({order:/** @type {Order} */ ({kind:'wait'}),amount:'',shares:'',limit:'',trigger:'',
   reason:'',fact:'',fallback:fallbackText,factEdited:false,formal:false,riskShown:false,error:''})
 
@@ -50,9 +65,9 @@ export function overnightLab(part) {
     const [first,last]=spans[part]
     const nickname=ctx.demo?'示范账户':'十晚账户'
     if (state.sample&&state.sample.round!==run.number) delete state.sample
-    const initial={round:run.number,view:'eye',signedDay:0,draftingDay:0,chosen:Math.min(3,run.versions.at(-1)?.plan.item??0),
+    const initial={paperFloor:37,round:run.number,view:'eye',signedDay:0,draftingDay:0,chosen:Math.min(3,run.versions.at(-1)?.plan.item??0),
       showFee:false,reveal:/** @type {Session} */ ('regular'),track:0,reserve:'账户现金，不计息',prepared:false,staying:2,riskDetail:false,stopAt:280,
-      review:'第六天醒来，第十天收盘再核总账',stopNote:'只剩设定金额或付款日提前，停止新买。',
+      review:'第六天醒来，第十天收盘再核总账',stopNote:'如果账户只剩自己设定的金额，或要提前用钱，就停止新买。',
       paperStep:0,paperDay:2,paperSession:/** @type {Session} */ ('pre'),paperLimit:15,paperCash:300,
       settleDate:0,showSettlement:false,stopMode:'stop',otherPath:false,revision:'',amending:false,...fresh()}
     return experiment(state,save,initial,overnightGaps[part],(s,change)=>{
@@ -61,9 +76,9 @@ export function overnightLab(part) {
       const switchView=(view,focus='')=>change({view,error:''},focus)
       const fromEye=(view='eye',focus='')=>change({...fresh(),view,showFee:false,track:0,amending:false},focus)
       const paperBack=action('night-paper-back-main','回'+nickname,()=>fromEye('eye','night-paper-open'))
-      const paperButton=action('night-paper-open','用独立试纸',()=>change({view:'paper',paperStep:0,showSettlement:false},'只看哪个时段'))
+      const paperButton=action('night-paper-open','打开不改账户的模拟练习',()=>change({view:'paper',paperStep:0,showSettlement:false},'选择这张单子在哪段有效'))
       if (s.view==='paper') {
-        if (part===2&&run.moves.length>=last) return sessionPaper(s,change,paperBack)
+        if (part===2) return sessionPaper(s,change,paperBack)
         if (part===3) return cashPaper(s,change,paperBack)
         if (part===5&&run.moves.length>=6) return stopPaper(s,change,paperBack,(run.number-1)%2,run.moves.length===10)
       }
@@ -73,87 +88,94 @@ export function overnightLab(part) {
       const editingNext=s.amending&&nightMove&&nightMove.day===run.moves.length&&nightMove.day<10
       if (s.view==='finished'||completed&&!editingNext&&(!receiptView||!nightMove)) {
         const entry=run.moves[last-1]
-        const items=/** @type {HTMLElement[]} */ ([overnightSlip({title:nickname+' · 第 '+last+' 晚回单已核对',fields:entry?
-          [field('按同日常规收盘估的净值',usd(entry.value))]:[]})])
+        const items=/** @type {HTMLElement[]} */ ([overnightSlip({title:nickname+' · 第 '+last+' 晚的成交记录已经检查过',fields:entry?
+          [field('按白天收盘价算，账户一共还值多少',usd(entry.value))]:[]})])
         if (part===2||part===3||part===5) items.push(paperButton)
-        return {items,result:part===5?'十份晨间回单都已核对，下一节对照钱和执行。':'这几夜核对完了，下一节用同一个账户。'}
+        return {items,result:part===5?'十晚的成交记录都看过了。下一节看哪些晚照计划做了，再看赚亏。':'这几晚的记录已经看完。下一节继续用这个账户。'}
       }
-      if (!run.versions.length) return {items:[overnightSlip({title:nickname,fields:[]})],result:'先留好第一晚的决策单，再用这份账户。'}
+      if (!run.versions.length) return {items:[overnightSlip({title:nickname,fields:[]})],result:'先写好第一晚的计划，再用这个账户。'}
 
       const now=nightNow(run)
       const {day,account,plan}=now
       const item=assets.includes(s.chosen)?s.chosen:0
       const title=nickname+' · 第 '+day+' 晚睡前'
-      const stamp=(order)=>names[order.item??item]+'上次常规收盘 '+usd(now.prices[order.item??item])+'。'+now.condition
+      const stamp=(order)=>names[order.item??item]+'上一次白天收盘时是 '+usd(now.prices[order.item??item])+'。'+now.condition
       const rate=order=>riskU(run,order)
       const from=run.versions.at(-1).from
       const needsReserve=part===2&&day===2&&from<=1&&!s.prepared
 
-      if (needsReserve&&s.view==='eye') return {items:[overnightSlip({title,fields:[field('第 2 晚先留一句','不买的钱放哪儿？')]}),
-        selectOne('不买的钱放哪儿',['账户现金，不计息','留在账户里，等下次复查'],s.reserve,reserve=>change({reserve})),
-        action('night-reserve','保存余款的去处',()=>{
-          const error=signPlan(run,{...plan,reserve:s.reserve},'先写今晚不用的钱放哪儿。')
+      if (needsReserve&&s.view==='eye') return {items:[overnightSlip({title,fields:[field('第二晚先写','不买股票的钱放在哪里？')]}),
+        selectOne('不买股票的钱放在哪里',['账户现金，不计息','留在账户里，等下次复查'],s.reserve,reserve=>change({reserve})),
+        action('night-reserve','保存这笔钱放在哪里',()=>{
+          const error=signPlan(run,{...plan,reserve:s.reserve},'先写今晚不用的钱放在哪里。')
           change(error?{error}:{prepared:true,error:''},'night-amount')
-        },true)],result:s.error||'这一格只写余款的去处，不等于下了一张买单。'}
+        },true),paperButton],result:s.error||'现在只决定钱放在哪里。还没有买股票。'}
 
       if (part===4&&day===5&&!s.prepared&&['eye','stress','staying','stops'].includes(s.view)) {
         const examined=rate({kind:'wait'})
         const held=examined.held
-        if (s.view==='eye') return {items:[overnightReport({stage:'before',expected:2,fields:[field('71 号上次收盘',usd(now.prices[0]))]}),
-          action('night-stress','先试持仓一起少两成',()=>switchView('stress','night-staying'),true)],
-          result:'财报还没发布。先把自己承担的部分写清楚。'}
-        if (s.view==='stress') return {items:[overnightSlip({title:'所有持仓一起受挫',fields:[field('若都少五分之一',usd(examined.stress))]}),
-          action('night-staying','只算 71 号想留几股',()=>change({view:'staying',staying:held},'第5夜愿留0'),true)],
-          result:'先合计价格变化，已有现金不跟着跌。'}
+        if (s.view==='eye') return {items:[overnightReport({stage:'before',expected:2,fields:[field('71 号上次白天收盘价',usd(now.prices[0]))]}),
+          action('night-stress','让手里的股票一起跌两成',()=>switchView('stress','night-staying'),true)],
+          result:'业绩还没公布。先算自己最多可能少多少钱。'}
+        if (s.view==='stress') return {items:[overnightSlip({title:'手里的股票一起跌两成',fields:[field('这些股票一起跌两成，会少多少钱',usd(examined.stress))]}),
+          action('night-staying','选要留几股 71 号过夜',()=>change({view:'staying',staying:held},'第五晚准备留几股？0'),true)],
+          result:'把股票少掉的钱加起来。现金没有跟着跌。'}
         if (s.view==='staying') {
           const possible=[...new Set([held,Math.max(0,held-1),0])]
           const caseOrder=/** @type {Order} */ (s.staying===held?{kind:'wait'}:{kind:'open',item:0,shares:held-s.staying})
           const preview=rate(caseOrder)
           const net=s.staying<held?(held-s.staying)*now.prices[0]-1:null
-          return {items:[overnightSlip({title:'睡前估一下两种结果',fields:s.riskDetail?
-            [field('卖成后，余股归零会少',usd(preview.remain*now.prices[0])),field('卖成计入费用后共少',usd(preview.zero)),
-              ...(net==null?[]:[field('卖成后净收',usd(net))])]:
-            [field('如愿剩下',qty(preview.remain)),field('卖不成会剩',qty(preview.fail)),field('假设次日开在 32，会少',usd(preview.fall))]}),
-            switches('第5夜愿留',possible,s.staying,staying=>change({staying}),n=>held===0?'继续等':n===held?'全留':n===0?'先卖清':'先卖一股'),
-            action('night-risk-detail',s.riskDetail?'回到假设开盘价':'试余股归零',()=>change({riskDetail:!s.riskDetail})),
-            action('night-stops','接着写何时停和何时复查',()=>switchView('stops','低到多少停止新买'),true)],
-          result:s.riskDetail?'若没卖掉，全部归零仍可能少 '+usd(preview.failed)+'。':'选择先试一下会剩多少股。选完仍要签实际的那一张单。'}
+          return {items:[overnightSlip({title:'睡前比较卖成和没卖成会剩几股',fields:s.riskDetail?
+            [field('如果卖成，剩下的股票跌到零会少多少钱',usd(preview.remain*now.prices[0])),field('如果卖成，再算上费用，一共会少多少钱',usd(preview.zero)),
+              ...(net==null?[]:[field('卖成以后扣掉费用能收多少钱',usd(net))])]:
+            [field('卖成以后还剩几股',qty(preview.remain)),field('没卖成会剩几股',qty(preview.fail)),field('如果第二天开盘 32 美元，会少多少钱',usd(preview.fall))]}),
+            switches('第五晚准备留几股？',possible,s.staying,staying=>change({staying}),n=>held===0?'手里没有股，继续等':n===held?'把手里的股全部留下':n===0?'试卖掉手里的全部股票':'试先卖 1 股'),
+            action('night-risk-detail',s.riskDetail?'回去看开盘在 32 美元的结果':'看剩下的股票跌到零会少多少',()=>change({riskDetail:!s.riskDetail})),
+            action('night-stops','接着写什么时候停买，什么时候回来再看',()=>switchView('stops','账户值多少钱时停止新买'),true)],
+          result:s.riskDetail?'要是没卖掉，股票全跌到零，会少 '+usd(preview.failed)+'。':'先选想留几股，看看风险有多大。实际的单子接下来再写。'}
         }
-        return {items:[overnightSlip({title:'财报前写下退出思路',fields:[field('目前愿留',qty(s.staying))]}),
-          selectOne('低到多少停止新买',[260,280,300],s.stopAt,stopAt=>change({stopAt}),usd),
-          selectOne('哪晚复查',['第六天醒来，第十天收盘再核总账','第六天醒来，醒来先查是否成交'],s.review,review=>change({review})),
-          action('night-risk-done','确定停手与复查安排',()=>change({view:'eye',prepared:true,error:''},'night-sell'),true),
-          action('night-back','回到留股估算',()=>switchView('staying','第5夜愿留0'))],
-          result:'付款日提前也停止新买。停新买不会自动卖掉旧股。'}
+        return {items:[overnightSlip({title:'业绩出来前，写清楚什么时候停买',fields:[field('愿意留几股过夜',qty(s.staying)),
+          field('第四天收盘时，账户一共值多少钱',usd(run.moves[3].value))]}),
+          el('p','note','收盘时账户值多少钱，你就不再买？只要降到这个金额或更低，就停下。'),
+          selectOne('账户值多少钱时停止新买',[260,280,300],s.stopAt,stopAt=>change({stopAt}),usd),
+          selectOne('什么时候再回来查',Object.keys(reviewLabels),s.review,review=>change({review}),review=>reviewLabels[review]??review),
+          action('night-risk-done','保存什么时候停买和复查',()=>change({view:'eye',prepared:true,error:''},'night-sell'),true),
+          action('night-back','回到想留几股的试算',()=>switchView('staying','第五晚准备留几股？0'))],
+          result:(run.moves[3].value<=s.stopAt?'第四天已经到了你选的停买金额。':'从第四天以后，每次收盘都核对一次。')+'用钱的日期提前了也要停止新买。手里的股票还要另下卖单。'}
       }
 
       /** @param {Order} order */
-      const setOrder=(order,view,focus,amending=false)=>change({...fresh(),order,draftingDay:day,view,amending,
-        amount:order.kind==='amount'&&plan.entry.kind==='amount'?String(plan.entry.budget):'',
-        shares:order.item!=null&&account.held[order.item]>0?String(account.held[order.item]):'1',
-        trigger:order.item!=null&&now.prices[order.item]>2?String(Math.floor(now.prices[order.item])-2):'',
-        limit:order.item!=null?String(Math.floor(now.prices[order.item])):'',error:''},focus)
-      const back=action('night-back',s.amending?'改明晚草稿':'改今晚委托',()=>s.amending?switchView('revise','night-amend-wait'):fromEye('eye','night-amount'))
+      const setOrder=(order,view,focus,amending=false)=>{
+        const target=order.kind==='amount'&&now.expected.kind==='amount'?now.expected:null
+        const selected=target?{kind:order.kind,item:target.item}:order
+        const at=selected.item
+        change({...fresh(),order:selected,draftingDay:day,view,amending,
+          amount:target?String(target.budget):'',
+          ...(at!=null?orderInputs(selected.kind,account.held[at],now.prices[at]):{})},focus)
+      }
+      const back=action('night-back',s.amending?'回去改明晚的单子':'回去改今晚的单子',()=>s.amending?switchView('revise','night-amend-wait'):fromEye('eye','night-amount'))
       const previous=run.moves.at(-1)
-      const bedtime=overnightSlip({title,fields:[field('已交收现金',usd(account.cash)),field('待收款',usd(account.pending)),
-        ...(previous?[field('上晚回单',previous.receipt.status)]:[]),
-        ...(account.live?[field('还在等的单',orderText(account.live.order))]:[])]})
+      const bedtime=overnightSlip({title,fields:[field('已经到账、能用的钱',usd(account.cash)),field('还在路上的钱',usd(account.pending)),
+        ...(previous?[field('上一晚的成交结果',previous.receipt.status)]:[]),
+        ...(account.live?[field('还没成交、仍有效的单子',orderText(account.live.order))]:[])]})
       const commit=()=>{
         const draft=drafting()
         const ordinal=s.draftingDay||day
         // 已签的这一晚只能重新打开已存在的回单。
         if (run.moves.some(move=>move.day===ordinal)) return change({view:'sleep',signedDay:ordinal},'night-wake')
-        if (!draft.fact.trim()) return change({error:'留一条当时看见的事实，再签。'},'night-fact')
-        if (!draft.fallback.trim()) return change({error:'写明没成交后怎么做。'},'night-fallback')
+        if (!draft.fact.trim()) return change({error:'请先写一条当时看到的事实，再签单。'},'night-fact')
+        if (!draft.fallback.trim()) return change({error:'请先写没成交的话，接下来怎么办。'},'night-fallback')
         const order=draft.order
+        const issue=stopIssue(order,now.prices[order.item],account.held[order.item])
+        if (issue) return change({view:'stop-rule',error:issue},'night-trigger')
         const snapshots=run.versions.length
         if (part===4&&day===5) {
           const outlook=rate(order)
           const error=signPlan(run,{...plan,stress:outlook.stress,report:order,target:s.staying,worst:outlook.worst,
-            stop:s.stopAt,stopNote:s.stopNote,review:s.review},'财报发布之前，写下愿留、最坏和复查。')
+            stop:s.stopAt,stopNote:s.stopNote,review:reviewLabels[s.review]??s.review},'在业绩公布前，写下要留几股、最多会少多少钱、什么时候再检查。')
           if (error) return change({error})
         }
-        const error=submitNight(run,order,draft.reason,draft.fact,draft.fallback,ordinal)
+        const error=submitNight(run,order,reasonLabels[draft.reason]??draft.reason,draft.fact,draft.fallback,ordinal)
         if (error) {
           run.versions.length=snapshots
           return change({error})
@@ -163,129 +185,164 @@ export function overnightLab(part) {
 
       if (s.view==='eye') {
         const buttons=account.live?[
-          action('night-keep','继续等',()=>setOrder({kind:'keep'},'reason','当时为何这样做0')),
-          action('night-cancel','撤回',()=>setOrder({kind:'cancel'},'reason','当时为何这样做0')),
+          action('night-keep','继续等',()=>setOrder({kind:'keep'},'reason','选当时为什么这样做0')),
+          action('night-cancel','撤回',()=>setOrder({kind:'cancel'},'reason','选当时为什么这样做0')),
           action('night-replace','撤回换一张',()=>switchView('replace','night-amount'))]:[
-          action('night-amount','按金额买',()=>setOrder({kind:'amount',item},'amount','今晚选哪个对象')),
-          action('night-limit','约价买卖',()=>setOrder({kind:'buy',item,session:'regular'},'limit-side','选买或卖')),
-          action('night-sell','安排卖出',()=>setOrder({kind:'open',item},'sell-kind','挑哪一种卖单0')),
-          action('night-wait','今晚不发',()=>setOrder({kind:'wait'},'reason','当时为何这样做0'))]
-        return {items:[bedtime,row(...buttons),action('night-known','看已知记录',()=>switchView('known','看哪个对象的历史'))],
-          result:now.stopped?'已经触发停止新买的条件。旧股不会自己卖。'+now.condition:now.condition}
+          action('night-amount','写一张按金额买的单子',()=>setOrder({kind:'amount',item},'amount','选择今晚想买卖哪只股票')),
+          action('night-limit','写一张指定最高买价或最低卖价的单子',()=>setOrder({kind:'buy',item,session:'regular'},'limit-side','选择这张单子是买还是卖')),
+          action('night-sell','写一张卖股票的单子',()=>setOrder({kind:'open',item},'sell-kind','选择用哪一种方法卖0')),
+          action('night-wait','今晚先不下单',()=>setOrder({kind:'wait'},'reason','选当时为什么这样做0'))]
+        return {items:[bedtime,row(...buttons),action('night-known','看已经收盘的价格',()=>switchView('known','看哪个对象的历史'))],
+          result:now.stopped?'已经到了计划里要停止新买的时候。手里的股票要另外下单才能卖。'+now.condition:now.condition}
       }
       if (s.view==='replace') return {items:[bedtime,
-        row(action('night-amount','按金额买',()=>setOrder({kind:'amount',item},'amount','今晚选哪个对象')),
-          action('night-limit','约价买卖',()=>setOrder({kind:'buy',item,session:'regular'},'limit-side','选买或卖')),
-          action('night-sell','安排卖出',()=>setOrder({kind:'open',item},'sell-kind','挑哪一种卖单0'))),back],
-        result:'下一交易日盘前先取消旧单的预留，再核唯一的新单。'}
+        row(action('night-amount','写一张按金额买的单子',()=>setOrder({kind:'amount',item},'amount','选择今晚想买卖哪只股票')),
+          action('night-limit','写一张指定最高买价或最低卖价的单子',()=>setOrder({kind:'buy',item,session:'regular'},'limit-side','选择这张单子是买还是卖')),
+          action('night-sell','写一张卖股票的单子',()=>setOrder({kind:'open',item},'sell-kind','选择用哪一种方法卖0'))),back],
+        result:'下一天开盘以前先取消旧单，放出预留的股票或钱，再检查唯一的新单。'}
       if (s.view==='known') return {items:[overnightChart({bars:nightBars(run,item),title:names[item]+' · 已收盘的常规交易日',
         current:{label:'上次常规收盘',price:now.prices[item]}}),selectOne('看哪个对象的历史',assets,item,chosen=>change({chosen}),i=>names[i]),
-        ...(part===3||part===5&&run.moves.length>=6?[paperButton]:[]),back],result:'只看已结束的常规盘。明天成交价在签单前未知。'}
+        ...(part===2||part===3||part===5&&run.moves.length>=6?[paperButton]:[]),back],result:'这里只写已经收盘的价格。明天的成交价要签单以后才看得到。'}
 
       const order=s.order
       const draftItem=order.item??item
-      const subject=selectOne('今晚选哪个对象',assets,draftItem,item=>change({order:{...order,item},
-        shares:account.held[item]>0?String(account.held[item]):'1',limit:String(Math.floor(now.prices[item])),
-        trigger:String(Math.max(1,Math.floor(now.prices[item])-2))}),i=>names[i])
+      const subject=selectOne('选择今晚想买卖哪只股票',assets,draftItem,item=>change({order:{...order,item},
+        ...orderInputs(order.kind,account.held[item],now.prices[item]),error:''}),i=>names[i])
+      const checkStop=(test,complete=true)=>stopIssue(test,now.prices[test.item],account.held[test.item],complete)
+      const compareAmount=(budget,asset)=>{
+        const target=now.expected
+        if (order.kind!=='amount'||target.kind!=='amount'||!Number.isFinite(budget)) return ''
+        const delta=budget-target.budget
+        const changed=asset!==target.item
+        if (!delta&&!changed) return ''
+        return '原来打算花 '+usd(target.budget)+' 买 '+names[target.item]+'，这次打算花 '+usd(budget)+' 买 '+names[asset]+'。'+
+          (delta?'比原计划'+(delta>0?'多花 ':'少花 ')+usd(Math.abs(delta))+'。':'花的钱一样，买的股票换了。')
+      }
+      const difference=compareAmount(order.budget,draftItem)
       const nextReason=patch=>change({order:{...order,...patch},view:s.amending?'amend-confirm':'reason',error:''},
-        s.amending?'写明变更原因':'当时为何这样做0')
+        s.amending?'为什么要改明晚的计划':'选当时为什么这样做0')
       const finalize=(label,fieldName,patch,view='reason')=>action('night-order-next',label,()=>{
         const text=drafting()
         const entry=patch(text)
+        if (s.view==='stop-rule'||s.view==='floor') {
+          const issue=checkStop({...order,...entry},s.view==='floor')
+          if (issue) return change({error:issue},s.view==='floor'?fieldName:issue.includes('股')?'night-shares':fieldName)
+        }
         if (Object.values(entry).some(n=>typeof n==='number'&&!Number.isFinite(n))) return change({error:'先填写本页的数字。'},fieldName)
         if (view==='reason') nextReason(entry)
-        else change({order:{...order,...entry},view,error:''},view==='floor'?'night-limit-price':'night-days0')
+        else {
+          const price=view==='floor'&&entry.trigger!==order.trigger?{limit:String(floorPrice(entry.trigger))}:{}
+          change({order:{...order,...entry},view,error:'',...price},view==='floor'?'night-limit-price':'night-days0')
+        }
       },true)
-      if (s.view==='amount') return {items:[overnightSlip({title:'按金额买 · 只在常规开盘',fields:[field('自由现金',usd(account.cash))]}),subject,
-        number('night-budget','最多花多少钱','美元',s.amount,amount=>writing('amount',amount)),
-        finalize('接着写理由','night-budget',d=>({budget:readAmount(d.amount)})),back],
-      result:s.error||(s.amount&&Number.isFinite(readAmount(s.amount))?'拟留 '+usd(readAmount(s.amount)+1)+'（含 1 美元手续费）。成交股数等醒来。':'预算填整美元，另留 1 美元费用。')}
-      if (s.view==='limit-side') return {items:[overnightSlip({title:'整股限价 · 先定方向和时段',fields:[]}),
-        selectOne('选买或卖',/** @type {('buy'|'sell')[]} */ (s.amending&&account.live?['sell']:['buy','sell']),
+      if (s.view==='amount') {
+        const preview=text=>{
+          const budget=readAmount(text)
+          if (!Number.isSafeInteger(budget)||budget<=0) return '买股票的金额请填正整数美元，再另留 1 美元付手续费。'
+          return compareAmount(budget,draftItem)+'连同 1 美元手续费，先留出 '+usd(budget+1)+'。醒来再看买到了几股。'
+        }
+        const budget=number('night-budget','最多花多少钱','美元',s.amount,text=>{
+          writing('amount',text)
+          // 输入过程中只换下方读数，保留手机键盘和光标。
+          const result=budget.closest('.bench')?.querySelector('.bench-result')
+          if (result) result.textContent=preview(text)
+        })
+        return {items:[overnightSlip({title:'这张按金额买的单子只在白天开盘时有效',fields:[field('已经到账、可以用的钱',usd(account.cash))]}),subject,
+          budget,finalize('下一步，写当时的理由','night-budget',d=>({budget:readAmount(d.amount)})),back],result:s.error||preview(s.amount)}
+      }
+      if (s.view==='limit-side') return {items:[overnightSlip({title:'先选限价单是买是卖、什么时候有效',fields:[]}),
+        selectOne('选择这张单子是买还是卖',/** @type {('buy'|'sell')[]} */ (s.amending&&account.live?['sell']:['buy','sell']),
           order.kind,kind=>change({order:{...order,kind}}),v=>v==='buy'?'约价买':'约价卖'),
-        selectOne('只在哪段有效',sessions,order.session,session=>change({order:{...order,session:/** @type {Session} */ (session)}}),sessionName),
-        action('night-order-next','接着写限价和股数',()=>switchView('limit','今晚选哪个对象'),true),back],result:'只在这一段工作，没成就到期。'}
+        selectOne('选择单子在哪个时段有效',sessions,order.session,session=>change({order:{...order,session:/** @type {Session} */ (session)}}),sessionName),
+        action('night-order-next','下一步，写最高买价或最低卖价和股数',()=>switchView('limit','选择今晚想买卖哪只股票'),true),back],result:'这张单子只在你选的时段有效。时段结束还没成交，单子就到期了。'}
       if (s.view==='limit') return {items:[overnightSessions({active:order.session,
         fields:order.kind==='sell'?[field(account.live?'撤回后可卖':'当前可卖',qty(account.held[draftItem]))]:[]}),subject,
         number('night-limit-price','限价','美元',s.limit,limit=>writing('limit',limit)),
         number('night-shares','数量','股',s.shares,shares=>writing('shares',shares)),
-        finalize('接着写理由','night-limit-price',d=>({limit:readAmount(d.limit),shares:readAmount(d.shares)})),
-        action('night-back','回去改时段',()=>switchView('limit-side','选买或卖'))],result:s.error||'限价填 1 到 100 的整美元，数量填正整数。只看这一段的报价。'}
+        finalize('下一步，写当时的理由','night-limit-price',d=>({limit:readAmount(d.limit),shares:readAmount(d.shares)})),
+        action('night-back','回去改时段',()=>switchView('limit-side','选择这张单子是买还是卖'))],result:s.error||'限价填 1 到 100 的整美元，数量填正整数。只看这一段的报价。'}
       if (s.view==='sell-kind') return {items:[overnightSlip({title:'要怎样卖这一份股票',fields:[]}),
-        switches('挑哪一种卖单',sellKinds,order.kind,kind=>change({order:{...order,kind}},'挑哪一种卖单'+sellKinds.indexOf(kind)),kind=>stopText[kind]),
-        action('night-sell-next','接着写卖出数量',()=>switchView(order.kind==='open'?'open-sell':'stop-rule','今晚选哪个对象'),true),back],
+        switches('选择用哪一种方法卖',sellKinds,order.kind,kind=>change({order:{...order,kind},
+          ...(kind===order.kind?{}:orderInputs(kind,account.held[draftItem],now.prices[draftItem])),error:''},'选择用哪一种方法卖'+sellKinds.indexOf(kind)),kind=>stopText[kind]),
+        action('night-sell-next','下一步，写想卖几股',()=>switchView(order.kind==='open'?'open-sell':'stop-rule','选择今晚想买卖哪只股票'),true),back],
       result:'碎股可以选常规开盘卖。止损只看合资格的常规成交，盘外跳价不会启动。'}
       if (s.view==='open-sell') return {items:[overnightSlip({title:'常规盘开盘卖',fields:[field(account.live?'撤回后可卖':'这个对象当前可卖',qty(account.live?account.held[draftItem]:now.available[draftItem]))]}),subject,
         number('night-shares','数量','股',s.shares,shares=>writing('shares',shares)),
-        finalize('接着写理由','night-shares',d=>({shares:readAmount(d.shares)})),
-        action('night-back','回去改卖出方式',()=>switchView('sell-kind','挑哪一种卖单0'))],result:s.error||'按开盘时的对手价，盘外不工作。'}
-      if (s.view==='stop-rule') return {items:[overnightSlip({title:stopText[order.kind],fields:[field('触发只看','常规盘成交')]}),subject,
+        finalize('下一步，写当时的理由','night-shares',d=>({shares:readAmount(d.shares)})),
+        action('night-back','回去改卖出方式',()=>switchView('sell-kind','选择用哪一种方法卖0'))],result:s.error||'按开盘时的对手价，盘外不工作。'}
+      if (s.view==='stop-rule') return {items:[overnightSlip({title:stopText[order.kind],fields:[field('触发只看','常规盘成交'),field('能用于止损的整股',qty(Math.floor(account.held[draftItem])))]}),subject,
         number('night-trigger','触发价','美元',s.trigger,trigger=>writing('trigger',trigger)),
         number('night-shares','数量','股',s.shares,shares=>writing('shares',shares)),
-        finalize(order.kind==='floor'?'再写最低卖价':'再选有效期','night-trigger',d=>({trigger:readAmount(d.trigger),shares:readAmount(d.shares)}),
-          order.kind==='floor'?'floor':'duration'),action('night-back','回去改卖出方式',()=>switchView('sell-kind','挑哪一种卖单0'))],
-      result:s.error||'触发价要低于昨日常规收盘。只给已经付清的整股设止损。'}
-      if (s.view==='floor') return {items:[overnightSlip({title:'触发后最低肯卖多少',fields:[field('触发线',usd(order.trigger))]}),
+        finalize(order.kind==='floor'?'下一步，写最低肯卖多少钱':'下一步，选这张单子留多久','night-trigger',d=>({trigger:readAmount(d.trigger),shares:readAmount(d.shares)}),
+          order.kind==='floor'?'floor':'duration'),action('night-back','回去改卖出方式',()=>switchView('sell-kind','选择用哪一种方法卖0'))],
+      result:s.error||(account.held[draftItem]<1?'没有可卖的整股。碎股可改用常规开盘卖。':'让卖单开始找买家的价格要低于前一天白天的收盘价。只有已经付清的整股可以用这种卖单。')}
+      if (s.view==='floor') return {items:[overnightSlip({title:'触发后最低肯卖多少',fields:[field('跌到多少才开始卖',usd(order.trigger))]}),
         number('night-limit-price','最低卖价','美元',s.limit,limit=>writing('limit',limit)),
-        finalize('再选有效期','night-limit-price',d=>({limit:readAmount(d.limit)}),'duration'),
+        finalize('下一步，选这张单子留多久','night-limit-price',d=>({limit:readAmount(d.limit)}),'duration'),
         action('night-back','回去改触发价',()=>switchView('stop-rule','night-trigger'))],result:s.error||'最低卖价不能高过触发价。'}
       if (s.view==='duration') return {items:[overnightSlip({title:'止损保留多久',fields:[field('还没签的委托',orderText(order))]}),
-        switches('夜单有效期',day===10?[1]:[1,2],order.days??1,days=>change({order:{...order,days}}),n=>n===1?'当日收盘止':'再留一个常规日'),
-        action('night-order-next','接着写理由',()=>nextReason({days:order.days??1}),true),
+        switches('夜单有效期',day===10?[1]:[1,2],order.days??1,days=>change({order:{...order,days}}),n=>n===1?'只留到当天白天收盘':'留到下一个交易日白天收盘'),
+        action('night-order-next','下一步，写当时的理由',()=>nextReason({days:order.days??1}),true),
         action('night-back','回去改价',()=>switchView(order.kind==='floor'?'floor':'stop-rule','night-limit-price'))],
-      result:day===10?'第十天只做当日单，日终不留挂单。':'保留的整股先占住，过期、撤回或成交才释放。'}
+      result:day===10?'第十晚的卖单只留到当天白天收盘。那时还没成交，单子就到期了。':'这张单子还有效时，同一批股票不能再下另一张卖单。等这张单子到期、撤回或成交后，再看手里还有几股可以卖。'}
 
-      if (s.view==='reason') return {items:[overnightSlip({title:'签之前想一句理由',fields:[field('准备用的委托',orderText(order))]}),
-        switches('当时为何这样做',reasons,s.reason,reason=>change({reason,fact:s.factEdited?s.fact:stamp(order),view:'confirm',error:''},'night-sign')),
-        back],result:'点一句理由，下一步核对当时的事实和未成安排。'}
+      if (s.view==='reason') return {items:[overnightSlip({title:'签单前，先写当时为什么这样做',fields:[field('准备下的单子',orderText(order)),...(difference?[field('和原来写的计划对照',difference)]:[])]}),
+        switches('选当时为什么这样做',reasons,s.reason,reason=>change({reason,fact:s.factEdited?s.fact:stamp(order),view:'confirm',error:''},'night-sign'),reason=>reasonLabels[reason]),
+        back],result:'先选一句理由。下一步确认当时知道什么、没成交又怎么办。'}
       if (s.view==='confirm') {
-        const report=part===4&&day===5?rate(order):null
-        const fieldList=[field('准备提交',orderText(order)),field('理由',s.reason)]
-        if (report) fieldList.push(s.riskShown?field('归零的保守上限',usd(report.worst)):
-          field('如果没卖成会留',qty(report.fail)))
-        return {items:[overnightSlip({title:report?'财报前最后核一遍':'签这一晚前最后核一遍',fields:fieldList}),
+        const {risk,warning,label}=nightDiscipline(run,order,now.expected)
+        const report=part===4&&day===5?risk:null
+        const target=report?reportTarget(run,order,s.staying):null
+        const fieldList=[field('准备下的单子',orderText(order)),field('理由',s.reason)]
+        if (difference) fieldList.push(field('和原来写的计划对照',difference))
+        if (target) fieldList.push(field('打算留下多少股 71 号',qty(s.staying)),
+          field('单子全部卖成以后会剩几股',target.remain==null?'无法预先确定':qty(target.remain)))
+        if (report) fieldList.push(s.riskShown?field(report.added?label:'股票跌到零，最多会少多少钱',usd(report.worst)):
+          field('如果没卖成还会剩几股',qty(report.fail)))
+        return {items:[overnightSlip({title:report?'在业绩公布前再核对一遍':'签单以前再核对一遍',fields:fieldList}),
           textarea('night-fact','当时看到的事实',s.fact,text=>writing('fact',text)),
           textarea('night-fallback','没有成交怎么办',s.fallback,text=>writing('fallback',text)),
-          report&&!s.riskShown?action('night-zero','看归零上限',()=>change({riskShown:true},'night-sign'),true):
-            action('night-sign','签今晚这一张',commit,true),back],
-        result:s.error||(report&&s.riskShown?'原定承受额 '+usd(plan.tolerance)+'。'+(report.worst>plan.tolerance?'若坚持这笔，按超额偏离原约记。':'这一步仍没看到财报结果。'):
-          '签完不能半夜改。醒来再读当晚的回单。')}
+          report&&!s.riskShown?action('night-zero','看股票跌到零最多会少多少钱',()=>change({riskShown:true},'night-sign'),true):
+            action('night-sign','确认今晚这张单子',commit,true),back],
+        result:s.error||(target?.issue||warning&&(!report||s.riskShown)?
+          (target?.issue||'')+(warning&&(!report||s.riskShown)?warning:'')+'如果现在签，这一晚就算没有照计划做。':
+          report&&s.riskShown?'原来定的最多能亏 '+usd(plan.tolerance)+'。业绩还没公布。':'在这个练习里，签过的单子要等醒来查结果。')}
       }
 
-      if (!nightMove) return {items:[bedtime,back],result:'这一晚还没有回单。'}
+      if (!nightMove) return {items:[bedtime,back],result:'这张单子还没有结果。'}
       const move=nightMove
       const rec=move.receipt
       const asset=move.actual?.item??move.order.item??item
       const tape=()=>nightTape(run,move.day,asset)
-      const continueNight=action('night-next','确认这晚的回单',()=>fromEye(move.day>=last?'finished':'eye','night-amount'),true)
-      const receiptButton=action('night-receipt','看这一夜的回单',()=>change({view:'receipt',amending:false,error:''},'night-next'),true)
-      if (s.view==='sleep') return {items:[overnightSlip({title:'第 '+move.day+' 晚 · 睡前已签',fields:[field('已签的动作',orderText(move.order))]}),
-        action('night-wake','醒来看回单',()=>switchView(move.report?'report-before':part===5&&move.day===6?'tracking':'receipt','night-next'),true)],
-      result:'到醒来为止没有下一张委托。'}
+      const continueNight=action('night-next','看完这张成交记录，继续',()=>fromEye(move.day>=last?'finished':'eye','night-amount'),true)
+      const receiptButton=action('night-receipt','看醒来时的成交记录',()=>change({view:'receipt',amending:false,error:''},'night-next'),true)
+      if (s.view==='sleep') return {items:[overnightSlip({title:'第 '+move.day+' 晚已经签好了',fields:[field('睡前确认了怎么做',orderText(move.order))]}),
+        action('night-wake','现在醒来，看单子的结果',()=>switchView(move.report?'report-before':part===5&&move.day===6?'tracking':'receipt','night-next'),true)],
+      result:'这一晚的决定已经保存。醒来以后就能看结果。'}
       if (s.view==='report-before') {
         const afternoon=rec.filled&&rec.time==='17:00'
         const position=afternoon?rec.shares*move.prices[asset]:0
         const reverse=afternoon?(move.actual.kind==='buy'?rec.net-position:position-rec.net):0
-        return {items:[overnightChart({bars:nightBars(run,0,move.day),title:'第 '+move.day+' 天 · 常规盘已经收盘'}),
-          action('night-report','打开 16:15 财报',()=>switchView('reported','night-after'),true)],
-        formula:'常规收盘时净值 '+usd(Math.round((move.value+reverse)*100)/100)+'。',result:'先看常规收盘，财报和盘后报价都还盖住。'}
+        return {items:[overnightChart({bars:nightBars(run,0,move.day),title:'第 '+move.day+' 天 · 白天已经收盘'}),
+          action('night-report','打开 16:15 公布的业绩',()=>switchView('reported','night-after'),true)],
+        formula:'白天收盘时，账户一共值 '+usd(Math.round((move.value+reverse)*100)/100)+'。',result:'现在先看白天的收盘价。业绩和收盘后的价格下一步才打开。'}
       }
       if (s.view==='reported') return {items:[overnightReport({stage:'reported',expected:2,earned:move.report.current,outlook:move.report.next}),
-        action('night-after','再看盘后报价',()=>switchView('report-after','night-receipt'),true)],
-      result:'这两条数字是财报内容，实际盘后报价另揭。'}
+        action('night-after','再看收盘以后的报价',()=>switchView('report-after','night-receipt'),true)],
+      result:'这两条是业绩报告里的数字。收盘后的股价下一步才打开。'}
       if (s.view==='report-after') return {items:[overnightReport({stage:'after',quote:nightTape(run,move.day,0).after}),receiptButton],
-        result:'盘后是单独一段。日终持仓仍按常规收价估值。'}
+        result:'收盘以后是另一个交易时段。算账户收盘时值多少，仍用白天的收盘价。'}
       if (s.view==='tracking') {
         const known=tape()
         const opening=known.regular[0]
         const gap=(opening-known.previous)/known.previous*100
-        if (!s.track) return {items:[overnightSessions({active:'regular',fields:[],note:'盘外先盖住。'}),
-          action('night-track','揭合资格的常规成交',()=>change({track:1},'night-receipt'),true)],result:'止损不读盘前、盘后单点。'}
-        return {items:[overnightChart({bars:nightBars(run,asset,move.day),title:'只画已收盘的常规交易日',
-          current:{label:'开盘和昨收比较',price:opening}}),
-          overnightSlip({title:'只在常规盘核触发',fields:[field('开盘相对昨收',money(gap,Number.isInteger(gap)?0:2,true)+'%'),
-            field('触发',rec.triggered?(rec.triggerAt&&rec.triggerPrice!=null?rec.triggerAt+' · '+usd(rec.triggerPrice):'上晚已触发，今晚按原底价查'):'这一笔没有启动')]}),receiptButton],
-        result:rec.triggered?'已触发。再看下一位买家，不按触发价猜成交。':'没有触发记录就不填卖价。'}
+        if (!s.track) return {items:[overnightSessions({active:'regular',fields:[],note:'这里先只看白天的成交。'}),
+          action('night-track','看白天哪笔成交让卖单开始找买家',()=>change({track:1},'night-receipt'),true)],result:'这张止损单只看白天的成交。'}
+        return {items:[overnightChart({bars:nightBars(run,asset,move.day),title:'画出已经收盘的白天交易',
+          current:{label:'把开盘价和前一天的收盘价比一比',price:opening}}),
+          overnightSlip({title:'看白天的成交有没有让卖单开始工作',fields:[field('开盘价比前一天收盘涨跌多少',money(gap,Number.isInteger(gap)?0:2,true)+'%'),
+            field('哪笔成交让卖单开始找买家',rec.triggered?(rec.triggerAt&&rec.triggerPrice!=null?rec.triggerAt+' · '+usd(rec.triggerPrice):'这张卖单上一晚就开始找买家了，这一晚仍按原来的最低卖价来查。'):'这一笔没有让卖单开始工作')]}),receiptButton],
+        result:rec.triggered?'这张卖单已经开始工作。接下来查有没有买家愿意买、愿意付多少。':'这张单子没有开始工作，所以没有卖出价。'}
       }
       if (s.view==='sessions') {
         const bar=tape()
@@ -293,69 +350,71 @@ export function overnightLab(part) {
         return {items:[active==='regular'?overnightChart({bars:nightBars(run,asset,move.day),title:'常规盘已收盘日线'}):
           overnightSlip({title:'历史回看 · '+sessionName(active),fields:[field(active==='pre'?'08:00':'17:00',
             active==='pre'?usd(bar.before):bar.after==null?'无对手':usd(bar.after))]}),
-          switches('只照亮这一段',sessions,active,reveal=>change({reveal}),sessionName),receiptButton],result:'盘外报价单列，不放进常规日线。'}
+          switches('选择只看哪个交易时段',sessions,active,reveal=>change({reveal}),sessionName),receiptButton],result:'白天以外的报价单独看，白天的日线只用白天的成交。'}
       }
-      if (s.view==='settlement') return {items:[overnightSettlement({day:'第 '+move.day+' 天回单',available:move.account.cash,pending:move.account.pending,
+      if (s.view==='settlement') return {items:[overnightSettlement({day:'第 '+move.day+' 天卖出的钱什么时候到账',available:move.account.cash,pending:move.account.pending,
         settles:move.account.pending?(move.day===10?'下周一盘前':move.day===5?'第 6 天（周一）盘前':'第 '+(move.day+1)+' 天盘前'):undefined}),receiptButton],
-      result:'已收和待收是两栏，交收那天只把钱移过去。'}
+      result:'到了交收日，同一笔钱从“还在路上”移到“可以用”。'}
       if (s.view==='journal') {
         const old=run.versions.find(version=>version.sheet.version===move.version)?.sheet
-        return {items:[overnightSlip({title:'第 '+move.day+' 晚原签记录',fields:[field('当时的版本','第 '+move.version+' 版'),
-          field('原计划',old?.lines[3]??orderText(move.expected)),field('实际提交',orderText(move.order)),field('当时事实',move.fact),
-          field('没成怎么办',move.fallback)]}),receiptButton,
-        ...(move.day===run.moves.length&&move.day<10?[action('night-revise','改明晚用的句子',()=>switchView('revise','night-amend-wait'))]:[])],
-      result:move.followed?'这次照原约执行，未成的风险仍单独留。':'这次偏离原约，不能用现在的股价重新解释它。'}
+        return {items:[overnightSlip({title:'第 '+move.day+' 晚当时写下的计划',fields:[field('当晚按第几版计划做','第 '+move.version+' 版'),
+          field('原计划',old?.lines[3]??orderText(move.expected)),field('当晚最后签了什么',orderText(move.order)),field('当时知道什么',move.fact),
+          field('没成交的话，下一步怎么办',move.fallback)]}),receiptButton,
+        ...(move.day===run.moves.length&&move.day<10?[action('night-revise','改写明晚打算做什么',()=>switchView('revise','night-amend-wait'))]:[])],
+      result:disciplineAt(run,move).excess||(move.followed?'这次照着计划做了。要是单子没成交，也要记下剩在手里的股票和风险。':'这次没有照计划做。现在的股价是后来才知道的，回看时要用当时的信息。')}
       }
       if (s.view==='revise') {
         const extra=account.live?
-          action('night-amend-cancel','明晚撤回原单',()=>setOrder({kind:'cancel'},'amend-confirm','写明变更原因',true)):
-          action('night-amend-amount','为明晚写金额买单',()=>setOrder({kind:'amount',item},'amount','今晚选哪个对象',true))
-        return {items:[overnightSlip({title:'只改明晚的决定',fields:[field('已签的这晚',orderText(move.order))]}),
-          action('night-amend-wait',account.live?'明晚继续等原单':'明晚先不发',()=>setOrder({kind:account.live?'keep':'wait'},'amend-confirm','写明变更原因',true)),extra,
-          action('night-amend-limit','为明晚写一张限价单',()=>setOrder({kind:account.live?'sell':'buy',item,session:'regular'},'limit-side','选买或卖',true)),
-          action('night-amend-sell','为明晚安排卖出',()=>setOrder({kind:'open',item},'sell-kind','挑哪一种卖单0',true)),receiptButton],
-        result:'这几行只给明晚。这一晚仍对旧稿。'}
+          action('night-amend-cancel','明晚撤回原单',()=>setOrder({kind:'cancel'},'amend-confirm','为什么要改明晚的计划',true)):
+          action('night-amend-amount','为明晚写一张按金额买的单子',()=>setOrder({kind:'amount',item},'amount','选择今晚想买卖哪只股票',true))
+        return {items:[overnightSlip({title:'只改明晚的决定',fields:[field('这一晚已经签下的做法',orderText(move.order))]}),
+          action('night-amend-wait',account.live?'明晚继续等原单':'明晚先不下单',()=>setOrder({kind:account.live?'keep':'wait'},'amend-confirm','为什么要改明晚的计划',true)),extra,
+          action('night-amend-limit','为明晚写一张限价单',()=>setOrder({kind:account.live?'sell':'buy',item,session:'regular'},'limit-side','选择这张单子是买还是卖',true)),
+          action('night-amend-sell','为明晚写一张卖股票的单子',()=>setOrder({kind:'open',item},'sell-kind','选择用哪一种方法卖0',true)),receiptButton],
+        result:'这是明晚的计划。现在这晚已经签过了，仍看当时写的那份。'}
       }
       if (s.view==='amend-confirm') {
-        if (move.day!==run.moves.length||move.day>=10) return {items:[receiptButton],result:'那天已经签过了，原稿会留在当时的版本。'}
+        if (move.day!==run.moves.length||move.day>=10) return {items:[receiptButton],result:'这一晚已经签过了，仍然可以看当时签下的计划。'}
         const version=run.versions.length
-        const items=/** @type {HTMLElement[]} */ ([overnightSlip({title:'只改明晚的决定',fields:[field('明晚拟做',orderText(order))]}),
-          selectOne('写明变更原因',['按原退出思路再查','信息仍不足，明晚先查','暂停新买，先查账户现金'],s.revision||'信息仍不足，明晚先查',revision=>change({revision}))])
+        const items=/** @type {HTMLElement[]} */ ([overnightSlip({title:'只改明晚的决定',fields:[field('明晚打算怎么做',orderText(order)),...(difference?[field('和原来写的计划对照',difference)]:[])]}),
+          selectOne('为什么要改明晚的计划',Object.keys(revisionLabels),s.revision||'信息仍不足，明晚先查',revision=>change({revision}),reason=>revisionLabels[reason]??reason)])
         if (!plan.reserve.trim()) items.push(selectOne('明晚没买的钱放哪儿',['账户现金，不计息','留在账户里，等下次复查'],s.reserve,
           reserve=>change({reserve})))
-        items.push(action('night-revise-sign','只保存到明晚',()=>{
+        items.push(action('night-revise-sign','保存明晚的新计划',()=>{
           if (run.versions.length!==version) return change({view:'journal',amending:false,error:''},'night-receipt')
-          const reason=s.revision||'信息仍不足，明晚先查'
+          const reason=revisionLabels[s.revision||'信息仍不足，明晚先查']??s.revision
           const error=signPlan(run,{...plan,reserve:plan.reserve||s.reserve,next:order,nextDay:move.day+1},reason,move.day===4)
           if (error) change({error})
           else change({view:'journal',amending:false,error:''},'night-receipt')
         },true),receiptButton)
-        return {items,result:s.error||'改动会另存一个版本。这一晚仍对旧稿。'}
+        return {items,result:s.error||'改动会另存一份。查这一晚时，仍要和当时签的计划对照。'}
       }
 
       const hist=/** @type {{label:string,value:string}[]} */ ([])
       if (rec.filled) {
-        hist.push(field('成交价',usd(rec.price)),field('实际成交',qty(rec.shares)))
-        if (move.day!==1&&!s.showFee) hist.push(field(rec.net<0||['open','sell','stop','floor'].includes(move.actual.kind)?'当晚待收':'含费扣款',
+        hist.push(field('成交价',usd(rec.price)),field('成交了几股',qty(rec.shares)))
+        if (move.day!==1&&!s.showFee) hist.push(field(rec.net<0||['open','sell','stop','floor'].includes(move.actual.kind)?'这晚还在路上的钱':'加上费用一共扣了多少钱',
           ['open','sell','stop','floor'].includes(move.actual.kind)?usd(move.account.pending):usd(rec.net)))
-        if (s.showFee) hist.push(field('股款',usd(rec.amount)),field('成交费',usd(rec.fee)),field('当前现金',usd(move.account.cash)))
+        if (s.showFee) hist.push(field(['open','sell','stop','floor'].includes(move.actual.kind)?'扣手续费前卖了多少钱':'买股票本身花了多少钱',usd(rec.amount)),field('这笔交易的手续费是多少',usd(rec.fee)),field('已经到账、可以用的钱',usd(move.account.cash)))
       } else {
-        hist.push(field('回单说明',rec.reason||rec.status))
-        if (rec.short>0) hist.push(field('还差',usd(rec.short)))
-        if (rec.expires>move.day) hist.push(field('这张单保留到','第 '+rec.expires+' 天常规收盘'))
+        hist.push(field('这张单子的结果',rec.reason||rec.status))
+        if (rec.short>0) hist.push(field('算上手续费还差多少钱',usd(rec.short)))
+        if (rec.expires>move.day) hist.push(field('这张单留到什么时候','第 '+rec.expires+' 天白天收盘'))
       }
-      if (move.day===5&&!s.showFee) hist.push(field('醒来仍持有 71 号',qty(move.account.held[0])))
-      const receipt=overnightReceipt({title:'第 '+move.day+' 天晨间回单',status:rec.status,fields:hist,
+      const discipline=disciplineAt(run,move)
+      if (move.day===1&&discipline.over>0) hist.push(field('算上手续费，比最多能亏的钱多多少',usd(discipline.over)))
+      if (move.day===5&&!s.showFee) hist.push(field('醒来时手里还有几股 71 号',qty(move.account.held[0])))
+      const receipt=overnightReceipt({title:'第 '+move.day+' 天醒来看到的交易结果',status:rec.status,fields:hist,
         note:move.day===5&&rec.filled&&rec.time==='17:00'?'财报公告后才成交。':undefined})
       const items=/** @type {HTMLElement[]} */ (part===2&&move.actual.kind!=='wait'&&!rec.rejected?
         [overnightSessions({active:move.actual.session??'regular'}),receipt,continueNight]:[receipt,continueNight])
-      if (rec.filled) items.push(action('night-fees',s.showFee?'合上费用':'看这一笔费用',()=>change({showFee:!s.showFee})))
-      if (part===2||part===5) items.push(action('night-sessions','另看一个时段',()=>change({view:'sessions',reveal:move.actual.session??'regular'},'只照亮这一段1')))
-      if (part===3||part===5) items.push(action('night-settlement','钱哪天可用',()=>switchView('settlement','night-receipt')))
-      items.push(action('night-journal','核当时的原稿',()=>switchView('journal','night-receipt')))
-      return {items,result:move.day===1&&rec.filled?'实际用掉 '+usd(rec.amount)+'，拿到 '+qty(rec.shares)+'。':
-        move.unresolved||rec.reason||(move.followed?'已按原约记录。':'与原计划不同，记一次破例。'),
-      formula:s.showFee?'按当日常规收盘价估的净值 '+usd(move.value)+'。':undefined}
+      if (rec.filled) items.push(action('night-fees',s.showFee?'收起这笔成交的费用':'打开这笔成交的费用',()=>change({showFee:!s.showFee})))
+      if (part===2||part===5) items.push(action('night-sessions','查看其他交易时段',()=>change({view:'sessions',reveal:move.actual.session??'regular'},'选择只看哪个交易时段1')))
+      if (part===3||part===5) items.push(action('night-settlement','看钱哪天能用',()=>switchView('settlement','night-receipt')))
+      items.push(action('night-journal','看当初签好的计划',()=>switchView('journal','night-receipt')))
+      return {items,result:move.day===1&&rec.filled?'买股票花了 '+usd(rec.amount)+'，拿到 '+qty(rec.shares)+'。':
+        move.unresolved||rec.reason||discipline.excess||(move.followed?'这一次照着计划做了。':'这一次没有照着计划做，记下来以后复查。'),
+      formula:s.showFee?'按当天白天的收盘价算，账户一共值 '+usd(move.value)+'。':undefined}
     },s=>s.view==='finished'||run.moves.length>last,{locked:true})
   }
   return lab

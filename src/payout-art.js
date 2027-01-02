@@ -27,12 +27,12 @@ function distributionWork(plan) {
 /** @param {import('./experiment.js').Experiment} state @param {()=>void} save
  * @param {{cash?:boolean,shares?:boolean}} [learned] */
 function openDistribution(state,save,learned={}) {
-  const initial={open:false,plan:2,converted:false,late:false,...emptyEntry()}
+  const initial={open:false,plan:0,converted:false,late:false,...emptyEntry()}
   return experiment(state,save,initial,payoutGaps[1],(s,change)=>{
     const entitlementOnDate=entitlement(s.plan)
-    if (!s.open) return {items:[payoutLedger({data:entitlementOnDate,stage:'prices'}),
-      action('notice','翻开分派公告',()=>change({open:true},'分派哪种2'),true)],
-      result:'昨晚收 21 元。先看公告上是谁在登记日持有。'}
+    if (!s.open) return {items:[payoutLedger({data:entitlement(2),stage:'prices'}),
+      action('notice','翻开分派公告',()=>change({open:true},'分派哪种'+s.plan),true)],
+      result:'昨天的收盘价是 21 元。公告说这次既发钱又送股。先把两件事分开试，再合起来看。'}
     const data=s.late?entitlement(s.plan,true):entitlementOnDate
     const {cash,stock,total,per,ratio,shares:count,ref}=data
     const cashLine='除息是把应收的钱从原来的股价里分出来。每股现金＝每 10 股派额 ÷ 10。'
@@ -56,7 +56,7 @@ function openDistribution(state,save,learned={}) {
       const actual='每股派 '+yuan(per)+'，送股比例 '+pct(ratio*100)+'。除权把原来的股票价值分到送股后的总股数。2,100 元减应收 '+yuan(cash)+'，股票这边剩 '+yuan(2100-cash)+'。参考价＝（21 − 每股现金）÷（1 ＋ 送股比例）。'
       return {items,judgment:task.judgment,formula:actual,result:task.message||'把原有的股和新送的股合起来，再算每股参考价。'}
     }
-    items.push(action('late','除权日才买',()=>change({late:true},'old')),
+    items.push(action('late','晚一天才买',()=>change({late:true},'old')),
       more('查看通用公式','参考价＝（前收−每股现金红利＋配股价格×流通股份变动比例）÷（1＋流通股份变动比例）。配股要另出钱认购，这题没有配股。'))
     const formula=shares(count)+' × '+money(ref)+' 元/股 ＝ '+yuan(stock)+'。再加应收 '+yuan(cash)+'。'
     return {items,judgment:task.judgment,formula,result:'按参考价算，股票值 '+yuan(stock)+'，应收现金 '+yuan(cash)+'。税前合计 '+yuan(total)+'。'}
@@ -81,10 +81,10 @@ function holdDates(state,save) {
     const band=slip.portion===1?'不超过一个月，全额计入。':slip.portion?'超过一个月到一年，计一半。':'超过一年，暂免。'
     const formula=band+'计税基数 '+yuan(slip.base)+' × 计入 '+pct(slip.portion*100)+' × 税率 20% ＝ '+yuan(slip.tax)+'。'
     const paid=slip.tax?'在题给交割时补扣 '+yuan(slip.tax)+'。':'持有超过一年，这笔红利暂免。'
-    const result=s.shares?'只送 20 股，持两个月。按每股面额 1 元计税，补扣 '+yuan(slip.tax)+'。':
+    const result=s.shares?'这次用利润送 20 股红股，持两个月。按每股面额 1 元计税，补扣 '+yuan(slip.tax)+'。送股分的是利润，转增要先查钱从哪里来。两种做法都会让股数变多，扣税办法却可能不同。':
       '最后持有日是 '+dividendDate(slip.last)+'。'+paid+(s.shown?'这笔现金最终留下 '+yuan(slip.net)+'。':'')
     return {items,formula,result}
-  },s=>s.opened)
+  },s=>s.opened||s.shares)
 }
 
 const reads=/** @type {const} */ (['reference','original','account'])
@@ -105,15 +105,16 @@ function fillAccount(state,save) {
     }),i=>i<0?'回到除权日':i?'揭开后续二':'揭开后续一'))
     if (s.tail>=0&&s.selected===bars.length-1) items.push(action('sell',s.sold?'盖起来，继续按收盘估值':'翻全卖回单，补税费',
       ()=>change({sold:!s.sold,mode:2,closed:true})))
-    const baseline=s.selected===0?'除权日的比较起点是参考价 16 元。':'后面按前一交易日的实际收盘价比较。'
+    const baseline=s.selected===0?'除权息日，行情的前收栏改用参考价。':'后面按前一交易日的实际收盘价比较。'
     if (s.mode===0) return {items,formula:baseline,result:'这一天收 '+money(bar.close)+' 元，涨跌幅 '+signed(value.percent)+'%。'}
     const gap=value.full?'收盘回到 21 元，按本题叫填满。':'离除权前的 21 元还差 '+yuan(value.gap)+'。'
     if (s.mode===1) return {items,result:gap}
     const amount=sold?value.net:value.gross
     const fees=sold?'同一批持两个月，红利 100 元加上 25 股红股的每股 1 元面额，扣税 '+yuan(value.tax)+'，卖出费 '+yuan(value.fee)+'。':
       '股数和现金合并估值。未成交不扣卖出费。'
-    return {items,formula:'125 股 × '+money(bar.close)+' 元/股 ＋ 100 元。'+fees,
-      result:gap+'比登记时的 2,100 元'+(amount===0?'一样多':amount>0?'多 '+yuan(amount):'少 '+yuan(-amount))+'。'}
+    const comparison=amount===0?'和登记时的 2,100 元一样多。':
+      '比登记时的 2,100 元'+(amount>0?'多 ':'少 ')+yuan(Math.abs(amount))+'。'
+    return {items,formula:'125 股 × '+money(bar.close)+' 元/股 ＋ 100 元。'+fees,result:gap+comparison}
   },s=>s.closed)
 }
 
@@ -129,7 +130,9 @@ function evidenceOnly(state,save) {
     const bars=evidenceBars(s.shape,s.small,s.tail)
     const traded=bars[0].volume
     const checks=testClaim(traded,s.doc)
-    const material=s.part===1&&s.doc>=0?described[s.doc]:undefined
+    const threshold=24
+    const material=s.part===2?(s.tail<0?'待核对':'原说法')+' · 明天收盘低于 '+yuan(threshold)+'。':
+      s.part===1&&s.doc>=0?described[s.doc]:undefined
     const items=[payoutEvidence({bars,checks:s.part>=0?checks:undefined,note:material,selected:s.part===2&&s.tail>=0?1:0,
       part:s.part===0?'volume':s.part===2?'close':undefined}),
       switches('两种当天形状',[0,1],s.shape,shape=>change({shape}),i=>i?'探低后收回':'冲高后退回'),
@@ -142,12 +145,14 @@ function evidenceOnly(state,save) {
     const reasons=[]
     if (!checks.a) reasons.push(traded<500?'甲说卖 500 股，全场只有 '+shares(traded)+'，已排除。':'减持结果是实卖 0 股，甲已排除。')
     if (!checks.b) reasons.push('公司截至收市没收到取消通知，乙已排除。')
-    const tomorrow=s.tail>=0?'明天收盘 '+money(bars.at(-1).close)+' 元，'+(bars.at(-1).close<24?'低于':'不低于')+' 24 元。':'明天的收盘还没揭。'
+    const close=bars[1]?.close
+    const tomorrow=close==null?undefined:'明天收盘 '+money(close)+' 元，'+
+      (close<threshold?'低于 '+yuan(threshold)+'，符合。':'不低于 '+yuan(threshold)+'，不符合。')
     const formula=s.part===0?'昨天 800 股，今天 '+shares(traded)+'，是昨天的 '+money(traded/800)+' 倍。':
       s.part===2?tomorrow:undefined
     return {items,formula,result:s.part<0?'甲说指定股东卖了 500 股。乙说公司已收到取消通知，其他人至少卖了 100 股。':
       (reasons.join('')||'今天的材料还排除不了这两句。')+'目前仍可能 '+checks.count+' 句。'+
-      (s.part===2?'明天收盘只用来核对价格，不能替昨天的买卖人作证。':'')}
+      (s.part===2?'收盘价不能证明谁卖了股。':'')}
   },s=>s.used===7&&s.tail>=0)
 }
 
@@ -200,9 +205,9 @@ function rebound(state,save) {
     const point=s.compare===0?'前一交易日':'急跌前'
     const percent=Math.round((row.close-from)/from*10000)/100
     const diff=Math.round((row.close-from)*100)/100
-    const distance=diff===0?'和当时一样。':(diff>0?'高 ':'低 ')+yuan(Math.abs(diff))+'。'
+    const distance=diff===0?'和'+point+'一样。':'比'+point+(diff>0?'高 ':'低 ')+yuan(Math.abs(diff))+'。'
     return {items,formula:'比较起点 '+money(from)+' 元，当前收盘 '+money(row.close)+' 元。',
-      result:'比'+point+distance+'变动 '+signed(percent)+'%。价格变化不能替代成交回单。'}
+      result:distance+'变动 '+signed(percent)+'%。价格变化不能替代成交回单。'}
   },s=>s.paths===15)
 }
 

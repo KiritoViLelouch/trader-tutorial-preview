@@ -5,7 +5,9 @@ export const trial = checked+' · 试算'
 export const ruleNotice='模拟数据 · 输赢由课堂编排，只演示规则，不能证明方法有效 · 人民币 · 规则核实于 2026-12-29 · 试算'
 export const graduationNote='模拟数据 · 公司和走势是编的 · 人民币 · 规则核实于 2026-12-29 · 试算'
 export const trialNote=id=>id==='A34'?graduationNote:id==='A30'?ruleNotice:
-  ['A25','A26','A27','A28','A29','A31','A32','A33'].includes(id)?'模拟数据 · 人民币 · 规则核实于 2026-12-29 · 试算':trial
+  id==='A29'?'模拟数据 · 人民币 · 沪市规则核实于 2026-12-29 · 深市按题设试算':
+  id==='A33'?'模拟数据 · 人民币 · 沪市规则核实于 2026-12-29 · 期权准入按题设试算':
+  ['A25','A26','A27','A28','A31','A32'].includes(id)?'模拟数据 · 人民币 · 规则核实于 2026-12-29 · 试算':trial
 
 // 沿用 A1 的模拟账户。旧的 A4、U3 有各自的情景账本。
 // 看盘章只读课文书签和练习账户。重播、试算和批改都有各自的进度。
@@ -61,6 +63,17 @@ export function readTicket(text) {
   return {prefix,group:board(prefix)}
 }
 
+// 只用于分组答错的票。缺位和抄错字符在读票时单独提示。
+export function ticketHint(prefix,pick) {
+  if (prefix==='001') return '第四位还遮着，单看 001 能确定类别吗？'
+  if (prefix==='0012') return '第四位已经露出 2。按 0012 查，这张是深市主板股票。'
+  const heads=groups.find(group=>group.name===pick)?.heads
+  if (!heads) return '这张票看 '+prefix+' 就能分组。本题只有 001 还要再看一位。'
+  const sameFirst=heads.some(head=>head[0]===prefix[0])
+  return '这张是 '+prefix+'，本题'+pick+'的开头是 '+heads.join('、')+'。'+
+    (sameFirst?'别只看第一位，再比后两位。':'')
+}
+
 // 两轮同一叠票，第二轮固定打乱，回看时一张不少。001 看过第四位才算读完。
 const ordered = ['600','000','688','300','920','601','002','301','603','003','605','004','001']
 const shuffled = ['003','920','605','301','002','600','004','688','601','300','000','603','001']
@@ -89,6 +102,16 @@ export function applicantDays(last,borrowed,uniform,missing) {
   if (uniform) return twoRates(days,10,10)
   const usable = last===29 && borrowed ? last-1 : last
   return twoRates(19,9,usable).slice(0,missing?19:20)
+}
+
+/** 从最后一天逐格移出相同金额。金额单位万元，精确到元。
+ * @param {number[]} values @param {number} count */
+export function spreadLastDay(values,count) {
+  const last=values.at(-1)
+  const mean=dailyMean(values)
+  if (mean===null || last<=values[0] || !Number.isInteger(count) || count<1 || count>=days) return values
+  const portion=Math.round((mean-values[0])*10000)
+  return values.map((value,i)=>(Math.round(value*10000)+(i===days-1?-portion*count:i<count?portion:0))/10000)
 }
 
 export const minimum = {创业板:10,科创板:50,北交所:50}

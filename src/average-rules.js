@@ -27,7 +27,7 @@ function planNote(selling) {
     (selling?'卖出 100 股旧股，隔天开盘买回。':'买 100 股新股，隔天开盘卖掉。新买的当天不能卖。')+
     '开盘取上一天收盘，暂不扣费。 ')
   copy.append(revisit({id:'A3',part:1,label:'回看可卖股数'},'第 12 章第 '+(selling?4:3)+' 节'))
-  return more('试算怎样成交？',copy)
+  return more('试算怎样成交？附八种位置对照',copy)
 }
 
 function yesterdayLine(number) {
@@ -79,8 +79,11 @@ export function patternLab(selling) {
         cover:2-shown,points:[day-1,limit-2],pins,baseline:yesterday!=null&&inner?
           {price:yesterday,from:limit-2,to:limit-1}:undefined,
         divider:shown?{after:limit-1}:undefined},day=>patch({day,reason:''}))
+      const guide=el('div')
+      for(const p of patterns) guide.append(note(p.name+' · '+p.description))
       const items=[select,note(example.description),chart]
       if (!hit) {
+        items.push(more('对照八种位置',guide))
         const step=()=>{
           if (!reason) return patch({reason:'先核对这一天，再看右边。'})
           const next=limit+1
@@ -122,9 +125,12 @@ export function patternLab(selling) {
       }
       if (canCompare) items.push(action('compare','把两张图的昨天对齐',()=>change({compare:number})))
       const details=planNote(selling)
+      details.append(guide)
       const matched='圈在第 '+limit+' 根。昨天在'+side(previous)+'，今天收减线 '+priceLabel(now)+'。'
       if (guess<0) {
-        items.push(note('先猜后一个开盘与前一个开盘比会怎样。'))
+        items.push(note(selling?
+          '假设有旧股。第 '+(limit+1)+' 天开盘卖，第 '+(limit+2)+' 天开盘买回。猜买回价会怎样？':
+          '第 '+(limit+1)+' 天开盘买，第 '+(limit+2)+' 天开盘卖。猜卖价和买价比会怎样？'))
         items.push(switches('先猜后续',[0,1,2],-1,guess=>patch({guess}),i=>guesses[i]),details)
         return {items,judgment:judged(true,'这一步圈对了。',''),result:matched}
       }
@@ -145,7 +151,7 @@ export function patternLab(selling) {
       }
       const first=prices[limit-1]
       const second=prices[limit]
-      const trade=(selling?'卖出':'买入')+' 100 股，按 '+money(first)+' 元成交。'
+      const trade='第 '+(limit+1)+' 天开盘'+(selling?'卖出':'买入')+' 100 股，按 '+money(first)+' 元成交。'
       if (shown===1) {
         items.push(action('finish','再下一日开盘',()=>patch({shown:2,day:limit+2}),true))
         if (!selling||!canCompare) items.push(details)
@@ -159,7 +165,7 @@ export function patternLab(selling) {
       if (selling) items.push(note('一直拿着 '+initial.shares+' 股、'+money(initial.cash)+' 元。卖后买回这边有 '+
         day2.shares+' 股、'+money(day2.cash)+' 元。'))
       if (!selling||!canCompare) items.push(details)
-      const formula=saved+trade+(selling?'买回':'卖出')+'价 '+money(second)+' 元。'
+      const formula=saved+trade+'第 '+(limit+2)+' 天开盘'+(gross==null?'报价':selling?'买回价':'卖出价')+' '+money(second)+' 元。'
       const result=gross==null?'买回还差 0.01 元，只成交一边，不能算这轮。':
         selling?'两边最后都是 100 股。未计费，现金比不动'+(gross>0?'多':'少')+'留 '+money(Math.abs(gross))+' 元。':
           '圈在第 '+limit+' 根，未计费盈亏 '+money(gross,2,true)+' 元。'

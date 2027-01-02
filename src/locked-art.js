@@ -7,7 +7,7 @@ import {confirmTrade} from './dialog.js'
 import {more,selectOne} from './chart-tools.js'
 import {lockedHolding,lockedAllocation,lockedReentry,lockedSwap,lockedReserve} from './locked-visuals.js'
 import {lockedGaps} from './locked.js'
-import {accounts,fee,plans,quotes,atPrice,sellToday,buyOnce,cashDifference,cashGap,journey} from './locked-math.js'
+import {accounts,fee,plans,quotes,atPrice,sellToday,halfVsAll,buyOnce,cashDifference,cashGap,journey} from './locked-math.js'
 
 const yuan=n=>money(n,Number.isInteger(n)?0:2)+' 元'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)+' 元'
@@ -81,18 +81,18 @@ const allocation=(state,save)=>{
     const chosen=s.plan>=0
     const slip=sellToday(old,chosen&&!s.missed?s.plan:0)
     const end=chosen&&s.path>=0
-    const price=end?quotes(0,s.path).stock[2].close-Number(s.lower):45
+    const price=end?quotes(0,s.path).stock[2].close-Number(s.lower):old.price
     const {total}=atPrice(slip.cash,slip.shares,price)
     function decide(plan) {
       const set=()=>change({plan,path:-1,lower:false,missed:false})
       if (!plan) set()
-      else confirmTrade({side:'sell',quantity:sellToday(old,plan).wanted,price:45,name:'原股',fee,
+      else confirmTrade({side:'sell',quantity:sellToday(old,plan).wanted,price:old.price,name:'原股',fee,
         description:trial+'取消则保留原来的试算。'},set)
     }
     /** @type {HTMLElement[]} */
     const items=[lockedAllocation({cash:slip.cash,shares:slip.shares,total,
       receipt:slip.sold?sale(slip.sold):undefined,
-      reference:{label:end?'同日没动':'今天动手前',total:206+price*200}}),
+      reference:{label:end?'同日没动':'今天动手前',total:atPrice(old.cash,old.shares,price).total}}),
       switches('怎么放两份',salePlans,s.missed?-1:s.plan,decide,n=>sellLabels[salePlans.indexOf(n)])]
     if (chosen) {
       items.push(switches('看最后一天',[0,1],s.path,path=>change({path,lower:false}),i=>branches[i]))
@@ -104,10 +104,11 @@ const allocation=(state,save)=>{
         '今天成交 '+slip.tickets+' 单，付 '+yuan(slip.tickets*fee)+'。'+(slip.sold===200?'卖清比起初少 1,012 元。':'')))
     }
     items.push(receipt())
-    const effect=slip.shares?'跟着动 '+yuan(slip.shares):'不再跟着动'
+    const effect=slip.shares?'每股变 1 元，总值变 '+yuan(slip.shares)+'。':'股价再变，总值不变。'
+    const compare=end&&slip.sold?'同样收在 '+yuan(price)+'，留一半比全卖'+relative(halfVsAll(old,price))+'。':''
     return {items,formula:chosen?(end?'最后一天收盘 ':'现价 ')+money(price)+' × '+slip.shares+' ＋ '+money(slip.cash,0)+' ＝ '+yuan(total)+'。'+
-      (end?'比今天 9,206 元'+relative(total-9206)+'。':'')+(s.lower?slip.shares?'比刚才少 '+yuan(slip.shares)+'。':'和刚才一样。':''):'每份 100 股。选一种做法，卖出前要确认。',
-      result:(s.missed?'没成交，不扣费。':'')+'其中可用现金 '+yuan(slip.cash)+'，还留 '+slip.shares+' 股。原股每动 1 元，账户'+effect+'。'}
+      (end?'比今天 '+yuan(slip.start)+relative(total-slip.start)+'。':'')+(s.lower?slip.shares?'比刚才少 '+yuan(slip.shares)+'。':'和刚才一样。':''):'每份 100 股。选一种做法，卖出前要确认。',
+      result:(s.missed?'没成交，不扣费。':'')+'其中可用现金 '+yuan(slip.cash)+'，还留 '+slip.shares+' 股。'+effect+compare}
   },s=>s.path>=0)
 }
 

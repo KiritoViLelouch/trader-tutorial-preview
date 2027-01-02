@@ -130,6 +130,27 @@ export function rotationSnapshot({layer,time,rows,leader,saved,onBack,onPick}) {
   return node
 }
 
+/**
+ * @param {{time:string,rows:readonly Row[]}[]} times
+ * 两个时刻各按自己的涨幅排序。并列保持同一名次。
+ */
+export function rotationSnapshotPair(times) {
+  const node=panel('snapshot-pair')
+  for (const {time,rows} of times) {
+    const section=el('section','rotation-pair-column')
+    section.append(el('strong','rotation-time',time))
+    const order=[...rows].sort((a,b)=>b.value-a.value)
+    const list=el('ul','rotation-pair-list')
+    for (const {label,value} of order) {
+      const rank=1+rows.filter(other=>other.value>value).length
+      list.append(el('li','','第 '+rank+' · '+label+'，'+movement(value)))
+    }
+    section.append(list)
+    node.append(section)
+  }
+  return node
+}
+
 /** @param {{tracks:readonly Track[],selected?:number,rows?:readonly Row[],readings?:readonly Reading[],
  * onDay?:(day:number)=>void}} view
  * 每一带只显示它自身已经给出的天数、家数和观察词。 */
@@ -210,24 +231,24 @@ function priceWindow(bars,selected,stock) {
   return pane
 }
 
-/** @param {{day:number|string,previousRank?:TimeLabel,currentRank?:TimeLabel,tickets?:readonly Ticket[],
+/** @param {{day:number|string,previousRank?:TimeLabel,currentRank?:TimeLabel,tickets?:readonly Ticket[],noOrder?:string,
  * holdings?:readonly Reading[],bars?:readonly (Bar|null)[],selectedBar?:number|null,stock?:string}} view
  * 昨日榜和今日回单用两个相邻时格。本日的收盘榜只有 currentRank 给出时才出现。 */
-export function rotationTrade({day,previousRank,currentRank,tickets,holdings,bars,selectedBar,stock}) {
+export function rotationTrade({day,previousRank,currentRank,tickets,noOrder,holdings,bars,selectedBar,stock}) {
   const node=panel('trade')
   const desk=el('div','rotation-decision-desk')
-  const yesterday=el('div','rotation-slot')
-  yesterday.dataset.slot='prior'
-  const header=el('strong','rotation-slot-title','昨日收盘 · 榜')
-  yesterday.append(header)
-  if (previousRank) yesterday.append(stamp(previousRank,'saved'))
-  else yesterday.append(el('span','rotation-label','尚未记榜'))
+  if (previousRank) {
+    const yesterday=el('div','rotation-slot')
+    yesterday.dataset.slot='prior'
+    yesterday.append(el('strong','rotation-slot-title','昨日收盘 · 榜'),stamp(previousRank,'saved'))
+    desk.append(yesterday)
+  }
   const today=el('div','rotation-slot')
   today.dataset.slot='session'
   today.append(el('strong','rotation-slot-title',dayText(day)+' · 回单'))
   if (tickets?.length) for (const ticket of tickets) today.append(order(ticket))
-  else today.append(el('span','rotation-label','回单尚未揭开'))
-  desk.append(yesterday,today)
+  else today.append(el('span','rotation-label',tickets?(noOrder??'未下单'):'回单尚未揭开'))
+  desk.append(today)
   if (currentRank) {
     const close=stamp(currentRank,'current')
     close.dataset.slot='close'

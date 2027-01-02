@@ -61,6 +61,18 @@ export function sellToday(account,plan,fresh=false) {
     start:yuan(start),principal:yuan(cost),total:yuan(start-(sold?feeCents:0)),tickets:sold?1:0}
 }
 
+/**
+ * 两种卖法各走一张回单，再按同一天的收盘给余股计价。
+ * @param {Holding} account @param {number} close
+ */
+export function halfVsAll(account,close) {
+  const total=plan=>{
+    const {cash,shares}=sellToday(account,plan)
+    return atPrice(cash,shares,close).total
+  }
+  return yuan(cents(total(2))-cents(total(4)))
+}
+
 /** 明早只试一次。没有旧股时整组停下；换股失败不撤销已成交的卖单。
  * @param {ReturnType<typeof sellToday>} slip @param {number} opening */
 export function buyOnce(slip,opening) {

@@ -2,7 +2,7 @@ import {el} from './dom.js'
 import {judged,action,experiment,row,switches} from './experiment.js'
 import {levelChart} from './level-chart.js'
 import {linePosition} from './lines-math.js'
-import {levels,levelGap} from './lines.js'
+import {levels} from './lines.js'
 
 /** @typedef {{touch?:boolean,above?:boolean}} Votes */
 /** @typedef {{page:number,votes:Record<number,Votes>}} Pages */
@@ -11,7 +11,7 @@ import {levels,levelGap} from './lines.js'
 export function compareLevel(state,save) {
   /** @type {Pages} */
   const start = {page:0,votes:{}}
-  return experiment(state,save,start,levelGap,({page,votes},change)=>{
+  return experiment(state,save,start,null,({page,votes},change)=>{
     const {day,low,high,close} = levels[page]
     const prices = [12,9,9,12,close]
     const {mean,touches,above,streak} = linePosition(prices,day,low,high)
@@ -26,7 +26,7 @@ export function compareLevel(state,save) {
     turn.classList.add('level-turn')
     const items = [turn,levelChart({open:low,low,high,close},mean,'三日均价')]
     if (day===5) {
-      items.push(switches('替换最后一笔',[2,3,4],page,i=>change({page:i}),
+      items.push(switches('替换第五天的收盘价',[2,3,4],page,i=>change({page:i}),
         i=>'收 '+(i===4?'10.50':levels[i].close)+' 元'))
     }
     /** @param {keyof Votes} key @param {string} prompt */

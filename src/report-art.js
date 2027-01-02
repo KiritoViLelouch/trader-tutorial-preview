@@ -2,7 +2,7 @@ import {el} from './dom.js'
 import {money} from './numbers.js'
 import {action,experiment,row,switches} from './experiment.js'
 import {reportNumbers} from './method-math.js'
-import {simulatedReply,reportGap} from './methods.js'
+import {simulatedReply} from './methods.js'
 
 /** @typedef {{step:number,topic:boolean,unit:boolean,marked:string,previous:number|null,broken:boolean}} Audit */
 const ask = '请列出原文的位置、年份、单位和算式，缺哪项就写缺哪项'
@@ -31,7 +31,7 @@ function original(s) {
 export function compareReport(state,save) {
   /** @type {Audit} */
   const start = {step:0,topic:false,unit:false,marked:'',previous:null,broken:false}
-  return experiment(state,save,start,reportGap,(s,change)=>{
+  return experiment(state,save,start,null,(s,change)=>{
     const {step,topic,unit,marked,previous,broken} = s
     const report = reportNumbers(previous,!broken)
     const link = action('link',broken?'重新打开原文':'链接打不开',()=>change({broken:!broken}))

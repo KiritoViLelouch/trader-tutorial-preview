@@ -1,11 +1,12 @@
 import {el} from './dom.js'
 import {money,whole} from './numbers.js'
-import {action,experiment,judged,row,switches} from './experiment.js'
+import {action,experiment,judged,row,switches,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {numericInput} from './widgets.js'
 import {readAmount} from './tasks.js'
 import {graduationChart,graduationHoldings,graduationReceipt,graduationSheet} from './graduation-visuals.js'
-import {names,planOf,signPlan,aNow,aBars,submitA,supplement,orderText,feeA,riskA} from './graduation-math.js'
+import {names,lossPaperA,planOf,signPlan,aNow,aBars,submitA,supplement,orderText,feeA,riskA,
+  planRisk,orderRisk,optionalWait,countsForExecution,reviewedMove,excessText,reviewAt,writeReview} from './graduation-math.js'
 import {graduationGaps} from './graduation.js'
 
 /** @typedef {import('./graduation-math.js').GraduateLab} GraduateLab */
@@ -33,6 +34,22 @@ const audit=[
 
 const freshOrder=()=>({order:/** @type {Order} */ ({kind:'wait'}),limit:'',lots:'1',buyLots:'1',reason:'',fact:'',factEdited:false})
 
+/** @typedef {{kind:'plan'|'order',edit:()=>void,keepCash:()=>void,override:()=>void}} LossChoices */
+/** @param {import('./graduation-math.js').LossQuote} quote @param {LossChoices} choices
+ * @returns {import('./experiment.js').Drawing} */
+function lossLimitDraw(quote,{kind,edit,keepCash,override}) {
+  const {cost,total,limit,excess}=quote
+  const plan=kind==='plan'
+  const fields=[value('新买若全失（含费）',yuan(cost))]
+  if (total!==cost) fields.push(value('连同已占用的本金',yuan(total)))
+  fields.push(value('自定损失上限',yuan(limit)),value('超过上限',yuan(excess)))
+  return {items:[graduationSheet({title:'超过自己定的损失上限',fields}),
+    row(action('ten-limit-edit','改手数或限价',edit,true),action('ten-limit-cash','留现金',keepCash)),
+    action('ten-limit-override',plan?'坚持买，签这份计划':'坚持买，记一次破例',override)],
+  result:plan?'留现金会签下等待计划。若坚持，实际报买前还会再核一次。':
+    '留现金先写等待理由，现有持仓不变。若坚持，执行账会记下超出多少。'}
+}
+
 function numberField(name,label,unit,value,onInput) {
   const {node,input}=numericInput(label,unit,name)
   input.dataset.focus=name
@@ -41,11 +58,11 @@ function numberField(name,label,unit,value,onInput) {
   return node
 }
 
-function factField(label,current,onInput) {
+function factField(label,current,onInput,key='ten-fact') {
   const field=el('label','widget-text-field')
   const text=el('textarea','widget-text-input candidate-note-input')
-  text.name='ten-fact'
-  text.dataset.focus='ten-fact'
+  text.name=key
+  text.dataset.focus=key
   text.setAttribute('aria-label',label)
   text.rows=1
   text.maxLength=160
@@ -106,9 +123,23 @@ function paper(part,s,change,returnButton,canSeeSale) {
     else if (step===3) items.push(graduationReceipt({title:'试纸 · 隔天有买家',fields:[value('卖出价格',yuan(9)),value('实收',yuan(feeA(0,9,1,true).net))]}))
     return {items:[...items,returnButton],result:step===0?'只算持仓掉的价格，现金不跟着跌。':'试纸里的卖单和个人账分开。'}
   }
+  if (step>=5) {
+    const {values,loss,sale,cash,held}=lossPaperA()
+    if (step===5) return {items:[graduationSheet({title:'独立试纸 · 10 元买了 400 股',fields:[
+      value('起点',yuan(5000)),value('收盘价','10、9.60、9.20 元'),
+      value('第 2 天净值',yuan(values[1])),value('第 3 天净值',yuan(values[2])),value('累计亏损',yuan(loss))]}),
+      paperNext('到第 4 天开盘前',6),returnButton],result:'你事先约好，收盘时累计亏损达到 300 元，就停止买入，下一次看盘时报卖单。第 3 天收盘时，亏损第一次达到了这条停手线。'}
+    if (step===6) return {items:[graduationSheet({title:'第 4 天开盘前',fields:[
+      value('可卖','400 股'),value('卖出限价',yuan(9.2))]}),paperNext('报卖 400 股',7),returnButton],
+      result:'停手线已经触到。报卖以后，还要看回单。'}
+    return {items:[graduationReceipt({title:'本例按限价全成',fields:[value('实收',yuan(sale.net)),
+      value('余股',held+' 股'),value('现金',yuan(cash))]}),paperNext('再试触线',5),returnButton],
+      result:'停手线管的是何时行动。价格跳过了线，加上费用，实际损失超过 300 元。'}
+  }
   const example=audit[step]
   if (!example) return {items:[graduationSheet({title:'试纸 · 执行小结',fields:[value('照做','3 次'),value('机会','4 次'),value('照做比例','75%')]}),
-    action('paper-next','再核一次试纸',()=>change({paperStep:0,paperAnswer:null})),returnButton],result:'卖单未成也可以是照做。'}
+    paperNext('另试收盘触到停手线',5),
+    action('paper-again','再核一次试纸',()=>change({paperStep:0,paperAnswer:null})),returnButton],result:'卖单未成也可以是照做。'}
   const [plan,submitted,followed]=example
   items.push(graduationSheet({title:'试纸 · 第 '+(step+1)+' 次核对',fields:[value('原句',plan),value('实际动作',submitted)]}),
     switches('当时做法',[true,false],s.paperAnswer,answer=>change.answer({paperAnswer:answer}),ok=>ok?'照做':'破例'))
@@ -127,11 +158,12 @@ function tenDays(part) {
       readNews:false,look:run.aim?.item<4?run.aim.item:0,positions:false,
       paperStep:0,paperAnswer:/** @type {boolean|string|null} */ (null),stress:0,
       timetable:0,planLots:'1',planCap:'',exit:/** @type {Plan['exit']|null} */ (null),retry:false,
-      reserve:true,review:'第 10 天收盘',stop:300,stopOnCancel:true,supplemented:false,
+      reserve:true,review:'第 10 天收盘',reviewDraft:'',stop:300,stopOnCancel:true,supplemented:false,
       revision:/** @type {Plan['exit']|null} */ (null),amendReason:'',problem:'',...freshOrder()}
     const label=ctx.demo?'示范账户':'十天账户'
     return experiment(state,save,initial,graduationGaps[part],(s,change)=>{
-      const past=run.moves.find(move=>move.time===s.last)
+      const recorded=run.moves.find(move=>move.time===s.last)
+      const past=recorded&&reviewedMove(run,recorded)
       const startAgain=(view='eye',focus='')=>change({view,eye:-1,leg:0,details:false,tag:null,readNews:false,problem:'',...freshOrder()},focus)
       const settings=()=>({...s,...state.sample})
       const setDraft=(key,text)=>{
@@ -170,18 +202,30 @@ function tenDays(part) {
           return {items:fields,result:active.item===4?'写这一轮为什么只等，不填虚构的买价。':'一手是 100 股或份。只在约定的时段和价格内报。'}
         }
         const exit=s.exit??active.exit
+        /** @type {Plan} */
+        const opening={...active,day:s.timetable===2?2:1,phase:s.timetable===1?'pm':'open',
+          cap:active.item===4?0:readAmount(s.planCap),lots:active.item===4?0:readAmount(s.planLots),retry:s.retry,
+          exit:active.item===4?'hold':exit,exitDay:exit==='date'?7:undefined,exitPhase:'open'}
+        const quote=planRisk(opening)
+        const commit=(cash=false,override=false)=>{
+          if (run.versions.length) return startAgain('eye','ten-buy')
+          const plan=cash?{...opening,item:4,stopOnCancel:false,retry:false,
+            basis:'原选'+names[opening.item]+'，含费会超上限，先等。'}:opening
+          const problem=signPlan(run,plan,'开盘前先写好的动作和退出条件。',override)
+          if (problem) change({view:'exit-plan',problem},'ten-plan-sign')
+          else startAgain('eye','ten-buy')
+        }
+        if (s.view==='plan-limit'&&quote?.excess) return lossLimitDraw(quote,{kind:'plan',
+          edit:()=>change({view:'entry-plan',problem:''},'plan-lots'),
+          keepCash:()=>commit(true),override:()=>commit(false,true)})
         const items=/** @type {HTMLElement[]} */ ([graduationSheet({title:'什么时候认错',fields:active.item===4?
-          [value('现金计划','理由仍没到就不买')]:[value('原来选的对象',names[active.item])]} )])
+          [value('现金计划','理由仍没到就不买')]:[value('原来选的对象',names[active.item]),
+            ...(quote?[value('按最高价含费全失',yuan(quote.cost)),value('自定损失上限',yuan(quote.limit))]:[])]})])
         if (active.item!==4) items.push(selectOne('怎么退出',/** @type {Plan['exit'][]} */ (['cancel','loss','hold','date']),exit,
           exit=>change({exit}),n=>exitNames[n]),action('ten-retry',s.retry?'改为买单未成不追':'改为买单未成下一眼再查',()=>change({retry:!s.retry})))
         items.push(action('ten-plan-sign','签下开盘前的计划',()=>{
-          if (run.versions.length) return startAgain('eye','ten-buy')
-          const draft=settings()
-          const written=signPlan(run,{...active,day:draft.timetable===2?2:1,phase:draft.timetable===1?'pm':'open',
-            cap:active.item===4?0:readAmount(draft.planCap),lots:active.item===4?0:readAmount(draft.planLots),retry:draft.retry,
-            exit:active.item===4?'hold':exit,exitDay:exit==='date'?7:undefined,exitPhase:'open'},'开盘前先写好的动作和退出条件。')
-          if (written) change({problem:written})
-          else startAgain('eye','ten-buy')
+          if (quote?.excess) change({view:'plan-limit',problem:''},'ten-limit-edit')
+          else commit()
         },true),action('ten-return','回到准备买的那一格',()=>change({view:'entry-plan',problem:''},'哪一眼打算买')))
         return {items,result:s.problem||(active.item===4?'理由仍没到，今天先留现金。':exit==='date'?'这个例子预定第 7 天开盘卖。':
           '买单未成'+(s.retry?'下一眼再查。':'不追。'))}
@@ -198,17 +242,21 @@ function tenDays(part) {
           switches('风险试算',[0,1,2],s.stress,stress=>change({stress}),i=>['一起少一成','先留一半现金','全留现金'][i]),
           action('ten-reserve','再写余款和停手条件',()=>change({view:'reserve-plan'},'没买的钱'),true)],
           result:'先留现金是一种假设，这一步没有下单。'}
+        const quote=planRisk(active)
+        const over=quote?.excess&&!active.noMoreBuys?quote:null
         return {items:[graduationSheet({title:'第 4 天起怎样复查',fields:[value('当前持仓一起少一成',yuan(risk))]}),
           selectOne('没买的钱',[true,false],s.reserve,reserve=>change({reserve}),n=>n?'余款留现金':'暂不拿余款加仓'),
           selectOne('哪天复查',['第 10 天收盘','第 7 天收盘'],s.review,review=>change({review})),
           selectOne('累计亏到多少停止新买',[200,300,500],s.stop,stop=>change({stop}),n=>yuan(n)),
-          action('ten-supplement-plan','签下风险和复查条件',()=>{
+          action('ten-supplement-plan',over?'停止新增，签下复查条件':'签下风险和复查条件',()=>{
             if (run.versions.at(-1)?.from>=6) return change({view:'eye',supplemented:true,problem:''},'ten-buy')
             const problem=signPlan(run,{...active,risk,reserve:s.reserve?'留现金':'暂不拿余款加仓',review:s.review,
-              stop:s.stop,stopOnCancel:true},'第 3 天收盘后补上风险、余款、复查和停手条件。')
+              stop:s.stop,stopOnCancel:true,noMoreBuys:active.noMoreBuys||!!over},
+              over?'原买入条件高过承受额，先停止新增，已有持仓按约退出。':'第 3 天收盘后补上风险、余款、复查和停手条件。')
             if (problem) change({problem})
             else change({view:'eye',supplemented:true,problem:''},'ten-buy')
-          },true)],result:s.problem||'订单取消也停止新买，退出仍按原约定。'}
+          },true)],result:s.problem||(over?excessText(over)+'这版停止新增，已有持仓仍按原约退出。':
+            '订单取消也停止新买，退出仍按原约定。')}
       }
 
       const now=aNow(run)
@@ -220,13 +268,44 @@ function tenDays(part) {
       const title=label+' · '+stamp
       const readonly=run.moves.length>=end*2
       if (s.view==='finished'||readonly&&!['receipt','audit','amend','proof'].includes(s.view)) {
-        const last=run.moves.find(move=>move.time===end*2-1)
-        return {items:[graduationSheet({title:label+' · 第 '+end+' 天收盘已核对',signed:true,
-          fields:last?[value('现金',yuan(last.account.cash)),value('到本节为止的决定',String(end*2)+' 眼')]:[]}),practice],
-          result:part===4?'十天都已走完。签下的决定留下，接着核对两本账。':'本节各眼已经签完，下一天接着用这份账。'}
+        const seen=run.moves.filter(move=>move.time<end*2)
+        const last=seen.at(-1)
+        const decided=seen.filter(move=>countsForExecution(run,move)).length
+        const fields=last?[value('现金',yuan(last.account.cash)),value('看过时点',seen.length+' 个'),
+          value('签了决定',decided+' 次'),value('只查看',seen.length-decided+' 次')]:[]
+        const summary=graduationSheet({title:label+' · 第 '+end+' 天收盘已核对',signed:true,fields})
+        const review=reviewAt(run,end)
+        const next=part===4?'十天都已走完。接着核对两本账。':'下一天接着用这份账。'
+        if (!review) return {items:[summary,practice],result:'本节各眼已经核对。'+next}
+        const facts=[value('原先签下的依据',review.basis),value('到这天收盘已知',review.known)]
+        if (review.note||run.certificate) {
+          facts.push(value('签下的复查',review.note||'原记录没有这句复查。'))
+          return {items:[summary,graduationSheet({title:'第 '+end+' 天复查记录',signed:true,fields:facts}),practice],
+            result:(review.note?'复查已记下。':'原单保留。')+next}
+        }
+        const exhibit=graduationSheet({title:'第 '+end+' 天收盘 · 按约复查',fields:facts})
+        let draft=s.reviewDraft??''
+        const form=el('form','lab-entry')
+        const input=factField('写一句继续等什么，或下次改什么',draft,text=>{
+          draft=text
+          setDraft('reviewDraft',text)
+        },'ten-review-note')
+        const submit=el('button','button-secondary','保存这句复查')
+        submit.type='submit'
+        form.append(input,submit)
+        form.onsubmit=event=>{
+          event.preventDefault()
+          const problem=writeReview(run,end,draft)
+          if (problem) change.answer({problem},'ten-review-note')
+          else change({reviewDraft:'',problem:''},'ten-paper')
+        }
+        const example=action('ten-review-example','用一句再改',()=>change({
+          reviewDraft:'等下一条公告，再核对原来的理由。',problem:''},'ten-review-note'))
+        return {items:[summary,exhibit,example,form,practice],result:'写一句继续等什么，或下次改什么。复查不改变仓位。',
+          judgment:s.problem?unanswered(s.problem,'ten-review-note'):undefined}
       }
 
-      const issue=(order,skip=false)=>{
+      const issue=(order,skip=false,override=false)=>{
         // 旧页面即使还留着按钮，当前账户也只能签现在这一眼。
         const time=s.eye<0?now.time:s.eye
         const found=run.moves.find(move=>move.time===time)
@@ -235,8 +314,11 @@ function tenDays(part) {
           return
         }
         const text=settings()
-        const problem=submitA(run,order,skip?'':text.reason,skip?'':text.fact,time,skip)
-        if (problem) change({problem})
+        if (!override&&(order.kind==='buy'||order.kind==='swap')&&orderRisk(run,order)?.excess) {
+          return change({view:'order-limit',problem:''},'ten-limit-edit')
+        }
+        const problem=submitA(run,order,skip?'':text.reason,skip?'':text.fact,time,skip,override)
+        if (problem) change({view:'sign',problem})
         else change({view:'receipt',last:time,leg:0,details:false,tag:null,readNews:false,problem:''},'ten-next')
       }
 
@@ -265,18 +347,18 @@ function tenDays(part) {
             value('大盘',whole(now.index)+' 点')]})
         return {items:[view,row(...buttons),action('ten-look','看价格和持仓',()=>change({view:'lookup'},'看哪只的价格')),
           ...(open&&(now.day===start||part===3&&salePaperKnown)?[practice]:[])],formula:part===3?label+'，大盘 '+whole(now.index)+' 点。':undefined,
-          result:now.stopped?'按原计划停止新买。'+now.condition+
-          (now.expected.kind==='sell'?'这一眼按约报卖，没成下一眼再报。':''):
-            now.condition+(part===3?'离按亏损停手的线还差 '+yuan(now.remaining)+'。':'')}
+          result:now.stopped&&now.expected.kind==='sell'?'按原计划停止新买。'+now.condition+
+            (now.time<19?'这一眼按约报卖，没成下一眼再报。':'这是最后一眼，按约报卖。'):
+            now.condition+(part===3&&!now.stopped?'离按亏损停手的线还差 '+yuan(now.remaining)+'。':'')}
       }
 
       if (s.view==='wait') {
         const items=[graduationSheet({title,fields:[value('这一眼','不动')]}),
           action('ten-reason','写为什么等',()=>change({view:'reason'},'当时为什么0'),true),
           action('ten-return','回去改动作',()=>startAgain('eye','ten-wait'))]
-        const canSkip=now.expected.kind==='wait'&&(active.item!==4||now.time>0)
+        const canSkip=optionalWait(now.expected,now.time,active.item)
         if (canSkip) items.push(action('ten-skip','跳过这眼',()=>issue({kind:'wait'},true)))
-        return {items,result:canSkip?'按约等待可以签一笔。不需要作决定，也可以直接跳过。':active.item===4?
+        return {items,result:canSkip?'这是自选查看。签下等待理由或直接跳过，执行率都不变。':active.item===4?
           '原计划留现金。签一次等待，写下什么条件还没到。':'原计划有动作。这次不做也得签清楚。'}
       }
 
@@ -314,32 +396,54 @@ function tenDays(part) {
         action('ten-return','回去改动作',()=>s.order.kind==='wait'?change({view:'wait'},'ten-reason'):
           change({view:s.order.kind==='swap'?'buy-leg':'order'},'这张单的对象'))],result:'先点一句理由，下一步可以改现场事实。'}
 
-      if (s.view==='sign') return {items:[graduationSheet({title:'签这一眼前再核一次',fields:[value('动作',orderText(s.order)),value('理由',s.reason)]}),
+      if (s.view==='order-limit') {
+        const quote=orderRisk(run,s.order)
+        if (quote?.excess) return lossLimitDraw(quote,{kind:'order',
+          edit:()=>change({view:s.order.kind==='swap'?'buy-leg':'order',problem:''},
+            s.order.kind==='swap'?'ten-buy-lots':'ten-lots'),
+          keepCash:()=>change({...freshOrder(),view:'reason',problem:''},'当时为什么0'),
+          override:()=>issue(s.order,false,true)})
+      }
+      if (s.view==='sign'||s.view==='order-limit') return {items:[graduationSheet({title:'签这一眼前再核一次',fields:[value('动作',orderText(s.order)),value('理由',s.reason)]}),
         factField('写下当时看见的事实',s.fact,text=>setDraft('fact',text)),action('ten-confirm','签这一眼',()=>issue(s.order),true),
         action('ten-return','换一句理由',()=>change({view:'reason'},'当时为什么0'))],result:s.problem||'请核对你写的事实。当时没看见的价格，留到后来再记。'}
 
       if (!past) return error('先签这一眼，再查这一笔。')
       const original=originalFor(past)
       const revisionAt=run.versions.length
-      if (s.view==='amend') return {items:[graduationSheet({title:'以后才改，原单留下',fields:linesToShow(original)}),
-        selectOne('以后的退出条件',/** @type {Plan['exit'][]} */ (['cancel','loss','hold','date']),s.revision??active.exit,
-          revision=>change({revision}),item=>exitNames[item]),
-        selectOne('为什么从下一眼改',['重新审视原判断','暂时拿不准，先少动','等待公司下一条公告'],s.amendReason||'重新审视原判断',
-          amendReason=>change({amendReason})),
-        action('ten-amend-sign','把改动留给下一眼',()=>{
-          if (run.versions.length!==revisionAt) return change({view:'audit'},'ten-receipt')
-          const exit=s.revision??active.exit
-          const problem=signPlan(run,{...active,exit,exitDay:exit==='date'?Math.min(now.day+1,10):undefined,exitPhase:'open'},
-            s.amendReason||'重新审视原判断')
-          if (problem) change({problem})
-          else change({view:'audit',problem:''},'ten-receipt')
-        },true),action('ten-return','回到原记录',()=>change({view:'audit'},'ten-receipt'))],
-      result:s.problem||'这一眼已经有时间戳。新句子从下一眼才拿来核对。'}
+      if (s.view==='amend') {
+        const nextOpen=Math.ceil(now.time/2)+1
+        /** @type {Plan['exit'][]} */
+        const exits=['cancel','loss','hold']
+        if (nextOpen<=10) exits.push('date')
+        const selected=s.revision??active.exit
+        const exit=exits.includes(selected)?selected:'hold'
+        const quote=planRisk(active)
+        const over=quote?.excess&&!active.noMoreBuys?quote:null
+        return {items:[graduationSheet({title:'以后才改，原单留下',fields:linesToShow(original)}),
+          selectOne('以后的退出条件',exits,exit,
+            revision=>change({revision,problem:''}),item=>exitNames[item]),
+          selectOne('为什么从下一眼改',['重新审视原判断','暂时拿不准，先少动','等待公司下一条公告'],s.amendReason||'重新审视原判断',
+            amendReason=>change({amendReason})),
+          action('ten-amend-sign',over?'停止新增，再签改动':'把改动留给下一眼',()=>{
+            if (run.versions.length!==revisionAt) return change({view:'audit'},'ten-receipt')
+            const problem=signPlan(run,{...active,exit,exitDay:exit==='date'?nextOpen:undefined,exitPhase:'open',
+              noMoreBuys:active.noMoreBuys||!!over},
+              s.amendReason||'重新审视原判断')
+            if (problem) change({problem})
+            else change({view:'audit',problem:''},'ten-receipt')
+          },true),action('ten-return','回到原记录',()=>change({view:'audit'},'ten-receipt'))],
+        result:s.problem||(over?excessText(over)+'这版停止新增，已有持仓按新退出条件处理。':nextOpen>10?'最后一次开盘已过。新条件只用于第 10 天 14:00。':
+          exit==='date'?'约在第 '+nextOpen+' 天开盘卖。改动只从下一眼起算。':'这一眼已经有时间戳。新句子从下一眼才拿来核对。')}
+      }
 
       if (s.view==='audit') return {items:[graduationSheet({title:'第 '+past.day+' 天 · 当时的第 '+past.version+' 版',signed:true,
         stamp:phases[past.phase==='open'?0:1],fields:[...linesToShow(original),value('当时条件',past.condition),value('实际提交',orderText(past.order)),
           ...(past.reason?[value('当时理由',past.reason)]:[])]}),action('ten-receipt','回到回单',()=>change({view:'receipt'},'ten-next'),true)],
-      result:past.counted?(past.followed?'与当时原计划相符。':'和当时原计划不同。这次记一次破例。'):'这一眼只查看，未计入决策次数。'}
+      result:!countsForExecution(run,past)?
+        (past.counted?'这次的选择与当时原计划相符。你签了字，写明继续等。这次只是自己看看行情，不计入需要核对的决定总数。':'这一眼只查看，未计入决策次数。'):
+        past.followed?(past.limitUnknown?'原账记为照做，旧单未记承受额。':'与当时原计划相符。'):
+          (past.riskQuote?.excess?excessText(past.riskQuote):'和当时原计划不同。')+'这次记一次破例。'}
 
       if (s.view==='proof') return {items:[graduationSheet({title:'补写当时的事实',fields:[value('原动作',orderText(past.order))]}),
         factField('补写当时看到的一条事实',s.fact,text=>setDraft('fact',text)),
@@ -384,9 +488,9 @@ function tenDays(part) {
           if (!readonly) items.push(action('ten-amend','改以后用的计划',()=>change({view:'amend',revision:null,amendReason:'',problem:''},'以后的退出条件')))
         }
       }
-      const outcome=firstLeg?'换股先看卖出成没成，买入另外再看。':
+      const outcome=past.riskQuote?.excess&&!firstLeg?excessText(past.riskQuote)+'这一次记为破例。':firstLeg?'换股先看卖出成没成，买入另外再看。':
         past.phase==='pm'?'这一天已记下。'+(past.status?past.status+'。':'')+
-          (part===4?(now.stopped?'下一眼仍停止新买。':'下一眼再按原条件检查。'):''):(past.condition||'这一眼已经签下。')
+          (part===4&&!readonly?(now.stopped?'下一眼仍停止新买。':'下一眼再按原条件检查。'):''):(past.condition||'这一眼已经签下。')
       return {items,formula:s.readNews?'公告已在收盘后发布。':undefined,
         result:s.tag==='today'?'买入是在第 '+past.day+' 天，今天还不能卖。':incomplete?'签单已记下，补一句当时的事实才能继续。':outcome,
         judgment:needsTag&&s.tag?judged(tagged,'新买的份额，明天再查可卖数。','先看这张票的买入日期。','买入票怎么贴0'):undefined}

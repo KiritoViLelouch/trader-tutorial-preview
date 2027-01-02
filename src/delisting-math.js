@@ -1,7 +1,7 @@
-// 仅用挂牌首日的历史记录。发行价独立于日内成交范围，成交量的单位是股。
+// 只用虚构公司的模拟记录。发行价独立于日内成交范围，成交量以股为单位。
 export const ipos=[
-  {name:'Anthropic',symbol:'ANT',date:'2026 年 11 月 19 日',offer:83,open:111.50,high:115.10,low:92.72,close:97.17,volume:857312300},
-  {name:'SpaceX',symbol:'SPCX',date:'2026 年 6 月 12 日',offer:135,open:150,high:176.52,low:149.34,close:160.95,volume:522131800}
+  {name:'青石设备',symbol:'示例甲',date:'模拟首日',offer:20,open:28,high:29,low:24,close:25,volume:800000},
+  {name:'云湾物流',symbol:'示例乙',date:'模拟首日',offer:20,open:18,high:21,low:17,close:19,volume:500000}
 ]
 const cent=n=>Math.round(n*100)
 export function ipoResult(index,timing) {
@@ -71,9 +71,9 @@ export function splitRule(history) {
   return {recent,product,nasdaq:!recent&&product<250,nyse:!recent&&product<200}
 }
 
-/** 每个输入价格或市值在这一段连续日子内相同，三个示例单独判断。 */
-export function otherLimits(days,bid,trade,market=5000000) {
-  return {nasdaq:days>=10&&cent(bid)<=10,nyse:days>0&&cent(trade)<10,size:days>=30&&market<5000000}
+/** 纽交所例子按 2026 年成交实务。市值只在明确试算解除暂停后才数日子。 */
+export function otherLimits(days,bid,trade,market=5000000,afterStay=false) {
+  return {nasdaq:days>=10&&cent(bid)<=10,nyse:days>0&&cent(trade)<10,size:afterStay&&days>=30&&market<5000000}
 }
 
 /** @param {number|null} bid @param {number|null} ask */

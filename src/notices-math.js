@@ -29,10 +29,15 @@ export function fileAt(week,company,when) {
       const monday=week?0.98:0.99, tuesday=week?1:0.98
       const prices=[...Array(18).fill(.99),...[monday,tuesday].slice(0,when)]
       const count=consecutive(prices,8).priceCount
+      const streak='低于 1 元连续 '+count+' 天'
+      const rule='次一交易日起停牌，等程序和决定，交易类强制退市不进整理期。'
+      const calculation=count===0?'周二正好收 1 元，连续天数归零。':when?
+        '18'+(later?' ＋ 1 ＋ 1':' ＋ 1')+' ＝ '+count+' 天。':'只数已公布且低于 1 元的连续收盘。'
       return {fact:'此前连续 18 天收 0.99 元，共 8 亿股。'+(when?'周一收 '+monday.toFixed(2)+' 元。':'周一尚未收盘。')+
         (later?'周二收 '+tuesday.toFixed(2)+' 元。':''),
-        known:'低于 1 元连续 '+count+' 天'+(count===20?'，次一交易日起停牌，不进整理期':''),wrong:when===0?'今天也先算上，共 19 天':count===20?'满 20 天后还能在整理期卖 15 天':count===0?'到 1 元也算，共 20 天':'已经数够 20 天',
-        reason:count===20?'次一交易日起停牌，等程序和决定，交易类强制退市不进整理期。':count===0?'恰好收 1 元就断开。':'只数已公布且低于 1 元的连续收盘。'}
+        known:streak,claim:count===20?'满 20 天，下个交易日停牌，无整理期':streak,
+        wrong:when===0?'今天也先算上，共 19 天':count===20?'满 20 天后还能在整理期卖 15 天':count===0?'到 1 元也算，共 20 天':'已经数够 20 天',
+        reason:count===20?calculation+rule:calculation}
     }
     case 3: {
       const sold=week?0:20
@@ -53,7 +58,9 @@ export function fileAt(week,company,when) {
         (later?'周二开市前年报确认减值 '+loss+' 万元。':'未见年报。'),
         known:later?'年报利润 '+whole(actual)+' 万元':'预计利润 '+forecast+'，缺年报',
         wrong:later?'把年报和预告的减值相加':'年报已确认亏 '+Math.abs(range.low)+' 万元',
-        reason:later?'年报取代估计，减值前利润只扣最终减值一次。':'先用较大的减值算较低的利润。预告只是区间。'}
+        reason:later?'年报取代预告，只扣一次。'+before+' − '+loss+' ＝ '+whole(actual)+' 万元。':
+          '较大的减值算出较低的利润。'+before+' − '+most+' ＝ '+whole(range.low)+' 万元，'+
+          before+' − '+least+' ＝ '+whole(range.high)+' 万元。'}
     }
     default: {
       const count=week?8000:10000
@@ -61,7 +68,8 @@ export function fileAt(week,company,when) {
       const total=week?count+moved:count
       return {fact:'变动前共 '+whole(count)+' 万股。'+(week?'已增发 400 万股。':'500 万股已解禁。')+(later?'周二没有更新。':''),
         known:'总数 '+whole(total)+' 万股，方向未知',wrong:week?'公司还只有 8,000 万股':'总数增到 10,500 万股',
-        reason:(week?'新股登记后加到总数里。':'解禁的股份本来就在总数里。')+'凭这份股数记录不能断定涨跌。'}
+        reason:(week?'增发新股。'+whole(count)+' ＋ '+whole(moved):'解禁的旧股已计入总数。'+whole(count)+' ＋ 0')+
+          ' ＝ '+whole(total)+' 万股。凭股数不能断定涨跌。'}
     }
   }
 }
@@ -75,7 +83,7 @@ export function sequence(first,second) {
 export function evidence(week,company,when) {
   const data=fileAt(week,company,when)
   const right=(week+company+when)%2
-  const options=[data.known,data.wrong]
+  const options=[data.claim??data.known,data.wrong]
   if (right) options.reverse()
   return {...data,options,right}
 }

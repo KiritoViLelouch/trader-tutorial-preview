@@ -5,7 +5,7 @@ import {action,experiment,judged,row,switches} from './experiment.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
 import {selectOne} from './chart-tools.js'
 import {stock,stocks,members,changedClose,groups,tomorrow} from './sentiment-data.js'
-import {countRows,closingList,inGroup,kind,share,volumePair,indexPage,limitResult,streak,ranking,nearHigh,comparison,mean,snapshot,deviation} from './sentiment-math.js'
+import {countRows,closingList,inGroup,kind,share,volumePair,indexPage,limitResult,boardStreak,resumedExample,ranking,nearHigh,comparison,mean,snapshot,deviation} from './sentiment-math.js'
 import {sentimentBreadth,sentimentWeights,sentimentLimits,sentimentRank,sentimentWrap,sentimentMood} from './sentiment-visuals.js'
 import {sentimentGaps} from './sentiment.js'
 
@@ -19,42 +19,63 @@ const options=(title,list,current,onClick)=>switches(title,list.map((_,i)=>i),cu
 const paths=(value,run)=>switches('明天',[1,-1],value,run,i=>i===1?'明天收高':'明天收低')
 /** @typedef {import('./sentiment-math.js').Direction|'compared'|''} Group */
 
+const directions=/** @type {const} */ (['up','flat','down'])
+
 /** @type {import('./story.js').Lab} */
 const breadth=(state,save)=>experiment(state,save,
-  {scope:0,stage:0,selected:'',group:/** @type {Group} */(''),direction:-1},sentimentGaps[1],(s,change)=>{
+  {scope:0,stage:0,selected:'',group:/** @type {Group} */(''),direction:-1,
+    placed:/** @type {Record<string,boolean>} */ ({})},sentimentGaps[1],(s,change)=>{
     const list=closingList(s.stage===3)
+    const comparable=list.filter(r=>inGroup(r.state,'compared'))
+    // 旧版本答对雪川后其余行自动归类，刷新时保留当时的统计。
+    const placed=s.placed??Object.fromEntries(comparable.map(r=>[r.key,s.direction===2]))
     const included=key=>!s.scope||(s.scope===1?members('设备').some(r=>r.key===key):key==='pool')
     const part=list.filter(r=>included(r.key))
-    const c=countRows(part)
     const selected=list.find(r=>r.key===s.selected)
-    const show=s.direction===2
-    const rows=list.map(r=>({...r,state:included(r.key)&&(show||r.key===s.selected&&r.key!=='snow')?r.state:undefined,
-      detail:!included(r.key)?'不在这次范围':r.state==='halt'?'全天停牌，没有今收':r.state==='missing'?'今收还未载入':undefined}))
-    const graph=sentimentBreadth({rows,selected:s.selected,counts:show?c:undefined,group:s.group||undefined,
-      onRow:selected=>change({selected,stage:s.stage||1},'sentiment-breadth-'+selected),
-      onGroup:group=>change({group,selected:''},'sentiment-group-'+group)})
+    const canPlace=selected&&inGroup(selected.state,'compared')
+    const classifying=s.stage<2||s.stage===3&&!placed.sand
+    const remaining=comparable.filter(r=>!placed[r.key]).length
+    const c=countRows(part)
+    const filed=countRows(part.filter(r=>placed[r.key]))
+    const rows=list.map(r=>({...r,state:(!classifying||placed[r.key]||
+      r===selected&&!inGroup(r.state,'compared'))&&included(r.key)?r.state:undefined,
+      detail:!included(r.key)?'不在这次范围':r.state==='halt'?'全天停牌，沿用前收盘价':r.state==='missing'?'今收还未载入':
+        '有成交 · '+shares(stock(r.key).bars.at(-1).volume)}))
+    const graph=sentimentBreadth({rows,selected:s.selected,
+      counts:!s.stage?undefined:classifying?{up:filed.up,flat:filed.flat,down:filed.down}:c,group:s.group||undefined,
+      onRow:selected=>change({selected,stage:s.stage||1,group:'',direction:-1,placed},'sentiment-breadth-'+selected),
+      onGroup:classifying?undefined:group=>change({group,selected:''},'sentiment-group-'+group)})
     /** @type {HTMLElement[]} */
     const items=[graph]
     if(!s.stage)return {items,result:'全名单 8 家。点一家，把它的今收和昨收对齐。'}
-    if(!show) {
-      items.push(note('雪川昨收 10.00 元，今收 9.80 元。该放到哪一格？'),
-        options('放到',['涨','平盘','跌'],s.direction,direction=>change.answer({direction,selected:'snow'})))
-      return {items,result:s.direction<0?'再点其他名字，先看一次归类。':'用 9.80 元跟 10.00 元比，今天更低。',
-        judgment:s.direction<0?undefined:judged(false,'','雪川的今收更低。','放到'+s.direction)}
+    const correct=canPlace&&directions[s.direction]===selected.state
+    const judgment=!canPlace||s.direction<0?undefined:judged(correct,
+      selected.name+'放进「'+kind[selected.state]+'」这一格。','用这家的今收和昨收比。','放到'+s.direction)
+    if(classifying&&canPlace) {
+      items.push(options('放到',directions.map(direction=>kind[direction]),s.direction,direction=>
+        change.answer({direction,placed:directions[direction]===selected.state?{...placed,[selected.key]:true}:placed})))
     }
-    const judgment=s.stage===1&&!s.group&&s.selected==='snow'?judged(true,'雪川放在跌这一格。',''):undefined
+    if(s.stage===1&&!remaining)items.push(action('count','只数可比收盘',()=>
+      change({stage:2,selected:'',group:'compared',direction:-1,placed}),true))
+    if(s.stage===2)items.push(action('complete','补回白沙',()=>
+      change({stage:3,selected:'sand',group:'',direction:-1,placed},'放到0'),true))
+    if(s.stage===3&&!classifying)items.push(options('名单',['八家全看','只看设备','只看青池'],s.scope,
+      scope=>change({scope,group:'compared',selected:'',direction:-1,placed})))
+    if(classifying) {
+      if(s.stage===1&&!remaining) return {items,judgment,result:'全名单还缺白沙的今收。先只数能比的六家。'}
+      const help=canPlace?selected.name+'的今收比昨收高、一样，还是更低？':
+        selected?.state==='halt'?'青池全天无成交，留在涨、平、跌三格之外。':
+          selected?.state==='missing'?'白沙缺今收，暂时留在三格之外。':'点一只股票，再把它放进对应的一格。'
+      return {items,judgment,result:help+'还有 '+remaining+' 只今收可比的股票待归类。'}
+    }
     const picked=s.group?part.filter(r=>inGroup(r.state,s.group)).map(r=>r.name).join('、'):''
     const label=s.group?kind[s.group]+'这一格有'+(picked||' 0 家')+'。':''
-    if(s.stage===1)items.push(action('count','只数已有收盘',()=>change({stage:2,selected:'',group:'compared'}),true))
-    if(s.stage===2)items.push(action('complete','补回白沙',()=>change({stage:3,selected:'sand',group:'compared'}),true))
-    if(s.stage===3)items.push(options('名单',['八家全看','只看设备','只看青池'],s.scope,scope=>change({scope,group:'compared',selected:''})))
     const count=c.compared
-    const result=s.stage===1?'全名单还缺白沙的今收。先不报全样本比例。':
-      (s.stage===2?'暂按已有收盘':s.scope===1?'设备':s.scope===2?'青池':'白沙补齐后')+
+    const result=(s.stage===2?'暂按可比收盘':s.scope===1?'设备':s.scope===2?'青池':'白沙补齐后')+
       (count?'有 '+count+' 家能比，'+c.up+' 家涨、'+c.down+' 家跌、'+c.flat+' 家平盘，上涨占 '+pct(share(c.up,count))+'。':'无可比收盘。')
-    return {items,judgment,formula:s.stage>=2&&count?c.up+' ÷ '+count+' × 100% ≈ '+pct(share(c.up,count))+'。平盘保留。':'',
+    return {items,judgment,formula:count?c.up+' ÷ '+count+' × 100% ≈ '+pct(share(c.up,count))+'。平盘保留。':'',
       result:result+label+(selected&&!included(s.selected)?selected.name+'留在原处，不计入这个范围。':'')}
-  },s=>s.stage===3)
+  },s=>s.stage===3&&(s.placed?.sand??s.direction===2))
 
 /** @type {import('./story.js').Lab} */
 const weights=(state,save)=>experiment(state,save,{stage:0,selected:'',equal:false,volume:-1,...emptyEntry()},sentimentGaps[2],(s,change)=>{
@@ -69,7 +90,7 @@ const weights=(state,save)=>experiment(state,save,{stage:0,selected:'',equal:fal
   const headline=(s.equal?'每家各占七分之一':'青禾占四成')+'，算出 '+pct(index.value,true)+'。仍有 '+counts.down+' 家下跌。'
   const contributions=s.stage?[{label:'青禾',amount:index.lead}]:[]
   if(s.stage===2)contributions.push({label:'其余六家',amount:index.rest})
-  if(shown)contributions.push({label:'合计',amount:index.value})
+  if(shown)contributions.push({label:'贡献合计',amount:index.value})
   const volume=s.volume<0?[]:s.volume===2?[read('今日成交','缺一份，待补')]:
     [read('昨天',shares(stats.prior)),read('今天',shares(stats.today)),read('成交变化',pct(stats.pct,true))]
   const table=sentimentWeights({rows,selected:s.selected,contributions,
@@ -87,7 +108,11 @@ const weights=(state,save)=>experiment(state,save,{stage:0,selected:'',equal:fal
   items.push(switches('各占多少',[false,true],s.equal,equal=>change({equal}),equal=>equal?'每家一样重':'按原权重'))
   if(s.volume<0)items.push(action('open-volume','两天成交了几股',()=>change({volume:0})))
   else items.push(options('两天范围',['七家','两天都去掉青禾','今天少一份量'],s.volume,volume=>change({volume})))
-  return {items,formula:s.equal?'合计 '+money(index.sum,2,true)+' 个百分点，除以 7。按未取整的七分之一计算。':'100 ×（1 ＋ 2.80%）＝ 102.80 点。',
+  const total=money(index.sum,0)
+  const terms=index.moves.map((n,i)=>(i===0?'':n<0?' − ':' ＋ ')+Math.abs(n)).join('')
+  const formula=s.equal?'先加七家涨跌幅（%），'+terms+' ＝ '+total+'。'+total+' ÷ '+rows.length+' ≈ '+money(index.value)+
+    '。图中两项贡献分别四舍五入，合计用原数算。':'100 ×（1 ＋ 2.80%）＝ 102.80 点。'
+  return {items,formula,
     judgment:!s.equal&&s.volume<0?entry.judgment:undefined,result:headline+(s.volume===2?'今天不齐，先不算变化。':s.volume>=0?
       '成交从 '+shares(stats.prior)+' 到 '+shares(stats.today)+'，变化为 '+pct(stats.pct,true)+'。':detail)}
 },s=>s.equal)
@@ -97,8 +122,8 @@ const supply=['完整记录','抽走昨天收盘','截到最近两次','遇到�
 const boards=(state,save)=>experiment(state,save,{grain:false,part:0,days:0,edit:false,page:0},sentimentGaps[3],(s,change)=>{
   const source=stock(s.grain?'grain':'cloud')
   const original=s.edit?changedClose:source.bars
-  const bars=original.map((r,i)=>{
-    if(s.page===1||s.page===3)return i===2?null:i===3?{...r,previous:null}:r
+  const bars=s.page===3?resumedExample():original.map((r,i)=>{
+    if(s.page===1)return i===2?null:i===3?{...r,previous:null}:r
     if(s.page===2&&i<2)return null
     return r
   })
@@ -106,7 +131,7 @@ const boards=(state,save)=>experiment(state,save,{grain:false,part:0,days:0,edit
   const day=s.page?3:s.grain?Math.max(4-s.days,0):3
   const active=record[Math.min(day,3)]
   const stamp=(r,i)=>read('第 '+(i+1)+' 天',r.reason||(r.closed?'收在上限':'没收在上限'))
-  const graph=sentimentLimits({bars,selected:Math.min(day,3),title:source.name+' · '+(s.edit?'试算另一段':'原记录'),
+  const graph=sentimentLimits({bars,selected:Math.min(day,3),title:source.name+' · '+(s.page===3?'停牌示例':s.edit?'试算另一段':'原记录'),
     part:s.part?'close':'high',level:active.level,days:s.grain?record.map(stamp).slice(s.page===2?2:s.page?2:day):[]})
   /** @type {HTMLElement[]} */
   const items=[graph]
@@ -123,8 +148,11 @@ const boards=(state,save)=>experiment(state,save,{grain:false,part:0,days:0,edit
   }
   items.push(options('试算收盘',['还原青禾','把第 3 天改为没收住'],Number(s.edit),i=>change({edit:!!i,page:0})),
     selectOne('换一页记录',supply,supply[s.page],key=>change({page:supply.indexOf(key),edit:false})))
-  if(s.page===1||s.page===3||s.page===4)return {items,result:s.page===4?'今天不设上限，不能贴涨停。':(s.page===3?'第 3 天停牌。':'第 3 天收盘缺失。')+'第 4 天昨收为问号，上限待补，不能跳过去连数。'}
-  const run=streak(record.map(d=>d.closed))
+  if(s.page===1)return {items,result:'第 3 天收盘缺失。第 4 天上限待补，不能跳过去连数。'}
+  const run=boardStreak(record)
+  if(s.page===3)return {items,formula:'复牌日上限＝'+money(bars[1].close)+' × 1.10 ≈ '+price(active.level)+'。',
+    result:'第 3 天停牌，收盘价沿用前收盘价。假设第 4 天正常复牌，没有分红送股。第 2、4 天都收在上限，本题跳过停牌日，算 '+run.days+' 连板。'}
+  if(s.page===4)return {items,result:'今天不设上限，不能贴涨停。'}
   const market=snapshot(stocks)
   const today=record[3]
   return {items,result:s.page===2?'只收到两页，至少两天。前面的还不能定。':s.edit?
@@ -236,7 +264,7 @@ const mood=(state,save)=>experiment(state,save,
       const info=deviation(s.market)
       items.push(note('独立算例 · 沪市主板普通股，三日都设限。无除权，期间没有重新起算。起算前收 10 元，三天收盘如下。'),
         sentimentRank({stock:'另一家公司（元）',prices:[10,10.50,11.50,12].map((p,i)=>read(i?'第 '+i+' 天':'前收',p))}),
-        note('连续三个交易日内，股票区间涨跌幅减对应指数同期涨跌幅，达到 +20 或 −20 个百分点，是异常波动条件之一。'),
+        note('沪市主板 A 股要按交易所的规则另算，不能用刚才的冷热分数。连续三个交易日内，股票这段时间的涨跌幅减去上证 A 股指数同期涨跌幅，达到 +20 或 −20 个百分点，是异常波动条件之一。'),
         switches('指数从 100 点到',[101,100],s.market,market=>change({market}),n=>'最后一天收盘 '+n+' 点'),
         action('resume','回原来的温度尺',()=>change({market:0})))
       return {items,formula:'股票 '+pct(info.stockMove,true)+'，指数 '+pct(info.market,true)+'。相减得 '+money(info.diff,2,true)+' 个百分点。',

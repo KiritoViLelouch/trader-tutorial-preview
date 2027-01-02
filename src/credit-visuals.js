@@ -223,8 +223,8 @@ export function creditBorrow({shares:owed,price,proceeds,cost,fee,net,returned=f
 
 /** @param {{name:string,venue:string,account?:string,fields?:readonly Field[],note?:string}} view */
 export function creditContract({name,venue,account,fields=[],note}) {
-  const node=panel('按合约全名核对场所和资料')
-  node.append(facts([{label:'合约全名',value:name},{label:'交易场所',value:venue}]))
+  const node=panel('分别核对品种和交易场所')
+  node.append(facts([{label:'品种',value:name},{label:'交易场所',value:venue}]))
   if (account) node.append(el('p','leverage-note','这一步核对 · '+account))
   if (fields.length) node.append(facts(fields))
   if (note) node.append(el('p','leverage-key',note))
@@ -263,7 +263,7 @@ function guessBorrow(option) {
 }
 
 function guessContract(option) {
-  if (option===0) return creditFacts({fields:[{label:'想查的合约末尾',value:'股指期权'},{label:'另一张的末尾',value:'ETF 期权'}]})
+  if (option===0) return creditFacts({fields:[{label:'想查的品种末尾',value:'股指期权'},{label:'另一张的末尾',value:'ETF 期权'}]})
   if (option===1) return creditContract({name:'沪深 300 股指期权',venue:'中国金融期货交易所'})
   return creditFacts({fields:[{label:'融资业务',value:'另一个申请'},{label:'期权交易权限',value:'待查'}]})
 }

@@ -1,7 +1,6 @@
 import {bookings} from './economy-calendar.js'
 import {bakeryCounter} from './economy-bakery.js'
 import {twoWindows} from './economy-windows.js'
-import {amount} from './tasks.js'
 import {action,experiment,switches} from './experiment.js'
 import {depositChoice,breadMargin,bookingMonth} from './economy-math.js'
 
@@ -9,9 +8,7 @@ import {depositChoice,breadMargin,bookingMonth} from './economy-math.js'
 export const economyArt = {1:depositLab,2:loavesLab,3:appointmentsLab}
 
 function depositLab(state,save) {
-  const gap = amount('100 元存一年，利率 5%。另一边明年能收 121 元。另一边多拿多少？','元',16,
-    '另一边金额 − 本金 ×（1 ＋ 年利率）。填整数。','121 − 100 × 1.05 ＝ 16 元。要把本金也算进去。')
-  return experiment(state,save,{side:-1,rate:5,opened:false,contract:/** @type {number|null} */ (110)},gap,
+  return experiment(state,save,{side:-1,rate:5,opened:false,contract:/** @type {number|null} */ (110)},null,
     ({side,rate,opened,contract},change)=>{
       const {deposit,interest,gap:difference} = depositChoice(rate,contract)
       const pay = switches('放入百元',[0,1],side,n=>change({side:n}),n=>n?'放进右窗':'放进左窗')
@@ -25,16 +22,17 @@ function depositLab(state,save) {
           n=>n===null?'空白合同':n===110?'原合同':'新合同'))
       }
       const formula = '一年利息 100 × '+rate+'% ＝ '+interest+' 元。本息 100 ＋ '+interest+' ＝ '+deposit+' 元。'
-      if (difference===null) return {items,formula,result:'存一年能拿 '+deposit+' 元。另一边还不知道能收多少。'}
-      const detail = difference===0?'拿到一样多的钱':(difference>0?'多拿 ':'少拿 ')+Math.abs(difference)+' 元'
-      return {items,formula,result:'存一年能拿 '+deposit+' 元，另一边能拿 '+contract+' 元。选另一边就会'+detail+'。'}
+      const bank = '存一年能拿 '+deposit+' 元'
+      if (difference===null) return {items,formula,result:bank+'。合同还没写金额，没法比较。'}
+      const changeBy = side===0 ? difference : -difference
+      const detail = changeBy===0?'拿到一样多的钱':(changeBy>0?'多拿 ':'少拿 ')+Math.abs(changeBy)+' 元'
+      const other = side===0 ? '你选了存款，改选合同会' : '你选了合同，改存银行会'
+      return {items,formula,result:bank+'，合同能拿 '+contract+' 元。'+other+detail+'。'}
     },s=>s.side!==-1 && s.rate!==5)
 }
 
 function loavesLab(state,save) {
-  const gap = amount('每个面包卖 6 元，做一个花 4 元。按单做了 8 个，毛利是多少？','元',16,
-    '（售价 − 每个成本）× 件数。填整数。','每个留下 6 − 4 ＝ 2 元。8 个共留下 16 元。')
-  return experiment(state,save,{cost:3,price:5,count:10},gap,({price,count,cost},change)=>{
+  return experiment(state,save,{cost:3,price:5,count:10},null,({price,count,cost},change)=>{
     const base = breadMargin(5,10,cost)
     const {each,total} = breadMargin(price,count,cost)
     const counter = bakeryCounter({cost,base,price,count,each,total})
@@ -47,22 +45,20 @@ function loavesLab(state,save) {
     const items = [counter]
     if (count===10) items.push(switches('乙店价签',[5,6],price,n=>change({price:n}),n=>'乙卖 '+n+' 元'))
     if (price===6) {
-      const orders = [10,7,0]
+      const orders = [10,9,7,0]
       items.push(switches('乙店接单',orders,count,n=>change({count:n},'乙店接单'+orders.indexOf(n)),
-        n=>n===10?'仍买 10 个':n===7?'顾客只买 7 个':'没人买'))
+        n=>n===10?'仍买 10 个':n?'顾客只买 '+n+' 个':'没人买'))
     }
-    const formula = '昨天（5 − 3）× 10 ＝ 20 元。今天乙店（'+price+' − 4）× '+count+' ＝ '+total+' 元。'
-    const result = count ? '乙店每个留下 '+each+' 元，今天卖了 '+count+' 个，合计留下 '+total+' 元。' :
-      '乙店今天卖了 0 个，合计留下 0 元。假如卖出 1 个，可以留下 '+each+' 元。'
+    const formula = '乙店今天收 '+price+' × '+count+' ＝ '+price*count+' 元。毛利（'+price+' − 4）× '+count+' ＝ '+total+' 元。'
+    const compare = (before,now)=>now===before?'仍是 '+now+' 元':'从 '+before+' 元变成 '+now+' 元'
+    const result = '和昨天比，乙店收入'+compare(50,price*count)+'，毛利'+compare(20,total)+'。'
     return {items,formula,result}
   },s=>s.cost===4)
 }
 
 function appointmentsLab(state,save) {
-  const gap = amount('每单留 5 元，月租 30 元。10 单里有 6 单推迟，本月利润多少？','元',-10,
-    '（原有单数 − 推迟单数）× 每单留下的钱 − 月租。亏损填负数，填整数。','本月只做 4 单。4 × 5 − 30 ＝ −10 元。推迟的单本月不算。')
   const initial = {mode:/** @type {import('./economy-math.js').BookingMode} */ ('normal')}
-  return experiment(state,save,initial,gap,({mode},change)=>{
+  return experiment(state,save,initial,null,({mode},change)=>{
     const {repair,furniture} = bookingMonth(mode)
     const next = mode==='catchup'||mode==='cancel'
     const sheet = bookings({mode,repair,furniture})

@@ -2,7 +2,7 @@ import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {experiment,action,row,switches} from './experiment.js'
 import {chargesGaps,rounding} from './charges.js'
-import {byLots,fitsExample,rates,commissionSlip,bill} from './charges-math.js'
+import {byLots,fitsExample,feeSample,rates,commissionSlip,bill} from './charges-math.js'
 import {shareBundles,feeRulers,transferCopies,taxStub} from './charges-visuals.js'
 import {fillSlip} from './charges-slip.js'
 
@@ -42,8 +42,12 @@ function bundles(state,save) {
 
 /** @type {import('./story.js').Lab} */
 function minimumFee(state,save) {
-  const start = {rate:2.5,quantity:4000,choose:false}
-  return experiment(state,save,start,chargesGaps[2],({rate,quantity,choose},change)=>{
+  /** @type {{rate:number,quantity:number,choose:boolean}} */
+  const start = {rate:feeSample.rate,quantity:4000,choose:false}
+  const note = roundingDetails()
+  const card = experiment(state,save,start,chargesGaps[2],({rate,quantity,choose},change)=>{
+    // 退一步、重试和续读也从同一张小票恢复费率，保留说明的展开状态。
+    note.querySelector('p').textContent = rounding.text(rate)
     const amount = quantity*1000
     const {proportional,commission,percent,threshold} = commissionSlip(amount,rate)
     const items = [feeRulers(proportional,commission),
@@ -56,6 +60,8 @@ function minimumFee(state,save) {
       '成交 '+whole(amount/100)+' 元，按比例算 '+yuan(proportional)+'，这笔实际收 '+yuan(commission)+'佣金，占成交额的 '+percent.toFixed(3)+'%。'
     return {items,formula,result}
   })
+  card.querySelector('.bench-history').before(note)
+  return card
 }
 
 /** @type {import('./story.js').Lab} */
@@ -97,7 +103,7 @@ function sellerTax(state,save) {
 /** 费率口径只按需展开。小票翻面或换金额时不重建说明。 */
 export function roundingDetails() {
   const note = el('details','charges-rounding')
-  note.append(el('summary','',rounding.title),el('p','',rounding.text))
+  note.append(el('summary','',rounding.title),el('p','',rounding.text()))
   return note
 }
 
@@ -106,6 +112,6 @@ const experiments = {1:bundles,2:minimumFee,3:onBothSides,4:sellerTax,5:fillSlip
 
 export function chargesLab(part,state,save) {
   const card = experiments[part](state,save)
-  if (part>1) card.querySelector('.bench-history').before(roundingDetails())
+  if (part>2) card.querySelector('.bench-history').before(roundingDetails())
   return card
 }

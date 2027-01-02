@@ -17,11 +17,11 @@ const amounts=['410 万元','350 万元','290 万元']
 const score=(market,enough,run)=>readings('前两天都够。今天大盘涨 '+market+'%，三家 +4%、+2%、0%。够几家，连几天？',
   [companies('够条件',enough),days('连续',run)],count,
   market===2?'三家平均 2%，与大盘相同。单独超过 2% 的也只有一家，连续数归零。':'平均涨 2%，超过 1%。前两家都涨得更多，接上前面的两天。')
-const newPeaks=readings('五天收在 30、31、31、30、32 元。第 2 天起创过几次新高？今天它跌 1%，另两家跌 2%、3%。它排第几？',
-  [number('新高','次',2),number('名次','名',1)],'超过此前所有收盘才算。涨跌幅从高到低排，填整数。',
-  '第一次收 31 元和后来收 32 元各记一次。−1% 比 −2%、−3% 高，仍然是跌。')
-newPeaks.columns.push('方向')
-newPeaks.also.push(wordBlank('自身方向',['涨','跌'],1,'选“涨”或“跌”。','跌得少也在跌。'))
+const newPeaks=readings('截至昨天，五天依次收在 30、31、31、30、32 元。第 2 至 5 天创过几次新高？今天是第 6 天，它跌 1%，另两家跌 2%、3%。它排第几？',
+  [number('新高','次',2),number('第 6 天名次','名',1)],'超过此前所有收盘才算。涨跌幅从高到低排，填整数。',
+  '第 2、5 天分别收 31、32 元，各记一次。第 6 天跌得最少，排名第一。')
+newPeaks.columns.push('第 6 天方向')
+newPeaks.also.push(wordBlank('第 6 天方向',['涨','跌'],1,'选“涨”或“跌”。','跌得少也在跌。'))
 
 /** @type {Record<number,import('./tasks.js').Task>} */
 export const leadersGaps={

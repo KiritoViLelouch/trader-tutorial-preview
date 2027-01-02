@@ -2,10 +2,9 @@ import {verdict} from './alert.js'
 import {ask} from './dialog.js'
 import {button,el} from './dom.js'
 import {money} from './numbers.js'
-import {artChoices,live} from './stock-art.js'
-import {action,row,missingNumber,switches} from './experiment.js'
+import {live} from './stock-art.js'
+import {action,row,switches} from './experiment.js'
 import {actions,emptyDiary,planIssue,orderIssue,diaryResult,finishEntry,appendNote} from './diary.js'
-import {diaryGap} from './habits.js'
 
 /** @typedef {import('./diary.js').Draft} Draft */
 /** @typedef {import('./diary.js').Entry} Entry */
@@ -49,9 +48,12 @@ function before(d) {
 
 /** @param {Draft} d */
 function actual(d) {
-  const {requested,shares,price,short,exceeded} = diaryResult(d)
-  if (short) return '尝试按 '+price+' 元买 '+requested+' 股，缺 '+short+' 元，超计划 '+exceeded+' 股。被拒，成交 0 股，费用 0 元。'
-  return actions[d.kind]+'。成交 '+shares+' 股，费用 0 元。'
+  const {requested,shares,short,exceeded,cash} = diaryResult(d)
+  const intent = requested==null ? '旧记录没写想买几股' : '想买 '+requested+' 股'
+  const gap = short ? '，缺 '+short+' 元' : ''
+  const over = exceeded ? '，超计划 '+exceeded+' 股' : ''
+  const fill = (short?'被拒，':'')+'成交 '+shares+' 股，费用 0 元，余现 '+cash+' 元。'
+  return actions[d.kind]+'。'+(d.kind==='skip'?'':intent+gap+over+'。')+fill
 }
 
 /** @param {Draft} d */
@@ -61,7 +63,8 @@ function finalDay(d) {
   const extra = shares ? '' : '这次没有成交，现金仍是 30 元。'
   value.append(el('p','bench-formula','次日每股 8 元。余现 '+cash+' ＋ '+shares+' 股 × 8 ＝ '+total+' 元。'),
     el('p','bench-result','当时'+(verified?'有':'没有')+'核实订单，实际买了 '+shares+' 股。'+
-      (followed?'符合':'偏离')+'原计划，按最后的价格算盈亏 '+signed(net)+'。'+extra))
+      (followed===null?'无法核实是否按计划下单':followed?'符合原计划':'偏离原计划')+
+      '，按最后的价格算盈亏 '+signed(net)+'。'+extra))
   return value
 }
 
@@ -71,11 +74,6 @@ function finalDay(d) {
 export function diaryArt(state,save) {
   let book = state.diary ??= emptyDiary()
   const shell = el('section','widget-card art-card bench diary')
-  const tabs = artChoices('选择例子',['动手试试','补一格'],index=>{
-    state.filling = index===1
-    show()
-    persist()
-  },true)
   const storage = live(el('p','note diary-storage'))
   const page = el('div','diary-sheet')
   const heading = el('strong','diary-heading')
@@ -83,9 +81,8 @@ export function diaryArt(state,save) {
   const error = live(el('p','feedback'))
   const body = el('div','diary-body')
   const footer = el('div','diary-footer')
-  const fill = missingNumber(diaryGap,state,persist)
   page.append(heading,body,error,footer)
-  shell.append(tabs.node,storage,page,fill)
+  shell.append(storage,page)
   let adding = false
   let face = book.selected || book.acted ? 2 : book.planned ? 1 : 0
   function status(saved) {
@@ -94,11 +91,6 @@ export function diaryArt(state,save) {
   }
   function persist() {
     status(save())
-  }
-  function show() {
-    page.hidden = !!state.filling
-    fill.hidden = !state.filling
-    tabs.sync(state.filling ? 1 : 0)
   }
   function redraw(fresh=false) {
     render(fresh)
@@ -130,8 +122,8 @@ export function diaryArt(state,save) {
       d[key] = value
       error.textContent = ''
       if (key==='kind') {
-        const noFill = value==='skip' || value==='miss'
-        d.quantity = d.fee = noFill ? '0' : ''
+        d.quantity = value==='skip' ? '0' : ''
+        d.fee = value==='skip' || value==='miss' ? '0' : ''
         render()
         body.querySelector('select')?.focus({preventScroll:true})
       }
@@ -153,7 +145,7 @@ export function diaryArt(state,save) {
   }
   function second() {
     const d = book.draft
-    body.append(note('现金 30 元。选模拟动作，买入可试 1 至 4 股，费用填 0。'))
+    body.append(note('现金 30 元。填想买的 1 至 4 股，费用填 0。成交几股看回单。'))
     const form = formWith('记下动作，看次日价格',()=>{
       const problem = orderIssue(d)
       if (problem) return problem
@@ -161,11 +153,10 @@ export function diaryArt(state,save) {
       face = 2
       return ''
     })
-    const quantity = input('quantity','成交多少（股）')
+    const quantity = input('quantity',d.kind==='skip'?'没下单（股）':'想买多少（股）')
     const fee = input('fee','费用（元）')
-    if (d.kind==='miss' || d.kind==='skip') {
-      for (const group of [quantity,fee]) group.querySelector('input').readOnly = true
-    }
+    if (d.kind==='skip') quantity.querySelector('input').readOnly = true
+    if (d.kind==='miss' || d.kind==='skip') fee.querySelector('input').readOnly = true
     form.prepend(input('kind','实际做了什么',actions),quantity,fee)
   }
   function third() {
@@ -197,11 +188,11 @@ export function diaryArt(state,save) {
     if (face===1) body.append(note(actual(d)))
     if (face===2) {
       const {followed} = diaryResult(d)
-      const ok=(d.judgment==='是')===followed
-      const check=note(ok?'和原计划核对一致。':'再对照核实条件和股数上限。')
+      const ok=followed===null ? null : (d.judgment==='是')===followed
+      const check=note(ok===null?'保留自评，申报股数不详。':ok?'和原计划核对一致。':'再对照核实条件和股数上限。')
       check.classList.add('answer-mark')
       verdict(check,ok,fresh)
-      body.append(note('你记的是「'+d.judgment+'」。'),check,note(actual(d)),finalDay(d),note('下次查'+d.next+'。'))
+      body.append(note('你记的是「'+d.judgment+'」。'),check,note(actual(d)),finalDay(d),note('下次查什么 · '+d.next))
     }
     body.append(note(time([entry.planned,entry.acted,entry.finished][face])))
     if (entry.notes.length) {
@@ -209,6 +200,7 @@ export function diaryArt(state,save) {
       for (const change of entry.notes) notes.append(note('补记 · '+time(change.at)+'　'+change.text))
       body.append(notes)
     }
+    body.append(note('另记一次会重做同一道题，不计入三个月练习的周账。'))
     body.append(row(action('append','补记一行',()=>{adding=true;redraw()}),
       action('new','另记一次',()=>{book.selected=0;book.addition='';face=currentStep();redraw()},true)))
   }
@@ -247,7 +239,6 @@ export function diaryArt(state,save) {
     }),'practice-reset'))
   }
   status(!!document.querySelector('#storage-warning[hidden]'))
-  show()
   render()
   return shell
 }

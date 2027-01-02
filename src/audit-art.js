@@ -1,15 +1,15 @@
 import {el} from './dom.js'
-import {action,experiment,judged,row,unanswered} from './experiment.js'
+import {action,experiment,judged,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
 import {amount} from './tasks.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
 import {money,whole} from './numbers.js'
 import {revisit} from './revisit.js'
-import {purposes} from './docket.js'
-import {graduationBook,graduationHoldings} from './graduation-visuals.js'
-import {auditA,demoA,feeA,fundShares,markAudit,names,orderText,pendingA,signClosing,statsA,supplement} from './graduation-math.js'
+import {graduationBook,graduationHoldings,graduationReceipt} from './graduation-visuals.js'
+import {auditA,countsForExecution,demoA,excessText,feeA,fundShares,markAudit,names,orderText,pendingA,signClosing,statsA,supplement} from './graduation-math.js'
 import {graduationGaps} from './graduation.js'
 import {closingDraw,closingStart} from './closing-art.js'
+import {db} from './store.js'
 
 const yuan=n=>money(n,Number.isInteger(n)?0:2)+' 元'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)+' 元'
@@ -17,7 +17,7 @@ const percent=n=>money(n,Number.isInteger(n)?0:2)+'%'
 const field=(label,value)=>({label,value})
 const days=Array.from({length:10},(_,i)=>i+1)
 const dayName=i=>'第 '+i+' 天'
-const references=['我的账户','全现金','一直拿宽基']
+const references=['我的账户','全现金','一直拿宽基','按首笔预算买宽基']
 const dayParts=['开盘前签单','盘中签单']
 const routes=['示范第一种后续','示范第二种后续']
 
@@ -43,7 +43,7 @@ function auditBooks(state,save,ctx) {
   const run=ctx.run
   const round=startRound(state,ctx)
   const initial={round,day:10,view:'money',reference:0,eye:0,reason:false,pocket:false,patching:false,fact:'',supplementReason:'',error:'',
-    checked:false,executed:false,route:0,demos:[{answer:-1,shown:false},{answer:-1,shown:false}],done:false,...emptyEntry()}
+    checked:false,executed:false,route:0,demoReceipt:-1,demos:[{answer:-1,shown:false,seen:false},{answer:-1,shown:false,seen:false}],done:false,...emptyEntry()}
   return experiment(state,save,initial,graduationGaps[5],(s,change)=>{
     const {day,view,reference,eye,route}=s
     const facts=auditA(run,day)
@@ -54,34 +54,69 @@ function auditBooks(state,save,ctx) {
     if (view==='demo') {
       const record=s.demos[route]
       const correct=record.answer===0
-      const update=(patch,focus='',answer=false)=>(answer?change.answer:change)({demos:s.demos.map((item,i)=>i===route?{...item,...patch}:item)},focus)
-      const left={label:'照原约报卖',fields:[field('第 6 天','已报，没卖成'),field('第 7 天','照约再次报卖')]}
-      const right={label:'不报卖，继续拿着',fields:[field('第 6 天','没有提交卖单'),field('第 7 天','也没有重报')]}
-      const routePick=selectOne('换示范后续',[0,1],route,route=>change({route}),n=>routes[n])
+      const looking=s.demoReceipt??-1
+      const labels=['照原约报卖','不报卖，继续拿着']
+      const receiptKeys=['demo-receipt-follow','demo-receipt-wait']
+      const eyeName=move=>dayName(move.day)+' · '+(move.phase==='open'?'开盘':'14:00')
+      const history=breach=>demoA(route,breach,13).moves.slice(10,13)
+      const update=(patch,focus='',answer=false)=>(answer?change.answer:change)(
+        {demos:s.demos.map((item,i)=>i===route?{...item,...patch}:item)},focus)
+      const routePick=selectOne('换示范后续',[0,1],route,route=>change({route,demoReceipt:-1}),n=>routes[n])
+      const back=action('audit-back','回自己的账',()=>change({view:'money',demoReceipt:-1},'翻同一日的账'))
+      /** @param {HTMLElement} book */
+      function addReceiptButtons(book) {
+        const columns=book.querySelector('.grad-book-pair')?.children
+        labels.forEach((label,index)=>{
+          const control=action(receiptKeys[index],'看第 6 天回单',()=>change({demoReceipt:index},'demo-close-receipt'))
+          control.setAttribute('aria-label','看第 6 天回单，'+label)
+          columns?.[index]?.append(control)
+        })
+        return book
+      }
+      if (looking>=0) {
+        const receipts=history(looking===1).map(move=>{
+          const receipt=move.receipts.find(item=>item.kind==='sell')
+          const fields=receipt&&record.shown?[field('卖出限价',yuan(receipt.limit)),field('费用',yuan(receipt.fees)),
+            ...(receipt.filled?[field('成交价',yuan(receipt.price)),field('净到账',yuan(receipt.net))]:[])]:[]
+          return graduationReceipt({title:eyeName(move),status:receipt?(receipt.filled?'成交':'未成'):'未报卖',
+            fields,note:receipt?(receipt.filled?undefined:receipt.reason):'没有提交卖单。'})
+        })
+        return {items:[...receipts,action('demo-close-receipt','回两笔对照',()=>change({demoReceipt:-1},receiptKeys[looking]),true)],
+          result:labels[looking]+' · 第 6 天开盘、14:00 和第 7 天开盘。'}
+      }
       if (record.shown) {
-        const followed=auditA(demoA(route===1?1:0,false),10).value
-        const broken=auditA(demoA(route===1?1:0,true),10).value
-        const items=[graduationBook({title:routes[route]+' · 第 10 天',left:{label:left.label,fields:[field('净值',yuan(followed))]},
-          right:{label:right.label,fields:[field('净值',yuan(broken))]}}),routePick,
-        action('audit-back','回自己的账',()=>change({view:'money'},'翻同一日的账'))]
-        if (s.demos.every(item=>item.shown)&&s.executed&&!s.done) items.push(action('audit-finish','完成两本账核对',()=>{
+        const followed=auditA(demoA(route,false),10).value
+        const broken=auditA(demoA(route,true),10).value
+        const items=[addReceiptButtons(graduationBook({title:routes[route]+' · 第 10 天',
+          left:{label:labels[0],fields:[field('净值',yuan(followed))]},
+          right:{label:labels[1],fields:[field('净值',yuan(broken))]}})),routePick,
+          action('demo-cover','盖住赚亏',()=>update({shown:false,answer:-1},'哪一笔守约'))]
+        if (s.demos.every(item=>item.shown||item.seen)&&s.executed&&!s.done) items.push(action('audit-finish','完成两本账核对',()=>{
           const pending=run.moves.find(pendingA)
           if (!ctx.demo&&pending) return change({view:'execute',day:pending.day,eye:pending.time%2,patching:true,
             fact:'',supplementReason:'',error:''},pending.reason?'audit-fact':'audit-reason')
           if (!ctx.demo&&!markAudit(run)) return change({error:'当时的事实还没补齐。'},'audit-back')
           change({done:true},'换示范后续')
         },true))
+        else items.push(back)
         const stats=statsA(run)
         return {items,result:s.done?'两本账已核对。'+(stats.total?'模拟决定 '+stats.total+' 次，照做 '+stats.followed+' 次。':'还没有可计的决定。'):
           s.error||'没报卖的和照原约报卖的相比 '+signed(broken-followed)+'。原来是否照做，仍查当时提交的动作。'}
       }
-      const items=[graduationBook({title:routes[route]+' · 先看执行',left,right}),routePick,
-        row(action('demo-follow','按约报卖的那笔',()=>update({answer:0},'demo-follow',true)),
-          action('demo-breach','继续拿着的那笔',()=>update({answer:1},'demo-breach',true)))]
-      items.push(correct?action('demo-show','揭开这条的盈亏',()=>update({shown:true},'换示范后续'),true):
-        action('audit-back','回自己的账',()=>change({view:'money'},'翻同一日的账')))
-      const judgment=record.answer<0?undefined:judged(correct,'报了两次，第一天没卖成也照做了。',
-        '原句写着订单取消后应报卖。没报卖才是破例。',correct?'demo-follow':'demo-breach')
+      const summary=breach=>history(breach).map(move=>{
+        const receipt=move.receipts.find(item=>item.kind==='sell')
+        return field(eyeName(move),receipt?(receipt.filled?'报卖后成交':'报卖未成'):'没有提交卖单')
+      })
+      const book=addReceiptButtons(graduationBook({title:routes[route]+' · 先看执行',
+        left:{label:labels[0],fields:summary(false)},right:{label:labels[1],fields:summary(true)}}))
+      const answer=selectOne('哪一笔守约',[-1,0,1],record.answer,index=>{
+        if (index<0) update({answer:-1},'哪一笔守约')
+        else update({answer:index},'哪一笔守约',true)
+      },index=>index<0?'选哪一笔守约':index===0?'按约报卖的那笔':'继续拿着的那笔')
+      const items=[book,routePick,answer,correct?
+        action('demo-show','打开赚亏',()=>update({shown:true,seen:true},'换示范后续'),true):back]
+      const judgment=record.answer<0?undefined:judged(correct,'两天报了三次。第 6 天开盘价不合，下午没买家。第 7 天开盘才卖成。',
+        '原句写着订单取消就报卖。没有提交卖单，才是破例。','哪一笔守约')
       return {items,result:'原句是订单取消就报卖，卖不掉下一眼再报。哪一笔守约？',judgment}
     }
 
@@ -91,6 +126,8 @@ function auditBooks(state,save,ctx) {
       const receipts=move?.receipts.filter(item=>!item.filled)??[]
       const original=move?.expected.kind==='sell'?sheet?.lines[4]:sheet?.lines[3]
       const fields=move?[field('原话',original??orderText(move.expected)),field('实际签下',orderText(move.order))]:[]
+      if (move?.limitUnknown) fields.push(field('承受额','旧单未记，只保留当时的动作判断。'))
+      if (move?.riskQuote?.excess) fields.push(field('全失金额与上限',yuan(move.riskQuote.total)+' ／ '+yuan(move.riskQuote.limit)))
       if (s.reason) fields.push(...receipts.map(item=>field('未成交',item.reason)))
       const ledger=graduationBook({title:title+' · 查执行',fields,note:move?.fact||undefined})
       if (move&&s.patching&&pendingA(move)&&!ctx.demo) {
@@ -132,9 +169,9 @@ function auditBooks(state,save,ctx) {
       if (move&&pendingA(move)&&!ctx.demo) items.push(action('audit-supplement','补当时理由',()=>change({patching:true,
         supplementReason:'',fact:'',error:''},move.reason?'audit-fact':'audit-reason'),true))
       else if (!receipts.length) items.push(action('audit-demos','看两条示范结局',()=>change({view:'demo'},'换示范后续'),true))
-      const result=!move||!move.counted?'这一眼没有需要做的决定。':move.followed?
-        '这一眼照做了。'+(receipts.length?'成交与否另看回单。':''):
-        '这一眼记为破例。'+(move.reason?'当时理由：'+move.reason+'。':'当时理由还待补。')
+      const result=!move||!countsForExecution(run,move)?'自选查看，不计入执行率。':move.followed?
+        (move.limitUnknown?'原账记为照做，无法核对上限。':'这一眼照做了。')+(receipts.length?'成交与否另看回单。':''):
+        '这一眼记为破例。'+(move.riskQuote?.excess?excessText(move.riskQuote):'')+(move.reason?'当时理由：'+move.reason+'。':'当时理由还待补。')
       return {items,result}
     }
 
@@ -145,18 +182,22 @@ function auditBooks(state,save,ctx) {
       if (!answer.ok) return {items:[graduationBook({title,fields:[field('现金',yuan(facts.cash)),...held]}),answer.form],
         formula:task.hint,result:answer.message||'先在第十天补自己的净值。',judgment:answer.judgment}
     }
-    const compare=reference===1?5000:facts.fund
-    const delta=reference===1?facts.value-5000:facts.difference
+    const {matched}=facts
+    const compare=reference===1?5000:reference===3?matched.value:facts.fund
+    const delta=(Math.round(facts.value*100)-Math.round(compare*100))/100
+    const same=matched.budget?'第一笔买入连同费用花了 '+yuan(matched.budget)+'。用同样的预算，按第一天每份 2 元的价格整手买宽基基金，能买 '+whole(matched.shares)+
+      ' 份。实际花了 '+yuan(matched.cost)+'，账户里还保留现金 '+yuan(matched.cash)+'。跟买了 2,400 份宽基基金的账户相比，净值相差 '+
+      signed(matched.value-facts.fund)+'。差别在于两个账户留了不同比例的现金。':'截至这天，你还没买入。用来比较的账户也把钱都留成了现金。'
     const positions=facts.held.flatMap((held,i)=>held?[{label:names[i],held,sellable:facts.available[i],unit:i===3?'份':'股'}]:[])
     const own=s.pocket?graduationHoldings({rows:positions,cash:facts.cash}):
       graduationBook({title,fields:[field('净值',yuan(facts.value)),field('比起点',signed(facts.value-5000))]})
     const book=reference===0?own:
       graduationBook({title,left:{label:source,fields:[field('同日净值',yuan(facts.value))]},
         right:{label:references[reference],fields:[field('同日净值',yuan(compare))]},
-        note:reference===2?'第一天按 2 元买 '+whole(fundShares)+' 份，佣金 5 元，留现金 195 元。':undefined})
+        note:reference===2?'第一天按 2 元买 '+whole(fundShares)+' 份，佣金 5 元，留现金 195 元。':reference===3?same:undefined})
     const items=[book,
       selectOne('翻同一日的账',days,day,day=>change({day,checked:true,eye:0,reason:false}),dayName),
-      selectOne('换同日参照',[0,1,2],reference,reference=>change({reference,checked:true,pocket:false}),n=>references[n]),
+      selectOne('换同日参照',[0,1,2,3],reference,reference=>change({reference,checked:true,pocket:false}),n=>references[n]),
       action('audit-execute','翻执行账',()=>change({view:'execute',checked:true,executed:true},'同日换一眼'))]
     if (reference===0) items.push(action('audit-pocket',s.pocket?'回净值':'核现金和余股',()=>change({pocket:!s.pocket,checked:true})))
     if (s.executed) items.push(action('audit-demos','看两条示范结局',()=>change({view:'demo'},'换示范后续'),true))
@@ -184,23 +225,26 @@ function ownReview(state,save,ctx) {
   const initial={round:startRound(state,ctx),stage:'counts',exception:0,closing:closingStart(),...emptyEntry()}
   const stats=statsA(run)
   const points=drawdownPoints(run)
-  const sheet=run.versions.at(-1).sheet
   return experiment(state,save,initial,graduationGaps[6],(s,change)=>{
     if (s.stage==='close'||!!run.certificate) return closingDraw(state,save,s,change,{
-      currency:'元',lines:purposes.map((label,i)=>field(label,sheet.lines[i])),isExample:ctx.demo,
+      currency:'元',guardBudget:true,isExample:ctx.demo,
       samples:[0,1,2].map(lots=>({label:lots===0?'试 0 手':'试 '+lots+' 手',amount:String(lots*1000),fee:money(lots?feeA(0,10,lots).net-lots*1000:0)})),
-      onComplete:closing=>signClosing(run,closing),certificate:()=>run.certificate,
+      diversifiedSamples:[0,5,10].map(lots=>{
+        const {amount,fees}=feeA(3,2,lots)
+        return {label:lots?'试宽基 '+whole(lots*100)+' 份':'试 0 份',amount:String(amount),fee:money(fees)}
+      }),
+      onComplete:closing=>signClosing(run,closing,db),certificate:()=>run.certificate,
       after:()=>revisit({id:'F17',part:6,label:'带回第 17 章核对'},'第 34 章第 6 节')
     })
 
     if (s.stage==='counts') {
       const tasks=[amount('模拟决定次数','次',stats.total,'只数当时有机会和实际额外出手的眼。','无机会的查看不计。'),
-        amount('照做次数','次',stats.followed,'照约等待和报了未成，都有执行记录。','不能多过模拟决定次数。')]
+        amount('照做次数','次',stats.followed,'按约报了单，没成交也算照做。','不能多过模拟决定次数。')]
       const answer=labEntry(state,save,s,focusChecked(change,'audit-count-next'),'audit-count',tasks,'核对次数')
       if (answer.ok) return {items:[graduationBook({fields:[field('模拟决定',stats.total+' 次'),field('照做',stats.followed+' 次')]}),
         action('audit-count-next','再查破例原因',()=>change({stage:'exceptions',...emptyEntry()},'audit-exception-next'),true)],
       result:stats.rate==null?'还没有可计的决定，不算执行率。':'按原约执行 '+percent(stats.rate)+'。'}
-      return {items:[answer.form],result:answer.message||'按执行账核次数。按约等待也是决定，无机会的查看不计。',judgment:answer.judgment}
+      return {items:[answer.form],result:answer.message||'对照上一节的执行账，数一数计划要求你做了几次决定。计划外下的单也要算进去。只是自己多看几次行情，即使签字说继续等，也不多算一次决定。',judgment:answer.judgment}
     }
     if (s.stage==='exceptions') {
       const fields=stats.exceptions.length?[field('这一眼的原因',stats.exceptions[s.exception])]:[field('破例记录','这一遍没有破例')]

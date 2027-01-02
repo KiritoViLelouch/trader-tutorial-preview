@@ -69,9 +69,10 @@ export function writer(side,stock,owned=false,strike=50,paid=150,cost=45) {
   const takeShares=giveCash?contractSize:0
   const cover=giveShares&&!owned?premium(stock):0
   const net=(cent(paid)-cent(value))/100
-  const combined=owned?(cent(net)+(cent(stock)-cent(cost))*contractSize)/100:net
+  const basis=owned?premium(cost):0
+  const combined=owned?(cent(net)+cent(stock)*contractSize-cent(basis))/100:net
   const kept=(owned&&!giveShares?contractSize:0)+takeShares
-  return {assigned,giveCash,giveShares,takeCash,takeShares,cover,net,combined,kept}
+  return {assigned,giveCash,giveShares,takeCash,takeShares,cover,net,combined,kept,paid,cost,basis}
 }
 
 /** 一分处理是本题的普通情形，另保留卖回、主动放弃以及未备足交付款的分支。

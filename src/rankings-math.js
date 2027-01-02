@@ -75,7 +75,7 @@ export function rankDays(group,day=0) {
 function settle(bars,bid,fee,early=false) {
   const limit=[null,27,29.70][bid]
   const opening=bars[1]
-  const state=!bid?'未报':!opening?'待揭':opening.low>limit?'未到':
+  const state=!bid?'未报':!opening?'待揭':opening.low>limit?'未成交':
     opening.low===opening.high&&opening.open===limit&&opening.volume<=600?'未排到':'成交'
   const bought=state==='成交'
   const ended=bars.length===(early?3:4)
@@ -86,7 +86,7 @@ function settle(bars,bid,fee,early=false) {
   const shares=bought&&sell==null?100:0
   const cash=400000-cost-fees+(sell==null?0:cents(sell)*100)
   const total=cash+shares*cents(bars.at(-1).close)
-  return {state,limit,buy,sell,cost:cost/100,shares,cash:cash/100,total:total/100,delta:(total-400000)/100,fees:fees/100}
+  return {state,limit,low:opening?.low,buy,sell,cost:cost/100,shares,cash:cash/100,total:total/100,delta:(total-400000)/100,fees:fees/100}
 }
 export function rankTrade(group,bid,day=3,fee=0) {
   return settle(rankDays(group,day),bid,fee)

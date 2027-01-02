@@ -6,22 +6,23 @@ export const firms = [
 
 /** @param {string} input */
 export function searchSample(input) {
-  if (input==='溪石') return {matches:firms,message:'找到两个近名结果，用全名和登记号区分。'}
+  if (input==='溪石') return {matches:firms,message:'找到两家名字相近的公司，请用全名和登记号码分清是哪一家。'}
+  if (input==='溪石证券') input=firms[0].id
   if (!/^[0-9]{6}$/.test(input) || Number(input)===0) {
-    return {matches:[],message:'未查询。样例须用六位非零编号，不能留空。六位只限本例。'}
+    return {matches:[],message:'还没有查询。这个例子要填六位数字，不能留空，也不能全是零。'}
   }
   const matches = firms.filter(f=>f.id===input)
-  return {matches,message:matches.length ? '点机构名打开报告摘要。' : '没有匹配。先停下查证，查不到本身不能判定诈骗。'}
+  return {matches,message:matches.length ? '找到一家。点公司名称打开它的登记记录。' : '没有找到相符的公司。先停下核实。只凭查不到，还不能说对方在骗人。'}
 }
 
 /** @param {typeof firms[number]} firm @param {string} id @param {string} phone
  * @param {string} address @param {string} [reply] */
 export function verifyFirm(firm,id,phone,address,reply='') {
-  if (id!==firm.id || !firm.active) return '登记不符，停止。核对全名、登记号和现行注册。'
-  if (firm.address!==address || firm.phone!==phone) return '停下核实。'+(firm.address!==address?'主办公地址':'电话尾号')+'不符，别用来人给的号码。'
-  if (reply==='否认') return '停止。独立回拨后，机构否认联系过你。'
-  if (reply==='确认') return '回拨确认后，再核当地资格，不能据此决定开户或转账。'
-  return '地址、电话相符。还要核公司业务和披露，再用独立找到的号码回拨。'
+  if (id!==firm.id || !firm.active) return '公司登记对不上，先停下来。查公司全名、登记号码和登记现在是否有效。'
+  if (firm.address!==address || firm.phone!==phone) return '先停下核实。'+(firm.address!==address?'公司的办公地址':'电话最后四位')+'对不上。不要用来电人给的号码。'
+  if (reply==='否认') return '先停下来。你打的是自己查到的电话，公司说没有联系过你。'
+  if (reply==='确认') return '公司确认打过电话。开户或转钱以前，还要查它能不能在你住的地方为客户服务。'
+  return '地址和电话对上了。还要查公司能做哪些业务、有没有公开的争议记录，再用自己查到的号码打回去。'
 }
 
 /** 以分计算差额，百分比到显示时才取舍。无同一时点的有效净值就不算。

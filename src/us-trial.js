@@ -6,8 +6,8 @@ export const dollarNote = currencyNote('美元')
 export const chapterNote = id=>id==='U1' ? currencyNote('美元、人民币与本币') : id==='U12' ? '模拟数据 · 公司和走势是编的 · 仅供教学 · 美元 · 规则核实于 2026-12-29 · 试算' : id==='U11' ? '模拟数据 · 仅供教学 · 美元 · 规则核实于 2026-12-29 · 试算' : id==='U10' ? '模拟数据 · 仅作教学 · 美元 · 规则核实于 2026-12-29 · 试算' : id==='U9' ? currencyNote('美元','29') : dollarNote
 
 /** 每次答卷保留自己的自查清单。客观题满分也不能代替这两项。
- * @param {import('./tasks.js').Paper | undefined} paper @param {number} count */
-export function checkedPaper(paper,count) {
-  return !!paper?.attempts.some(attempt=>attempt.score===100 &&
-    attempt.selfCheck?.length===count && attempt.selfCheck.every(checked=>checked))
+ * @param {import('./tasks.js').Paper | undefined} paper @param {number} count @param {number} [secondCount] */
+export function checkedPaper(paper,count,secondCount) {
+  return !!paper?.attempts.some(({score,marks,selfCheck})=>score===100 && selfCheck?.every(Boolean) &&
+    (selfCheck.length===count || (selfCheck.length===secondCount && marks?.length && marks.every(mark=>mark.turn>0))))
 }

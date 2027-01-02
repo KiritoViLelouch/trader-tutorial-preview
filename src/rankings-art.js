@@ -1,10 +1,10 @@
-import {el} from './dom.js'
+import {el,link} from './dom.js'
 import {money,whole} from './numbers.js'
 import {action,experiment,row,switches} from './experiment.js'
 import {more,selectOne} from './chart-tools.js'
 import {rankingsGaps} from './rankings.js'
 import {boards,rankTest,seatRows,flowLedger,rankDays,rankTrade,rankTotal} from './rankings-math.js'
-import {rankingGate,rankingSeat,rankingFlows,rankingTrade,rankingTotals} from './rankings-visuals.js'
+import {rankingGate,rankingSeat,rankingFlows,rankingTrade,rankingTotals,seatAmount} from './rankings-visuals.js'
 
 /** @typedef {import('./experiment.js').Experiment} Experiment */
 /** @typedef {0|1|2} Bid */
@@ -21,6 +21,7 @@ const pct=n=>n==null?'缺资料':money(n,Number.isInteger(n)?0:2,true)+'%'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)
 const shares=n=>whole(n)+' 股'
 const changeText=n=>n===0?'一样多':(n>0?'多 ':'少 ')+yuan(Math.abs(n))
+const againstCash=(n,other)=>n===0?'和留现金的朋友一样多':'比'+other+changeText(n)
 
 /** @returns {RankInputs} */
 function startingInputs(board,metric) {
@@ -56,14 +57,16 @@ function rankGate(state,save) {
           action('rank-metrics','再查另外两项',()=>change({step:2},'按哪一项查'+s.metric),true)))
     } else {
       if (step===2) items.push(selectOne('按哪一项查',[0,1,2],s.metric,metric=>change({metric,changed:true}),i=>'查'+reads[i]))
-      items.push(selectOne('前面有几家',[0,1,3,4,5],current.ahead,ahead=>edit({ahead}),n=>'前面 '+n+' 家'))
+      items.push(selectOne('前面有几家',[0,1,2,3,4,5],current.ahead,ahead=>edit({ahead}),n=>'前面 '+n+' 家'))
       if (metric===0) items.push(main?selectOne('改对应指数',s.board===0?[1,2,null]:[-1,-2,null],current.index,
         index=>edit({index}),n=>n==null?'指数资料缺失':'指数 '+pct(n)):
         selectOne('改个股收盘幅度',[8,15,null],current.stock,stock=>edit({stock}),n=>n==null?'个股资料缺失':'个股 '+pct(n)))
       else if (metric===1) items.push(selectOne('可用的最低价',[20,null],current.low,low=>edit({low}),n=>n==null?'最低价资料缺失':yuan(n)))
       else items.push(selectOne('可用的流通股数',[10000,null],current.float,float=>edit({float}),n=>n==null?'流通股数资料缺失':shares(n)))
-      if (step===0) items.push(action('rank-board','接着换板块',()=>change({step:1},'在哪个板块'+s.board),true))
-      else items.push(action('rank-previous','回到板块',()=>change({step:1},'在哪个板块'+s.board)),
+      if (step===0) {
+        if (current.ahead>0) items.push(action('rank-remove','拿掉前面的一家',()=>edit({ahead:current.ahead-1})))
+        items.push(action('rank-board','接着换板块',()=>change({step:1},'在哪个板块'+s.board),true))
+      } else items.push(action('rank-previous','回到板块',()=>change({step:1},'在哪个板块'+s.board)),
         more('为什么有三天合在一起？',threeDays))
     }
     const units=metric===0&&main?' 个百分点':'%'
@@ -79,7 +82,8 @@ const perspectives=['榜单一行','机构专用','沪股通专用','模拟后�
 
 /** @type {import('./story.js').Lab} */
 function compareSeats(state,save) {
-  const initial={step:0,group:0,face:/** @type {'buy'|'sell'} */ ('buy'),seat:1,original:1,mode:0,split:false,flipped:false}
+  const initial={step:0,group:0,face:/** @type {'buy'|'sell'} */ ('buy'),seat:1,original:1,mode:0,split:false,flipped:false,
+    seats:/** @type {Record<number,number>} */ ({})}
   return experiment(state,save,initial,rankingsGaps[2],(s,change)=>{
     const step=s.step??(s.mode?2:0)
     const rows=seatRows(s.group)
@@ -89,9 +93,9 @@ function compareSeats(state,save) {
       const total=rows.reduce((sum,row)=>sum+row.buy,0)
       const original=rows.find(item=>item.id===s.original)
       const pick=selectOne('核哪一张底单',rows.map(item=>item.id),s.original,original=>change({original}),id=>id+' 号底单')
-      return {items:[rankingSeat({face:s.face,total}),menu,pick,back],
-        formula:original.label+'，买 '+yuan(original.buy)+'，卖 '+yuan(original.sell)+'。',
-        result:'模拟后台全场买、卖各 '+yuan(total)+'。共 5,500 股，每股 27 元。公开表只列其中几行。'}
+      return {items:[rankingSeat({face:s.face,total,wide:true}),menu,pick,back],
+        formula:original.label+'，买 '+seatAmount(original.buy)+'，卖 '+seatAmount(original.sell)+'，差额 '+seatAmount(original.net,true)+'。',
+        result:'模拟后台全场买、卖各 '+seatAmount(total)+'。共 550 万股，每股 27 元。公开表只列其中几行。'}
     }
     if (step===2&&s.mode!==0) return {items:[menu,back],result:s.mode===1?'机构专用是规则规定的显示名，不能凭这一行查个人名单。':
       s.mode===2?'沪股通专用指经香港交易通道汇来的沪股通交易，这里没有个人名单。':
@@ -99,32 +103,35 @@ function compareSeats(state,save) {
     const field=s.face==='buy'?'buyRank':'sellRank'
     const displayed=rows.filter(row=>row[field]<=5).sort((a,b)=>a[field]-b[field])
     const row=rows.find(item=>item.id===s.seat)
-    function changeGroup(group) {
-      const other=seatRows(group)
-      const same=other.find(item=>item.id===s.seat)
-      const available=same.buyRank<=5||same.sellRank<=5
-      change({group,seat:available?s.seat:other.find(item=>item[field]===1).id})
-    }
+    // 首次换榜带入当前编号。只记读者主动选过的行，旧档从原编号接着看。
+    const seats=s.seats??{[s.group]:s.seat}
+    const changeGroup=group=>change({group,seat:seats[group]??s.seat,seats})
+    const unlisted=row.buyRank>5&&row.sellRank>5
     const split=s.split&&row.id===1
     const missing=row[field]>5
-    const items=[rankingSeat({row,face:s.face,split,missing})]
+    const items=[unlisted?note(groups[s.group]+' · 保留原行 '+s.seat+' 号'):rankingSeat({row,face:s.face,split,missing,wide:true})]
     if (step===0) {
       const available=displayed.map(r=>r.id)
       if (missing) available.unshift(s.seat)
       items.push(switches('翻看榜单哪一面',/** @type {('buy'|'sell')[]} */ (['buy','sell']),s.face,
         face=>change({face,flipped:s.flipped||face==='sell'}),i=>i==='buy'?'买入前五':'卖出前五'),
-        selectOne('这面看哪个行号',available,s.seat,seat=>change({seat}),i=>i+' 号'+(missing&&i===s.seat?'（保留原行）':'')))
-      if (row.id===1) items.push(action('split',s.split?'把两张小票合回':'把 27,000 元分成两张客户小票',()=>change({split:!s.split})))
+        selectOne('这面看哪个行号',available,s.seat,seat=>change({seat,seats:{...seats,[s.group]:seat}}),
+          i=>i+' 号'+(missing&&i===s.seat?(unlisted?'（两面未列）':'（保留原行）'):'')))
+      if (row.id===1) items.push(action('split',s.split?'把两张小票合回':'把 2,700 万元分成两张客户小票',()=>change({split:!s.split})))
       items.push(action('seat-board','接着换榜单',()=>change({step:1},'选哪张榜'+s.group),true))
     } else if (step===1) {
       items.push(switches('选哪张榜',[0,1,2],s.group,changeGroup,i=>groups[i]),
-        action('seat-previous','回到买卖和行号',()=>change({step:0},'翻看榜单哪一面'+(s.face==='buy'?0:1))),
-        action('seat-details','再查显示名和总数',()=>change({step:2},'想核对什么'),true))
+        action('seat-previous','回到买卖和行号',()=>change({step:0},unlisted?'这面看哪个行号':'翻看榜单哪一面'+(s.face==='buy'?0:1))),
+        action('seat-details','再查显示名和总数',()=>change({step:2,original:unlisted?s.seat:s.original},'想核对什么'),true))
     } else items.push(menu,back)
-    const formula='买 '+yuan(row.buy)+' − 卖 '+yuan(row.sell)+' ＝ '+signed(row.net)+' 元。'
+    if (unlisted) return {items,result:groups[s.group]+'买卖前五都没有 '+s.seat+' 号，公开表查不到它的净额。'+
+      (step===0?'可以另选一行。':step===1?'回到买卖和行号可另选。':'')}
+    const formula='买 '+seatAmount(row.buy)+' − 卖 '+seatAmount(row.sell)+' ＝ '+seatAmount(row.net,true)+'。'
     const trail=missing?'这一行没进这面的前五，保留同一份原行。没列名不能算作零。':''
-    return {items,formula,result:trail+(split?'示意小票 16,200 元和 10,800 元，合起来仍是 27,000 元。':
-      '这行买比卖'+changeText(row.net)+'。从榜上看不到客户人数和明天的打算。')}
+    const crossCheck=step===0&&s.group===0&&s.face==='sell'&&row.id===1?
+      '甲榜卖出第五是 '+seatAmount(displayed.at(-1).sell)+'。换到丙榜，可以在买卖两面找到 1 号。':''
+    return {items,formula,result:trail+crossCheck+(split?'示意小票 '+seatAmount(16200)+' 和 '+seatAmount(10800)+'，合起来仍是 '+seatAmount(row.buy)+'。':
+      '这行买比卖'+(row.net===0?'一样多':(row.net>0?'多 ':'少 ')+seatAmount(Math.abs(row.net)))+'。从榜上看不到客户人数和明天的打算。')}
   },s=>s.flipped)
 }
 
@@ -152,18 +159,49 @@ function flows(state,save) {
 
 const times=['14:50','15:00','16:30']
 const emptyTrip=()=>({day:0,bid:/** @type {Bid|-1} */ (-1)})
+const tooLow=receipt=>'次日最低价 '+money(receipt.low)+' 元，高于限价 '+yuan(receipt.limit)+'，未成交。'
+
+/** 旧档只在最外层存最后三笔。按旧步骤的先后还原各步已走完的榜。
+ * 没有留下第 3 天记录的榜沿用旧档，不能凭一次未走完的试算改写。
+ * @param {Experiment & RankingsChoices} state */
+function restoreBidHistory(state) {
+  const past=state.past??[]
+  if (!past.some(step=>!step.completedBids)) return
+  const steps=[...past,state.sample]
+  let bids={...state.completedBids}
+  for (const group of options) if (steps.some(step=>step?.trips?.[group]?.day===3)) delete bids[group]
+  for (const step of past) {
+    if (step.completedBids) {
+      bids=step.completedBids
+      continue
+    }
+    bids={...bids}
+    for (const group of options) {
+      const trip=step.trips?.[group]
+      if (trip?.day===3&&options.includes(trip.bid)) bids[group]=trip.bid
+    }
+    step.completedBids=bids
+  }
+}
 
 /** @param {Experiment & RankingsChoices} state @param {()=>void} save */
 function followBoard(state,save) {
-  const archive=state.completedBids??={}
-  const initial={time:0,group:0,trips:groups.map(emptyTrip)}
+  restoreBidHistory(state)
+  const initial={time:0,group:0,trips:groups.map(emptyTrip),completedBids:/** @type {RankingsChoices['completedBids']} */ (undefined)}
   return experiment(state,save,initial,rankingsGaps[4],(s,change)=>{
+    // 第 5 节仍读原键。新回单和试算一起入撤回栈，旧档及重新试沿用上次走完的选择。
+    const archive=s.completedBids??state.completedBids??{}
+    if (s!==initial) s.completedBids=archive
+    state.completedBids=archive
     const open=s.time===2
     const trip=s.trips[s.group]
     const time=times[s.time]
     const bars=open?rankDays(s.group,trip.day):[]
     const receipt=open&&trip.day&&trip.bid>=0?rankTrade(s.group,trip.bid,trip.day):undefined
-    const edit=(patch,focus='')=>change({trips:s.trips.map((part,i)=>i===s.group?{...trip,...patch}:part)},focus)
+    const edit=(patch,focus='')=>change({
+      trips:s.trips.map((part,i)=>i===s.group?{...trip,...patch}:part),
+      completedBids:patch.day===3?{...archive,[s.group]:/** @type {Bid} */ (trip.bid)}:archive
+    },focus)
     const items=[rankingTrade({bars,day:open?trip.day:0,time,board:open?s.group:undefined,receipt,
       bid:open&&trip.bid>=0?trip.bid:undefined}),
       switches('什么时间看屏幕',[0,1,2],s.time,time=>change({time}),i=>times[i])]
@@ -177,18 +215,17 @@ function followBoard(state,save) {
       return {items,result:'榜日指数持平，向上偏离 8 个百分点，排第二。16:30 见榜，只能报次日的单。'}
     }
     if (trip.day<3) items.push(action('next','再看第 '+(trip.day+1)+' 天',()=>{
-      if (trip.day===2) archive[s.group]=/** @type {Bid} */ (trip.bid)
       edit({day:trip.day+1},trip.day===2?'again':'next')
     },true))
     else items.push(action('again','改一个选择，另走一次',()=>edit(emptyTrip(),'这次最多出多少0')))
     const description=receipt.state==='未报'?'没送委托，钱留在现金。':
-      receipt.state==='未到'?'全天没有到 27 元，未成交，原单不延续。':
+      receipt.state==='未成交'?tooLow(receipt)+'原单不延续。':
         receipt.state==='未排到'?'同价前面有 600 股，无人撤单，全天只成交前 300 股。你的单没排到。':
           '次日开盘按 '+money(receipt.buy)+' 元买 100 股，买入成本 '+yuan(receipt.cost)+'。'+
             (trip.day===1?'当天新买的股不能当天卖。':trip.day===3?'第 3 天收盘按 '+money(receipt.sell)+' 元卖清。':'')
-    return {items,formula:description,result:trip.day===3?'三天后账上 '+yuan(receipt.total)+'，比始终留现金的朋友'+changeText(receipt.delta)+'。':
+    return {items,formula:description,result:trip.day===3?'三天后账上 '+yuan(receipt.total)+'，'+againstCash(receipt.delta,'始终留现金的朋友')+'。':
       '已看到榜后第 '+trip.day+' 天。你有 '+shares(receipt.shares)+'，可用现金 '+yuan(receipt.cash)+'。'}
-  },()=>options.every(group=>options.includes(archive[group])))
+  },s=>options.every(group=>options.includes(s.completedBids?.[group])))
 }
 
 /** @param {Experiment} state @param {()=>void} save @param {RankingsChoices} [source] */
@@ -203,15 +240,16 @@ function allAccounts(state,save,source) {
     const record=result.rows[selected]
     const items=[rankingTotals({result,chosen:selected,fees:s.fee,onPick:selected=>change({selected})})]
     if (s.restored) items.push(switches('这次怎样收费用',[false,true],s.fee,fee=>change({fee}),i=>i?'每次成交扣 5 元':'先不扣费'))
-    if (s.count<3) items.push(action('restore',s.count===1?'恢复乙':'恢复未成的丙',()=>
+    if (s.count<3) items.push(action('restore',s.count===1?'恢复乙':s.mine&&hasChoices&&learned[2]===0?'恢复未报的丙':'恢复未成的丙',()=>
       change({count:s.count+1,selected:s.count,restored:s.restored||s.count===2},'restore'),true))
     else items.push(action('restore','只留甲',()=>change({count:1,selected:0})))
     if (hasChoices&&s.restored) items.push(switches('拿哪三次选择对账',[false,true],s.mine,mine=>change({mine,count:3,selected:0,restored:true}),
       i=>i?'我的选择':'全按上限的三次示范'))
+    if (s.restored&&!hasChoices) items.push(link('learn/A27/4','这里是上限示范。回第 4 节走完三张榜，再查自己的账','review-link'))
     const detail=record.state==='成交'?'买入 '+money(record.buy)+' 元，卖出 '+money(record.sell)+' 元，本次共扣 '+yuan(record.fees)+'。':
-      record.state==='未报'?'没送委托，没有成交号和费用。':'没买到，没有成交号和费用。'
+      record.state==='未报'?'没送委托，没有成交号和费用。':record.state==='未成交'?tooLow(record)+'不扣费。':'同价没排到，没有成交号和费用。'
     return {items,formula:groups[selected]+'。'+detail,
-      result:'已恢复 '+s.count+' 份账户，送出 '+result.sent+' 张，买成 '+result.filled+' 笔。账上合计 '+yuan(result.total)+'，比不交易'+changeText(result.delta)+'。'+
+      result:'已恢复 '+s.count+' 份账户，送出 '+result.sent+' 张，买成 '+result.filled+' 笔。账上合计 '+yuan(result.total)+'，'+againstCash(result.delta,'不交易')+'。'+
         (result.filled===0?'没有成交可以拿来算胜率。':'')}
   },s=>s.restored)
 }

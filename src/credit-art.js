@@ -13,8 +13,8 @@ const fixedYuan=n=>money(n)+' 元'
 const pct=n=>money(n,Number.isInteger(n)?0:2)+'%'
 const signedPct=n=>money(n,Number.isInteger(n)?0:2,true)+'%'
 const shares=n=>whole(n)+' 股'
-const assetLabels=['普通的三张账','净资产为负的试算','起始自有资金为零']
-const borrowed={0:'不欠钱',4000:'欠一份',5000:'再多欠一千'}
+const assetLabels=['回普通账户','净资产为负的试算','起始自有资金为零']
+const borrowed={0:'没借钱',2000:'借 2,000 元',4000:'借 4,000 元',5000:'借 5,000 元'}
 
 /** @type {import('./story.js').Lab} */
 function leverage(state,save) {
@@ -30,7 +30,7 @@ function leverage(state,save) {
         creditBalance({debt:sheet.debt,equity:sheet.net,change:sheet.rate??undefined})
     const items=/** @type {HTMLElement[]} */ ([figure])
     if (!edge) {
-      items.push(selectOne('这张账欠多少',[0,4000,5000],s.debt,debt=>change({debt,step:s.price===10?0:1}),n=>borrowed[n]),
+      items.push(selectOne('这张账欠多少',[0,2000,4000,5000],s.debt,debt=>change({debt,step:s.price===10?0:1}),n=>borrowed[n]),
         switches('股价从 10 元改到',[9,11],s.price,price=>change({price,step:1},'credit-pay'),n=>n===9?'每股少一元':'每股多一元'))
     }
     if (step===1) items.push(action('credit-pay','拿走欠款',()=>change({step:2},'credit-equity'),true))
@@ -133,8 +133,11 @@ function maintenance(state,save) {
     const debt=(group===2?0:mixed?5000:4000)+currentInterest
     const base=cover(assets,debt,step===2?floor:null)
     const notified=base.triggered===true
-    const live=cover(assets+s.funding,debt,step===2?floor:null)
-    const missing=notified?Math.max(0,Math.round(base.required*100)-Math.round(s.funding*100))/100:undefined
+    // 旧草稿可能同时留有上次补款，只有本次核过的金额才能加进分子。
+    const funding=s.funded?s.funding:0
+    const live=cover(assets+funding,debt,step===2?floor:null)
+    const missing=notified?Math.max(0,Math.round(base.required*100)-Math.round(funding*100))/100:undefined
+    const comparison=group===0&&!withInterest?'去掉利息作对照。':''
     const pctText=live.ratio==null?'无债，不算比例':pct(live.ratio)
     const choose=selectOne('换哪张账',[0,1,2],group,group=>change({group,step:0,index:0,answer:null,draft:'',funding:0,funded:false,bad:false,withInterest:false}),n=>groups[n])
     if (step===0) {
@@ -144,22 +147,24 @@ function maintenance(state,save) {
       const items=/** @type {HTMLElement[]} */ ([creditFacts({title:'把这项放进哪一边',fields:[{label:line.label,value:yuan(line.value)}]}),
         switches('这一项归哪里',[false,true],s.answer,answer=>change.answer({answer}),n=>n?'要还的':'能抵的'),choose])
       if (correct) items.push(action('credit-sort',s.index===book.length-1?'看这张账的比例':'再分下一项',()=>{
-        if (s.index===book.length-1) change({step:1},'credit-contract')
+        if (s.index===book.length-1) change({step:1,withInterest:group===0},'credit-contract')
         else change({index:s.index+1,answer:null},'这一项归哪里0')
       },true))
       return {items,result:correct?(line.debt?'这项放在债务一边。':'这项放在担保物一边。'):'每一项只放一边。',
         judgment:s.answer==null?undefined:judged(correct,'归对了。',line.debt?'这是需要归还或结清的款。':'担保物是分子里拿来抵的价值。','这一项归哪里'+(s.answer?1:0))}
     }
     const deadline=notified?'模拟合同：下一交易日收盘前补足':undefined
-    const items=/** @type {HTMLElement[]} */ ([creditCollateral({ratio:live.ratio,assets:assets+s.funding,debt,interest:currentInterest,
-      floor:step===2&&debt>0?floor??undefined:undefined,target:base.target??undefined,notified,funding:s.funding||undefined,
-      shortfall:missing,deadline}),choose])
+    const draw=(amount,ratio,shortfall)=>creditCollateral({ratio,assets:assets+amount,debt,interest:currentInterest,
+      floor:step===2&&debt>0?floor??undefined:undefined,target:base.target??undefined,notified,funding:amount||undefined,
+      shortfall,deadline})
+    const chart=draw(funding,live.ratio,missing)
+    const items=/** @type {HTMLElement[]} */ ([chart,choose])
     const clear={draft:'',funding:0,funded:false,bad:false}
     if (group===0) items.push(action('credit-interest',withInterest?'去掉 10 天利息':'加上 10 天利息',()=>change({withInterest:!withInterest,...clear})))
     if (step===1) {
       items.push(action('credit-contract','翻合同',()=>change({step:2,done:true},'合同写的最低线'),true))
       if (group===0) items.push(more('看计息和展期','课堂按年利率 3.6% 和一年 360 天算单利。借款期限和单次展期各不超过 6 个月，展期还要申请并经评估。实际利率看合同。'))
-      return {items,result:live.ratio==null?'没有债务，不算比例。':'维持担保比例 '+pctText+'。先翻合同，才能判断要不要补。',
+      return {items,result:live.ratio==null?'没有债务，不算比例。':comparison+'维持担保比例 '+pctText+'。先翻合同，才能判断要不要补。',
         formula:withInterest&&!mixed?'利息＝4,000 元 × 3.6% × 10 ÷ 360＝4 元。':undefined}
     }
     items.push(selectOne('合同写的最低线',[150,140,130,null],floor,floor=>change({floor,...clear}),
@@ -169,20 +174,25 @@ function maintenance(state,save) {
       input.value=s.draft
       input.dataset.focus='credit-deposit'
       input.oninput=()=>{
-        state.sample={...s,...state.sample,draft:input.value,bad:false,funded:false}
+        state.sample={...s,...state.sample,...clear,draft:input.value}
+        if (s.funded&&chart.isConnected) {
+          const formula=chart.parentElement.parentElement.querySelector('.bench-formula')
+          if (formula) formula.textContent='补款前 '+pct(base.ratio)+'。新金额待核对。'
+          chart.replaceWith(draw(0,base.ratio,base.required))
+        }
         save()
       }
       items.push(node,action('credit-fund','核对补款',()=>{
         const draft=state.sample?.draft??s.draft
         const amount=readAmount(draft)
         const bad=!Number.isFinite(amount)||amount<0||Math.abs(amount*100-Math.round(amount*100))>1e-7
-        if (bad) change.answer({bad:true,funded:false,draft},'credit-deposit')
+        if (bad) change.answer({bad:true,funded:false,funding:0,draft},'credit-deposit')
         else change.answer({funding:amount,draft,funded:true,bad:false},'credit-deposit')
       },true))
     }
     if (debt===0) return {items,result:'没有欠款，不算担保比例。'}
-    if (floor==null) return {items,result:'维持担保比例 '+pctText+'。缺合同，无法判断什么时候要补。'}
-    if (!notified) return {items,result:'维持担保比例 '+pctText+'，最低线 '+pct(floor)+'。本次不用补。'}
+    if (floor==null) return {items,result:comparison+'维持担保比例 '+pctText+'。缺合同，无法判断什么时候要补。'}
+    if (!notified) return {items,result:comparison+'维持担保比例 '+pctText+'，最低线 '+pct(floor)+'。本次不用补。'}
     const checked=live.triggered?'目前仍低于最低线。':'目前已回到最低线或以上。'
     const targetStatus=missing?'还差 '+fixedYuan(missing)+' 才到补足目标。':'已补到 '+pct(base.target)+' 的目标。'
     return {items,judgment:s.bad?unanswered('填非负金额，最多保留两位小数。','credit-deposit'):

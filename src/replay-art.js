@@ -3,7 +3,6 @@ import {money} from './numbers.js'
 import {action,experiment,row} from './experiment.js'
 import {returnCalendar} from './return-calendar.js'
 import {replayDays} from './method-math.js'
-import {replayGap} from './methods.js'
 
 /** @typedef {{round:number,selected:number|null,locked:boolean,shown:number,
  *  picks:(number|null)[],labels:string[]}} Runs */
@@ -34,7 +33,7 @@ function recordStrip(s,seen) {
 export function compareReplays(state,save) {
   /** @type {Runs} */
   const start = {round:0,selected:null,locked:false,shown:0,picks:[],labels:[]}
-  return experiment(state,save,start,replayGap,(s,change)=>{
+  return experiment(state,save,start,null,(s,change)=>{
     const {round,selected,locked,shown} = s
     const current = round===2 ? 'seenNew' : 'seenOld'
     const day = round===2 ? s.picks[1] : selected

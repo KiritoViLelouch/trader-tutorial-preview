@@ -76,7 +76,7 @@ function listingAccount(state,save) {
       if (s.year===2025) items.push(switches('首日收盘和谁比',[false,true],s.vsOpen,vsOpen=>change({vsOpen}),
         open=>open?'比开盘价':'比发行价'))
       items.push(action('issue-listing-back','回模拟持仓',()=>change({view:'account'},'issue-listing-years')))
-      return {items,result:'真实沪深样本，只算有记录的股票。这里比较首日收盘价，年度环境和规则有差别。'}
+      return {items,result:'沪深历史样本，原表、去重和首日收盘价仍需核对。只用来练习换比较起点。'}
     }
     if (s.view==='sixth') {
       const {low,high}=dayRange()

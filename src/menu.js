@@ -127,9 +127,8 @@ function courses(columns) {
       items.push(row(String(++sectionNumber),entry.sections[part-1],studyPath(chapter,part),here))
     }
     const story = storyPath(book.key)
-    if (story && chapter!=='A8') items.push(row('景',book.label+'章末小情景',story,last.id===chapter && last.story && book.parts.includes(last.part)))
+    if (story) items.push(row('景',book.label+'章末小情景',story,last.id===chapter && last.story && book.parts.includes(last.part)))
     items.push(row('考',book.label+'小考','exam/'+book.key,location.hash==='#exam/'+book.key))
-    if (chapter==='A8') items.push(row('景','三天演练',story,location.hash==='#'+story))
   }
   const selected = items.findIndex(item => item.classList.contains('on'))
   // 不是上次读的章时，第一节仍在视野内，下面多露出一节。
@@ -276,7 +275,7 @@ function dismiss() {
   if (history.state?.menu) history.back()
 }
 
-// A4、U3 的小情景沿用末节网址，点账户时直接定位到这笔模拟买卖。
+// 只有情景仍在课文内时，才需要在打开账户后滚到对应位置。
 function focusCase() {
   const story = document.querySelector('#page .lesson > .vignette:not([hidden])')
   if (story) {

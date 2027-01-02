@@ -1,15 +1,17 @@
 /** 只看大纲列举的范围。没有被排除也须核实当日名单。 */
 export const rosters=[
-  {name:'标普 500',count:500,rule:'S&P 500 选美国大公司，目标 500 家。通常还看交易是否活跃、盈利和行业代表性，由委员会决定。'},
-  {name:'纳斯达克 100',count:100,rule:'Nasdaq-100 选在纳斯达克上市的大型非金融公司，共 100 家。不限于科技业。'},
-  {name:'道指',count:30,rule:'道琼斯工业平均指数（DJIA）选 30 只有代表性的美国大公司股票。运输和公用事业另有指数。'}
+  {name:'标普 500',count:500,rule:'标普 500 要选大约 500 家美国大公司。委员会还会看公司赚不赚钱、股票好不好买卖，以及行业分布。'},
+  {name:'纳斯达克 100',count:100,rule:'纳斯达克 100 从在纳斯达克上市的大公司里选 100 家。银行和保险公司不收，别的行业也能进。'},
+  {name:'道指',count:30,rule:'道指选 30 家有代表性的美国大公司。运输公司和公用事业公司有另外的指数。'}
 ]
 export const examples=[
   {name:'纳斯达克上市的银行',industry:'金融',nasdaq:true},
-  {name:'只在纽交所上市的公用事业公司',industry:'公用事业',nasdaq:false},
-  {name:'纳斯达克上市的普通设备公司',industry:'设备',nasdaq:true},
+  {name:'一家只在纽约证券交易所上市的公用事业公司',industry:'公用事业',nasdaq:false},
+  {name:'一家在纳斯达克上市的设备公司',industry:'设备',nasdaq:true},
   {name:'只知道在纳斯达克上市',industry:null,nasdaq:true},
-  {name:'只知道做普通设备',industry:'设备',nasdaq:null}
+  {name:'只知道它做设备',industry:'设备',nasdaq:null},
+  {name:'一家运货的公司',industry:'运输',nasdaq:false},
+  {name:'一家在纳斯达克上市的软件公司',industry:'软件',nasdaq:true}
 ]
 
 /** @param {{industry:string|null,nasdaq:boolean|null}} company */
@@ -17,8 +19,8 @@ export function screen(company) {
   if (!company.industry||company.nasdaq==null) return null
   const reasons=[
     '',
-    !company.nasdaq?'这家只在纽约证券交易所上市。':company.industry==='金融'?'银行属于金融业。':'',
-    ['公用事业','运输'].includes(company.industry)?company.industry+'另有指数。':''
+    !company.nasdaq?'它只在纽约证券交易所上市。':company.industry==='金融'?'纳斯达克 100 不收银行这类金融公司。':'',
+    ['公用事业','运输'].includes(company.industry)?company.industry+'公司在另外的指数里挑选。':''
   ]
   return {reasons,remaining:reasons.filter(s=>!s).length}
 }
@@ -32,10 +34,14 @@ export const changeDates=[
 /** @typedef {{id:string,prior:number|null,close:number|null,shares:number}} Receipt */
 const quotes=(today)=>[60,30,10].map((prior,i)=>({id:(i+1)+' 号',prior,close:today[i],shares:[1,2,18][i]}))
 const tapes=[quotes([66,30,9]),quotes([54,30,11])]
-export const methods=['每家一样多','按计入的市值','只按每股价格']
-export function closingSlip(reversed=false,missing=false,empty=false) {
-  return tapes[Number(reversed)].map((item,i)=>{
-    const prior=missing&&i===2?null:item.prior
+export const methods=['一家算一票','公司越大，分量越重','一股越贵，分量越重']
+export function closingSlip(reversed=false,missing=false,empty=false,opening=false) {
+  const tape=opening?[
+    {id:'大公司',prior:60,close:reversed?66:54,shares:20},
+    {id:'小公司',prior:10,close:reversed?9:11,shares:20}
+  ]:tapes[Number(reversed)]
+  return tape.map((item,i)=>{
+    const prior=missing&&i===tape.length-1?null:item.prior
     return {...item,prior,shares:empty?0:item.shares,change:prior==null?null:(item.close-prior)*100/prior}
   })
 }
@@ -59,13 +65,22 @@ export function contributions(slip,method) {
 }
 
 /** 只动一股，分母始终是昨价总和。百分比档是一成，美元档是一美元。 */
+export function pairedPriceMove(byDollar) {
+  const high=600
+  const low=60
+  const highDelta=byDollar?1:high*.05
+  const lowDelta=byDollar?1:low*.05
+  const start=high+low
+  const delta=highDelta+lowDelta
+  return {start,end:start+delta,delta,percent:delta*100/start,highDelta,lowDelta}
+}
 export function priceMove(which,byDollar,direction) {
   const prior=[60,10][which]
   const delta=(byDollar?1:prior/10)*direction
   return {prior,start:70,end:70+delta,delta,percent:delta*100/70}
 }
 
-export const mixes=['全买一家','只放行业基金','基金 200 加单股 50']
+export const mixes=['全部买溪石芯片','全部买芯片基金','基金买 200 美元，芯片股单买 50 美元']
 export const holdings=[[25,35,40],[50,20,30]]
 /** 不给未公开的份量猜一个平均数。直接持股和基金用同一时点的钱。 */
 export function combinedAmount(direct,fund,weight) {

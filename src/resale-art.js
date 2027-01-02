@@ -51,7 +51,7 @@ function heldOrAvailable(state,save) {
         action('sell-all','试卖全部 '+held+' 股',()=>offer(held,true)))]
     const formula = '持有 100 ＋ '+bought+' − '+sold+' ＝ '+held+' 股。可卖 100 − '+sold+' ＝ '+allowed+' 股。'
     const result = warning || '现在手里有 '+held+' 股，其中 '+allowed+' 股今天还能报卖。'+
-      (bought?'今天买的 '+bought+' 股要另等。':'还没有买进新股。')
+      (bought?'今天买的 '+bought+' 股要另等。':'今天还没买入这只股票。')
     return {items,result,formula}
   },s=>s.bought>0 || s.sold>0)
 }
@@ -92,17 +92,18 @@ function readType(state,save) {
     const heading = open ? types[index] : index?'ETF':'股票'
     const cross = index===3
     const unit = index?'份':'股'
+    const stampText = label=>label==='当天可回转'?'今天能卖':label
     const {verdict,available} = sameDay(index,details,quantity)
     const correct = verdict===stamp
     const detail = details?'这只基金跟踪的证券或其他对象叫标的。说明确认，标的也能当日回转。':
       open && cross?'说明上只有“跨境”，还没写跟踪对象（标的）的情况。':'今天新买 '+quantity+' '+unit
     const items = [switches('选一张品种说明',[0,1,2,3],index,i=>change({index:i}),i=>'第 '+(i+1)+' 张'),
-      fundCard(heading,detail,correct?stamp:'')]
+      fundCard(heading,detail,correct?stampText(stamp):'')]
     if (!open) {
       items.push(action('read','揭开完整类别',()=>changeCard({open:true}),true))
       return {items,result:'先看完整类别，不能只凭这几个字盖章。'}
     }
-    items.push(switches('盖章',verdicts,stamp,label=>changeCard({stamp:label},true)))
+    items.push(switches('盖章',verdicts,stamp,label=>changeCard({stamp:label},true),stampText))
     if (cross && !details) items.push(action('look-up','再查跟踪对象',()=>changeCard({details:true,stamp:''})))
     if (index && correct && available!=null) {
       items.push(action('zero',quantity?'换成买到 0 份':'换回 100 份',()=>changeCard({quantity:quantity?0:100})))

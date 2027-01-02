@@ -11,7 +11,7 @@ import {queueTape,queueLine,queueCompare,queueSummary,queueAverages,queueOpposit
 
 /** @typedef {import('./experiment.js').Experiment} Experiment */
 /** @typedef {import('./queueing-math.js').QueueReceipt} QueueReceipt */
-/** @typedef {{receipts?:Partial<Record<number,QueueReceipt>>}} QueueArchive */
+/** @typedef {Experiment & {receipts?:Partial<Record<number,QueueReceipt>>}} QueueArchive */
 
 const groups=['甲','乙','丙','丁','戊']
 const four=[0,1,2,3]
@@ -41,9 +41,14 @@ function lookAtTape(state,save) {
       action('book',s.book?'只盖掉盘口':'放回收盘盘口',()=>change({book:!s.book}))),
       more('哪些走法不在这四例？','没有成交，不给日线起名。全天平在 20 元、一路下跌没碰顶、只涨到 21 元，都没有碰到 22 元这条上限。'))
     const line=s.step===4&&data.prints.length===3?'11:00 后无成交。':last.time+'，'+yuan(last.price)+'。'
-    const result=s.step<4?line+'还没收盘，先看成交。':
-      line+data.shape+'。'+(s.book?(data.sealed?'收盘封住。':'收盘没封住。'):'缺盘口，买队未知。')
-    return {items,result}
+    if (s.step<4) {
+      const book=s.step===1&&data.earlyQueue?'模拟盘口显示，10:00 还有买单排在 22 元。':
+        data.earlyQueue&&last.price<22?'早上封住过，这时已经打开。':'还没收盘，先看成交。'
+      return {items,result:line+book}
+    }
+    const close=s.book?(data.sealed?'收盘封住。':'收盘没封住。'):
+      data.bar.close<22?'收在顶价下，没封住。缺盘口，看不到排队明细。':'收在顶价。缺盘口，还不能说封住了。'
+    return {items,result:line+data.shape+'。'+close}
   },s=>s.seen)
 }
 
@@ -55,6 +60,8 @@ function snapshot(row) {
 /** @param {QueueArchive|undefined} source */
 export function fourReceipts(source) {
   return four.every(group=>{
+    // 老档可能只存回单。能查到步骤时，退到收盘前就不再用那一张。
+    if (source?.sample?.steps&&source.sample.steps[group]!==endStep(group)) return false
     const saved=source?.receipts?.[group]
     const expected=queueStep(group,endStep(group))
     return saved&&saved.filled===expected.filled&&saved.paid===expected.paid&&saved.cash===expected.cash
@@ -63,13 +70,17 @@ export function fourReceipts(source) {
 
 const events=['后面加 100 股','前面撤 200 股','放进第一笔实际卖量','再成交 100 股','最后再成交 100 股']
 
-/** @param {Experiment & QueueArchive} state @param {()=>void} save */
+/** @param {QueueArchive} state @param {()=>void} save */
 function enterQueue(state,save) {
   const receipts=state.receipts??={}
   const initial={group:0,steps:four.map(()=>-1),price:'',size:'',error:'',errorField:'',edge:-1,sell:false}
   return experiment(state,save,initial,queueingGaps[2],(s,change)=>{
     const group=s.group
     const step=s.steps[group]
+    const copyToFourth=()=>action('copy','从甲复制当天回单',()=>{
+      receipts[3]={...receipts[0]}
+      change({group:3,steps:s.steps.map((current,i)=>i===3?endStep(3):current),error:'',sell:false},'edge')
+    })
     if (s.edge>=0) {
       const row=settleQueue({ahead:600,mine:100,behind:200,front:s.edge>0?200:0,back:0,volume:s.edge===2?450:0})
       const items=[queueLine({state:row,label:'独立的 50 股边界',showCash:true,showReceipt:true})]
@@ -106,14 +117,11 @@ function enterQueue(state,save) {
           return change.answer({error,errorField,price:price.input.value,size:size.input.value},errorField)
         }
         confirmTrade({side:'buy',quantity:qty,price:p,fee:0,name:'本题模拟股票',
-          description:'10:00 在顶价排队。委托回执会告诉你前面还有多少股，不保证成交。'},
+          description:'10:00 在顶价排队。本题另给排队明细。排上也可能买不到。'},
         ()=>change({steps:s.steps.map((current,i)=>i===group?0:current),error:'',sell:false},'event'))
       }
       items.push(form)
-      if (group===3&&receipts[0]) items.push(action('copy','从甲复制当天回单',()=>{
-        receipts[3]={...receipts[0]}
-        change({steps:s.steps.map((current,i)=>i===3?endStep(3):current),error:'',sell:false},'edge')
-      }))
+      if (group===3&&receipts[0]&&s.steps[0]===endStep(0)) items.push(copyToFourth())
       return {items,judgment:s.error?judged(false,'',s.error,s.errorField):undefined,
         result:'每次独立用 3,000 元。按题设限价 22 元，报买 100 股。'}
     }
@@ -126,10 +134,12 @@ function enterQueue(state,save) {
     },true))
     if (row.filled) items.push(action('sell','当日卖掉',()=>change.answer({sell:true},'sell')))
     if (row.done) items.push(action('edge','另试只轮到 50 股',()=>change({edge:0},'edge-next')))
+    const canCopy=row.done&&s.steps[3]<0&&four.slice(0,3).every(i=>receipts[i]&&s.steps[i]===endStep(i))
+    if (canCopy) items.push(copyToFourth())
     const text='排在你前面的还剩 '+shares(row.ahead)+'。你实际成交 '+shares(row.filled)+'，花了 '+yuan(row.paid)+'。'
     return {items,judgment:s.sell?judged(false,'','今天刚买的普通 A 股当天不可卖。可卖 0 股。','sell'):undefined,
       formula:row.event+'。报单后的顶价成交量 '+shares(row.volume)+'。总现金 '+yuan(row.cash)+'，包括仍由委托占用的钱。未成的单子收盘后释放占用。',
-      result:text+(row.done?'这张回单已保存。':'')}
+      result:text+(row.done?'这张回单已保存。':'')+(canCopy?'丁用的是同一天，可直接从甲复制回单。':'')}
   },()=>fourReceipts(state))
 }
 
@@ -211,39 +221,62 @@ const indexes=[980,1000,1010]
 /** @type {import('./story.js').Lab} */
 function opposite(state,save) {
   const initial={level:980,buy:-1,locked:false,tail:-1,day:0,missing:false,sell:false,did:0}
+  const branchName=tail=>'先选后续'+(tail?'二':'一')
+  const choiceName=buy=>buy?'收盘后记下，明早买':'继续留现金'
+  // 每个选择占两位，后续一和二各一位。沿用旧记录里的 did。
+  const bit=(buy,tail)=>1<<(buy*2+tail)
+  const nextBranch=(did,buy)=>[0,1].find(tail=>!(did&bit(buy,tail)))
   return experiment(state,save,initial,queueingGaps[5],(s,change)=>{
     const today=indexDiff(s.level)
     const bars=oppositeBars(s.tail,s.day)
     const trade=s.locked&&s.day>0&&!s.missing?oppositeTrade(s.buy===1,s.tail,s.day):undefined
     const ending=s.day===2&&s.tail===0?'回看时才知道，从这里开始又涨了一段。':undefined
-    const items=[queueOpposite({bars,comparison:today,indexLevel:s.level,ledger:trade,note:ending})]
+    const items=[queueOpposite({bars,comparison:today,indexLevel:s.locked?undefined:s.level,ledger:trade,note:ending})]
+    const status=buy=>['缺两路','走完一，缺二','走完二，缺一','两路已走完'][(s.did>>(2*buy))&3]
+    const guide=next=>s.did===15?'四路已齐，往下做练习。':'买入'+status(1)+'。留现金'+status(0)+'。'+next
+    const suggestedBuy=nextBranch(s.did,1)!==undefined?1:0
+    const followBranch=s.buy>=0?nextBranch(s.did,s.buy):undefined
+    const finishFocus=did=>{
+      const tail=nextBranch(did,s.buy)
+      return tail===undefined?'again':'后来哪一路'+tail
+    }
     if (!s.locked) {
       items.push(switches('指数收在哪里',indexes,s.level,level=>change({level}),n=>'指数收 '+whole(n)))
+      let next='点“指数收 980”继续。'
       if (s.level===980) {
-        items.push(switches('收盘后先定选择',[1,0],s.buy,buy=>change({buy}),n=>n?'收盘后记下，明早买':'继续留现金'))
-        if (s.buy>=0) items.push(action('seal','锁定选择，才看后来',()=>change({locked:true},'后来哪一路0'),true))
+        items.push(switches('收盘后先定选择',[1,0],s.buy,buy=>change({buy}),choiceName))
+        next=s.did===0?'先选买入或留现金。':'接着点“'+choiceName(suggestedBuy)+'”。'
+        if (s.buy>=0) {
+          next='点“锁定选择，才看后来”。'
+          items.push(action('seal','锁定选择，才看后来',()=>change({locked:true},'后来哪一路'+(followBranch??0)),true))
+        }
       }
-      return {items,formula:'本金 3,000 元。若选买，明早买 100 股，后天收盘卖清。每笔成交扣 5 元。',
-        result:'当天比指数多涨 '+today.difference+' 个百分点。'+(today.opposite?'指数跌、个股涨，方向相反。':'这次方向不相反。')}
+      return {items,formula:guide(next),
+        result:'当天比指数多涨 '+today.difference+' 个百分点。'+(today.opposite?
+          '指数跌、个股涨，方向相反。本金 3,000 元。若买，明早买 100 股，后天收盘卖清。每笔成交扣 5 元。':'这次方向不相反。')}
     }
-    items.push(switches('后来哪一路',[0,1],s.tail,tail=>change({tail,day:0,sell:false}),n=>'先选后续'+(n?'二':'一')))
+    items.push(switches('后来哪一路',[0,1],s.tail,tail=>change({tail,day:0,missing:false,sell:false},'next'),branchName))
     if (s.tail>=0&&s.day<2) items.push(action('next','揭第 '+(s.day+1)+' 天',()=>{
       const day=s.day+1
-      const did=day===2&&!s.missing?s.did|(1<<(s.buy*2+s.tail)):s.did
-      change({day,did},day<2?'next':'missing')
+      const did=day===2&&!s.missing?s.did|bit(s.buy,s.tail):s.did
+      change({day,did,sell:false},day<2?'next':s.missing?'missing':finishFocus(did))
     },true))
-    if (s.day>0) items.push(action('missing',s.missing?'放回足量成交的条件':'试试缺成交条件',()=>change({missing:!s.missing,sell:false,
-      did:s.missing&&s.day===2?s.did|(1<<(s.buy*2+s.tail)):s.did})))
+    if (s.day>0) items.push(action('missing',s.missing?'放回足量成交的条件':'试试缺成交条件',()=>{
+      const did=s.missing&&s.day===2?s.did|bit(s.buy,s.tail):s.did
+      change({missing:!s.missing,sell:false,did},s.missing?(s.day===2?finishFocus(did):'next'):'missing')
+    }))
     if (s.day>0&&!s.missing&&s.buy===0) items.push(action('sell','试着卖出',()=>change.answer({sell:true},'sell')))
-    items.push(action('again','回到当天收盘',()=>change({locked:false,buy:-1,tail:-1,day:0,missing:false,sell:false})))
-    if (!s.day) return {items,result:'已经锁定这次的选择。后面的行情还没揭开。'}
-    if (s.missing) return {items,result:'缺少次日足量成交的条件。只核价格方向，实际股数和卖款待核。'}
+    items.push(action('again','回到当天收盘',()=>change({locked:false,buy:-1,tail:-1,day:0,missing:false,sell:false},
+      '收盘后先定选择'+(suggestedBuy?0:1))))
+    if (s.tail<0) return {items,formula:guide('点“'+branchName(followBranch??0)+'”。'),result:s.buy?'已锁定买入。':'已锁定留现金。'}
+    if (!s.day) return {items,formula:guide('点“揭第 1 天”。'),result:'后面的行情还没揭开。'}
+    if (s.missing) return {items,formula:guide('点“放回足量成交的条件”。'),result:'缺少次日足量成交的条件。只核价格方向，实际股数和卖款待核。'}
+    const next=s.day===1?'点“揭第 2 天”。':
+      followBranch!==undefined?'点“'+branchName(followBranch)+'”。':'点“回到当天收盘”，再'+(s.buy?'选留现金。':'选买入。')
     const judgment=s.sell?judged(false,'','本次没有买入股票，不能填卖单。','sell'):undefined
-    const lead='当天比指数多涨 12 个百分点。'
-    return {items,judgment,formula:s.buy===1?'第 1 天开盘 23 元买 100 股，'+
-      (s.day===2?'第 2 天收盘卖清，共扣 10 元。':'今天还不能卖。'):undefined,
-      result:lead+(s.buy===1?s.day===2?'实际从 23 元买入，比留现金'+(trade.delta>0?'多 ':'少 ')+yuan(Math.abs(trade.delta))+'。':
-        '目前有 100 股，现金 '+yuan(trade.cash)+'。':'这一回没买，现金一直是 3,000 元。')}
+    return {items,judgment,formula:guide(next),
+      result:s.buy===1?s.day===2?'实际从 23 元买入，两笔共扣 10 元。比留现金'+(trade.delta>0?'多 ':'少 ')+yuan(Math.abs(trade.delta))+'。':
+        '开盘 23 元买入，目前有 100 股，现金 '+yuan(trade.cash)+'。今天还不能卖。':'现金一直是 3,000 元。'}
   },s=>s.did===15)
 }
 

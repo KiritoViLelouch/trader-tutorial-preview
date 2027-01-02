@@ -110,10 +110,19 @@ const robot=(state,save)=>experiment(state,save,
         (s.prior?'前后两期同一种产品的订单和交付才提供需求变化的线索。':'')}
   },s=>s.step===5&&s.income)
 
+/** 只取这一天及上一天的收盘，不能从显示过的两位百分数倒算。 */
+function originalPrices(records) {
+  const previous=records.at(-2),current=records.at(-1)
+  const body=el('div')
+  body.append(note('用收盘价（元）算各家涨跌幅，三家平均后才保留两位小数。'))
+  firms.forEach((name,i)=>body.append(note(name+'（'+current[i]+' − '+previous[i]+'）÷ '+previous[i]+' × 100%')))
+  return more('展开原数',body)
+}
+
 /** @type {import('./story.js').Lab} */
 const track=(state,save)=>experiment(state,save,
   {together:false,day:1,revision:0,need:3,...emptyEntry()},leadersGaps[3],(s,change)=>{
-    const {rows,ledger}=history(s.day,s.revision)
+    const {rows,ledger,records}=history(s.day,s.revision)
     const day=rows.at(-1)
     const stats=day.report
     const field=labEntry(state,save,s,change,'continuous',[integer('现在连几天','天',2,'第 1 天只有一家够。第 2 天起逐日查两问。')])
@@ -130,8 +139,9 @@ const track=(state,save)=>experiment(state,save,
     const items=[chart]
     if(!s.together)return {items:[chart,action('together','还有谁跟上',()=>change({together:true}),true)],
       result:'第 1 天晴虎涨 8%，大盘涨 1%。要查的还有另外两家。'}
+    items.push(originalPrices(records))
     const rule='平均数要高过零、也高过大盘。同时至少两家分别过这两条线。打平不算。'
-    if(waiting)return {items:[chart,field.form],judgment:field.judgment,formula:rule,result:field.message||'第 3 天的平均和家数都给出了。从今天往前数。'}
+    if(waiting)return {items:[...items,field.form],judgment:field.judgment,formula:rule,result:field.message||'第 3 天的平均和家数都给出了。从今天往前数。'}
     if(s.day<4)items.push(action('next-day','再看一天',()=>change({day:s.day+1}),true))
     else {
       const views=['原图','第 3 天大盘涨 3%','缺第 3 天大盘']
@@ -148,7 +158,7 @@ const track=(state,save)=>experiment(state,save,
   },s=>s.day===4)
 
 const yuan=n=>whole(n)+' 万元'
-const rise=(n,unit)=>n?(n>0?'多 ':'少 ')+money(Math.abs(n),unit==='万元'?0:2)+' '+unit:'和昨天一样'
+const rise=(n,unit)=>n?(n>0?'比昨天多 ':'比昨天少 ')+money(Math.abs(n),unit==='万元'?0:2)+' '+unit:'和昨天一样'
 const branches=['整机','执行器','传感器']
 /** @type {import('./story.js').Lab} */
 const ruler=(state,save)=>experiment(state,save,
@@ -179,8 +189,8 @@ const ruler=(state,save)=>experiment(state,save,
       items.push(switches('今天全场',turnover,s.total,total=>change({total}),n=>yuan(n)),
         action('share',s.share?'回到金额尺':'改看各占几成',()=>change({share:!s.share})))
       if(s.share)items.push(action('parts','展开名单，回到 1,000 万元',()=>change({listed:true,total:1000,share:false})))
-      return {items,formula:'本组占 '+money(today.share)+'%，比昨天'+rise(points,'个百分点')+'。',
-        result:'其余 '+yuan(today.other)+'，比昨天'+rise(delta,'万元')+'。'+(s.total===1500?'两边成交都增加了。':'占比和金额各算一次。'),
+      return {items,formula:'本组占 '+money(today.share)+'%，'+rise(points,'个百分点')+'。',
+        result:'其余 '+yuan(today.other)+'，'+rise(delta,'万元')+'。'+(s.total===1500?'两边成交都增加了。':'占比和金额各算一次。'),
         judgment:s.total===1000&&!s.share?entry.judgment:undefined}
     }
     items[0]=leadersTurnover({rows,details:branches.map((name,i)=>item(name,whole(amounts[0][i])+' → '+whole(amounts[1][i])+' 万元'))})
@@ -269,6 +279,7 @@ const highs=(state,save)=>{
     items.push(note('第一次记下的 · '+book.pinned),
       options('恢复第 3 节原图再往后接',['第 5 天一起涨','第 5 天一起跌'],s.ending,ending=>change({ending})))
     if(s.ending<0)return {items,result:'按原图，第 4 天刚好连三天。明天还够吗？第一名会换吗？还有新高吗？'}
+    items.push(originalPrices(records))
     const last=rows.at(-1),info=last.report
     return {items,formula:'第 5 天大盘持平，组平均 '+pct(info.average)+'，够 '+info.enough+' 家，连续 '+info.streak+' 天。',
       result:'第 5 天涨跌幅第一是'+last.first+'，新高 '+last.highs+' 家。'+(s.ending?

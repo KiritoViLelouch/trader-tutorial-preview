@@ -2,11 +2,11 @@ import {answerNumber} from './numbers.js'
 
 /**
  * 预测、换数练习和小考共享题目结构。答案是带单位的数，或选项的序号。
- * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], accepts?:(draft:string)=>boolean, explainMiss?:(value:number)=>string, unit?:string, hint?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
- * @typedef {{first:Task, again:Task}} Variants
- * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean}} Mark
- * @typedef {{at:number, marks:Mark[], score:number, selfCheck?:boolean[]}} Attempt
- * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string, secondNote?:string}} Paper
+ * @typedef {{prompt:string, answer:number, why:string, options?:string[], words?:string[], accepts?:(draft:string)=>boolean, verbatim?:boolean, directMiss?:boolean, explainMiss?:(value:number)=>string, mistakes?:Record<string,string>, unit?:string, hint?:string, method?:string, signed?:boolean, also?:Task[], columns?:string[]}} Task
+ * @typedef {{first:Task, again:Task, heading?:string}} Variants
+ * @typedef {{draft:string, otherDrafts?:string[], turn:number, ok:boolean, edition?:number, unknownWording?:boolean}} Mark
+ * @typedef {{at:number, marks:Mark[], score:number, questionVersion?:number, selfCheck?:boolean[], previousChecks?:boolean[]}} Attempt
+ * @typedef {{submitted:boolean, marks:Mark[], attempts:Attempt[], reflection:string, reflectionEdition?:number, unknownReflection?:boolean, secondNote?:string, filingVersion?:number, questionVersion?:number, replacedDraft?:{lastAttempt?:number,filingVersion?:number, questionVersion?:number,marks:Mark[],reflection:string,secondNote?:string,reflectionEdition?:number,unknownReflection?:boolean}, showChange?:boolean}} Paper
  */
 
 /** @returns {Task} */
@@ -57,12 +57,17 @@ export function feedback(task, draft) {
     return {ok:false, missing:true, text:task.options ? '请先选一个答案。' : '请填有效的数字，单位已写在右侧。'}
   }
   const ok = task.accepts ? task.accepts(draft) : n === task.answer
+  // 已能定位到用错月份、股数等具体原因时，不能仅凭结果异号就归因于正负号。
+  const mistake = task.mistakes?.[n]
+  if (task.verbatim) return {ok, missing:false, text:(ok ? '' : mistake ?? '') + task.why}
+  if (!ok && task.directMiss) return {ok, missing:false, text:(mistake ?? '')+task.why}
   const label = ok ? '答对了' : task.options || task.words ? '再看判断依据'
-    : n * task.answer < 0 ? '检查正负方向'
+    : n * task.answer < 0 && (!mistake || n === -task.answer) ? '检查正负方向'
     : task.answer !== 0 && (Math.abs(n * 100 - task.answer) < 1e-8 ||
       Math.abs(n - task.answer * 100) < 1e-8) ? '检查单位'
     : '核对数字和算式'
-  return {ok, missing:false, text:label + '。' + (!ok && task.explainMiss ? task.explainMiss(n) : task.why)}
+  const reason = ok ? task.why : task.explainMiss?.(n) ?? (mistake ?? '') + task.why
+  return {ok, missing:false, text:label + '。' + reason}
 }
 
 /** 一道题可有几个读数。先找漏填项，全部填好后按一题批改、补考。
@@ -112,6 +117,7 @@ export function submit(paper, tasks) {
   const correct = paper.marks.filter(mark => mark.ok).length
   paper.attempts.push({
     at:Date.now(), marks:structuredClone(paper.marks),
+    ...(paper.questionVersion ? {questionVersion:paper.questionVersion} : {}),
     score:Math.round(1000 * correct / tasks.length) / 10
   })
   paper.submitted = true
@@ -135,7 +141,11 @@ export function retry(paper) {
 export function displayAnswer(task, response) {
   if (task.words) return response.trim()
   if (task.options) return String.fromCharCode(65 + Number(response))
-  return answerNumber(parseAnswer(task, response)) + ' ' + task.unit
+  const value = parseAnswer(task,response)
+  const shown = answerNumber(value)
+  // 批改按原值比。四位小数放不下或整数已超出安全范围时，按答卷原样回显。
+  const exact = Number.isSafeInteger(Math.trunc(value)) && readAmount(shown)===value
+  return (exact ? shown : response.normalize('NFKC').trim().replace(/^-/,'−')) + ' ' + task.unit
 }
 
 /** 同一题的多格答案按题干顺序列在一起。不传答卷时显示标准答案。

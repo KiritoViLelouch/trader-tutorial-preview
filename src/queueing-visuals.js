@@ -43,7 +43,7 @@ function row(rows) {
 export function queueTape({data,folded=false,showBook=true,step,part}) {
   const {bar,prints,sealed,shape}=data
   const complete=step===undefined?sealed!=null:step===4
-  const chart=marketChart({bars:bar?[bar]:[],selected:0,part,volume:false,reads:complete?['close','change']:['close'],
+  const chart=marketChart({bars:bar?[bar]:[],selected:0,part,volume:false,reads:complete?['close','change']:[],
     title:complete?'收盘后的日线':'只画到当前这一笔',alt:'只包含已经出现的模拟成交，价格单位元。',
     baseline:{price:22,label:'涨停价 22.00 元'},note:sample})
   chart.classList.add('queueing-chart','queueing-tape')
@@ -59,7 +59,7 @@ export function queueTape({data,folded=false,showBook=true,step,part}) {
   }
   if (complete) {
     const close=row([['日线形状',shape||'无成交，不命名'],
-      ['收盘盘口',showBook&&sealed!=null?(sealed?'仍有买队':'没有买队'):'未查看']])
+      ['收盘盘口',showBook&&sealed!=null?(sealed?'顶价还有买单':'顶价没有买单'):'未查看']])
     chart.append(close)
   }
   return chart

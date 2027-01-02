@@ -4,7 +4,7 @@ import {amount} from './tasks.js'
 import {experiment,judged,switches,action,row} from './experiment.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
 import {more} from './chart-tools.js'
-import {rotationSnapshot,rotationHeat,rotationShift,rotationTrade,rotationLedger} from './rotation-visuals.js'
+import {rotationSnapshot,rotationSnapshotPair,rotationHeat,rotationShift,rotationTrade,rotationLedger} from './rotation-visuals.js'
 import {times,teams,scenes,table,timeline,rotationPage} from './rotation-math.js'
 import {paths,pair,sameFills,strip} from './rotation-book.js'
 import {rotationGaps} from './rotation.js'
@@ -25,10 +25,11 @@ const integer=(name,unit,answer,why)=>amount(name,unit,answer,why+'填整数。'
 
 /** @type {import('./story.js').Lab} */
 const snapshots=(state,save)=>experiment(state,save,
-  {saved:false,time:0,group:-1,pick:-1,old:false},rotationGaps[1],(s,change)=>{
+  {saved:false,time:0,group:-1,pick:-1,old:false,compared:false},rotationGaps[1],(s,change)=>{
     const time=s.old?0:s.time
     const snapshot=table(scenes[time])
     const label=times[time]
+    const rowsOf=record=>s.group<0?sectors(record.moves):firms(record.groups[s.group])
     const top=snapshot.hot[0]
     const group=s.group
     const outer=group<0
@@ -39,7 +40,7 @@ const snapshots=(state,save)=>experiment(state,save,
     const display=s.saved&&!s.old?stamp('10 点','设备 1 号 · 已钉住'):undefined
     const back=()=>change({group:-1},'rotation-zero-'+group)
     const graph=rotationSnapshot({layer:outer?'market':'group',time:label+(outer?'':' · '+teams[group]),
-      rows:outer?sectors(snapshot.moves):firms(snapshot.groups[group]),leader,saved:display,
+      rows:rowsOf(snapshot),leader,saved:display,
       onBack:outer?undefined:back,onPick:outer?key=>change({group:Number(key)}):undefined})
     /** @type {HTMLElement[]} */
     const items=[graph]
@@ -47,6 +48,15 @@ const snapshots=(state,save)=>experiment(state,save,
       result:'两组各三家，都跟自己的昨收比。点组名翻到三家。存下这一刻，先钉住设备 1 号。'}
     if(s.old)return {items:[graph,action('current','回当前时刻',()=>change({old:false,group:-1}))],
       result:'原图 · 10 点设备 1 号在组内排第一，食品平均涨幅更高。'}
+    if(s.compared&&time>=2) {
+      const prior=table(scenes[0])
+      const earlier={time:times[0],rows:rowsOf(prior)}
+      const later={time:label,rows:rowsOf(snapshot)}
+      return {items:[rotationSnapshotPair([earlier,later]),
+        action('compare-back','回当前时刻',()=>change({compared:false},'compare-snapshots'))],
+        result:(outer?'两组按平均涨幅排。':teams[group]+'组内按个股涨幅排。')+
+          '设备 1 号在设备组内 10 点排第 '+prior.place+'，'+label+'排第 '+snapshot.place+'。'}
+    }
     if(missing&&!outer) {
       items.push(note('14 点，设备组谁在最前面？'),options('14 点领涨',['1 号','2 号','3 号'],s.pick,pick=>change.answer({pick})))
       return {items,result:'只比今天 14 点设备三家公司各自的涨幅。',
@@ -56,6 +66,8 @@ const snapshots=(state,save)=>experiment(state,save,
     if(time===0)items.push(action('two','下午两点',()=>change({time:1,group:-1}),true))
     if(time===1)items.push(action('close','收盘',()=>change({time:2,group:-1}),true))
     if(time>1)items.push(action('alternate',time===2?'最后一小时另走一次':'回原来收盘',()=>change({time:time===2?3:2,group:-1})))
+    if(time>1)items.push(action('compare-snapshots','并排看 10 点和收盘',()=>
+      change({compared:true},'compare-back')))
     if(time>0)items.push(action('old-snapshot','看 10 点原图',()=>change({old:true,group:-1})))
     const who=outer?top:group
     const winners=snapshot.groups[who].some(v=>v>0)?'，组内'+names(recent)+'此时领涨':'，这组三家都收平'
@@ -64,10 +76,11 @@ const snapshots=(state,save)=>experiment(state,save,
       result:label+'，'+(outer?teams[top]+'组平均最高':teams[group]+'组')+winners+'。钉住的设备 1 号排第 '+snapshot.place+'。'}
   },s=>s.time>=2)
 
+const phaseWords=['冒头','扩开','维持','缩小','冷下来']
 const rules='先查平均。平均不为正或无人涨就记“冷下来”。平均为正，昨天至少两家涨而今天变少，先记“缩小”。剩下的，只有一家涨叫“冒头”，至少两家且从昨天不足两家或变得更多叫“扩开”，其他叫“维持”。缺昨天记录就先不比家数。'
 /** @type {import('./story.js').Lab} */
 const heat=(state,save)=>experiment(state,save,
-  {opened:false,alone:false,day:1,pick:-1,shown:false,alternate:false,...emptyEntry()},rotationGaps[2],(s,change)=>{
+  {opened:false,alone:false,day:1,pick:-1,shown:false,term:'',alternate:false,...emptyEntry()},rotationGaps[2],(s,change)=>{
     const {small,big,past}=timeline(s.day,s.alternate)
     const now=small.at(-1)
     const field=labEntry(state,save,s,change,'streak',[integer('小组连续几天','天',3,'从第 2 天开始，两问都符合才加一天。')])
@@ -76,7 +89,7 @@ const heat=(state,save)=>experiment(state,save,
     const large={label:'设备六家 · 此前已连 '+past.streak+' 天',days:big.map(r=>({day:r.day,streak:r.streak}))}
     const smallGroup={label:'检测三家 · 此前没连过',days:small.map(r=>{
       if(r===now&&!s.shown)return {day:r.day,count:ready?r.count:null}
-      if(r===now&&asking)return {day:r.day,count:r.count,average:r.average}
+      if(r===now&&(asking||s.term!==now.term))return {day:r.day,count:r.count,average:r.average,streak:r.streak}
       return r
     })}
     const graph=rotationHeat({tracks:s.opened?s.alone?[smallGroup]:[large,smallGroup]:[large],
@@ -95,7 +108,15 @@ const heat=(state,save)=>experiment(state,save,
     }
     if(asking)return {items:[...items,field.form],formula:'小组平均为正，且至少两家涨才续一天。填整数。',
       judgment:field.judgment,result:field.message||first+'只补小组自己的连续数。'}
-    const next=(day,alternate=false)=>change({day,alternate,pick:-1,shown:false})
+    const mean='第 '+s.day+' 天平均 '+pct(now.average)+'。'+(s.alone?'同一份名单，单独数。':'另外三家每天各涨 2%。')
+    const right=s.term===now.term
+    items.push(switches('今天用哪个词',phaseWords,s.term??'',term=>change.answer({term})))
+    if (!right) {
+      items.push(more('这五个词怎样用',rules))
+      return {items,formula:mean,result:first+'选一个词，记下与昨天相比的变化。',
+        judgment:s.term?judged(false,'','再对照平均涨幅和昨天上涨的家数。','今天用哪个词'+phaseWords.indexOf(s.term)):undefined}
+    }
+    const next=(day,alternate=false)=>change({day,alternate,pick:-1,shown:false,term:''})
     if(s.day<4)items.push(action('next','再看一天',()=>next(s.day+1),true))
     else {
       items.push(row(action('narrow','今天只剩一家',()=>next(5)),action('more','都继续',()=>next(5,true))))
@@ -103,10 +124,10 @@ const heat=(state,save)=>experiment(state,save,
     }
     items.push(more('这五个词怎样用',rules))
     const date=s.day>=4?'小组第 4 天才第一次连够三天。':''
-    return {items,formula:'第 '+s.day+' 天平均 '+pct(now.average)+'。'+(s.alone?'同一份名单，单独数。':'另外三家每天各涨 2%。'),
+    return {items,formula:mean,
       result:first+'小组自己已连 '+now.streak+' 天。今天范围记“'+now.term+'”。'+date+(s.alternate?'试算到这里为止。':''),
       judgment:s.day===4?field.judgment:undefined}
-  },s=>s.day>=5&&s.shown)
+  },s=>s.day>=5&&s.shown&&s.term===timeline(s.day,s.alternate).small.at(-1).term)
 
 const shiftTime=['昨天','今天','明天 · 原组在前','明天 · 食品在前']
 /** @type {import('./story.js').Lab} */
@@ -158,8 +179,33 @@ const dayButton=(d,run)=>action('go'+d,'走到第 '+d+' 天',()=>run(d))
 const onEnd=entry=>entry.actual.stock??entry.target??0
 
 /** @type {import('./story.js').Lab} */
-const trade=(state,save)=>experiment(state,save,{pace:0,step:0,day:0,last:[0,0],tried:false,inspect:false,which:-1},
-  rotationGaps[4],(s,change)=>{
+const trade=(state,save)=>experiment(state,save,{pace:0,step:0,day:0,last:[0,0],tried:false,inspect:false,which:-1,
+    bridgeDone:false,...emptyEntry()},rotationGaps[4],(s,change)=>{
+    // 老存档没有 bridgeDone，留在原来的日子和揭单步骤。只有新开和重新试才从两格开始。
+    if(s.bridgeDone===false) {
+      const {before,tickets,actual}=pair(0,0)[3]
+      const [sale,buy]=tickets
+      const receipt=el('div','rotation-panel')
+      const slip=el('div','rotation-slot')
+      slip.dataset.slot='session'
+      slip.append(el('strong','rotation-slot-title','单练一天 · 快轮换第 4 天'),
+        el('p','','原有现金 '+yuan(before.cash)+'，持有'+nameOf(before.stock)+' '+sale.quantity+' 股。'),
+        el('p','',nameOf(sale.stock)+'卖出成交，每股 '+price(sale.price)+'，共 '+sale.quantity+' 股。'),
+        el('p','',nameOf(buy.stock)+'买单排不到，未成交。'))
+      receipt.append(slip)
+      const field=labEntry(state,save,s,change,'rotation-cash-bridge',[
+        integer('剩余现金','元',actual.cash,'卖出款加回原现金。买单未成交，不扣买款。'),
+        integer('持有股数','股',actual.shares,'设备已经卖出，食品没买到。按成交股数记账。')
+      ],'核对这笔账')
+      const next='rotation-cash-next'
+      if(field.ok)return {items:[receipt,action(next,'从第 0 天开始',()=>change({bridgeDone:true},'decide'),true)],
+        judgment:field.judgment,result:'现金 '+whole(before.cash)+' ＋ '+whole(sale.price)+' × '+sale.quantity+' ＝ '+yuan(actual.cash)+'。持股 '+actual.shares+' 股。'}
+      const hint=note('先不计费。现金＝原现金＋每股卖价 × 卖出股数。持股只记成交。两格填整数。')
+      hint.id='rotation-cash-bridge-hint'
+      for(const input of field.form.querySelectorAll('input'))input.setAttribute('aria-describedby',hint.id)
+      field.form.querySelector('button').dataset.focus=next
+      return {items:[receipt,hint,field.form],judgment:field.judgment,result:field.message||'算好后核对两格。'}
+    }
     const log=pair(s.pace,0)
     const end=s.last[s.pace]
     const paused=s.step!==0
@@ -218,8 +264,11 @@ const trade=(state,save)=>experiment(state,save,{pace:0,step:0,day:0,last:[0,0],
     }
     const carry=day>=11?'第 10 天收盘 '+price(chart[0].previous)+'。':''
     const today=entry.actual
+    const first=entry.today.first
+    const cold=first!=null&&entry.today.scores[first]<=0?
+      teams[first]+'第一，但两组都不算热。追榜只看名次。':''
     return {items,formula:carry+'第 '+day+' 天组平均 · '+changes(entry.today)+'。'+yuan(today.cash)+' ＋ 市值 '+yuan(today.value)+' ＝ '+yuan(today.total)+'。',
-      result:'昨天'+(entry.yesterday.first==null?'并列':teams[entry.yesterday.first]+'第一')+'。今天'+noteOf(entry)+'收盘 '+yuan(today.total)+'，对照 '+yuan(entry.ref.total)+'。'}
+      result:'昨天'+(entry.yesterday.first==null?'并列':teams[entry.yesterday.first]+'第一')+'。今天'+noteOf(entry)+'收盘 '+yuan(today.total)+'，对照 '+yuan(entry.ref.total)+'。'+cold}
   },s=>s.last[0]>=5)
 
 /** @param {Entry[]} rows @param {boolean} filled */
@@ -229,7 +278,8 @@ function pile(rows,filled) {
 }
 const detailOf=entry=>[reading('现金',yuan(entry.actual.cash)),reading(nameOf(entry.actual.stock),entry.actual.shares+' 股'),reading('追榜总值',yuan(entry.actual.total))]
 const ticketNote=entry=>entry.tickets.map(t=>t.side+nameOf(t.stock)+'，'+price(t.price)+' × '+t.quantity+' 股，扣 '+yuan(t.fee)+(t.reason?'（'+t.reason+'）':'')+'。').join('')||'持有同一只，没有新回单。'
-const combine=delta=>delta?'比一直拿着'+(delta>0?'多 ':'少 ')+yuan(Math.abs(delta)):'和一直拿着一样多'
+const difference=n=>n?(n>0?'多 ':'少 ')+yuan(Math.abs(n)):'一样多'
+const signed=n=>money(n,0,true)
 /** @type {import('./story.js').Lab} */
 const ledger=(state,save)=>experiment(state,save,
   {pace:0,step:0,fee:0,day:1,detail:false,chart:false,...emptyEntry()},rotationGaps[5],(s,change)=>{
@@ -265,16 +315,19 @@ const ledger=(state,save)=>experiment(state,save,
     if(s.detail)items.push(note(ticketNote(entry)))
     const gross=free[s.day-1].delta
     const safe=sameFills(free.slice(0,s.day),book.slice(0,s.day))
-    const before=marks=>marks>0?'多 '+yuan(marks):marks<0?'少 '+yuan(-marks):'两边一样'
+    const net=entry.delta?'追榜比一直拿着'+difference(entry.delta)+'。':'追榜和一直拿着一样多。'
+    const comparison=!safe?net+'两种费档的成交不同。':entry.extra?
+      '不计费时，追榜比一直拿着'+difference(gross)+'。多付 '+yuan(entry.extra)+'后，'+(entry.delta>0?'还':'')+difference(entry.delta)+'。':
+      net+'两边费用一样。'
     if(complete) {
       const all=el('div','')
       all.append(rotationLedger({days:[],selected:s.day,filled:pile(view,true),missed:pile(view,false)}),note('第 '+s.day+' 天，追榜市值 '+yuan(actual.value)+'，对照现金 '+yuan(ref.cash)+'，市值 '+yuan(ref.value)+'。'+
-      (safe?'两种费档的成交相同。先不计费，追榜'+before(gross)+'。再减去多付的 '+yuan(entry.extra)+'。':'成交已经不同，不能只减手续费。')))
+      (safe?'两种费档的成交相同。追榜减对照（元），'+signed(gross)+' − '+whole(entry.extra)+' ＝ '+signed(entry.delta)+'。':'成交已经不同，不能只减手续费。')))
       items.push(more('把这一页的回单摊开，逐笔对',all))
     }
     return {items,judgment:s.step===1?count.judgment:undefined,
       formula:'截至第 '+s.day+' 天，追榜成交 '+actual.trades+' 笔，扣 '+yuan(actual.fees)+'。对照 '+ref.trades+' 笔，扣 '+yuan(ref.fees)+'，总值 '+yuan(ref.total)+'。',
-      result:only+combine(entry.delta)+'。'+(entry.extra?'其中 '+yuan(entry.extra)+'是多付的费用。':'费用两边一样。')}
+      result:only+comparison}
   },s=>s.step===3)
 
 /** @type {Record<number,import('./story.js').Lab>} */

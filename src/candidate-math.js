@@ -1,6 +1,8 @@
 // 全班共用第 0 天的 20 元。成交单位已从底稿的百股换成股。
 const firstDay = [22,21.6,21,20.8,20.6,20.4,20,19.8,19,18]
 const firstVolume = [4000,6000,2000,1500,1200,1100,1000,1800,2500,3000]
+// 两组第一天的十只相同。原条只存了涨幅名次，量的名次按当天股数另算。
+export const firstVolumeRank=volume=>1+firstVolume.filter(value=>value>volume).length
 const later = [
   [21,20,19,20],[22,23,22,21],[22,23,24,26],[21,22,21,22],[21,21,21,21],
   [20,20,20,19],[19,20,21,20],[20,19,18,19],[18,19,19,20],[19,20,21,22]
@@ -101,7 +103,7 @@ export function comparePick(group,original,revise) {
 
 /** 两组均须按原稿复核。至少一组先藏后还，空稿和只看第一名均无效。
  * @param {string[]} routes @param {Readonly<Record<string,string>>} originals */
-export function candidatePassed(routes,originals={}) {
+export function candidatePending(routes,originals={}) {
   const groups=new Set()
   let restored=false
   for (const key of routes) {
@@ -111,5 +113,10 @@ export function candidatePassed(routes,originals={}) {
     groups.add(match[1])
     restored||=match[2]==='0/0'
   }
-  return groups.size===2&&restored
+  const pending=[]
+  if (!groups.has('0')) pending.push('甲组原稿')
+  if (!groups.has('1')) pending.push('乙组原稿')
+  if (!restored) pending.push('先藏再还原')
+  return pending
 }
+export const candidatePassed=(routes,originals={})=>candidatePending(routes,originals).length===0

@@ -67,8 +67,8 @@ export function traceAccounts({rows,day,hide,selected}) {
     right.dataset.covered=''
     right.append(entry({label:'卖出和最后持股',value:'右页待揭'}))
   } else {
-    right.append(entry({label:current.valid?'卖出':'试卖',value:shares(current.sell)}),entry({
-      label:'最后持股',value:current.end==null?'整笔不允许，留空':hide==='balance'?'待补':shares(current.end)
+    right.append(entry({label:current.valid?'卖出':'试卖未成',value:shares(current.sell)}),entry({
+      label:'最后持股',value:current.end==null?'查不到':hide==='balance'?'待补':shares(current.end)
     }))
   }
   slip.append(left,right)

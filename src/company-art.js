@@ -18,9 +18,7 @@ const parts = [
 ]
 
 export function openComputer(state,save) {
-  const gap = amount('模拟配件店全年收入 200 元，其中硬盘收入 50 元。硬盘占多少？','%',25,
-    '硬盘收入 ÷ 全年收入 × 100%。填整数。','50 ÷ 200 ＝ 25%。要用全年的同一组数。')
-  return experiment(state,save,{component:-1,seen:[false,false,false],business:-1},gap,(s,change)=>{
+  return experiment(state,save,{component:-1,seen:[false,false,false],business:-1},null,(s,change)=>{
     const chips = row()
     chips.classList.add('pc-parts')
     parts.forEach(({name,vendor,shape},index)=>{
@@ -70,9 +68,7 @@ export function openComputer(state,save) {
 export const companyArt = {1:openComputer,2:laundryLab,3:breadLab,4:paperMillLab,5:drawerLab,6:monthEndLab,7:sameSaleLab,8:capitalLab,9:deliveryLab}
 
 function laundryLab(state,save) {
-  const gap = amount('新店每次收 9 元，第一次量尺寸再付 3 元。洗 5 次总共付几元？','元',48,
-    '总额 ＝ 每次的钱 × 次数 ＋ 首次费。填整数。','9 × 5 ＋ 3 ＝ 48 元。量尺寸只收一次。')
-  return experiment(state,save,{visits:0,free:false},gap,({visits,free},change)=>{
+  return experiment(state,save,{visits:0,free:false},null,({visits,free},change)=>{
     const {fee,old,fresh,difference} = washBill(visits,free)
     const bills = el('div','paired-bills')
     for (const [shop,price,setup,total] of [['老店',10,0,old],['新店',9,fee,fresh]]) {
@@ -92,9 +88,7 @@ function laundryLab(state,save) {
 }
 
 function breadLab(state,save) {
-  const gap = amount('卖了 100 元，做面包花 60 元，其他开销改成 50 元。最后还剩多少？','元',-10,
-    '收入 − 做面包的钱 − 其他开销。亏损填负数，填整数。','100 − 60 − 50 ＝ −10 元。扣完以后还差 10 元。')
-  return experiment(state,save,{stage:0,expense:30,closed:false},gap,({stage,expense,closed},change)=>{
+  return experiment(state,save,{stage:0,expense:30,closed:false},null,({stage,expense,closed},change)=>{
     const bill = breadBill(expense,closed)
     const {gross,net,revenue,grossRate,netRate} = bill
     /** @type {HTMLElement[]} */
@@ -115,9 +109,7 @@ function breadLab(state,save) {
 }
 
 function paperMillLab(state,save) {
-  const gap = amount('每箱成本 8 元，卖 10 箱。如果订单上每箱 11 元，全年赚多少？','元',30,
-    '（每箱售价 − 成本）× 箱数。填整数。','一箱赚 3 元，10 箱一共赚 30 元。')
-  return experiment(state,save,{shown:0,order:0},gap,({shown,order},change)=>{
+  return experiment(state,save,{shown:0,order:0},null,({shown,order},change)=>{
     const prices = [shown>=1?7:null,shown>=2?9:null,12,order||null]
     const profits = prices.map(price=>paperYear(price))
     /** @type {HTMLElement[]} */
@@ -136,9 +128,8 @@ function paperMillLab(state,save) {
 }
 
 function drawerLab(state,save) {
-  const gap = amount('这月交货记收入 100 元，实际收了 60 元，付出 90 元。现金变了多少？','元',-30,
-    '实收 − 实付，少了填负数。填整数。','60 − 90 ＝ −30 元。拿到的钱比付出去的少。')
-  return experiment(state,save,{paid:-1,next:false,again:false},gap,({paid,next,again},change)=>{
+  state.drawerVersion = 2
+  const lab = experiment(state,save,{paid:-1,next:false,again:false},null,({paid,next,again},change)=>{
     const pair = el('div','paired-bills')
     const bill = el('div','shop-bill')
     const till = el('div','shop-bill till')
@@ -153,19 +144,21 @@ function drawerLab(state,save) {
     }
     const {cash,flow,received,spent,opening,receivable} = cashDrawer(paid,next)
     till.append(el('span','','原有 '+opening+' 元'),el('span','','＋'+received+'　−'+spent+' 元'),el('strong','','现有 '+cash+' 元'))
-    const turn = action('month',next?'回到本月':'下月收清欠款',()=>change({next:!next,again:false}),true)
+    const label = receivable ? '下月收清欠款' : '看下月，没有旧款要收'
+    const turn = action('month',next?'回到本月':label,()=>change({next:!next,again:false}),true)
     const more = action('again','再收 1 元',()=>change({again:true}))
     const items = next ? [pair,row(turn,more)] : [pair,payments,turn]
     const formula = !next ? '实际进出的钱叫现金流。收的减付的，就是净流入，'+received+' − 90 ＝ '+whole(flow)+' 元。' :
-      (again?'还欠 0 元，不能再收。':'')+'顾客拿货后还欠的钱叫应收账款。下月收回 '+received+' 元，新收入 0 元。'
-    return {items,formula,result:'这笔生意赚了 10 元。顾客还有 '+receivable+' 元没给，店里现在有现金 '+cash+' 元。'}
+      (again?'已收齐，不能再收。':'')+'顾客拿货后还欠的钱叫应收账款。'+
+      (received ? '下月收回 '+received+' 元' : '下月没有旧款要收')+'，新收入 0 元。'
+    const due = receivable ? '顾客还有 '+receivable+' 元没给' : '货款已收齐'
+    return {items,formula,result:'这笔生意赚了 10 元。'+due+'，店里现在有现金 '+cash+' 元。'}
   },s=>s.paid>=0)
+  return lab
 }
 
 function monthEndLab(state,save) {
-  const gap = amount('月底现金 70 元，顾客欠店里 40 元，店里欠别人 50 元。净资产多少？','元',60,
-    '现金 ＋ 应收 − 负债。填整数。','70 ＋ 40 − 50 ＝ 60 元，先加能收的钱，再扣该还的钱。')
-  return experiment(state,save,{shot:false,arrows:false,debt:30},gap,({shot,arrows,debt},change)=>{
+  return experiment(state,save,{shot:false,arrows:false,debt:30},null,({shot,arrows,debt},change)=>{
     if (!shot) {
       return {items:[el('strong','','月底　现金 70 元　待收 40 元'),
         action('photo','拍下月底的账',()=>change({shot:true},'arrows'),true)],
@@ -175,7 +168,7 @@ function monthEndLab(state,save) {
     const photo = debtPhoto({debt,equity,showDirection:arrows})
     const who = action('arrows',arrows?'收起方向':'谁欠谁',()=>change({arrows:!arrows}))
     who.setAttribute('aria-pressed',String(arrows))
-    if (!arrows) return {items:[photo,who],result:'顾客欠店里的钱能收回来，店里借的钱还得还。先看箭头。'}
+    if (!arrows) return {items:[photo,who],result:'顾客欠的 40 元，店里有权收，能收回多少要另查。店里借的钱得还。点「谁欠谁」看方向。'}
     const stores = switches('换一家店看',[30,110,120],debt,n=>change({debt:n}),n=>'店欠 '+n+' 元')
     const formula = '70 ＋ 40 ＝ '+assets+' 元。减掉负债，账面上归股东的部分叫净资产，也叫股东权益。'
     return {items:[photo,row(who),stores],formula,
@@ -184,10 +177,8 @@ function monthEndLab(state,save) {
 }
 
 function sameSaleLab(state,save) {
-  const gap = amount('收到 60 元后，现金有 70 元，顾客还欠 40 元。没有其他资产和负债，净资产多少？','元',110,
-    '现金 ＋ 应收。填整数。','70 ＋ 40 ＝ 110 元，收款只是改变了两项各占多少。')
   const names = ['利润表','现金流量表','资产负债表']
-  return experiment(state,save,{step:0,page:1,checked:false,error:'',entry:''},gap,(s,change)=>{
+  return experiment(state,save,{step:0,page:1,checked:false,error:'',entry:''},null,(s,change)=>{
     const {step,page,checked} = s
     const {profit,cash,flow,received,receivable,equity} = reconcile(step)
     const task = [
@@ -195,7 +186,7 @@ function sameSaleLab(state,save) {
       amount('月底应收','元',receivable,'交货 − 已收。','卖了 100 元，已收 60 元。'),
       amount('本月利润','元',profit,'交货 − 开销。','收清欠款没有再卖一次。')
     ][step]
-    const stamp = el('strong','receipt-stamp','01 号单　累计收到 '+received+' 元')
+    const stamp = el('strong','receipt-stamp','01 号单　本月底已收 '+received+' 元')
     const tabs = switches('查看同一张单',[0,1,2],page,n=>change({page:n}),n=>names[n])
     const line = el('div','receipt-line',[
       '本月赚亏　100 − 90 ＝ '+(step===2&&!checked?'？':profit)+' 元',
@@ -223,19 +214,17 @@ function sameSaleLab(state,save) {
       }
       items.push(form)
       const judgment=s.error && !feedback(task,s.entry).missing ? judged(false,'','这一格还没对上。','receipt') : undefined
-      return {items,judgment,formula:task.hint+'填整数。',result:s.error||'现金 ＋ 应收 ＝ 净资产。填好后核对这一单。'}
+      return {items,judgment,formula:task.hint+'填整数。',result:s.error||'这家店只有现金和应收，没有负债。现金 ＋ 应收 ＝ 净资产。'}
     }
-    if (step<2) items.push(action('collect',step===0?'收到 60 元':'收清余下 40 元',
+    if (step<2) items.push(action('collect',step===0?'改成本月收 60 元':'改成本月就收齐',
       ()=>change({step:step+1,page:step===0?2:0,checked:false,entry:'',error:''},'receipt'),true))
-    return {items,judgment:judged(true,'这一格对了。',''),formula:'现金 '+cash+' ＋ 应收 '+receivable+' ＝ 净资产 '+whole(equity)+' 元。'+(step===2?'已收齐。':''),
+    return {items,judgment:judged(true,'这一格对了。',''),formula:'现金 '+cash+' ＋ 应收 '+receivable+' ＝ 净资产 '+whole(equity)+' 元。'+(step===2?'本月已收齐。':''),
       result:'店里有现金 '+cash+' 元，还有 '+receivable+' 元没收回。合计 110 元，正好比月初多了赚到的 10 元。'}
   },s=>s.checked && s.step===2)
 }
 
 function capitalLab(state,save) {
-  const gap = amount('年初有 45 元，年末有 55 元，全年赚了 10 元。按首尾平均，每百元家底赚多少？','元',20,
-    '利润 ÷ 平均净资产 × 100。填整数。','平均净资产 50 元，赚 10 元，换成每 100 元就是赚 20 元。')
-  return experiment(state,save,{view:0,selected:1,warning:false},gap,({view,selected,warning},change)=>{
+  return experiment(state,save,{view:0,selected:1,warning:false},null,({view,selected,warning},change)=>{
     const stores = shopCapital()
     const shown = stores.slice(0,view===3?3:2)
     const caution = {label:'丁店',...ownerReturn(-5,5),debt:115}
@@ -250,16 +239,14 @@ function capitalLab(state,save) {
       action('zero',warning?'回到三家店':'平均为零呢？',()=>change({warning:!warning})))
     if (warning) return {items,formula:'（−5 ＋ 5）÷ 2 ＝ 0 元，不能除以零。',result:'这家店的平均净资产不大于零，先不排高低。'}
     const {label,average,rate} = shown[selected]
-    return {items,formula:view===3 ? '三家年末资产都是 120 元。斜纹是负债，家底薄要查欠了多少。' :
+    return {items,formula:view===3 ? '年末资产都是 120 元，斜纹是负债。下面列年初、年末和平均净资产（元）。ROE 用 10 元利润除以平均净资产。' :
       '全年净利润 ÷ 平均净资产，叫净资产收益率（ROE）。10 ÷ '+average+' ＝ '+rate+'%。',
       result:label+'平均有 '+average+' 元净资产，一年赚了 10 元，折合每 100 元家底赚 '+rate+' 元。'}
   },s=>s.view>=2)
 }
 
 function deliveryLab(state,save) {
-  const gap = amount('3 单各 30 元，都记在今年。按约签收才算交付，其中两单明年签收。今年应记收入多少？','元',30,
-    '本年签收单数 × 每单金额。填整数。','只有 1 单在今年签收，应记 30 元。60 元是多记的部分。')
-  return experiment(state,save,{late:0,seen:[false,false,false],missing:false},gap,({late,seen,missing},change)=>{
+  return experiment(state,save,{late:0,seen:[false,false,false],missing:false},null,({late,seen,missing},change)=>{
     const dates = seen.map((shown,i)=>!shown || missing && i===1 ? null : i<3-late ? 12 : 1)
     const tickets = row()
     tickets.classList.add('signatures')

@@ -34,11 +34,11 @@ export function journalReport(index,period) {
 
 /** @typedef {ReturnType<typeof journalReport>} Report */
 /** @param {Report} report @param {number} column */
-export function meanTask(report,column) {
+export function meanTask(report,column,original=false) {
   const selected = column===0 ? report.before : report.after
   return amount((column===0?'宣传数字':'扣费以后')+'，平均每笔多少？','元',selected.average,
-    '把这一列相加，除以 4。填整数，亏损填负数。',
-    (column===0?'这列还没扣费。':'这列已经扣过费，不要再扣。')+
+    original?'把这一列相加，除以 4。填整数，亏损填负数。':'把这一行的四笔相加，除以 4。填整数，亏损填负数。',
+    (original?'这列':'这一行')+(column===0?'还没扣费。':'已经扣过费，不要再扣。')+
     '合计 '+signed(selected.net)+' 元，除以 4 得 '+signed(selected.average)+' 元。')
 }
 
@@ -47,6 +47,23 @@ export function meanTask(report,column) {
 export function deepest({path},picked) {
   if (!path.maxDrop) return picked===0
   return picked>0 && path.drops[picked]===path.maxDrop
+}
+
+/** 起点也可能是高点。必须有更晚的一笔从这里跌出了最大回撤。
+ * @param {Report} report @param {number} index */
+export function rightPeak({path},index) {
+  return path.maxDrop>0 && path.drops.some((drop,i)=>i>index &&
+    drop===path.maxDrop && path.peaks[i]===path.balances[index])
+}
+
+/** @param {Report} report */
+export function trialGaps(report) {
+  const gaps = []
+  if (report.after.average<0) gaps.push('扣费后平均每笔亏 '+Math.abs(report.after.average)+' 元。')
+  if (report.followed*2<=report.actions.length)
+    gaps.push('四次决定中照做 '+report.followed+' 次，执行率 '+report.rate+'%，没有超过一半。')
+  if (!report.trial.within) gaps.push('这笔钱已预留，可用资金还缺 '+report.trial.short+' 元。')
+  return gaps
 }
 
 export const chooseReason = ['要再检验什么','为什么先停','还要核对什么证据']
@@ -59,9 +76,10 @@ export function netTask(report) {
     '用扣完费的 '+signed(report.after.net)+' 元除以 4。已扣费用不再扣。')
 }
 
-/** @typedef {{mean:string,drop:string,followed:string,rate:string,budget:string,reason:string,stop:string}} Worksheet */
+/** @typedef {{mean:string,drop:string,followed:string,rate:string,budget:string,reason:string,stop:string,
+ *   selfChecked?:boolean,confirmed?:boolean}} Worksheet */
 /** @param {Report} report @param {number[]} choices @param {Worksheet} fields */
-export function sheetIssue(report,choices,fields) {
+export function numberIssue(report,choices,fields) {
   if (choices[2]!==1) return biasWarning
   const mean = feedback(netTask(report),fields.mean)
   if (!mean.ok) return '净平均每笔，'+mean.text
@@ -74,39 +92,62 @@ export function sheetIssue(report,choices,fields) {
   if (budget!==0) {
     if (choices[3]!==2) return '继续模拟或暂不交易，金额填 0 元。'
     if (budget!==report.trial.cost) return '试算只看 1 股，10 元加 1 元费用，也可填 0 元。'
-    if (!report.trial.within) return '这笔钱已预留。可用资金还缺 '+report.trial.short+' 元，金额改为 0 元。'
+    const gaps = trialGaps(report)
+    if (gaps.length) return gaps.join('')+'这道题的试算金额填 0 元。'
   }
-  if (!fields.reason.trim()) return '请写下'+chooseReason[choices[3]]+'。'
-  if (!fields.stop.trim()) return '请写下事先必须记录的一项，例如退出条件。'
   return ''
 }
 
-/** @type {import('./story-end.js').StoryModel} */
-export const reportStory = {
-  title:'一张能不能采用的成绩单',variants:['甲','乙'],steps:4,
-  frame(index,choices) {
-    const log = choices.map((pick,i)=>decisions[i].choices[pick])
-    const decision = decisions[choices.length]
-    const {name} = journals[index]
-    const [period,,claim,action] = choices
-    const report = journalReport(index,period)
-    const {label,after,trial} = report
-    let story = name+'组。有人从多种办法里挑出旧段最好的一条，宣传时没列费用。每段从 100 元开始，中途不存取钱。'
-    if (choices.length===1) story = label+'有四次独立买卖。每笔来回共付 2 元。'
-    if (choices.length===2) story = label+'，每笔费用只扣一次。先把这一列摊开，再沿净额画余额线。'
-    if (choices.length>=3) {
-      const fresh = journalReport(index,1)
-      const comparison = period===0 ? '再揭开新段，四笔净额为 '+fresh.net.map(signed).join('、')+' 元，合计 '+signed(fresh.after.net)+' 元。' : ''
-      log[2] = label+'净合计 '+signed(after.net)+' 元。'+log[2]
-      story = (claim===0?biasWarning:log[2]+'。')+comparison+
-        (index===1 && !period?'两段合计一样，也没有证明以后有效。':'')
+/** 只查是否写了文字和本人是否确认，不代读者判断内容。
+ * @param {Worksheet} fields @param {number[]} choices */
+export function textIssue(fields,choices) {
+  if (!/\p{L}/u.test(fields.reason)) return '请用文字写下'+chooseReason[choices[3]]+'。'
+  if (!/\p{L}/u.test(fields.stop)) return '请写下事先必须记录的一项，例如退出条件。'
+  return fields.selfChecked===true ? '' : '请对照两项检查自己的文字，再勾选确认。'
+}
+
+/** @param {Report} report @param {number[]} choices @param {Worksheet} fields */
+export function sheetIssue(report,choices,fields) {
+  return numberIssue(report,choices,fields) || textIssue(fields,choices)
+}
+
+/** @returns {import('./story-end.js').StoryModel} */
+function previousReport(original) {
+  return {
+    title:'一张能不能采用的成绩单',variants:['甲','乙'],steps:4,
+    frame(index,choices) {
+      const log = choices.map((pick,i)=>decisions[i].choices[pick])
+      const decision = decisions[choices.length]
+      const {name} = journals[index]
+      const [period,,claim,action] = choices
+      const report = journalReport(index,period)
+      const {label,after,trial} = report
+      let story = name+'组。有人从多种办法里挑出旧段最好的一条，宣传时没列费用。每段从 100 元开始，中途不存取钱。'
+      if (choices.length===1) story = label+'有四次独立买卖。每笔来回共付 2 元。'
+      if (choices.length===2) story = label+'，每笔费用只扣一次。先把这'+(original?'一列':'一行')+'摊开，再沿净额画余额线。'
+      if (choices.length>=3) {
+        const fresh = journalReport(index,1)
+        const comparison = period===0 ? '再揭开新段，四笔净额为 '+fresh.net.map(signed).join('、')+' 元，合计 '+signed(fresh.after.net)+' 元。' : ''
+        log[2] = label+'净合计 '+signed(after.net)+' 元。'+log[2]
+        story = (claim===0?biasWarning:log[2]+'。')+comparison+
+          (index===1 && !period?'两段合计一样，也没有证明以后有效。':'')
+      }
+      if (choices.length===4 && original) {
+        const test = trial.short ? '20 元全是下月要用的钱，可用资金还缺 '+trial.short+' 元。' :
+          '有闲钱 20 元，能承受全失 12 元。试算 '+trial.cost+' 元在这两个数以内。'
+        story = log[3]+'。'+(action===2?'先试 1 股，10 元加 1 元买入费。'+test:'第一笔设为 0 元。')+
+          '没有发生交易。执行率不能替代新段证据。'
+      } else if (choices.length===4) {
+        const gaps = trialGaps(report)
+        const test = gaps.length?gaps.join('')+'这道题填 0 元。':
+          '有闲钱 20 元，能承受全失 12 元。可以试算 '+trial.cost+' 元，也可以填 0 元。'
+        story = log[3]+'。'+(action===2?'用虚构例子试算 1 股，10 元加 1 元买入费。'+test:'例题金额填 0 元。')+
+          '没有发生交易。执行率也要和新段记录一起看。'
+      }
+      return {story,prompt:decision?.prompt ?? '补完日记，再核对这条路。',choices:decision?.choices ?? [],log}
     }
-    if (choices.length===4) {
-      const test = trial.short ? '20 元全是下月要用的钱，可用资金还缺 '+trial.short+' 元。' :
-        '有闲钱 20 元，能承受全失 12 元。试算 '+trial.cost+' 元在这两个数以内。'
-      story = log[3]+'。'+(action===2?'先试 1 股，10 元加 1 元买入费。'+test:'第一笔设为 0 元。')+
-        '没有发生交易。执行率不能替代新段证据。'
-    }
-    return {story,prompt:decision?.prompt ?? '补完日记，再核对这条路。',choices:decision?.choices ?? [],log}
   }
 }
+
+export const originalReport = previousReport(true)
+export const reportStory = previousReport(false)

@@ -1,54 +1,24 @@
-import {overnight} from './overnight.js'
-import {delisting} from './delisting.js'
-import {options} from './options.js'
-import {graduation} from './graduation.js'
-import {credit} from './credit.js'
-import {conditions} from './conditions.js'
-import {grid} from './grid.js'
-import {rules} from './rules.js'
-import {screen} from './screen.js'
-import {leverage} from './leverage.js'
-import {distributions} from './distributions.js'
-import {candidate} from './candidate.js'
-import {phases} from './phases.js'
-import {traces} from './traces.js'
-import {payout} from './payout.js'
-import {rankings} from './rankings.js'
-import {queueing} from './queueing.js'
-import {rotation} from './rotation.js'
-import {leaders} from './leaders.js'
-import {sentiment} from './sentiment.js'
-import {climate} from './climate.js'
-import {notices} from './notices.js'
-import {locked} from './locked.js'
-import {funds} from './funds.js'
-import {nights} from './nights.js'
-import {exits} from './exits.js'
-import {turns} from './turns.js'
-import {trends} from './trends.js'
-import {indicators} from './indicators.js'
-import {averages} from './averages.js'
-import {trades} from './trades.js'
-import {patterns} from './patterns.js'
-import {week} from './week.js'
-import {watch} from './watch.js'
-import {intraday} from './intraday.js'
-import {quotes} from './quotes.js'
-import {trigger} from './trigger.js'
-import {settle} from './settle.js'
-import {market} from './market.js'
-import {access} from './access.js'
-import {charges} from './charges.js'
-import {resale} from './resale.js'
-import {session} from './session.js'
-import {entry} from './entry.js'
+import {aUnits} from './a-units.js'
+import {archivedPaper} from './chapter-editions.js'
+import {chapter as U12} from './u-overnight.js'
+import {chapter as U11} from './u-delisting.js'
+import {chapter as U10} from './u-options.js'
+import {chapter as U9} from './u-leverage.js'
+import {chapter as U8} from './u-distributions.js'
+import {chapter as U7} from './u-funds.js'
+import {originalFilingQuestion} from './nights.js'
+import {chapter as U6} from './u-nights.js'
+import {chapter as U5} from './u-trigger.js'
+import {chapter as U4} from './u-settle.js'
+import {chapter as U2} from './u-market.js'
+import {chapter as U1} from './u-access.js'
 import {methodsUnit} from './methods.js'
 import {habitsUnit} from './habits.js'
 import {linesUnit} from './lines.js'
 import {candleUnit} from './candle-unit.js'
 import {economy} from './economy.js'
 import {pricing} from './pricing.js'
-import {upper,lower} from './company.js'
+import {company} from './company.js'
 import {timing} from './timing.js'
 import {basket} from './basket.js'
 import {findChapter, readingOrder} from './catalog.js'
@@ -57,14 +27,13 @@ import {price} from './price.js'
 import {orders} from './orders.js'
 import {costs, falling} from './holdings.js'
 import {returns} from './returns.js'
-import {us} from './us.js'
-import {china} from './china.js'
+import {chapter as U3} from './u-halts.js'
 import {compare} from './compare.js'
 import {tea} from './tea.js'
 import {risk} from './risk.js'
 
 /** @type {Record<string, import('./story.js').Unit>} */
-export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:{...upper,parts:{...upper.parts,...lower.parts}}, F12:pricing, F13:economy, F14:candleUnit, F15:linesUnit, F16:habitsUnit, F17:methodsUnit, compare, A1:entry, A2:session, A3:resale, A4:china, A5:charges, A6:quotes, A7:intraday, A8:watch, A9:week, A10:patterns, A11:trades, A12:averages, A13:indicators, A14:trends, A15:turns, A16:exits, A17:locked, A18:notices, A19:climate, A20:sentiment, A21:leaders, A22:rotation, A23:candidate, A24:phases, A25:traces, A26:payout, A27:rankings, A28:queueing, A29:screen, A30:rules, A31:grid, A32:conditions, A33:credit, A34:graduation, U1:access, U2:market, U3:us, U4:settle, U5:trigger, U6:nights, U7:funds, U8:distributions, U9:leverage, U10:options, U11:delisting, U12:overnight}
+export const units = {F1:basics, F2:tea, F3:price, F4:returns, F5:orders, F6:costs, F7:risk, F8:falling, F9:basket, F10:timing, F11:company, F12:pricing, F13:economy, F14:candleUnit, F15:linesUnit, F16:habitsUnit, F17:methodsUnit, compare, ...aUnits, U1, U2, U3, U4, U5, U6, U7, U8, U9, U10, U11, U12}
 
 export const available = id => Object.hasOwn(units, id)
 
@@ -74,12 +43,27 @@ export function partsOf(id) {
 
 /** 分篇只切换这次学习的范围。小节存档仍用原来的章号和节号。 */
 export function bookUnit(book) {
-  if (book.key==='F11/1') return upper
-  if (book.key==='F11/2') return lower
   return units[book.id]
 }
 
-export function paperQuestions(chapter, book) {
+/** @param {import('./catalog.js').Chapter} chapter @param {any} book
+ * @param {import('./tasks.js').Paper} [paper] */
+export function paperQuestions(chapter, book, paper) {
+  const archived = archivedPaper(book.key,paper)
+  if (archived) {
+    // 正式版第三题回看波动，第 2 版改回看第 5 节。两版题头也各自还原。
+    if (book.key==='A19') {
+      const last = paper.attempts.at(-1)
+      const edition = paper.marks[2]?.edition ?? last?.marks[2]?.edition ??
+        paper.questionVersion ?? last?.questionVersion ?? 1
+      if (edition===1) return archived.questions.map((q,i)=>i===2 ? {...q,part:2} : q)
+    }
+    if (book.key==='U6') {
+      const turn = paper.marks[3]?.turn ?? paper.attempts.at(-1)?.marks[3]?.turn ?? 0
+      return filingQuestions(archived.questions,paper.filingVersion,turn)
+    }
+    return archived.questions
+  }
   const unit = bookUnit(book)
   // 同一节可以出两道不同的题。回看位置只决定题头和入口，不改变原卷、补考或题号。
   const questions = (unit.quizParts ?? book.parts).map((source,i)=>{
@@ -93,4 +77,13 @@ export function paperQuestions(chapter, book) {
   }
   if (book.label) questions.sort((a,b)=>a.part-b.part)
   return questions
+}
+
+// 第四题在初版考 6-K，修订后考董事交易日。两版的补考都回第一节。
+export function filingQuestions(questions,filingVersion,turn) {
+  if (filingVersion && turn%2===0) return questions
+  return questions.map((q,i)=>i!==3 ? q : {
+    ...q,part:1,topic:questions[0].topic,
+    quiz:filingVersion ? q.quiz : {...q.quiz,first:originalFilingQuestion}
+  })
 }

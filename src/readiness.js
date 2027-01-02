@@ -10,7 +10,8 @@ export function localDecisions(diary) {
     const result = diaryResult(entry.fields)
     if (!result) continue
     seen.add(entry.id)
-    const reason = result.followed ? '照做' : result.exceeded ? '超过股数' : '未核实就买'
+    const reason = result.followed===null ? '未记申报股数，无法核实' :
+      result.followed ? '照做' : result.exceeded ? '超过股数' : '未核实就买'
     records.push({id:entry.id,at:entry.finished,followed:result.followed,reason})
   }
   return {records,count:records.length,followed:records.filter(r=>r.followed).length,
@@ -42,7 +43,19 @@ export function worstCase(shares,cash,reserved,tolerance,price=10) {
   return {shares,cost,fee,available,missing,short,excess,within:short===0 && excess===0}
 }
 
-/** @param {{count:string,followed:string,why:string,drop:string}} fields */
+/** 两种来源都只有独立的决定，没有按时间连续记账的余额。 */
+export function recordFacts({count,followed,records=[]}) {
+  const unknown = records.filter(r=>r.followed===null).length
+  const broken = count-followed-unknown
+  const reasons = records.filter(r=>r.followed===false).map(r=>r.reason)
+  const why = broken ? [...new Set(reasons)].join('、') || '待查' : unknown ? '申报股数不详' : '无'
+  const reason = why==='待查' ? '，原因待查' : '（'+why+'）'
+  const detail = count===unknown ? '' : '破例 '+broken+' 次'+(broken?reason:'')+'。'
+  const pending = unknown ? '有 '+unknown+' 次无法核实。' : ''
+  return {why,drop:'未记录',summary:detail+pending+'最深回撤未记录。'}
+}
+
+/** @param {{count:string,followed:string,drop?:string}} fields */
 export function countIssue(fields,expected) {
   const count = readCount(fields.count)
   const followed = readCount(fields.followed)
@@ -51,10 +64,6 @@ export function countIssue(fields,expected) {
   if (count!==expected.count || followed!==expected.followed) {
     return (count===0?'还没有记录。':'')+'请对照选中的记录，按计划不买也算照做。'
   }
-  if (!fields.why.trim()) return '请写明破例原因。没有破例可以写“无”，不清楚写“待查”。'
-  const drop = fields.drop.normalize('NFKC').trim()
-  if (drop!=='未记录' && (!/^\d+(\.\d{1,2})?$/.test(drop) || Number(drop)>100)) {
-    return '本题不借钱，回撤填 0 至 100 的百分数，最多两位小数。没有连续余额可填“未记录”。'
-  }
+  if (fields.drop!=null && fields.drop!=='未记录') return '没有连续余额，最深回撤只能写“未记录”。'
   return ''
 }

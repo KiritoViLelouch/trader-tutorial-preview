@@ -22,8 +22,11 @@ export function holders(start,end,added=0) {
 
 /** 一张报卖超出已有股数时，整张都需重核，保留原始数字。 */
 export function accountDay(start,buy,sell) {
-  const valid=[start,buy,sell].every(n=>Number.isSafeInteger(n)&&n>=0)&&sell<=start
-  return {start,buy,sell,end:valid?start+buy-sell:null,valid}
+  const known=[start,buy,sell].every(n=>Number.isSafeInteger(n)&&n>=0)
+  const valid=known&&sell<=start
+  // 本题买单已经成交。超量的卖单整笔不成，不影响已买的股数。
+  const filled=valid?sell:0
+  return {start,buy,sell,filled,end:known?start+buy-filled:null,valid}
 }
 export function accountDays(plan) {
   let start=0
@@ -31,7 +34,7 @@ export function accountDays(plan) {
     const buy=plan===0?(day===1?600:0):200
     const sell=day===3?[0,0,300,500][plan]:0
     const receipt=accountDay(start,buy,sell)
-    if (receipt.valid) start=receipt.end
+    if (receipt.end!=null) start=receipt.end
     return {day,...receipt}
   })
 }
@@ -55,9 +58,9 @@ export function chipModel(method,volume=200,original=[600,400]) {
   return {counts:[first,volume,last],turnover:volume*100/total}
 }
 
-/** 字段次序为文号、期间和对象。缺件也不能算匹配。 */
+/** 字段依次是有落款的当事人、时间和股票。缺件也不能算匹配。 */
 export function checkDocument(index) {
-  const fields=[index!==3,index!==1,index!==2]
+  const fields=[index!==3&&index!==4,index!==1,index!==2]
   return {fields,count:fields.filter(Boolean).length}
 }
 
@@ -82,14 +85,20 @@ export function traceCondition(group,rule) {
 
 /** 两组各核完一遍，至少换过一次原件。结尾复核保留原件的结论，早先猜错不妨碍改正。
  * @param {string[]} routes */
-export function tracesPassed(routes) {
+export function tracesPending(routes) {
   const groups=new Set(),files=new Set()
   for (const key of routes) {
-    if (!/^[01](?:\/[01]){4}\/0$/.test(key)) continue
+    if (!/^[01]\/[01]\/[012]\/[01]\/[01]\/0$/.test(key)) continue
     const [g,file,,rule,met]=key.split('/').map(Number)
     if (Number(!traceCondition(g,rule).met)!==met) continue
     groups.add(g)
     files.add(file)
   }
-  return groups.size===2&&files.size===2
+  const pending=[]
+  if (!groups.has(0)) pending.push('甲组')
+  if (!groups.has(1)) pending.push('乙组')
+  if (!files.has(0)) pending.push('月末户数表')
+  if (!files.has(1)) pending.push('三天的回单')
+  return pending
 }
+export const tracesPassed=routes=>tracesPending(routes).length===0

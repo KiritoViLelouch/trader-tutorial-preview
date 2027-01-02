@@ -212,6 +212,21 @@
 :where(#page) :where(.exam-item:first-child) { border-block-start-color: var(--edge); }
 :where(#page) :where(.exam-item h2) { margin-block-end: var(--tight); }
 :where(#page) :where(.exam-item .widget-text-field) { margin-block-start: var(--tight); }
+/* 旧卷核对题面时，单选仍保留原来的点击高度。 */
+:where(#page) .archived-exam .correction:not([open]) { padding-block: 0; }
+:where(#page) .archived-exam .legacy-wording > p + p { margin-block-start: var(--micro); }
+@media (max-width: 600px) {
+  :where(#page) .archived-exam {
+    --gap: 10px;
+    --inset: 8px;
+    --paragraph-gap: 8px;
+    --between: 8px;
+    --tight: 4px;
+  }
+  :where(#page) .archived-exam .line-heading { flex-wrap: nowrap; gap: var(--tight); }
+  :where(#page) .archived-exam .exam-item { padding-block: var(--tight); }
+  :where(#page) .archived-exam .widget-option + .widget-option { margin-block-start: 0; }
+}
 :where(#page) :where(.score) { font: var(--score) / 1.1 var(--num); }
 :where(#page) :where(.score small) { font-size: var(--minor); }
 :where(#page) :where(.grade, .depth table) {

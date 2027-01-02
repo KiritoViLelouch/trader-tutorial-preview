@@ -131,10 +131,30 @@ function threeReceipts(state,save,personal) {
 
 const metrics=['十次一页的账本','赢、输和未成','毛额、费用和净额','每次与每笔成交的平均','最大一段落差']
 const displays=['甲段','乙段','另存一份改退出时间','试缺一张卖出回执']
-const newLedger=()=>({phase:'start',page:0,view:0,segment:0,fees:false,locked:false,filledAverage:false})
+const newLedger=()=>({phase:'start',page:0,view:0,segment:0,fees:false,locked:false,filledAverage:false,
+  original:false,checkedA:false,checkedB:false})
 
-/** @param {Experiment} state @param {()=>void} save @param {Order} [personal] */
+/** @typedef {Experiment & {first?:(Order & {fees:boolean,legacy?:boolean})|null}} LedgerState */
+
+/** 首次揭乙不能靠退一步抹掉。旧档只认还留着的锁单，没有参数就不猜。
+ * @param {LedgerState} state */
+export function restoreLedger(state) {
+  if (state.first!==undefined) return
+  for (const sample of [...(state.past??[]),state.sample]) {
+    for (const [key,run] of Object.entries(sample?.runs??{})) {
+      if (!run.locked) continue
+      const [,exit,amount]=key.split('/')
+      if (!['true','false'].includes(exit)||!Number.isInteger(Number(amount))) continue
+      state.first={close:exit==='true',budget:Number(amount),fees:run.fees,legacy:true}
+      return
+    }
+  }
+  if (state.tried) state.first=null
+}
+
+/** @param {LedgerState} state @param {()=>void} save @param {Order} [personal] */
 function thirtyReceipts(state,save,personal) {
+  restoreLedger(state)
   const initial={source:/** @type {number|null} */ (null),runs:/** @type {Record<string,ReturnType<typeof newLedger>>} */ ({})}
   return experiment(state,save,initial,rulesGaps[4],(s,change)=>{
     const picked=orderSource(s.source,personal,source=>change({source},'用哪张委托单'))
@@ -143,14 +163,18 @@ function thirtyReceipts(state,save,personal) {
     const edit=(patch,focus='')=>change({runs:{...s.runs,[picked.key]:{...run,...patch}}},focus)
     const {phase,segment,fees,locked,view,page,filledAverage}=run
     const close=segment===2?!picked.order.close:picked.order.close
+    const first=state.first
+    const reviewed=first!==undefined&&(!run.original||segment===2)
+    const recap=!reviewed?'':first==null?'乙段已看过。旧档未留原单。':
+      (first.legacy?'旧档留单':'首次锁定')+' · '+exitText(first.close)+'卖，预算 '+yuan(first.budget)+'，'+(first.fees?'每边扣 5 元。':'不扣费。')
     const label=picked.label+' · '+exitText(close)+'卖'
     if (phase==='start') return {items:[rulesReceipt({title:label,fields:[field('损失预算',yuan(picked.order.budget))]}),picked.button,
-      action('warmup','重走三笔',()=>edit({phase:'warmup'},'long-run'),true)],result:'三笔练手各走一次，之后两段另从 5,000 元开始。'}
+      action('warmup','重走三笔',()=>edit({phase:'warmup'},'long-run'),true)],result:recap+'练手后，甲乙两段各从 5,000 元开始。'}
     if (phase==='warmup') {
       const warm=ruleRun(2,close,false,picked.order.budget,3)
       return {items:[rulesReceipt({title:label+' · 三笔练手',before:5000,after:warm.balance,change:warm.net}),picked.button,
         action('long-run','跑满三十次',()=>edit({phase:'ledger'},'账本第几页'),true)],
-        result:'练手未成 '+warm.misses+' 次，未报 '+warm.blocked+' 次。练手账不并进三十次。'}
+        result:recap+'练手未成 '+warm.misses+' 次，未报 '+warm.blocked+' 次。练手账不并进三十次。'}
     }
 
     const missing=segment===3
@@ -162,7 +186,8 @@ function thirtyReceipts(state,save,personal) {
     const items=[picked.button]
     const blocked=data.blocked===30
     const maxDrop={from:data.from,to:data.to,peak:data.peak,trough:data.trough,amount:data.drop}
-    const section=segment===2?'改稿 · 这段已经看过':missing?'甲段 · 另试缺回执':displays[segment]+(locked?' · 原单已锁定':'')
+    const section=segment===2?'改稿 · 这段已经看过':missing?'甲段 · 另试缺回执':
+      displays[segment]+(reviewed?' · 复查':locked?' · 原单已锁定':'')
     const fromPage=page*10
     const prior=entries[fromPage-1]?.balance??5000
     const summary=view===1?[field('赢 / 输',data.wins+' / '+data.losses),field('未成',data.misses+' 次'),field('未报',data.blocked+' 次')]:
@@ -173,28 +198,42 @@ function thirtyReceipts(state,save,personal) {
     const draw=()=>data.pending?rulesReceipt({title:nth(data.pending)+' · 待核回执',before:entries.at(-1)?.balance??5000,
       status:'卖出回执缺失，后续余额待核。'}):rulesLedger({rows:view===0||view===4?entries.slice(fromPage,fromPage+10):[],page,prior,
       selected:view===4?data.to:undefined,summary:data.pending?undefined:summary,drawdown:view===4?maxDrop:undefined})
-    const head=el('p','note',label+' · '+section)
+    const head=el('p','note',label+' · '+section+(reviewed?' · 预算 '+yuan(picked.order.budget):''))
     items.unshift(head,draw())
 
     if (locked) items.push(selectOne('换记录段',[0,1,2,3],segment,segment=>edit({segment,page:0,view:0}),n=>displays[n]))
     if (!data.pending) items.push(selectOne('看账本哪一项',[0,1,2,3,4],view,view=>edit({view,
-      page:view===4?Math.max(0,Math.floor((data.to-1)/10)):page}),n=>metrics[n]))
+      page:view===4?Math.max(0,Math.floor((data.to-1)/10)):page,
+      checkedA:run.checkedA||view===4&&fees&&!blocked&&segment===0,
+      checkedB:run.checkedB||view===4&&fees&&!blocked&&segment===1}),n=>metrics[n]))
     if ((view===0||view===4)&&!data.pending) {
       items.push(selectOne('账本第几页',[0,1,2],page,page=>edit({page}),i=>'第 '+(i*10+1)+' 至 '+(i*10+10)+' 次'))
     }
     if (view===3&&!blocked) items.push(action('denominator',filledAverage?'把三十次都算上':'只算成的',()=>edit({filledAverage:!filledAverage})))
     if (!locked) {
-      items.push(action('fees',fees?'关掉示意费用':'每边扣五元',()=>edit({fees:!fees,view:0,page:0})),
-        action('lock','锁定原单，揭开乙段',()=>edit({locked:true,segment:1,view:0,page:0},'换记录段'),true))
+      items.push(action('fees',fees?'关掉示意费用':'每边扣五元',()=>edit({fees:!fees,view:0,page:0,checkedA:false,checkedB:false})),
+        action('lock',reviewed?'复查乙段':'锁定原单，揭开乙段',()=>{
+          const original=state.first===undefined
+          if (original) state.first={...picked.order,fees}
+          edit({locked:true,original,segment:1,view:0,page:0},'换记录段')
+        },true))
+    } else if (!fees&&!missing&&!blocked) {
+      items.push(action('fees','每边扣五元，复查甲段',()=>edit({original:false,fees:true,segment:0,view:0,page:0},'看账本哪一项')))
     }
     if (data.pending) return {items,result:'缺第 '+data.pending+' 次卖出回执。停在这一行，后面不能结账。'}
-    if (blocked) return {items,result:'未报 30 次，变化 0 元，无成交平均。预算低于 '+yuan(fees?1110:1100)+'。可换示范单。'}
+    if (blocked) return {items,result:'未报 30 次，变化 0 元，无成交平均。预算低于 '+yuan(fees?1110:1100)+'。换示范单，扣费后查两段落差。'}
     const position=n=>n===0?'起点':nth(n)+'后'
     const result=view===4?'从'+position(data.from)+'到'+position(data.to)+'，余额最多落下 '+yuan(data.drop)+'。':
       view===0?(fees?'每边扣 5 元，预算至少留 1,110 元。':'暂不算费用。')+'空过另占一格，余额照前一格。':
-      view===3?filledAverage?'只把 '+data.filled+' 笔成交放进分母。':'把三十次都放进分母，未成也算一次。':'按本段全部三十次的回单核对。'
-    return {items,result}
-  },s=>Object.values(s.runs).some(run=>run.locked))
+      view===3?filledAverage?'只把 '+data.filled+' 笔成交放进分母。':'把三十次都放进分母，未成也算一次。':''
+    // 乙段打开以后才给同一卖点、同一费用的两段净额。
+    const totals=locked&&(view===2||view===4)?'按'+exitText(close)+'卖，甲段 '+signed(ruleRun(0,close,fees,picked.order.budget,30).net)+
+      '，乙段 '+signed(ruleRun(1,close,fees,picked.order.budget,30).net)+'。':''
+    const next=!fees?'每边扣五元后查落差。':run.checkedA&&run.checkedB?'':!locked&&run.checkedA?
+      (reviewed?'接着复查乙段。':'锁单后再查乙段。'):
+      '在'+(!run.checkedA?'甲':'乙')+'段选“最大一段落差”。'
+    return {items,formula:recap||undefined,result:result+totals+next||'按本段全部三十次的回单核对。'}
+  },s=>Object.values(s.runs).some(run=>run.locked&&run.checkedA&&run.checkedB))
 }
 
 /** @type {import('./story.js').Lab} */

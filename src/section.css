@@ -4,7 +4,8 @@
 .lesson .lead + .text-link { min-block-size: var(--target); }
 .lesson header > small { display: block; margin-block: var(--tight) var(--micro); }
 .section-title { margin-block-end: var(--tight); }
-.scene + .predict { margin-block-start: var(--inset); }
+.scene + .predict,
+:is(.money-opening, .self-check-lesson) .scene + .guess-toggle + .predict { margin-block-start: var(--inset); }
 .recall { color: var(--muted); border-block-end: 1px solid var(--line); }
 .recall[open] { color: var(--ink); padding-block-end: var(--tight); }
 
@@ -92,7 +93,14 @@
   align-items: end;
 }
 .independent .number-task { display: contents; }
-.independent p { grid-column: 1 / -1; }
+.independent p, .independent .practice-method { grid-column: 1 / -1; }
+.practice-method summary {
+  min-block-size: var(--target);
+  font-size: var(--nav);
+  color: var(--ink);
+  cursor: pointer;
+  align-content: center;
+}
 .independent .widget-number-field { min-inline-size: 0; }
 .independent .widget-number-input { font-size: var(--quiz-input); }
 .independent .button-secondary, .independent .feedback { font-size: var(--nav); }

@@ -34,14 +34,21 @@ export function tValue(account,price) {
   return {value:value/100,hold:hold/100,diff:(value-hold)/100}
 }
 
-export function tRound(buy,sell,opponent=true) {
-  const first=tOrder(startT(),buy,100)
-  const last=tOrder(first,sell,-100,true,opponent)
+/** 先查做一趟要用的旧股。第二张单只用第一张成交后的可用余额。
+ * 本题假设已成交的卖款扣费后立即可用于买入。
+ * @param {number} buy @param {number} sell @param {boolean} [opponent]
+ * @param {TAccount} [initial] @param {boolean} [sellFirst] */
+export function tRound(buy,sell,opponent=true,initial=startT(),sellFirst=false) {
+  const oldShort=Math.max(0,100-initial.sellable)
+  const first=oldShort?null:sellFirst?tOrder(initial,sell,-100,true,opponent):tOrder(initial,buy,100)
+  const second=!first?.filled?null:sellFirst?tOrder(first,buy,100):tOrder(first,sell,-100,true,opponent)
+  const purchase=sellFirst?second:first
+  const sale=sellFirst?first:second
   const gross=fen(sell)-fen(buy)
-  const fees=fen(first.fee)+fen(last.fee)
-  const completed=!!first.filled&&!!last.filled
-  return {buy:tBill(buy,first.filled),sell:tBill(sell,last.filled),
-    gross:completed?gross:null,fees:fees/100,net:completed?(100*gross-fees)/100:null,account:last}
+  const fees=fen(first?.fee??0)+fen(second?.fee??0)
+  const completed=!!first?.filled&&!!second?.filled
+  return {buy:tBill(buy,purchase?.filled??0),sell:tBill(sell,sale?.filled??0),purchase,sale,oldShort,
+    gross:completed?gross:null,fees:fees/100,net:completed?(100*gross-fees)/100:null,account:second??first??initial}
 }
 
 export const defaultGrid=Object.freeze({width:4,steps:4,quantity:100})

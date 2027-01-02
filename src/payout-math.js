@@ -42,12 +42,18 @@ const bar=(open,high,low,close,lots)=>({open,high,low,close,volume:lots*100})
 function tape(start,rows) {
   return withPrevious(rows.map((row,i)=>({...row,label:'第 '+(i+1)+' 天'})),start)
 }
+// 仅除权息首日的前收栏用参考价，往后仍用各自前一日的收盘。
+function exDateTape(ref,rows) {
+  const bars=tape(ref,rows)
+  bars[0].previousIsReference=true
+  return bars
+}
 const first=bar(16,17.5,16,17,12)
 const continuations=[
   [bar(17,18.5,17,18.5,13),bar(18.5,20,18,20,14),bar(20,21,20,21,15)],
   [bar(17,17,16,16,13),bar(16,16,15,15,14),bar(15,16,15,15,15)]]
 export function fillBars(tail=-1) {
-  return tape(16,[first,...continuations[tail]??[]])
+  return exDateTape(16,[first,...continuations[tail]??[]])
 }
 /** @param {import('./chart-data.js').Day} day */
 export function fillValue(day,sold=false) {
@@ -96,19 +102,20 @@ export function payoutCase(group,source) {
 }
 export function payoutSale(group,day) {
   const {ref,per}=payoutCase(group,0)
-  const bars=tape(ref,sets[group].slice(0,day+1))
+  const bars=exDateTape(ref,sets[group].slice(0,day+1))
   const price=bars.at(-1).close,delta=difference(price,ref)
   const dividend=100*per,tax=dividendTax(dividend,.5)
   const fee=4,balance=yuan(price*100+dividend-tax-fee)
   return {price,bars,delta,comparison:1-Math.sign(delta),dividend,tax,fee,balance}
 }
 /** @param {string[]} routes */
-export function payoutPassed(routes) {
+export function payoutPending(routes) {
   const groups=new Set()
   for(const key of routes) {
     if (!/^[01](?:\/[01]){3}\/[012]\/0$/.test(key)) continue
     const [group,source,verdict,day,answer]=key.split('/').map(Number)
     if (payoutCase(group,source).excluded===(verdict===0)&&payoutSale(group,day).comparison===answer) groups.add(group)
   }
-  return groups.size===2
+  return ['甲组','乙组'].filter((_,i)=>!groups.has(i))
 }
+export const payoutPassed=routes=>payoutPending(routes).length===0

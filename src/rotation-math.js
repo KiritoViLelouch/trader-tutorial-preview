@@ -66,7 +66,7 @@ export function rotationPage(i) {
 }
 
 /** 第一、二组各换到新股一次，另外要看过排不到，亲自试过当日卖新股。 */
-export function rotationPassed(routes) {
+export function rotationPending(routes) {
   const filled=new Set()
   let blocked=false,frozen=false
   for(const route of routes) {
@@ -75,5 +75,11 @@ export function rotationPassed(routes) {
     if(miss)blocked=true
     else {filled.add(group);frozen||=!afternoon}
   }
-  return blocked&&frozen&&filled.size===2
+  const pending=[]
+  if(!filled.has(0))pending.push('甲组换成新股')
+  if(!filled.has(1))pending.push('乙组换成新股')
+  if(!blocked)pending.push('排不到新股')
+  if(!frozen)pending.push('买到当天试卖')
+  return pending
 }
+export const rotationPassed=routes=>rotationPending(routes).length===0

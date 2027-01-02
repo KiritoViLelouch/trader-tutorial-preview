@@ -4,8 +4,12 @@ import {db,save} from './store.js'
 
 /** 只接管本标签页内主动回看的往返。连续回看两节时，保留上一层入口。 */
 export function revisit({id,part,label},fromLabel,charts=false) {
-  const target = studyPath(id,part)
-  const go = link(target,label+' →','text-link')
+  return revisitPath(studyPath(id,part),label+' →',fromLabel,charts)
+}
+
+// 也接受独立的 trial 路径。回查材料和主动换课要区分开，前者保留原来读到的位置。
+export function revisitPath(target,text,fromLabel,charts=false) {
+  const go = link(target,text,'text-link')
   go.addEventListener('click',event=>{
     if (event.button || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
     const from = location.hash.slice(1)

@@ -5,7 +5,7 @@ import {svg, tone} from './widgets.js'
 import {bodyEdges} from './candle-math.js'
 
 /** @typedef {'元'|'点'} Unit */
-/** @typedef {{open:number,high:number,low:number,close:number,volume?:number|null,label:string,previous?:number|null}} Bar */
+/** @typedef {{open:number,high:number,low:number,close:number,volume?:number|null,label:string,previous?:number|null,previousIsReference?:boolean}} Bar */
 /** @typedef {'upper'|'body'|'lower'|'volume'|'open'|'close'|'high'|'low'} Part */
 /** @typedef {'open'|'high'|'low'|'close'|'volume'|'change'} Reading */
 /** @typedef {{price:number,label?:string,from?:number,to?:number}} Baseline */
@@ -375,9 +375,12 @@ function readout(view,column,unit) {
     const delta = compared(column,view)
     if (key==='change' && delta==null) continue
     const field = el('div','market-readout-field')
-    const label = key === 'change' && view.compareTo === 'open' ? '较今开' : fields[key]
+    const reference = key==='change' && view.compareTo!=='open' && bar.previousIsReference && bar.previous!=null
+    const label = reference ? '较参考价 '+priceText(bar.previous,unit) :
+      key === 'change' && view.compareTo === 'open' ? '较今开' : fields[key]
     field.append(el('dt','',label))
-    const value = key === 'change' ? changeText(delta,unit,view.compareTo==='open') :
+    const value = reference && delta===0 ? '持平' :
+      key === 'change' ? changeText(delta,unit,view.compareTo==='open') :
       key === 'volume' ? bar.volume == null ? '缺成交量' : whole(bar.volume)+' 股' :
       priceText(bar[key],unit)
     const amount = el('dd','',value)

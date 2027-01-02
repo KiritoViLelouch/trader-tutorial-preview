@@ -1,11 +1,15 @@
+import {archivedAttempt,revised} from './chapter-editions.js'
 import {isUsTrial,chapterNote} from './us-trial.js'
 import {el, link} from './dom.js'
-import {trialNote,isTrial,isObservation} from './entry-math.js'
-import {recordedDecision} from './decision.js'
+import {previousStories} from './previous-stories.js'
 import {db} from './store.js'
-import {catalog, openChapters, openSections, numberFor, volumes, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
-import {completed, resume, storyPath, readingPath, stageReview} from './progress.js'
-import {available, partsOf, units} from './units.js'
+import {catalog, companyBooks, openChapters, openSections, numberFor, volumes, ordinal, sectionKey, studyPath, blockName, fork} from './catalog.js'
+import {completed, resume, storyPath, readingPath, stageReview, stageChecks} from './progress.js'
+import {reviewAnswers,otherReference} from './assessment.js'
+import {earlierNotes,savedWording} from './archived-questions.js'
+import {questionAt,paperTopic,reviewAttempt} from './foundation-history.js'
+import {variant,gradeQuestion} from './tasks.js'
+import {filingQuestions, available, partsOf, units, paperQuestions} from './units.js'
 
 export function nextPart(id) {
   const part = resume(db,id)
@@ -27,9 +31,10 @@ export function contents(chapter, current = 0, book = volumes(chapter)[0]) {
       el('small','',!active ? '准备中' : done ? '已完成' : part === current ? '在读' : '→'))
     nav.append(item)
   })
-  if (id!=='A8' && storyPath(book.key)) nav.append(link(storyPath(book.key),chapter.task?'章末小情景 · '+chapter.task+' →':'章末小情景 →','text-link'))
+  if (storyPath(book.key)) nav.append(link(storyPath(book.key),chapter.task?'章末小情景 · '+chapter.task+' →':'章末小情景 →','text-link'))
+  const check = stageChecks[id]
+  if (check) nav.append(link(check.path,check.label+' →','text-link'))
   nav.append(link('exam/' + book.key,'直接做题 →','text-link'))
-  if (id==='A8') nav.append(link(storyPath(id),'三天演练 · '+chapter.task+' →','text-link'))
   return nav
 }
 
@@ -37,12 +42,9 @@ export function chapterPage(chapter) {
   const page = el('section','narrow')
   const {id,title,level,count,goal} = chapter
   page.append(el('p','eyebrow',blockName(id) + ' · ' + numberFor(id) + '　' + level + ' · ' + count + ' 节'),
-    el('h1','',title),el('p','lead',goal + '。'))
-  if (isUsTrial(id)) page.append(el('p','note',chapterNote(id)+'。机构、人物、号码和报价均为虚构。不接真实账户，不构成开户、投资或税务建议。客观题全对、开放题逐项自查、章末情景核对通过，才算过关。'))
-  else if (id==='A1') page.append(el('p','note',trialNote(id)+'。境内普通个人通过境内证券公司，用本人普通账户首次申请。不涉及特殊身份、机构、信用交易或旧权限衔接。'))
-  else if (id==='A8') page.append(el('p','note',trialNote(id)+'。沪市主板普通交易日，假设不停牌。每节之间不自动下单。小考客观题全对、逐项自查、完成三天演练后过关。'))
-  else if (isObservation(id)) page.append(el('p','note',trialNote(id)+(Number(id.slice(1))>=23?'。单列的真实资料另标日期。':'。公司和行情均为虚构。')+'试算不改练习账户。小考全对、逐项自查并核对章末情景后过关。'))
-  else if (isTrial(id)) page.append(el('p','note',trialNote(id)+' · 不改变原账户。'))
+    el('h1','',title),el('p','lead',revised(id) ? units[id].intro : goal + '。'))
+  if (isUsTrial(id) && !revised(id)) page.append(el('p','note',chapterNote(id)+'。机构、人物、号码和报价均为虚构。不接真实账户，不构成开户、投资或税务建议。客观题全对、开放题逐项自查、章末情景核对通过，才算过关。'))
+  else if (revised(id) && /^[AU]/.test(id)) page.append(el('p','note','模拟数据'))
   for (const book of volumes(chapter)) {
     if (book.label) page.append(el('h2','',book.label+' · '+book.title))
     if (!book.parts.length) {
@@ -56,6 +58,11 @@ export function chapterPage(chapter) {
     const cta = link(start,action,'button-primary full')
     if (book.label) cta.setAttribute('aria-label',book.label+'，'+action)
     page.append(contents(chapter,0,book),cta)
+  }
+  if (id==='F11') {
+    for (const {label,key} of companyBooks) {
+      if (db.papers?.[key]?.submitted) page.append(link('exam/'+key,'回看旧版'+label+'小考 →','text-link'))
+    }
   }
   return page
 }
@@ -95,18 +102,76 @@ export function historyPage() {
     const card = el('section')
     card.append(link(readingPath(db,id,nextPart(id)),title + ' →','text-link'),
       el('p','note','完成 ' + completed(db,chapter) + ' / ' + chapter.count + ' 节'))
-    for (const book of volumes(chapter)) {
+    const books = volumes(chapter)
+    if (id==='F11') books.push(...companyBooks.filter(({key})=>db.papers?.[key]?.attempts?.length))
+    for (const book of books) {
       if (!book.parts.length) continue
       const key = book.key
-      if (book.label) card.append(link(readingPath(db,id,resume(db,id,book)),book.label+' · '+book.title+' →','text-link'))
-      for (const attempt of db.papers?.[key]?.attempts ?? []) {
-        card.append(el('p','note',new Date(attempt.at).toLocaleString('zh-CN') + '　'+book.label+'小考 ' + attempt.score + ' 分'))
+      if (book.label && db.papers[key]?.submitted) card.append(link('exam/'+key,'旧版'+book.label+' · '+book.title+' →','text-link'))
+      const paper = db.papers?.[key]
+      for (const attempt of paper?.attempts ?? []) {
+        const title = new Date(attempt.at).toLocaleString('zh-CN') + '　'+book.label+'小考 ' + attempt.score + ' 分'
+        if (!units[id].recall.verbatim) {
+          card.append(el('p','note',title))
+          continue
+        }
+        // 补考后也可以逐题展开当时的题目和批语。只在展开时创建长卷。
+        const saved = el('details','terms')
+        saved.append(el('summary','',title))
+        saved.ontoggle = ()=>{
+          if (!saved.open || saved.children.length>1) return
+          const source = reviewAttempt(paper,attempt)
+          const split = db.beforeSplit?.[key]
+          const old = archivedAttempt(key,source,split)
+          const questions = old && id==='U6' ?
+            filingQuestions(old.questions,paper.replacedDraft?.filingVersion ?? paper.filingVersion,source.marks[3]?.turn ?? 0) :
+            old?.questions ?? paperQuestions(chapter,book)
+          for (const [i,mark] of source.marks.entries()) {
+            const lesson = questions[i]
+            if (!lesson) continue
+            const pair = questionAt(id,i,mark,lesson.quiz,source.questionVersion)
+            const {task,topic,otherPrompt} = savedWording(id,i,mark,variant(pair,mark.turn),
+              paperTopic(id,source,i,lesson.topic),source.questionVersion)
+            saved.append(el('h3','',topic),el('p','',task.prompt),
+              ...(old && task.hint ? [el('p','note',task.hint)] : []),
+              ...reviewAnswers(task,mark,otherPrompt,/^[AU]/.test(id)),el('p','',gradeQuestion(task,mark).text))
+          }
+          if (old) {
+            const notes = split && old.questions.length===split.marks.length ? split : paper.replacedDraft ?? paper
+            const edition = notes.reflectionEdition ?? notes.questionVersion ?? source.questionVersion
+            const compare = notes.unknownReflection || edition==null
+            const original = earlierNotes(key,{...paper,reflectionEdition:edition ?? 1},false)
+            saved.append(el('h3','','开放题'),el('p','',old.reflection))
+            if (notes.reflection) saved.append(el('blockquote','',notes.reflection))
+            saved.append(el('p','',original?.check ?? old.check))
+            if (compare && original?.check) saved.append(otherReference(old.check))
+            if (old.secondReflection) {
+              saved.append(el('h3','',old.secondReflection.prompt))
+              if (notes.secondNote) saved.append(el('blockquote','',notes.secondNote))
+              saved.append(el('p','',original?.second ?? old.secondReflection.check))
+              if (compare && original?.second) saved.append(otherReference(old.secondReflection.check))
+            }
+          }
+        }
+        card.append(saved)
       }
-      const ending = db.study?.[id + '/' + book.parts.at(-1)]?.ending
-      if (id==='F10' && ending?.plan?.saved) card.append(recordedDecision(ending.plan.saved))
-      if (ending?.reviews || (id==='A8' && db.watchDrill)) {
-        const passed = stageReview(db,key)?.passed ?? Object.values(ending.reviews).some(review=>review.passed)
-        card.append(link(storyPath(key),(chapter.task ?? book.label+'章末情景')+' · '+(passed?'已核对通过':'接着核对')+' →','text-link'))
+      if (book.label && id==='F11') continue
+      const check = stageChecks[id]
+      if (check) {
+        const passed = stageReview(db,id).passed
+        card.append(link(check.path,check.label+(passed?' · 已核对通过':' · 可以核对')+' →','text-link'))
+      }
+      const section = db.study?.[id + '/' + book.parts.at(-1)]
+      if (id==='F11') {
+        // 旧版两篇都有独立的核对题，未参加小考也能在这里找到。
+        for (const old of companyBooks) previousStories(card,old.key,db.study?.[id+'/'+old.parts.at(-1)])
+      } else previousStories(card,id,section)
+      const reviews = section?.ending?.reviews ?? section?.previousLesson?.ending?.reviews
+      if (reviews || (id==='A8' && db.watchDrill)) {
+        const passed = stageReview(db,key)?.passed ?? Object.values(reviews ?? {}).some(review=>review?.passed)
+        if (/^[AU]/.test(id) && revised(id)) {
+          card.append(el('p','note','旧版章末情景 · '+(passed?'已核对通过':'未核对通过')))
+        } else card.append(link(storyPath(key),(chapter.task ?? book.label+'章末情景')+' · '+(passed?'已核对通过':'接着核对')+' →','text-link'))
       }
     }
     root.append(card)

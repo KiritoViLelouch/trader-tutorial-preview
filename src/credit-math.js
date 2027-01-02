@@ -93,21 +93,27 @@ export function creditCase(group,line,depositIndex) {
   const closes=group?[7.60,6.90,7.20,7]:[7.60,6.90,7.50,8.20]
   const open=group?7.50:7.60
   const shares=800
-  const deposited=deposits[depositIndex]
+  const estimate=group?7.21:7.51
   const debt=day=>4000+loanInterest(4000,day)
   const alert=cover(shares*closes[1],debt(1),line)
+  const estimatedAssets=fen(estimate)*shares/100
+  const estimated=topUp(estimatedAssets,debt(2),line+10)
+  const deposited=depositIndex===deposits.length?estimated:deposits[depositIndex]
   const assets=fen(closes[2])*shares/100
   const required=topUp(assets,debt(2),line+10)
-  const sold=deposited<required
+  const gap=Math.max(0,fen(required)-fen(deposited))/100
+  const sold=gap>0
   const price=sold?open:closes[3]
   const net=(fen(price)*shares+fen(deposited)-fen(debt(3)))/100
-  const outside=650-deposited
-  return {closes,open,alert,assets,principal:4000,dueDebt:debt(2),lastDebt:debt(3),required,deposited,
+  const outside=(65000-fen(deposited))/100
+  return {closes,open,alert,estimate,estimatedAssets,estimated,assets,gap,principal:4000,dueDebt:debt(2),lastDebt:debt(3),required,deposited,
     sold,price,shares:sold?0:shares,net,outside,total:(fen(net)+fen(outside))/100}
 }
 
 /** 两组各核对一条路。核对题还要分辨保不住的仓位和保住后反而更少的例子。 */
 export function creditPassed(routes) {
-  const keys=routes.filter(key=>/^[01]\/[01]\/[0123]\/[01]\/1$/.test(key))
+  // 旧版直接给收盘价。新版第三步的 0 表示已揭收盘，第五档是按估价补足。
+  const keys=routes.filter(key=>/^[01]\/[01]\/[0-3]\/[01]\/1$/.test(key)||
+    (/^[01]\/[01]\/[0-4]\/0\/[01]\/1$/.test(key)&&!key.startsWith('0/0/4/')))
   return [0,1].every(group=>keys.some(key=>key.startsWith(group+'/')))
 }

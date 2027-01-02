@@ -33,6 +33,8 @@ export function messageSource(batch,index) {
   return index<10 ? 1 : 2
 }
 
+export const inferences = ['只确认谈过，签收待核','已签收','连商谈也无法确认']
+
 /** 同一出处只算一次。签收材料打不开时不把它计作凭据。 */
 export function traceBatch(batch,unavailable=false) {
   const count = batch===2 ? 11 : 10
@@ -40,6 +42,6 @@ export function traceBatch(batch,unavailable=false) {
   for (let i=0;i<count;i++) weights[messageSource(batch,i)]++
   const lines = weights.filter(Boolean).length
   const receipts = Number(weights[2]>0 && !unavailable)
-  const conclusion = receipts ? '已签收' : weights[1] ? '打听中' : '仍无法判断'
+  const conclusion = inferences[receipts ? 1 : weights[1] ? 0 : 2]
   return {count,weights,lines,receipts,conclusion}
 }

@@ -119,7 +119,7 @@ export function article(group,cut,reference=0,expanded=false,ending=-1) {
   return {book,days,ledger,last,first,content,amounts}
 }
 /** 第三日的参照只在三日稿里提前设定。两日稿在签字后才选这一项。 */
-export function leadersPassed(routes) {
+export function leadersPending(routes) {
   const dates=new Set(),groups=new Set()
   let both=false
   for(const route of routes){
@@ -134,5 +134,10 @@ export function leadersPassed(routes) {
     dates.add(long)
     both||=draft.amounts.delta>0
   }
-  return groups.size===2&&dates.size===2&&both
+  const pending=[]
+  for(const [i,label] of ['甲组','乙组'].entries())if(!groups.has(i))pending.push(label)
+  for(const i of [0,1])if(!dates.has(i))pending.push('截至第 '+(i+2)+' 天')
+  if(!both)pending.push('两边成交都增加（选“全场多 300 万元”）')
+  return pending
 }
+export const leadersPassed=routes=>leadersPending(routes).length===0

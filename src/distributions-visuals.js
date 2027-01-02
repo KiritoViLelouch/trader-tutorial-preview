@@ -14,7 +14,7 @@ const dollars=(/** @type {number} */ n)=>money(n,Number.isInteger(n)?0:2)+' 美�
 const shares=(/** @type {number} */ n)=>whole(n)+' 股'
 const percentage=(/** @type {number} */ n)=>money(n,Number.isInteger(n)?0:2)+'%'
 const positions=/** @type {const} */ (['price','pending','cash'])
-const laneTitle={price:'股价这边',pending:'待收',cash:'已到账'}
+const laneTitle={price:'每股价格',pending:'还在等到账',cash:'已经进账户'}
 const laneIndex={price:0,pending:1,cash:2}
 
 /** @param {string} name */
@@ -31,7 +31,7 @@ function readings(rows,className='') {
     const amount=el('dd','distributions-value',value??'')
     if (value==null) {
       card.dataset.blank=''
-      amount.append(el('span','sr-only','暂没有读数'))
+      amount.append(el('span','sr-only','这里还没有可读的数字'))
     }
     card.append(amount)
     node.append(card)
@@ -58,7 +58,7 @@ function date(day,selected,onDay) {
 /** @param {HTMLElement} group */
 function keyboard(group) {
   group.setAttribute('role','group')
-  group.setAttribute('aria-label','选择已经读到的日子')
+  group.setAttribute('aria-label','选要看的那一天')
   group.addEventListener('keydown',event=>{
     const keys=['ArrowRight','ArrowLeft','ArrowUp','ArrowDown','Home','End']
     const list=[...group.querySelectorAll('button')]
@@ -77,7 +77,7 @@ function dividendCoin({amount,position,from,animate}) {
   node.dataset.position=position
   node.style.setProperty('--distributions-destination',(laneIndex[position]+.5)/3*100+'%')
   node.setAttribute('role','img')
-  node.setAttribute('aria-label',laneTitle[position]+' · 这笔股息 '+dollars(amount))
+  node.setAttribute('aria-label',laneTitle[position]+'的这笔分红是 '+dollars(amount))
   if (animate&&from&&from!==position) {
     node.dataset.moving=''
     node.style.setProperty('--distributions-source',(laneIndex[from]+.5)/3*100+'%')
@@ -105,7 +105,7 @@ export function distributionsDividend({days,selected,onDay,price,priceLabel='当
     if (slot==='price') {
       box.append(el('span','distributions-price-label',priceLabel))
       if (price!=null) box.append(el('strong','distributions-value',dollars(price)))
-      else box.append(el('span','distributions-price-blank','待填'))
+      else box.append(el('span','distributions-price-blank','先算算这里值多少'))
     }
     lanes.append(box)
   }
@@ -121,9 +121,9 @@ export function distributionsTax({gross,tax,net,rateKnown,readings:values}) {
   const node=panel('tax')
   const showWithholding=rateKnown!==false&&(rateKnown===true||tax!=null)
   const fields=[
-    {key:'gross',label:'税前股息',value:gross},
-    {key:'tax',label:'预扣税',value:showWithholding?tax:null},
-    {key:'net',label:'净入账',value:showWithholding?net:null}
+    {key:'gross',label:'扣税以前分到的钱',value:gross},
+    {key:'tax',label:'先扣掉的税',value:showWithholding?tax:null},
+    {key:'net',label:'最后到账的钱',value:showWithholding?net:null}
   ]
   const sheet=el('div','distributions-tax-sheet')
   for (const item of fields) {
@@ -133,7 +133,7 @@ export function distributionsTax({gross,tax,net,rateKnown,readings:values}) {
     sheet.append(line)
   }
   if (sheet.childElementCount) node.append(sheet)
-  if (rateKnown===false) node.append(el('p','distributions-label','还缺扣缴说明'))
+  if (rateKnown===false) node.append(el('p','distributions-label','账单没有写先扣多少税。'))
   if (values?.length) node.append(readings(values))
   return node
 }
@@ -143,7 +143,7 @@ export function distributionsTax({gross,tax,net,rateKnown,readings:values}) {
 function splitLine(row,key,width,fields) {
   const node=el('div','distributions-split-row')
   node.dataset.row=key
-  const labels={before:'拆股前',after:'只换份数',actual:'按实际报价'}
+  const labels={before:'拆股以前',after:'只按拆股来算',actual:'按拆股后的实际成交价来算'}
   node.append(el('strong','',row.label??labels[key]))
   const track=el('div','distributions-split-track')
   track.setAttribute('aria-hidden','true')
@@ -155,7 +155,7 @@ function splitLine(row,key,width,fields) {
   track.append(bar)
   node.append(track)
   const values=fields.filter(field=>row[field]!=null).map(field=>({
-    label:field==='shares'?'股数':field==='price'?'每股':'合计',
+    label:field==='shares'?'手里有几股':field==='price'?'每股值多少':'手里的股票总值',
     value:field==='shares'?shares(row.shares):dollars(row[field])
   }))
   if (values.length) node.append(readings(values))
@@ -188,10 +188,10 @@ function companyLine({key,name,shares:quantity,price,value},index) {
   node.dataset.company=key??String(index)
   node.append(el('strong','',name))
   const items=[]
-  if (quantity!=null) items.push({label:'持有',value:shares(quantity)})
-  if (price!=null) items.push({label:'每股',value:dollars(price)})
-  if (value!=null) items.push({label:'市值',value:dollars(value)})
-  else if (quantity!=null&&price==null) items.push({label:'报价',value:'待报价'})
+  if (quantity!=null) items.push({label:'手里有',value:shares(quantity)})
+  if (price!=null) items.push({label:'每股值',value:dollars(price)})
+  if (value!=null) items.push({label:'这些股票值',value:dollars(value)})
+  else if (quantity!=null&&price==null) items.push({label:'每股价格',value:'还没填价格'})
   if (items.length) node.append(readings(items))
   return node
 }
@@ -204,7 +204,7 @@ export function distributionsSpin({mode,rows,before,total,groups,readings:values
   node.dataset.mode=mode
   if (before) {
     const old=el('div','distributions-spin-before')
-    old.append(el('strong','','原持仓 · '+before.name))
+    old.append(el('strong','','分出小溪食品以前： '+before.name))
     if (before.value!=null) old.append(el('span','distributions-value',dollars(before.value)))
     node.append(old)
   }
@@ -215,7 +215,7 @@ export function distributionsSpin({mode,rows,before,total,groups,readings:values
     node.append(brackets)
   }
   node.append(...rows.slice(0,mode==='spin'?2:1).map(companyLine))
-  if (total!=null) node.append(readings([{label:mode==='spin'?'两项合计':'合计',value:dollars(total)}]))
+  if (total!=null) node.append(readings([{label:mode==='spin'?'两家股票加起来值':'股票总共值',value:dollars(total)}]))
   if (values?.length) node.append(readings(values))
   return node
 }
@@ -243,16 +243,16 @@ function outstanding(view,name,ledger) {
   const {before,after,personal,profit,eps,ownership,readings:values}=view
   const node=panel(name)
   const fixed=el('div','distributions-personal')
-  fixed.append(el('strong','','你手里的股'),el('span','distributions-value',shares(personal)))
+  fixed.append(el('strong','','你个人持有的股数'),el('span','distributions-value',shares(personal)))
   node.append(fixed)
   if (ledger.length) node.append(readings(ledger,'distributions-company-cash'))
   const denominator=Math.max(120,before==null?0:before*1.5,after??0)
-  if (before!=null) node.append(sharesRail('before','原在外股数',before,personal,denominator))
-  if (after!=null) node.append(sharesRail('after','变动后在外股数',after,personal,denominator))
+  if (before!=null) node.append(sharesRail('before','公司原来一共有多少股',before,personal,denominator))
+  if (after!=null) node.append(sharesRail('after','股数变动后，公司一共有多少股',after,personal,denominator))
   const results=[]
-  if (ownership!=null) results.push({label:'你的占比',value:percentage(ownership)})
-  if (profit!=null) results.push({label:'全年总利润',value:dollars(profit)})
-  if (eps!=null) results.push({label:'每股收益',value:dollars(eps)})
+  if (ownership!=null) results.push({label:'你占全部股数的比例',value:percentage(ownership)})
+  if (profit!=null) results.push({label:'公司一年赚了多少钱',value:dollars(profit)})
+  if (eps!=null) results.push({label:'每股分到多少利润',value:dollars(eps)})
   if (results.length) node.append(readings(results))
   if (values?.length) node.append(readings(values))
   return node
@@ -262,8 +262,8 @@ function outstanding(view,name,ledger) {
  * 公司付的钱不进入个人持仓栏。只按调用方给出的在外股数画变化。 */
 export function distributionsBuyback(view) {
   const ledger=[]
-  if (view.paid!=null) ledger.push({label:'公司已付',value:dollars(view.paid)})
-  if (view.cash!=null) ledger.push({label:'公司剩余现金',value:dollars(view.cash)})
+  if (view.paid!=null) ledger.push({label:'公司买回股票花了多少钱',value:dollars(view.paid)})
+  if (view.cash!=null) ledger.push({label:'公司手里还剩多少钱',value:dollars(view.cash)})
   return outstanding(view,'buyback',ledger)
 }
 
@@ -271,8 +271,8 @@ export function distributionsBuyback(view) {
  * 承诺尚未发行的股放在独立凭据，不进在外股数条。 */
 export function distributionsIssue(view) {
   const ledger=[]
-  if (view.pending!=null) ledger.push({label:'答应将来给 · 尚未发行',value:shares(view.pending)})
-  if (view.issued!=null) ledger.push({label:'已实际新发',value:shares(view.issued)})
+  if (view.pending!=null) ledger.push({label:'公司答应以后发，现在还没给',value:shares(view.pending)})
+  if (view.issued!=null) ledger.push({label:'公司已经发了多少新股',value:shares(view.issued)})
   return outstanding(view,'issue',ledger)
 }
 

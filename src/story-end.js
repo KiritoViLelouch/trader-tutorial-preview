@@ -9,17 +9,30 @@ import {plate,tint,verdict} from './alert.js'
 import {el,keepInView} from './dom.js'
 import {artAction, artChoices, artFrame, live} from './stock-art.js'
 
-/** @typedef {{story:string, pin?:{key:string,line:string}, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[],
- * response?:{ok:boolean,text:string}, notePrompt?:string, alternative?:{label:string,text:string},
+/** @typedef {{story:string, pin?:{key:string,line:string}, reviewKey?:string, step?:number, count?:number, prompt:string, choices:string[], log:string[], replayOnly?:number[],
+ * choiceGroup?:{label:string,count:number}, response?:{ok:boolean,text:string}, notePrompt?:string, alternative?:{label:string,text:string},
  * gate?:{correct:number,also?:number[],message:string,rejected?:Record<number,string>,help:import('./story.js').ReviewLink}, checkWork?:boolean, routePassed?:boolean,
- * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], readings?:{count:number,hint:string},
+ * figure?:(compared:boolean,choose?:(index:number)=>void)=>HTMLElement, plot?:(draft:string[])=>HTMLElement, findings?:string[], materials?:()=>HTMLElement, readings?:{count:number,hint:string},
  * comparison?:{left:number,right:number,unit:string,leftLabel:string,rightLabel:string},
  * swap?:{label:string,choices:number[],note:string,both?:boolean}, work?:import('./tasks.js').Task[], highlight?:string,
- * table?:{head:string[],rows:string[][]}, passedText?:string, checks?:import('./tasks.js').Task[], conclusion?:string,
- * help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
+ * table?:{head:string[],rows:string[][]}, passedText?:string|((passedRoutes:string[])=>string), checks?:import('./tasks.js').Task[], conclusion?:string,
+ * related?:{id:string,part:number,label:string}, help?:{id:string,part:number,label:string}[], order?:(picked:number)=>import('./dialog.js').Order | null, account?:import('./accounts.js').Balance}} StoryFrame */
 /** @typedef {{title:string, variants:string[], chooseAtStart?:boolean, steps:number, frame:(variantIndex:number, choices:number[], initial?:string[], originals?:Readonly<Record<string,string>>)=>StoryFrame}} StoryModel */
 /** @typedef {{answers:string[],submitted?:boolean,passed?:boolean,expanded?:boolean,note?:string}} Review */
 /** @typedef {{variantIndex?:number, originals?:Record<string,string>, choices?:number[], correction?:{key:string,choice:number}, workings?:Record<string,string[]>, reviews?:Record<string,Review>, plan?:import('./decision.js').Decision}} StoryState */
+
+/** @param {NonNullable<StoryFrame['table']>} data */
+export function storyTable(data) {
+  const table = el('table','grade')
+  const head = table.createTHead().insertRow()
+  for (const label of data.head) head.append(el('th','',label))
+  const body = table.createTBody()
+  for (const values of data.rows) {
+    const row = body.insertRow()
+    values.forEach((value,i)=>row.append(el(i===0?'th':'td','',value)))
+  }
+  return table
+}
 
 /** @param {NonNullable<StoryFrame['comparison']>} pair */
 function comparePrices(pair) {
@@ -38,8 +51,9 @@ function comparePrices(pair) {
 
 /** 同一条路线的验算单独保存。改动上一步后，不拿原来的金额批改新路线。
  * @param {StoryFrame} frame @param {Review} review @param {()=>void} save
- * @param {(compared:boolean)=>void} showFigure */
-function checkRoute(frame,review,save,showFigure) {
+ * @param {(compared:boolean)=>void} showFigure
+ * @param {Record<string,Review>} reviews */
+function checkRoute(frame,review,save,showFigure,reviews) {
   const form = el('form','story-check short-options')
   const result = live(el('p','feedback'))
   const submit = el('button','button-primary full','核对这条路')
@@ -51,8 +65,21 @@ function checkRoute(frame,review,save,showFigure) {
     form.append(el('p','note',frame.readings.hint),readings)
   }
   const findings = live(el('div','story-findings'))
-  function reveal(show) {
-    if (!frame.findings) return
+  /** @type {HTMLElement|undefined} */
+  let materials
+  function reveal(show, passed = false) {
+    // 补看材料只在答对后展开。重复核对时保留读者打开的文件。
+    if (frame.materials) {
+      if (passed && !materials) {
+        materials = frame.materials()
+        form.append(materials)
+      }
+      if (materials) materials.hidden = !passed
+    }
+    if (!frame.findings) {
+      if (frame.materials) showFigure(show)
+      return
+    }
     findings.replaceChildren()
     if (show) {
       for (const line of frame.findings) findings.append(el('p','',line))
@@ -101,7 +128,7 @@ function checkRoute(frame,review,save,showFigure) {
     const miss = scores.findIndex(s=>s.missing)
     const wrong = scores.findIndex(s=>!s.ok)
     const i = miss>=0 ? miss : wrong
-    reveal(miss<0)
+    reveal(miss<0, i<0)
     verdict(result,miss>=0 ? null : wrong<0,fresh)
     if (i>=0) {
       result.textContent = '第 '+(i+1)+' 问，'+scores[i].text
@@ -110,7 +137,10 @@ function checkRoute(frame,review,save,showFigure) {
       if (input instanceof HTMLInputElement && form.isConnected) input.focus()
     } else {
       review.passed = true
-      result.textContent = '核对通过。'+(frame.passedText ?? scores.map(s=>s.text.replace('答对了。','')).join(''))
+      // 本次也已通过，按更新后的路线提示还缺哪些练习。旧章仍可直接给一句话。
+      const text = typeof frame.passedText==='function'
+        ? frame.passedText(Object.keys(reviews).filter(key=>reviews[key]?.passed===true)) : frame.passedText
+      result.textContent = '核对通过。'+(text ?? scores.map(s=>s.text.replace('答对了。','')).join(''))
     }
   }
   form.onsubmit = event=>{
@@ -194,6 +224,7 @@ export function vignette(state, save, model) {
     const ended = !frame.choices.length
     status.textContent = ended ? '已走完这个情境' : '第 ' + (frame.step ?? choices.length + 1) + ' 步，共 ' + (frame.count ?? model.steps) + ' 步'
     narrative.textContent = frame.story
+    if (frame.related) narrative.append(' ',revisit(frame.related,'章末情景'))
     // 相同题组、相同截止日才带回第一次落笔的内容，免得较早的步骤读到后一天。
     if (frame.pin) {
       const originals=state.originals??={}
@@ -228,7 +259,7 @@ export function vignette(state, save, model) {
       Array.from(steps.querySelectorAll('button'),(button,i)=>tint(button,i===previous.choice ? false : null))
       if (move) keepInView(tip)
     }
-    steps.replaceChildren(...frame.choices.map((text, picked) => artAction(text, () => {
+    const actions = frame.choices.map((text, picked) => artAction(text, () => {
       function advance() {
         if (frame.gate && frame.gate.correct!==picked && !frame.gate.also?.includes(picked)) {
           state.correction = {key,choice:picked}
@@ -244,7 +275,13 @@ export function vignette(state, save, model) {
       const order = frame.order?.(picked)
       if (order) confirmTrade(order,advance,'story')
       else advance()
-    }, 'secondary')))
+    }, 'secondary'))
+    if (frame.choiceGroup) {
+      const {label,count} = frame.choiceGroup
+      const group = el('fieldset','art-vignette-choice-group')
+      group.append(el('legend','widget-note',label),...actions.slice(0,count))
+      steps.replaceChildren(group,...actions.slice(count))
+    } else steps.replaceChildren(...actions)
     verification.replaceChildren()
     if (state.correction?.key===key) correctTicket(false)
     else if (state.correction) delete state.correction
@@ -265,17 +302,7 @@ export function vignette(state, save, model) {
         save()
       },'secondary'))
     }
-    if (frame.table) {
-      const table = el('table','grade')
-      const head = table.createTHead().insertRow()
-      for (const label of frame.table.head) head.append(el('th','',label))
-      const body = table.createTBody()
-      for (const data of frame.table.rows) {
-        const row = body.insertRow()
-        data.forEach((value,i)=>row.append(el(i===0?'th':'td','',value)))
-      }
-      verification.append(table)
-    }
+    if (frame.table) verification.append(storyTable(frame.table))
     if (ended && frame.routePassed) {
       const answers = state.workings?.[path.slice(0,-1).join('/')] ?? []
       state.reviews ??= {}
@@ -297,7 +324,7 @@ export function vignette(state, save, model) {
         // 回退一步时，带上刚才在验算区修正的两笔金额。
         draft?.forEach((_,i)=>{ draft[i]=review.answers[i] })
         save()
-      },showFigure))
+      },showFigure,state.reviews))
     }
     if (ended && frame.conclusion) verification.append(el('p','stage-end',frame.conclusion))
     // 这里记的是选择经过。各章真正带金额的账单仍用双栏账目。

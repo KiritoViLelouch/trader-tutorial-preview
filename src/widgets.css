@@ -257,6 +257,17 @@ button.widget-step {
 }
 .widget-number-field .widget-number-input:focus { outline: none; }
 .widget-number-unit { white-space: nowrap; }
+/* 美股动手图的长标签可以折行，窄屏仍要留出可编辑的数字栏。 */
+.lesson.us-long-fields .lab .widget-number-field .widget-field-label {
+  flex: 0 1 auto;
+  max-inline-size: 62%;
+  overflow-wrap: anywhere;
+}
+.lesson.us-long-fields .lab .widget-number-input {
+  min-inline-size: 2.5em;
+  width: auto;
+}
+
 .widget-text-field { display: grid; gap: var(--tight); }
 .widget-text-input {
   box-sizing: border-box;
@@ -503,6 +514,11 @@ button.scenario-row:hover:not([aria-pressed="true"]) { background: var(--control
   .widget-result-line .widget-large { font-size: min(var(--result), 16vw); }
   .widget-percent { font-size: var(--body); }
   .widget-stat dd { font-size: min(var(--stat), 7vw); }
+}
+
+.portfolio-receipt,
+.portfolio-receipt > .widget-ledger {
+  margin-block-start: 0;
 }
 
 @media (min-width: 960px) {

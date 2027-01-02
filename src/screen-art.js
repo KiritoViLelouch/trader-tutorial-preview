@@ -42,32 +42,58 @@ function scanner(state,save) {
     else {
       const others=['开盘等于昨收','一路走低','一直横在昨收','缺 9:40 报价']
       items.push(selectOne('换一只股票',Array.from({length:12},(_,i)=>i+1),s.stock,stock=>change({stock,list:false}),
-        n=>n>8?others[n-9]:n+' 号'))
-      if (matches&&s.stock<=8) items.push(action('screen-list',s.list?'收起入选编号':'看入选编号',()=>change({list:!s.list})))
+        n=>n>8?'另试 · '+others[n-9]:n+' 号'))
+      if (matches) items.push(action('screen-list',s.list?'收起入选编号':'看入选编号',()=>change({list:!s.list})))
     }
     const known=stock.flags.filter(value=>value!=null).length
+    const extra=s.stock>8
+    const passed=checked.every(entry=>!entry.checked||entry.status==='yes')
+    const verdict=checked.some(entry=>entry.checked&&entry.status==='unknown')?'待查，缺报价。':
+      extra?(passed?'符合所选条件。':'不符合所选条件。'):(passed?'留下。':'没选上。')
     const waiting=s.step<3?'只用这一刻已经成交的资料。':rule<0?'至少选两条再筛。':
-      checked.some(entry=>entry.checked&&entry.status==='unknown')?'所选条件缺报价，'+s.stock+' 号待查。':
-      s.stock+' 号'+(checked.every(entry=>!entry.checked||entry.status==='yes')?'留下。':'没选上。')+
-        (s.list&&matches?'八只里入选 '+matches.length+' 只。':'')
+      s.stock+' 号'+verdict+(extra?'另试的股票不计入名单。':'')+
+      (s.list&&matches?'八只里入选 '+matches.length+' 只。':'')
     return {items,result:(s.step?'到 '+moments[s.step]:'只看到昨收')+'，已知 '+known+' 项。'+waiting,
-      formula:s.step===3?'半小时共 '+shareText(stock.volume)+'。名单只供观察。':undefined}
+      formula:s.step===3?'半小时共 '+shareText(stock.volume)+'。名单只算 1 至 8 号。':undefined}
   },s=>s.step===3&&masks.includes(s.mask))
 }
 
 const newRun=g=>({rule:g,fees:false,phase:g===0?'demo':'front',day:0,highest:0,reviewed:false,detail:false,missing:false,ticket:0})
-/** @typedef {import('./experiment.js').Experiment & {sealed?:Partial<Record<number,number>>,seen?:Partial<Record<number,number>>,finished?:Partial<Record<number,true>>}} ReplayArchive */
+/** @typedef {import('./experiment.js').Experiment & {
+ *   sealed?:Partial<Record<number,number>>,sealedFees?:Partial<Record<number,boolean>>,
+ *   seen?:Partial<Record<number,number>>,finished?:Partial<Record<number,true>>,
+ *   lossGap?:boolean,oldGap?:{draft:string,reply?:string}
+ * }} ReplayArchive */
+
+/** 原题是首日 1 号，答过的数字和批改单独保留，不能贴在 7 号这张新回单上。
+ * @param {ReplayArchive} state */
+export function prepareScreenGap(state) {
+  if (state.lossGap) return
+  if (state.draft!=null) {
+    state.oldGap={draft:state.draft,reply:state.reply}
+    delete state.draft
+    delete state.reply
+  }
+  state.lossGap=true
+}
 
 /** @param {ReplayArchive} state @param {()=>void} save */
 function replay(state,save) {
   const initial={group:0,runs:[newRun(0),newRun(1)],...emptyEntry()}
+  prepareScreenGap(state)
   const sealed=state.sealed??={}
+  const sealedFees=state.sealedFees??={}
   const seen=state.seen??={}
   const finished=state.finished??={}
-  return experiment(state,save,initial,screenGaps[2],(s,change)=>{
+  const lab=experiment(state,save,initial,screenGaps[2],(s,change)=>{
     const {group}=s
     const run=s.runs[group]
-    const {phase,day,highest,rule,fees,reviewed}=run
+    const {phase,day,highest,rule,fees}=run
+    const late=phase==='back'
+    const reviewed=run.reviewed||(seen[group]??10)>(late?highest:10)
+    const firstRule=sealed[group]
+    const firstFees=sealedFees[group]
+    const changed=firstRule!=null&&(firstRule!==rule||firstFees!=null&&firstFees!==fees)
     const edit=(patch,focus='')=>change({runs:s.runs.map((item,i)=>i===group?{...run,...patch}:item)},focus)
     if (phase==='demo') {
       const item=screenDay(0,0,1,false).mine.rows[0]
@@ -82,7 +108,6 @@ function replay(state,save) {
         result:entry.message||((seen[0]??10)>10?'甲组的后十天已看过。':'')+
           (entry.ok?'1 号毛差 '+signedText(item.gross)+'。接着把同一天的两份账并排。':'按回单算甲组第一天的 1 号，先不扣费用。')}
     }
-    const late=phase==='back'
     const start=late?11:1
     const end=late?20:10
     const days=Array.from({length:Math.max(0,day-start+1)},(_,i)=>{
@@ -116,32 +141,44 @@ function replay(state,save) {
         seen[group]=Math.max(seen[group]??10,next)
         if (next===20) finished[group]=true
       }
-      edit({highest:next,day:next},next===end?(late?'screen-replay':'screen-seal'):'screen-next')
+      edit({highest:next,day:next,reviewed},next===end?(late?'screen-replay':'screen-seal'):'screen-next')
     },true))
     if (late) items.push(action('screen-replay','重放前十天',()=>edit({phase:'front',day:0,highest:0,reviewed:false},'screen-next')))
     else if (highest===end) {
       items.push(selectOne('用哪套条件',[0,1,2,3],rule,rule=>edit({rule,day:0,highest:0},'screen-next'),i=>combinations[i]),
         action('screen-fees',fees?'关掉示意费用':'每笔扣 4 元',()=>edit({fees:!fees})),
         action('screen-seal','封存条件',()=>{
-          sealed[group]??=rule
-          edit({phase:'back',day:10,highest:10,reviewed:(seen[group]??10)>10||Boolean(finished[group])},'screen-next')
+          if (sealed[group]==null) {
+            sealed[group]=rule
+            sealedFees[group]=fees
+          }
+          edit({phase:'back',day:10,highest:10,reviewed:reviewed||Boolean(finished[group])},'screen-next')
         },true))
     }
     if (current) {
       const item=current.mine.rows[0]
       items.push(action('screen-detail','查这一天的 '+item.id+' 号回单',()=>edit({detail:true},'screen-missing')))
     }
-    const replayed=late?reviewed||(seen[group]??10)>highest:(seen[group]??10)>10
-    const recap=replayed?'后十天已看过。首次封存的是'+combinations[sealed[group]]+'。':''
-    const name=groupName(group)+' · '+combinations[rule]+'。'
+    const feeLabel=firstFees==null?'':firstFees?'，每笔扣 4 元':'，不扣费'
+    const recap=firstRule!=null&&(reviewed||changed)?
+      (reviewed?'后十天已看过。':'')+'首次封存的是'+combinations[firstRule]+feeLabel+'。':''
+    const name=(recap?'本次重放 ':'')+groupName(group)+' · '+combinations[rule]+'。'
     const gap=total?.diff??0
     const result=total?(late?'后十天':'前十天')+' '+total.wins+' 天赚，合计 '+signedText(total.net)+'。朋友 '+signedText(total.other)+'，'+
       (gap===0?'一样多。':(gap>0?'比朋友多 ':'比朋友少 ')+moneyText(Math.abs(gap))+'。'):
       current?dayText(day)+'你 '+signedText(current.mine.net)+'，朋友 '+signedText(current.friend.net)+'。':
         late?'条件已封存。逐天打开回单。':'先揭一日，对照同样只数的朋友。'
+    const close=!late&&highest===10?'第十批在第 11 天开盘结账。':day===20?'最后一批在第 21 天开盘结账。':''
     return {items,result:recap+name+result,
-      formula:current?'两边各买 '+current.mine.ids.length+' 只。'+(fees?'买卖各扣 4 元。':'这次不扣费用。'):undefined}
-  },()=>Boolean(finished[0]&&finished[1]))
+      formula:current?close+'两边各买 '+current.mine.ids.length+' 只。'+(fees?'买卖各扣 4 元。':'这次不扣费用。'):undefined}
+  },()=>Boolean(finished[0]||finished[1]))
+  const legacyForm=lab.querySelector('.fill-one')
+  if (state.oldGap&&legacyForm) {
+    const {draft,reply}=state.oldGap
+    legacyForm.append(more('上次的 1 号毛差题',
+      '20.10 元买，20.55 元卖，100 股。上次填了“'+draft+'”。'+(reply??'')))
+  }
+  return lab
 }
 
 const markets=['沪主板','科创板','深主板','创业板']
@@ -167,7 +204,8 @@ function subscription(state,save) {
     const scenario=s.values[s.market]
     const {first,last}=quotaCases[scenario]
     const allowed=s.permissions[s.market]
-    const out=quota(first,last,allowed,s.limit,sz)
+    const initialShares=2000000
+    const out=quota(first,last,allowed,s.limit,sz,initialShares)
     const copy=(values,value)=>values.map((other,i)=>i===s.market?value:other)
     const dates={from:'7 月 14 日',to:'8 月 10 日'}
     const backHalf=last==null?[...Array(9).fill(sz?10000:20000),null]:Array(10).fill(last)
@@ -210,7 +248,7 @@ function subscription(state,save) {
     if (s.step===4) return {items,result:average+(out.byValue===0?'不到 10,000 元，暂不能申购。':
       '每满 5,000 元给 500 股，市值给 '+shareText(out.byValue)+'。')}
     const reason=out.average<10000?'日均未满 10,000 元。':!allowed?'还缺板块权限。':'限制来自'+out.reason+'。'
-    return {items,formula:'本次网上初始发行 2,000,000 股。各上限取最小值，再舍去不足 500 股的部分。',
+    return {items,formula:'网上初始 '+shareText(initialShares)+' ÷ 1,000 ＝ '+shareText(initialShares/1000)+'。各项取最小值，不足 500 股的部分舍去。',
       result:average+'市值给 '+shareText(out.byValue)+'，本次至多申请 '+shareText(out.max)+'。'+reason}
   },s=>s.checked)
 }

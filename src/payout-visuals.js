@@ -136,7 +136,8 @@ export function payoutEvidence({bars,checks,part,selected,note,onPick}) {
   node.append(payoutChart({bars,selected,part,reads,volume:true,onPick}))
   if (note) node.append(el('p','payout-evidence-note',note))
   if (checks) {
-    const claims=line([['甲的说法',checks.a?'仍可能':'已排除'],['乙的说法',checks.b?'仍可能':'已排除']])
+    const claims=line([['甲说指定股东卖了 500 股',checks.a?'仍可能':'已排除'],
+      ['乙说公司收到取消通知，其他人至少卖了 100 股',checks.b?'仍可能':'已排除']])
     claims.classList.add('payout-claims')
     if (!checks.a) claims.children[0].setAttribute('data-excluded','')
     if (!checks.b) claims.children[1].setAttribute('data-excluded','')

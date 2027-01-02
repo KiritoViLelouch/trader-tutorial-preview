@@ -50,13 +50,23 @@ function speed(state,save) {
 }
 
 const periods=[2,3,4]
-const stops=[4,6,7,9,10,11,12]
+const stops=[4,5,6,7,8,9,10,11,12]
 function crossText(data) {
   if (data.cross===null) return '昨天还没有长线，不能判断换位。'
   if (data.delta===0) return '短长今天只相等，不算穿过。'
   if (data.cross==='金叉') return '短线刚上穿长线，叫金叉。'
   if (data.cross==='死叉') return '短线刚下穿长线，叫死叉。'
   return '短线和长线没换边。'
+}
+
+function describeOrder(order,values) {
+  if (order==='多头') return '短、中、长从上到下，叫多头排列。'
+  if (order==='空头') return '长、中、短从上到下，叫空头排列。'
+  const [short,middle,long]=values.map(item=>item.value)
+  const why=short===middle&&middle===long?'三线同高':short===middle?'短线和中线同高':
+    middle===long?'中线和长线同高':short===long?'短线和长线同高':
+      middle>short?'中线在最上面':'中线在最下面'
+  return why+'，既非多头也非空头。'
 }
 
 /** @type {import('./story.js').Lab} */
@@ -86,8 +96,8 @@ function sorting(state,save) {
     if (s.limit<12) items.push(branches(s.sign,sign=>change({...reset,sign,day:s.limit+(sign?1:0)})))
     items.push(more('相等时怎样记？','今天相等，既不算穿过也不算排齐。昨天相等，今天短线高过或低过长线，分别算上穿或下穿。'))
     if (day<4) return {items,result:'凑齐四天，才能一起查三条线。'}
-    const order=data.order==='多头'?'短、中、长从上到下，叫多头排列。':
-      data.order==='空头'?'长、中、短从上到下，叫空头排列。':'三条还没排齐。'
+    const order=mode===1?'':describeOrder(data.order,values)
+    const cross=mode===0&&data.last!==null&&data.delta===0?'短长没有穿过。':crossText(data)
     if (mode===2) return {items,formula:'最大值减最小值，不超过 0.50 元，本题叫粘合。比昨天宽，叫发散。',
       result:'最远隔 '+money(data.spread)+' 元。'+(data.closeTogether?'粘合。':'')+
         (data.wider==null?'昨天还不够三条。':data.wider>0?'比昨天宽，正在发散。':data.wider<0?'比昨天窄。':'和昨天一样宽。')+after(prices,s.sign)}
@@ -95,8 +105,8 @@ function sorting(state,save) {
       '，今天 '+money(data.delta,2,true)+' 元。':
       s.wrong?'第 '+day+' 日，'+s.wrong+' 日线的上面还有没点的夹子。':
         picked.length?'已点 '+picked.join('、')+' 日线。'+(picked.length===3?'':'同高的先点哪条都行。'):'先点最高的一条，再点下一条。'
-    const judgment=mode===0 && (s.wrong||picked.length) ? judged(!s.wrong,picked.length===3?'顺序对了。':'这条排对了。','上面还有一条。') : undefined
-    return {items,judgment,formula,result:(mode===1?'':order)+crossText(data)+after(prices,s.sign)}
+    const judgment=mode===0 && (s.wrong||picked.length) ? judged(!s.wrong,picked.length===3?'你点的顺序对了。':'这条排对了。','上面还有一条。') : undefined
+    return {items,judgment,formula,result:order+cross+after(prices,s.sign)}
   },s=>s.limit>4)
 }
 

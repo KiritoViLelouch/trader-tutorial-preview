@@ -57,9 +57,9 @@ function followTrend(state,save) {
         ()=>change({line:price},'reaction-next')))))
       return {items,result:'先写第 4 天的认错线。要低过它，刚好相等不算。'}
     }
-    const cash=hiddenReceipt&&paid?trendRule(true,line??21,path,4).cash:data.cash
-    const holdings=hiddenReceipt&&paid?100:data.shares
-    const facts=[info('现金',yuan(cash)),info('持股',shares(holdings))]
+    const before=hiddenReceipt&&data.exitDay!=null?trendRule(true,line??21,path,data.exitDay-1):null
+    const facts=before?[info('卖前现金',yuan(before.cash)),info('卖前持股',shares(before.shares)),info('现在的钱和股','待核')]:
+      [info('现金',yuan(data.cash)),info('持股',shares(data.shares))]
     if (exit) facts.push(info(nDay(data.exitDay)+'卖出',yuan(data.exit)))
     items.push(conditionsRule({original:rule,readings:facts}),pathPicker(path,path=>change({path,day:3,answer:-1,hiddenReceipt:false})))
     if (day===3) {
@@ -81,7 +81,7 @@ function followTrend(state,save) {
       ()=>change({hiddenReceipt:!hiddenReceipt})))
     items.push(action('rewrite-trend','改条件重走',()=>change({buy:null,line:null,day:3,answer:-1,hiddenReceipt:false},'reaction-buy')))
     if (!paid) return {items,result:'一直留现金 3,000 元。和不动相比 0 元。'}
-    if (hiddenReceipt) return {items,result:'卖出回单缺失，先记待卖。实际卖价和收益留空。'}
+    if (hiddenReceipt) return {items,result:'缺卖出回单。上面是卖前最后确认的余额。先查委托、成交和余股，查清前别再卖。'}
     if (!exit) return {items,result:'还没卖出，按原约定等第 6 天收盘。'}
     const when=data.exitDay===5?'第 5 天开盘':'第 6 天收盘'
     return {items,result:when+'按 '+yuan(data.exit)+'卖出，比一直留现金 '+signed(data.diff)+'。'}

@@ -14,8 +14,8 @@ export function ruleOrder(values) {
   if (shares!==100) return fail('shares',shares==null?'缺股数。一手和两手用的钱不同。':'按约定只买一手，也就是 100 股。')
   if (unfilled!=='skip') return fail('unfilled','没成是放弃还是再报？题里只报一次，当天没成就作罢。')
   if (typeof close!=='boolean') return fail('close','缺卖出时点。次日开盘还是收盘？')
-  if (budget==null||!Number.isFinite(budget)) return fail('budget','缺损失预算。留 1,099 元和 1,100 元会有不同结果。')
-  if (!Number.isInteger(budget)||budget<0||budget>5000) return fail('budget','用自己的现金，预算填 0 到 5,000 之间的整元数。')
+  if (budget==null||!Number.isFinite(budget)) return fail('budget','还没填最多能花的钱。试试 1,099 元和 1,100 元。')
+  if (!Number.isInteger(budget)||budget<0||budget>5000) return fail('budget','只能花自己的现金，请填 0 到 5,000 之间的整元数。')
   if (latest==null||!Number.isFinite(latest)) return fail('latest','缺十点的成交价。先查到十点再决定。')
   if (latest!==price) return fail('latest','十点的成交价没到 11 元，未报。')
   if (budget<required) return fail('budget','预算不够付整笔股款，未报。',required-budget)
@@ -28,25 +28,28 @@ const first=bar(1,10,11,10,11,9)
 const second=bar(2,11,12.10,11,12.10,12)
 const thirdBars={D:bar(3,12.20,12.30,11.70,11.80,8),Y:bar(3,11.70,12.20,11.60,12.10,9)}
 const fourthBars={
-  H:bar(4,11.80,12.40,11.70,12.30,11),F:bar(4,11.80,12.40,11.60,11.90,10),
+  H:bar(4,11.80,12.40,11.70,12.30,11),F:bar(4,11.80,12.40,11.70,11.90,11),
   tie:bar(4,11.80,12.40,11.70,12.10,11),up:bar(4,12.10,12.60,12.10,12.60,8),
   down:bar(4,12.10,12.10,11.60,11.60,8)
 }
 
 /** 第四步仅到盘中。不给没收盘的日线、极值、成交量或结论。 */
-export function dayTerms(third,fourth,step) {
+export function dayTerms(third,fourth,step,thirdClose=null) {
   const bars=/** @type {Day[]} */ ([first,second].slice(0,step))
   const cap=Math.round(second.close*110)/100
-  const previous=step>=3?thirdBars[third]:null
+  const sample=thirdBars[third]
+  const changesClose=third==='D'&&thirdClose!=null&&thirdClose>=sample.low&&thirdClose<=sample.high
+  const previous=step<3?null:changesClose?{...sample,close:thirdClose}:sample
+  const firstDown=previous?previous.close<previous.open:null
   const current=step>=5?fourthBars[fourth]:null
   if (previous) bars.push(previous)
   if (current) bars.push(current)
   const lastHigh=Math.max(first.close,second.close)
-  return {bars,cap,broken:previous?previous.close<cap:null,firstDown:previous?previous.close<previous.open:null,
+  return {bars,cap,broken:previous?previous.close<cap:null,firstDown,
     peak:step>=4&&third==='D'?12.40:null,
     started:current?current.close>lastHigh:null,
-    covered:current&&third==='D'?current.open<=previous.close&&current.close>=previous.open:null,
-    short:current&&third==='D'?Math.max(0,Math.round((previous.open-current.close)*100)/100):null}
+    covered:current&&third==='D'&&firstDown?current.open<=previous.close&&current.close>=previous.open:null,
+    short:current&&third==='D'&&firstDown?Math.max(0,Math.round((previous.open-current.close)*100)/100):null}
 }
 
 const sales={W:{open:11.60,close:11.30},L:{open:10.60,close:10.40}}

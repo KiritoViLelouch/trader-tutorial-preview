@@ -428,9 +428,19 @@ button.art-square-dark:focus-visible { outline-color: var(--surface); }
 .art-listing-card .art-action-text { justify-self: start; inline-size: auto; max-inline-size: 100%; font-size: var(--label); }
 .art-listing-card .art-action-text[aria-disabled='true'] { color: var(--note); }
 .art-vignette-content { margin-block-start: 14px; }
+.art-vignette-story { white-space: pre-line; }
 .art-vignette-prompt:not(:empty) { display: block; margin-block-start: var(--tight); }
 .art-vignette-actions { display: grid; gap: var(--art-action-gap); margin-block-start: var(--subtle-gap); }
 .art-vignette-actions:empty { display: none; }
+.art-vignette-choice-group {
+  display: grid;
+  gap: var(--art-action-gap);
+  min-inline-size: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.art-vignette-choice-group > legend { margin-block-end: var(--micro); padding: 0; }
 
 @media (prefers-reduced-motion: no-preference) {
   @keyframes art-answer-appear {
@@ -488,3 +498,16 @@ button.art-square-dark:focus-visible { outline-color: var(--surface); }
 }
 .sell-queue .removed { border-style: dashed; color: var(--muted); background: transparent; }
 .sell-queue .removed span { text-decoration: line-through; }
+
+@media (max-width: 420px) {
+  .envelopes-art { row-gap: var(--tight); }
+  .envelopes-art > .widget-ledger { margin-block-start: 0; }
+  .envelopes-art .widget-ledger-row { padding-block: var(--micro); }
+  .envelopes-reading {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--micro) var(--tight);
+  }
+}

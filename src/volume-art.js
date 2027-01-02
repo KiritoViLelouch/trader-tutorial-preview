@@ -1,6 +1,5 @@
 import {action,experiment,switches} from './experiment.js'
 import {money} from './numbers.js'
-import {volumeGap} from './candles.js'
 import {compareVolume,previousDays,volumeView,wholeDays} from './volume-math.js'
 import {makeVolumeChart} from './volume-chart.js'
 
@@ -31,7 +30,7 @@ export function collectVolume(state,save) {
   /** @type {import('./volume-math.js').Selection} */
   const start = {collected:0,day:'yesterday',noon:false}
   const chart = makeVolumeChart()
-  return experiment(state,save,start,volumeGap,(s,change)=>{
+  return experiment(state,save,start,null,(s,change)=>{
     const view = volumeView(s)
     chart.update(view)
     const {tickets,count,pending,total,noon,reference} = view

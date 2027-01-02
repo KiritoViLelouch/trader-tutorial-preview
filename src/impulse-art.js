@@ -2,7 +2,6 @@ import {el} from './dom.js'
 import {money} from './numbers.js'
 import {action,experiment,row,switches} from './experiment.js'
 import {buyDecision,sellDecision} from './habit-math.js'
-import {actionGap} from './habits.js'
 import {planSlip} from './plan-slip.js'
 
 /** @typedef {{feeling:string,choice:string,end:number|null}} Decision */
@@ -14,7 +13,7 @@ const empty = ()=>({feeling:'',choice:'',end:null})
 export function pauseOrder(state,save) {
   /** @type {Pause} */
   const start = {side:'buy',cash:12,buy:empty(),sell:empty()}
-  return experiment(state,save,start,actionGap,(s,change)=>{
+  return experiment(state,save,start,null,(s,change)=>{
     const {side,cash} = s
     const {feeling,choice,end} = s[side]
     const buy = side==='buy'
@@ -31,7 +30,7 @@ export function pauseOrder(state,save) {
       return {items,result:buy?'此刻只有 12 元这个卖价。你有什么感受？':'原来花 10 元买了 1 股，现在有人出 9 元。你有什么感受？'}
     }
     items.push(switches('现在怎么做',options,choice,v=>update({choice:v,end:null})))
-    if (!choice) return {items,result:buy?'试买 1 股。接下来只有最后一笔，先选现在怎么做。':'手里有 1 股，原价 10 元。到 8 元或以下才试卖，想提前吗？'}
+    if (!choice) return {items,result:buy?'要买 1 股。再等就只剩末价这次机会，你怎么选？':'手里有 1 股，原价 10 元。到 8 元或以下才试卖，想提前吗？'}
     if (end==null) {
       items.push(row(action('reveal-end','看最后一笔',()=>update({end:endings[0]}),true)))
       return {items,result:buy?'只因急涨怕错过就赶着买，俗称追涨。先和原计划比。':'只因急跌害怕就慌忙卖，俗称杀跌。先和原计划比。'}
@@ -48,7 +47,7 @@ export function pauseOrder(state,save) {
     const {fill,held,net} = sellDecision(changed,end)
     const pnl = money(net,0,true)+' 元'
     return {items,formula:(held?'按末价计账面':'按卖价算')+'，（'+(fill ?? end)+' − 10）× 1 ＝ '+pnl+'。',
-      result:'计划到 8 元才试卖。这次'+(changed?'提前卖了':'照计划等了')+'，最后'+
+      result:'计划到 8 元或以下才试卖。这次'+(changed?'提前卖了':'照计划等了')+'，最后'+
         (held?'还持有':'已卖出')+'，盈亏 '+pnl+'。'}
   },s=>s[s.side].end!=null)
 }

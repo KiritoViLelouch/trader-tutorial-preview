@@ -1,3 +1,5 @@
+import {stageOne} from './stage-one.js'
+import {stageTwo} from './stage-two.js'
 import {overnightPassed} from './overnight-math.js'
 import {delistingPassed} from './delisting-math.js'
 import {optionsPassed} from './options-math.js'
@@ -36,7 +38,10 @@ import {readingOrder, sectionKey, studyPath, findChapter, volumeFor, volumeByKey
  * 沿用原记录的容器，新版只写 study、papers、lastRead 和设置。
  * 不把旧版试卷的及格记录换算成一组未经练习的新节。
  * @typedef {{guess?:string, guessOpen?:boolean, value?:number, draft?:string, message?:string, done?:boolean,
+ *   previousMoney?:{guess?:string,recall?:string,ending?:import('./story-end.js').StoryState},
+ *   exerciseEdition?:number, previousLesson?:SectionProgress, thirdLesson?:SectionProgress, previousExercise?:{draft?:string,message?:string},
  *   otherDrafts?:string[], turn?:number, recall?:string, recallDraft?:string, note?:string, art?:Record<string,any>,
+ *   stageCheck?:import('./stage-check.js').StageCheckState,
  *   example?:SectionProgress, arrival?:{recall?:string}, openedLoan?:boolean, ending?:import('./story-end.js').StoryState, tried?:boolean}} SectionProgress
  * @typedef {{id:string, part:number, story?:boolean, exam?:boolean}} Place
  */
@@ -73,12 +78,14 @@ export function validPlace(place) {
 
 /** 通常章末情景和末节共用一份存档。A8 单独保存三天流水。分篇时，篇号只用在情景、试卷和续读。 */
 export function storyPath(key) {
+  if (key.startsWith('F11/')) return ''
   const book = volumeByKey(key)
-  return book && (book.id.startsWith('F') || isTrial(book.id) || isUsTrial(book.id)) && findChapter(book.id)?.sections.length ? 'story/' + key : ''
+  return book && (book.id.startsWith('F') || book.id==='A4' || book.id==='U3' || isTrial(book.id) || isUsTrial(book.id)) && findChapter(book.id)?.sections.length ? 'story/' + key : ''
 }
 
 /** @param {Place} place */
 export function rememberPlace(db,place) {
+  delete db.trialLast
   db.lastRead = place
   const book = volumeFor(place.id,place.part)
   if (book?.label) {
@@ -91,7 +98,13 @@ export function readingPath(db, id, part) {
   const book = volumeFor(id,part)
   const saved = db.volumePlaces?.[book?.key] ?? db.lastRead
   if (book && saved?.id === id && saved.part === part) {
-    if (saved.exam) return 'exam/'+book.key
+    if (saved.exam) {
+      if (id==='F11' && !db.papers?.F11) {
+        const prior = part<=4 ? 'F11/1' : 'F11/2'
+        if (db.papers?.[prior]?.submitted) return 'exam/'+prior
+      }
+      return 'exam/'+book.key
+    }
     if (saved.story && storyPath(book.key)) return storyPath(book.key)
   }
   return studyPath(id,part)
@@ -105,15 +118,29 @@ export function resume(db, id, book = null) {
   return order.find(part => !db.study?.[sectionKey(id, part)]?.done) ?? order[0]
 }
 
+// 独立的小任务沿用末节的存档容器，不占用原来的章末选择或小考。
+/** @type {Record<string,import('./stage-check.js').StageCheckSpec>} */
+export const stageChecks = {F4:stageOne,F8:stageTwo}
+
 /** 每个综合任务按路线保存。小考满分或只做完最后一节，都不能替代验算。 */
 export function stageReview(db,id) {
   const chapter = findChapter(id)
+  if (chapter && stageChecks[id]) {
+    const key = sectionKey(id,readingOrder(chapter).at(-1))
+    return {label:stageChecks[id].label,passed:db.study?.[key]?.stageCheck?.passed===true}
+  }
   if (!chapter?.task || !storyPath(id)) return null
   if (id==='A8') return {label:chapter.task,passed:drillPassed(db.watchDrill)}
   const part = readingOrder(chapter).at(-1)
   if (!part || !chapter.sections[part-1]) return null
+  const record = db.study?.[sectionKey(id,part)]
+  const previous = record?.previousLesson?.ending?.reviews
+  // A 股的旧情景有的要走齐几条路。归档后继续用原核对条件，不把一条算成全部。
+  if (!id.startsWith('A') && previous && Object.values(previous).some(review=>review?.passed===true)) {
+    return {label:chapter.task,passed:true}
+  }
   /** @type {Record<string,import('./story-end.js').Review>} */
-  const reviews = db.study?.[sectionKey(id,part)]?.ending?.reviews ?? {}
+  const reviews = (id.startsWith('A') ? previous : null) ?? record?.ending?.reviews ?? {}
   const routes=Object.keys(reviews).filter(route=>reviews[route]?.passed===true)
   if (id==='A15') return {label:chapter.task,passed:photosPassed(routes)}
   if (id==='A17') return {label:chapter.task,passed:lockedPassed(routes)}
@@ -121,7 +148,7 @@ export function stageReview(db,id) {
   if (id==='A19') return {label:chapter.task,passed:climatePassed(routes)}
   if (id==='A20') return {label:chapter.task,passed:sentimentPassed(routes)}
   if (id==='A21') return {label:chapter.task,passed:leadersPassed(routes)}
-  if (id==='A23') return {label:chapter.task,passed:candidatePassed(routes,db.study?.[sectionKey(id,part)]?.ending?.originals ?? {})}
+  if (id==='A23') return {label:chapter.task,passed:candidatePassed(routes,record?.previousLesson?.ending?.originals ?? record?.ending?.originals ?? {})}
   if (id==='A24') return {label:chapter.task,passed:phasesPassed(routes,db.study?.['A24/3']?.art?.diaries)}
   if (id==='A25') return {label:chapter.task,passed:tracesPassed(routes)}
   if (id==='A26') return {label:chapter.task,passed:payoutPassed(routes)}

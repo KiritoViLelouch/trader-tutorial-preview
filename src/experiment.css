@@ -929,6 +929,12 @@ button.entry-day-cell {
 .charges-last .widget-number-field { min-inline-size: 0; }
 .charges-last .widget-number-input { font-size: var(--quiz-input); }
 .charges-last button { padding-inline: var(--tight); }
+/* 软键盘压低视口时，第一格滚到中央也给第二格和核对按钮留出空间。 */
+@media (max-height: 420px) {
+  .independent .number-columns > .signed-entry:first-child input {
+    scroll-margin-block-end: calc(4 * var(--target));
+  }
+}
 .number-columns > .signed-entry { flex: 1 0 9em; align-items: end; }
 .number-columns > .signed-entry .widget-field-label {
   position: static;
@@ -2253,12 +2259,11 @@ button.entry-day-cell {
   font-weight: 700;
 }
 
-.quotes-rank-table { overflow-x: auto; }
 .quotes-rank-row {
   display: grid;
-  grid-template-columns: var(--target) minmax(4.7em, 1.2fr) repeat(2,minmax(var(--target), .8fr)) minmax(var(--target), 1fr);
+  grid-template-columns: var(--target) minmax(var(--target),1.2fr) repeat(2,minmax(var(--target),.8fr)) minmax(var(--target),1fr) minmax(var(--target),.8fr);
   align-items: stretch;
-  min-inline-size: calc(4 * var(--target) + 4.7em);
+  min-inline-size: 0;
   min-block-size: var(--target);
   border-block-end: var(--card-line) solid var(--quotes-grid);
 }
@@ -2336,6 +2341,7 @@ button.entry-day-cell {
   font-size: 1.15em;
   white-space: nowrap;
 }
+.quotes-rank-volume { font: inherit; }
 .quotes-rank-trail {
   position: absolute;
   inset-block: 0;
@@ -3355,6 +3361,10 @@ button.entry-day-cell {
 .chart-more > summary::before { content: '＋'; }
 .chart-more[open] > summary::before { content: '−'; }
 .chart-more > .note { margin: 0; }
+.certificate-lines {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
 .chart-real { color: var(--ink); }
 .chart-select {
   font: inherit; font-size: var(--nav); font-variant-numeric: tabular-nums;
@@ -3382,13 +3392,13 @@ button.entry-day-cell {
 .chart-lookup { text-align: end; }
 
 .candle-hits .art-action small { color: inherit; }
-.chart-lesson .guess-toggle {
+:is(.chart-lesson, .money-opening, .self-check-lesson) .guess-toggle {
   border: 1px solid var(--line); background: var(--soft); color: var(--ink);
   font: inherit; font-size: var(--nav); line-height: 1.45;
   min-block-size: var(--target); padding: var(--micro) var(--tight);
   text-align: start; cursor: pointer; border-radius: var(--tight);
 }
-.chart-lesson .guess-toggle:focus-visible { outline: 2px solid var(--ol); }
+:is(.chart-lesson, .money-opening, .self-check-lesson) .guess-toggle:focus-visible { outline: 2px solid var(--ol); }
 
 .chart-records { max-block-size: 7em; overflow: auto; }
 .chart-lesson .number-columns > .widget-options { flex: 1 0 100%; }
@@ -3865,6 +3875,19 @@ button.minute-layers-volume-pick { cursor: pointer; }
 .averages-pair .market-chart[data-current] { border-color: var(--ink); }
 @media (max-width: 899px) { .averages-pair .market-chart:not([data-current]) { display: none; } }
 @media (min-width: 900px) { .averages-pair { grid-template-columns: repeat(2,minmax(0,1fr)); } }
+
+/* A13.4 练习的偏差草稿，输入和焦点沿用数字答题栏。 */
+.variance-draft table {
+  inline-size: 100%;
+  table-layout: fixed;
+  border-spacing: var(--micro);
+  font-size: var(--label);
+  text-align: center;
+}
+.variance-draft thead td:first-child { inline-size: 6em; }
+.variance-draft tbody th { text-align: start; }
+.variance-draft .widget-number-field { padding-inline: var(--micro); }
+.variance-draft .widget-number-input { text-align: center; }
 
 /* 指标的每把尺有自己的单位，交易日共用一列。 */
 .indicator-panel {
@@ -5328,7 +5351,19 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .night-quantity > button, .night-forecast > button { min-block-size: var(--target); }
 .night-quantity .widget-number-field, .night-forecast .widget-number-field,
 .night-forecast .signed-entry { min-inline-size: 0; }
-.night-forecast .widget-field-label { white-space: normal; }
+.night-filing-help { display: grid; gap: var(--tight); }
+.night-forecast .widget-number-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  column-gap: var(--micro);
+  row-gap: 0;
+}
+.night-forecast .widget-field-label {
+  grid-column: 1 / -1;
+  padding-block-start: var(--micro);
+  white-space: normal;
+}
 @media (max-width: 365px) {
   .bench-actions.night-forecast { grid-template-columns: 100%; }
   .bench-actions.night-quantity { grid-template-columns: var(--target) minmax(0,1fr) var(--target); }
@@ -5661,6 +5696,10 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   .fund-receipt-table :is(th,td):last-child { inline-size: 34%; }
 }
 
+.bench-actions.fund-scenario-controls {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(min(100%,7.5em),1fr));
+}
 .bench-actions.fund-controls { display: grid; grid-template-columns: minmax(0,1fr) 5.4em; }
 .fund-controls select { overflow: hidden; text-overflow: ellipsis; }
 .bench-surface > .fund-receipt { align-self: start; }
@@ -7135,6 +7174,23 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .rotation-scope-title { display: grid; min-inline-size: 0; }
 .rotation-scope-title .rotation-time { color: var(--rotation-quiet); }
 .rotation-scope > button { flex: none; }
+.rotation-snapshot-pair {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.rotation-pair-column {
+  min-inline-size: 0;
+  border: 1px solid var(--rotation-rule);
+  border-radius: 4px;
+  padding: 3px 5px;
+}
+.rotation-pair-list {
+  display: grid;
+  gap: 3px;
+  margin: 3px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rotation-pair-list > li { overflow-wrap: anywhere; }
 .rotation-stamp-pair {
   display: grid;
   grid-template-columns: repeat(auto-fit,minmax(min(100%,7em),1fr));
@@ -9055,6 +9111,8 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
   border-block-end: 1px solid var(--line);
 }
 .grad-sheet-lines dd { margin: 0; overflow-wrap: anywhere; }
+.grad-aim-sheet .grad-sheet-lines dd { white-space: pre-wrap; }
+.grad-aim-write .widget-text-input { min-block-size: 44px; padding: var(--tight); }
 .grad-holding-table { inline-size: 100%; border-collapse: collapse; text-align: start; }
 .grad-holding-table :is(th, td) {
   border-block-end: 1px solid var(--line);
@@ -9221,6 +9279,29 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 .delist-guess .delist-facts { padding-block: 0; border: 0; }
 
 .overnight-panel { gap: 3px; }
+/* 三项自查的长标签单占一行，给手机上的金额、日期和单位留足空间。 */
+.closing-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.closing-form > .widget-number-field {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 var(--micro);
+  min-inline-size: 0;
+}
+.closing-form .widget-field-label {
+  grid-column: 1 / -1;
+  white-space: normal;
+}
+.closing-form .widget-number-input {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  text-align: start;
+}
+.closing-form input:not([inputmode=decimal]) { grid-column: 1 / -1; }
 .overnight-title { padding-inline: 3px; }
 .overnight-facts { padding-block: 2px; gap: 2px 4px; }
 .overnight-cell[data-tone=gain] > strong { color: var(--gain); }
@@ -9254,3 +9335,36 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 .overnight-quarter { box-sizing: border-box; block-size: 9px; border: 1px solid var(--ink); }
 .overnight-quarter > span { display: block; block-size: 100%; background: var(--ink); }
 .overnight-guess .overnight-facts { padding-block: 0; border: 0; }
+
+.charges-compare {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: .75rem;
+  font-variant-numeric: tabular-nums;
+  overflow-wrap: anywhere;
+}
+
+.real-money-comparison {
+  display: grid;
+  gap: var(--micro);
+  margin: 0;
+  padding-block: var(--micro);
+  border-block: 1px solid var(--line);
+}
+.real-money-comparison > dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--tight);
+  margin: 0;
+}
+.real-money-comparison > dl > div + div {
+  border-inline-start: 1px solid var(--line);
+  padding-inline-start: var(--tight);
+}
+.real-money-comparison dd {
+  margin: 0;
+  font-size: var(--minor);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}

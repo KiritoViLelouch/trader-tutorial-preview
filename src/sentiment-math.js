@@ -66,13 +66,25 @@ export function indexPage(equal) {
   return {moves,weights,sum:sum(moves),lead,rest:equal?sum(moves.slice(1))/moves.length:sum(moves.slice(1))/10,value,close:100+value}
 }
 
-/** 缺行情、停牌与无限幅的日子各自保留原因，不能把下一天接到上一段。
+// 模拟正常复牌，没有除权除息或限幅变化。原第 4 天的价格不能沿用。
+export function resumedExample() {
+  const [first,second,trade] = stock('grain').bars
+  return [first,second,null,{...trade,label:'第 4 天',previous:second.close}]
+}
+
+/** 本题跳过全天停牌，不跳过缺行情。停牌当天不虚构成交。
+ * @param {ReturnType<typeof limitResult>[]} records */
+export function boardStreak(records) {
+  return streak(records.filter(r=>!r.suspended).map(r=>r.closed))
+}
+
+/** 停牌没有当日成交，复牌时由行情中的前收确定上限。
  * @param {Bar|null} bar @param {'regular'|'unlimited'|'halt'} [type] */
 export function limitResult(bar,type='regular') {
   const reason=type==='halt'?'停牌':type==='unlimited'?'不设上限':!bar?'缺行情':!(bar.previous>0)?'缺昨收':''
-  if(reason)return {level:null,touch:null,closed:null,reason}
+  if(reason)return {level:null,touch:null,closed:null,reason,suspended:type==='halt'}
   const level=boundary(bar.previous,1)
-  return {level,touch:bar.high===level,closed:bar.close===level,reason:''}
+  return {level,touch:bar.high===level,closed:bar.close===level,reason:'',suspended:false}
 }
 /** @param {(boolean|null)[]} flags */
 export function streak(flags) {
@@ -98,7 +110,7 @@ export function snapshot(rows,quantity=true,settled=true) {
   const record=rows.map(r=>r.bars.map(bar=>limitResult(bar)))
   const touched=record.filter(days=>days.at(-1).touch).length
   const closed=settled?record.filter(days=>days.at(-1).closed).length:null
-  const chains=settled?record.filter(days=>streak(days.map(d=>d.closed)).days>=2).length:null
+  const chains=settled?record.filter(days=>boardStreak(days).days>=2).length:null
   return {up,down,flat,compared,pct:share(up,compared),touched,closed,chains,
     prior:quantity?prior:null,today:quantity?today:null,...heat(up,compared,quantity?prior:null,today,chains)}
 }

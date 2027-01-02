@@ -21,50 +21,51 @@ export function sessionPaper(s,change,back) {
   const {receipt,tape}=replay
   const readings=s.paperStep===0?[]:active==='pre'?[field('08:00 的报价',usd(tape.before))]:active==='after'?
     [field('17:00 的报价',tape.after==null?'没有卖家':usd(tape.after))]:
-    [field('常规开盘',usd(tape.regular[0])),field('后来一笔',usd(tape.regular.at(-1)))]
-  const items=/** @type {HTMLElement[]} */ ([overnightSessions({active,fields:readings,note:'独立试纸 · 只看这一段'}),
-    selectOne('只看哪个时段',sessions,active,paperSession=>change({paperSession,paperStep:0}),sessionName),
-    selectOne('试纸限价',day===2?[15,18]:[30],limit,paperLimit=>change({paperLimit,paperStep:0}),n=>usd(n))])
-  if (s.paperStep===0) items.push(action('night-paper-run','按这段时段重放',()=>change({paperStep:1},'night-paper-switch'),true))
-  else items.push(action('night-paper-cash',cash===18?'恢复试纸现金':'试现金只有 18 美元',()=>change({paperCash:cash===18?300:18})))
-  items.push(action('night-paper-switch',day===2?'换看第 3 天盘后':'回第 2 天的试纸',()=>change({paperDay:day===2?3:2,
-    paperSession:day===2?'after':'pre',paperLimit:day===2?30:15,paperStep:0,paperCash:300},'只看哪个时段')),back)
-  const result=s.paperStep===0?'先选有效时段，打开后只读这段价。':receipt.filled?
-    '成交价 '+usd(receipt.price)+'，含费实扣 '+usd(replay.paid)+'。':
-    receipt.rejected?'没有发出。'+receipt.reason:
-      (active==='after'&&tape.after==null?'17:00 没有卖家，过期未成。':receipt.reason||'这一段内没有符合限价的卖家。')+'没有扣款。'
+    [field('白天开盘时的报价',usd(tape.regular[0])),field('白天稍后的报价',usd(tape.regular.at(-1)))]
+  const items=/** @type {HTMLElement[]} */ ([overnightSessions({active,fields:readings,note:'这个小练习只打开选中的时段，不改十晚账户。'}),
+    selectOne('选择这张单子在哪段有效',sessions,active,paperSession=>change({paperSession,paperStep:0}),sessionName),
+    selectOne('选择这一股最高肯出多少钱',day===2?[15,18]:[30],limit,paperLimit=>change({paperLimit,paperStep:0}),n=>usd(n))])
+  if (s.paperStep===0) items.push(action('night-paper-run','把同一张单子放到这段来试',()=>change({paperStep:1},'night-paper-switch'),true))
+  else items.push(action('night-paper-cash',cash===18?'把模拟现金改回原来金额':'试试手里只有 18 美元',()=>change({paperCash:cash===18?300:18})))
+  items.push(action('night-paper-switch',day===2?'看第三天收盘以后的模拟单子':'回到第二天的模拟单子',()=>change({paperDay:day===2?3:2,
+    paperSession:day===2?'after':'pre',paperLimit:day===2?30:15,paperStep:0,paperCash:300},'选择这张单子在哪段有效')),back)
+  const result=s.paperStep===0?'选这张单子在哪段有效。点开始以后，只查这一段的报价。':receipt.filled?
+    '每股成交在 '+usd(receipt.price)+'。加上手续费，一共付了 '+usd(replay.paid)+'。':
+    receipt.rejected?'这张单子没有发出去。'+receipt.reason:
+      (active==='after'&&tape.after==null?'17:00 没有人肯卖。这张单子到期了，一股也没买到。':receipt.reason||'这段里没有卖家愿意按你的最高出价卖。')+'没有扣款。'
   return {items,result,formula:s.paperStep>0&&!receipt.filled&&!receipt.rejected&&day===2&&active==='regular'?
-    '08:00 那笔在盘前。这张常规盘单从 09:30 起，到 16:00 收盘结束。':undefined}
+    '08:00 那笔在开盘之前。白天的单子从 09:30 才有效，到 16:00 收盘就结束了。':undefined}
 }
 
-const days=['周五收盘','周日','周一盘前']
+const days=['星期五收盘','星期日','星期一开盘前']
 
 export function cashPaper(s,change,back) {
   const date=s.settleDate
   const cash=settlement(date)
   const mode=s.paperStep
-  if (mode===1) return {items:[overnightSettlement({day:'独立试纸 · 周一买完',available:0,pending:0}),
-    action('night-paper-back','回到交收日历',()=>change({paperStep:0},'试纸日期2')),back],
-    result:'已交收 40 美元，买价 39 美元，加费 1 美元，剩 0 美元。'}
-  if (mode===2||mode===3) return {items:[overnightReceipt({title:'允许先用卖款的券商 · 独立试纸',fields:[
-    field('后买股票的钱',mode===2?'原卖款尚未交清':'周一原卖款已交清')]}),
-    action('broker-review',mode===2?'改到周一交清后再卖':'看周五就再卖',()=>change({paperStep:mode===2?3:2})),
-    action('night-paper-back','回到交收日历',()=>change({paperStep:0},'试纸日期0')),back],
-    result:mode===2?'周五把待收 40 美元先用完，同日再卖新股有违规风险。这笔钱不能再花一次。':
-      '等到周一交收付清后再卖，这个例子没有过早卖出的风险。'}
-  const items=/** @type {HTMLElement[]} */ ([overnightSettlement({day:'独立试纸 · '+days[date],available:cash.cash,pending:cash.pending,
-    settles:s.showSettlement?'周一盘前':undefined}),selectOne('试纸日期',[0,1,2],date,settleDate=>change({settleDate,showSettlement:false}),i=>days[i])])
-  if (cash.pending) items.push(action('settle-next','这笔待收哪天移过去',()=>change({showSettlement:!s.showSettlement})))
-  else items.push(action('settle-buy','周一按 39 美元买',()=>change({paperStep:1},'night-paper-back')))
-  items.push(action('broker-review','换一家允许先用卖款的券商',()=>change({paperStep:2},'broker-review')),back)
-  return {items,result:'已交收能用 '+usd(cash.cash)+'，待收 '+usd(cash.pending)+'。只搬一笔钱，不增加净值。'}
+  if (mode===1) return {items:[overnightSettlement({day:'星期一买完以后的模拟账户',available:0,pending:0}),
+    action('night-paper-back','回到钱到账的日历',()=>change({paperStep:0},'选日历上要看的那天2')),back],
+    result:'到账的 40 美元能用了。你花 39 美元买股，再付 1 美元手续费，账户剩 0 美元。'}
+  if (mode===2||mode===3) return {items:[overnightReceipt({title:'试一家允许先用卖款的券商',fields:[
+    field('后一笔买股票的钱从哪儿来',mode===2?'前一笔卖股票的 40 美元还在路上':'星期一，前一笔卖股票的钱已经到账')]}),
+    action('broker-review',mode===2?'改到星期一交收以后才卖':'看星期五马上再卖有什么风险',()=>change({paperStep:mode===2?3:2})),
+    action('night-paper-back','回到钱到账的日历',()=>change({paperStep:0},'选日历上要看的那天0')),back],
+    result:mode===2?'星期五先用还没到账的 40 美元买入。当日又卖掉刚买的股票，可能违反现金账户规则。这 40 美元已经拿去付款，不能再花一次。':
+      '等到星期一先用到账的卖款付清买入的钱，再卖掉新买的股票。这个例子里就没有过早卖出的问题。'}
+  const items=/** @type {HTMLElement[]} */ ([overnightSettlement({day:'模拟日历： '+days[date],available:cash.cash,pending:cash.pending,
+    settles:s.showSettlement?'星期一开盘前':undefined}),selectOne('选日历上要看的那天',[0,1,2],date,settleDate=>change({settleDate,showSettlement:false}),i=>days[i])])
+  if (cash.pending) items.push(action('settle-next','看这笔钱哪天能用',()=>change({showSettlement:!s.showSettlement})))
+  else items.push(action('settle-buy','在星期一用 39 美元买',()=>change({paperStep:1},'night-paper-back')))
+  items.push(action('broker-review','试一家允许先用还没到账的钱的券商',()=>change({paperStep:2},'broker-review')),back)
+  return {items,result:'已经到账、可以用的是 '+usd(cash.cash)+'。还在路上的是 '+usd(cash.pending)+'。交收只是同一笔钱到账，账户总价值没有增加。'}
 }
 
 export function stopPaper(s,change,back,path,otherAllowed) {
   const step=s.paperStep
   const mode=s.stopMode
   const selected=s.otherPath?1-path:path
-  const caseRun=step>=1?demoU(selected,mode,step===1?5:6):null
+  const minimum=s.paperFloor??37
+  const caseRun=step>=1?demoU(selected,mode,step===1?5:6,minimum):null
   const fifth=caseRun?.moves[4]
   const sixth=step>=2?caseRun.moves[5]:null
   const tape=sixth?nightTape(caseRun,6,0):null
@@ -72,27 +73,29 @@ export function stopPaper(s,change,back,path,otherAllowed) {
   const next=(label,paperStep)=>action('stop-paper-next',label,()=>change({paperStep},'stop-paper-next'),true)
   const items=/** @type {HTMLElement[]} */ ([])
   if (step===0) {
-    items.push(overnightSlip({title:'止损独立试纸',fields:[field('触发线','38 美元'),field('隔离的持仓','两股 71 号')]}),
-      selectOne('试纸止损方式',['stop','floor','day'],mode,stopMode=>change({stopMode}),i=>
-        ({stop:'两日 · 照买价卖',floor:'两日 · 至少要 37',day:'一日到期'})[i]),next('先核第 5 天的常规盘',1))
+    items.push(overnightSlip({title:'单独试一张止损单',fields:[field('跌到多少才开始卖','38 美元'),field('这次模拟拿着多少股票','两股 71 号')]}),
+      selectOne('选择要试的卖单',['stop','floor','day'],mode,stopMode=>change({stopMode}),i=>
+        ({stop:'留两天，卖时按买家愿出的价',floor:'留两天，设一个最低卖价',day:'只有第一天有效'})[i]),next('先看第五天白天的成交',1))
+    if (mode==='floor') items.splice(2,0,selectOne('选择最低肯卖多少钱',[31,32,37],minimum,
+      paperFloor=>change({paperFloor}),usd))
   } else if (step===1) {
-    items.push(overnightSessions({active:'regular',fields:[field('最便宜的常规成交','40 美元')],note:'盘外盖住，不拿它判触发。'}))
-    if (mode!=='day') items.push(next('只揭第 6 天合资格的成交',2))
+    items.push(overnightSessions({active:'regular',fields:[field('白天成交的最低价格','40 美元')],note:'这里只看白天已经成交的价格。盘前、盘后即使跌过这条线，也不会让这张卖单开始找买家。'}))
+    if (mode!=='day') items.push(next('看第六天哪笔成交让卖单启动',2))
   } else if (step===2) {
-    items.push(overnightSessions({active:'regular',fields:[field('合资格触发',trade.triggerAt||'没有触发'),
-      ...(trade.triggerPrice==null?[]:[field('触发那笔',usd(trade.triggerPrice))])]}),next('再看有没有对手买价',3))
+    items.push(overnightSessions({active:'regular',fields:[field('哪笔成交让单子开始工作',trade.triggerAt||'没有一笔成交让这张单子开始找买家'),
+      ...(trade.triggerPrice==null?[]:[field('让单子启动的成交价',usd(trade.triggerPrice))])]}),next('再看有没有买家愿意接',3))
   } else {
-    items.push(overnightReceipt({title:'试纸的第 6 天回单',status:trade.filled?'已卖出':'已触发但没卖出',
-      fields:trade.filled?[field('实际卖价',usd(trade.price)),field('当晚待收',usd(sixth.account.pending)),
-        field('剩余持有',qty(sixth.account.held[0]))]:[field('最低肯卖','37 美元'),field('最高能接',usd(Math.max(...tape.regular))),
-        field('仍持有',qty(sixth.account.held[0]))]}))
+    items.push(overnightReceipt({title:'第六天的模拟成交记录',status:trade.filled?'已卖出':'卖单启动了，可是没有卖掉',
+      fields:trade.filled?[field('实际卖价',usd(trade.price)),field('这晚没有到账的卖款',usd(sixth.account.pending)),
+        field('卖完以后还剩几股',qty(sixth.account.held[0]))]:[field('卖方最低肯收多少钱',usd(minimum)),field('买家最高肯出多少钱',usd(Math.max(...tape.regular))),
+        field('手里还剩几股',qty(sixth.account.held[0]))]}))
   }
-  if (step>0) items.push(action('stop-paper-reset','重选试纸的止损方式',()=>change({paperStep:0},'试纸止损方式')))
-  if (otherAllowed&&step===0) items.push(action('stop-paper-other','换另一套后续',()=>change({otherPath:!s.otherPath})))
+  if (step>0) items.push(action('stop-paper-reset','回去换一种卖单或最低卖价',()=>change({paperStep:0},'选择要试的卖单')))
+  if (otherAllowed&&step===0) items.push(action('stop-paper-other','看另一种后来的价格走势',()=>change({otherPath:!s.otherPath})))
   items.push(back)
-  return {items,result:step===0?'只比较一张单的独立回放，和自己的回单不合并。':step===1?
-    mode==='day'?'常规盘没有触发，当日已经过期，仍有 '+qty(fifth.account.held[0])+'。':'第 5 天没触发，仍保留到第 6 天。':
-    step===2?'触发线只把委托启动，还没有给你一个卖价。':trade.filled?
-      '待收 '+usd(sixth.account.pending)+'，剩余 '+qty(sixth.account.held[0])+'。交收后才是可用现金。':
-      '没有合格买价，待收 0 美元。余股按常规收盘价估值 '+usd(sixth.value-sixth.account.cash)+'。'}
+  return {items,result:step===0?'这里单独重做这张单。你原来签的股票单子不会改动。':step===1?
+    mode==='day'?'白天没有启动这张单子。收盘后它就过期了，手里仍有 '+qty(fifth.account.held[0])+'。':'第五天这张单没开始卖，还能留到第六天。':
+    step===2?'跌到这条线，只是让单子开始找买家。卖在什么价，还要看买家肯出多少。':trade.filled?
+      '还没到账的卖款有 '+usd(sixth.account.pending)+'。手里还剩 '+qty(sixth.account.held[0])+'。卖款到账后才能用。':
+      '没有买家出到最低卖价，卖款是 0 美元。手里还没卖的股票按白天收盘价算值 '+usd(sixth.value-sixth.account.cash)+'。'}
 }

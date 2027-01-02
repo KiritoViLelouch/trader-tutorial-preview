@@ -5,20 +5,22 @@ import {equipmentSheet} from './pricing-cover.js'
 import {priceTiles} from './pricing-tiles.js'
 import {el} from './dom.js'
 import {signedWhole,whole} from './stock-art.js'
-import {amount} from './tasks.js'
 import {action,experiment,row,switches} from './experiment.js'
 import {earningsPerShare,profitMultiple,bookMultiple,salesBill,scenarioPrice,presentValue} from './pricing-math.js'
 
 /** @type {Record<number,(state:import('./experiment.js').Experiment, save:()=>void)=>HTMLElement>} */
 export const pricingArt = {1:slicesLab,2:paperPriceLab,3:equipmentLab,4:takeoutLab,5:estimatesLab,6:discountLab}
 
+// 旧档只留了亏损时的数，尽量从最近一次盈利试算找回当时的选择。
+function beforeLoss(state,match) {
+  return (state.past ?? []).slice().reverse().find(match)
+}
+
 function slicesLab(state,save) {
-  const gap = amount('店里赚了 60 元，全年共 20 股，我的两股合起来对应多少利润？','元',6,
-    '全年利润 ÷ 全年总股数 × 手里股数。填整数。','每股 60 ÷ 20 ＝ 3 元。两股共 6 元。')
   // 保留原来的纸条，抽取时只改位置，减少动态效果时直接切换。
   const strips = el('div','profit-slips')
   strips.setAttribute('role','img')
-  return experiment(state,save,{shares:0,picked:0,loss:false},gap,({shares,picked,loss},change)=>{
+  return experiment(state,save,{shares:0,picked:0,loss:false,originalShares:0},null,({shares,picked,loss,originalShares},change)=>{
     const profit = loss ? -20 : 60
     const split = earningsPerShare(profit,shares)
     const headline = el('strong','','全年'+(loss?'亏 20':'赚 60')+' 元　共 '+(shares||'？')+' 股')
@@ -33,7 +35,12 @@ function slicesLab(state,save) {
     strips.classList.toggle('loss',loss)
     const take = action('取一股','抽出一条',()=>change({picked:1}),!picked)
     const both = action('取两股','我的两条',()=>change({picked:2}),picked===1)
-    const other = action('换店',loss?'回到原店':'换亏损店',()=>change({loss:!loss,shares:20}))
+    const other = action('换店',loss?'回到原店':'换亏损店',()=>{
+      if (loss) {
+        const n = originalShares || beforeLoss(state,s=>!s.loss && s.shares)?.shares || 20
+        change({loss:false,shares:n})
+      } else change({loss:true,shares:20,originalShares:shares})
+    })
     /** @type {HTMLElement[]} */
     const items = [headline,strips]
     if (!loss) items.push(switches('分成几股',[10,20,30],shares,n=>change({shares:n}),n=>'分成 '+n+' 股'))
@@ -47,9 +54,7 @@ function slicesLab(state,save) {
 }
 
 function paperPriceLab(state,save) {
-  const gap = amount('乙厂一股 12 元，另一年每股赚 1.50 元，按那一年算多少倍？','倍',8,
-    '股价 ÷ 每股年利润。填整数。','12 ÷ 1.50 ＝ 8 倍。股价没变，换的只有每股利润。')
-  return experiment(state,save,{laid:false,profit:3},gap,({laid,profit},change)=>{
+  return experiment(state,save,{laid:false,profit:3},null,({laid,profit},change)=>{
     if (!laid) return {items:[el('strong','','甲、乙每股报价都是 12 元'),
       action('pave','用去年的利润铺满',()=>change({laid:true},'甲厂每股0'),true)],
       result:'甲厂每段 3 元，乙厂每段 2 元。哪家需要的段数少？'}
@@ -66,9 +71,7 @@ function paperPriceLab(state,save) {
 }
 
 function equipmentLab(state,save) {
-  const gap = amount('乙店全部股票市值 120 元，净资产 100 元。每 1 元净资产对应多少元市值？','元',1.2,
-    '市值 ÷ 净资产。保留一位小数。','120 ÷ 100 ＝ 1.2 元，乙店的市净率是 1.2 倍。')
-  return experiment(state,save,{assets:150,checked:false},gap,({assets,checked},change)=>{
+  return experiment(state,save,{assets:150,checked:false},null,({assets,checked},change)=>{
     const {equity,multiple} = bookMultiple(assets)
     const card = equipmentSheet({assets,equity,multiple,checked})
     if (!checked) return {items:[card,action('open','翻开设备检查单',()=>change({checked:true},'资产假设0'),true)],
@@ -102,9 +105,7 @@ function profitBar(profit, extent) {
 }
 
 function takeoutLab(state,save) {
-  const gap = amount('乙店市值 50 元，全年卖了 100 元，花掉 110 元。市销率是多少？','倍',0.5,
-    '市值 ÷ 全年收入。保留一位小数。','50 ÷ 100 ＝ 0.5 倍。花了多少会改变利润，不改变这个分母。')
-  return experiment(state,save,{show:false,cost:110,sales:100},gap,({show,cost,sales},change)=>{
+  return experiment(state,save,{show:false,cost:110,sales:100},null,({show,cost,sales},change)=>{
     const costs = [110,100,80]
     const left = salesBill(100,90)
     const extent = Math.max(Math.abs(left.profit), ...costs.map(n=>Math.abs(salesBill(sales,n).profit)))
@@ -125,16 +126,14 @@ function takeoutLab(state,save) {
       result:'两张单都是 50 ÷ 100 ＝ 0.5 倍。光看这两行，还不知道谁亏钱。'}
     /** @type {HTMLElement[]} */
     const items = [receipts,switches('乙店花费',costs,cost,n=>change({cost:n}),n=>'花 '+n+' 元')]
-    if (cost===80 || sales!==100) items.push(switches('乙店销售',[100,50,0],sales,n=>change({sales:n}),n=>n?'卖 '+n+' 元':'没卖出'))
+    items.push(switches('乙店销售',[100,50,0],sales,n=>change({sales:n}),n=>n?'卖 '+n+' 元':'没卖出'))
     const formula = sales?'市值除以全年收入，叫市销率（PS）。乙 50 ÷ '+sales+' ＝ '+right.multiple+' 倍。':'收入为 0，不能除以 0。'
     return {items,formula,result:sales?'乙店每卖 1 元对应 '+right.multiple.toFixed(2)+' 元市值，全年'+profitText(right.profit)+'。':'乙店全年没卖出东西，算不了市销率。'}
   },s=>s.show)
 }
 
 function estimatesLab(state,save) {
-  const gap = amount('假定每股赚 1 元，愿付 9 倍。比 10 元报价低多少元？','元',1,
-    '报价 −（假设利润 × 倍数）。填整数。','按假设算 1 × 9 ＝ 9 元，比 10 元低 1 元。')
-  return experiment(state,save,{profit:1,times:0,both:false,quote:false,missing:false},gap,(s,change)=>{
+  return experiment(state,save,{profit:1,times:0,both:false,quote:false,missing:false,originalProfit:0},null,(s,change)=>{
     const {times,profit,both,quote,missing} = s
     const guess = scenarioPrice(profit,missing?null:times)
     const stamps = both ? [6,9] : times ? [6] : []
@@ -148,7 +147,12 @@ function estimatesLab(state,save) {
       items.push(switches('倍数',[6,9],missing?0:times,n=>change({times:n,missing:false}),n=>'盖 '+n+' 倍'))
       if (!quote) items.push(action('quote','看 10 元报价',()=>change({quote:true},'利润假设0'),true))
       else items.push(row(action('missing',missing?'拿回倍数资料':'没查到倍数',()=>change({missing:!missing})),
-        action('loss',profit<0?'回到盈利':'如果亏损',()=>change({profit:profit<0?1:-1}))))
+        action('loss',profit<0?'回到盈利':'如果亏损',()=>{
+          if (profit<0) {
+            const n = s.originalProfit || beforeLoss(state,last=>last.profit>0)?.profit || 1
+            change({profit:n})
+          } else change({profit:-1,originalProfit:profit})
+        })))
     }
     if (profit<0) {
       items.push(row(revisit({id:'F12',part:3,label:'回看净资产'},'第 12 章第 5 节'),
@@ -163,9 +167,7 @@ function estimatesLab(state,save) {
 }
 
 function discountLab(state,save) {
-  const gap = amount('今天 88 元，按一年 25% 往后走，到明年是多少？','元',110,
-    '今天金额 ×（1 ＋ 年比例）。填整数。','88 × 1.25 ＝ 110 元。再除以 1.25 就能回到今天。')
-  return experiment(state,save,{future:110,rate:10,side:0},gap,({future,rate,side},change)=>{
+  return experiment(state,save,{future:110,rate:10,side:0},null,({future,rate,side},change)=>{
     const today = side===0 ? null : Number(presentValue(future,rate).toFixed(2))
     const forward = side===2
     const trip = action('trip',forward||!side?'往回算':'走回明年',()=>change({side:forward||!side?1:2}),true)

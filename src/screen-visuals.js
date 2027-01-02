@@ -240,7 +240,7 @@ export function screenListing({bars=[],cost,quote,available,held,source,change,d
 
 /** @param {{year:number,below:number,total:number,percent:number,basis:string}} view */
 export function screenStats({year,below,total,percent,basis}) {
-  const node=panel('新股上市实际样本',year+' 年 · 沪深样本')
+  const node=panel('新股上市历史样本',year+' 年 · 沪深样本待核')
   const meter=el('div','screen-market-meter')
   meter.setAttribute('aria-hidden','true')
   const fill=el('span')

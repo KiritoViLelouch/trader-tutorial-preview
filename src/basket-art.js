@@ -1,13 +1,10 @@
 import {el} from './dom.js'
-import {amount} from './tasks.js'
 import {judged,action,experiment,switches,row} from './experiment.js'
 import {shopTiles,streetMap,demandGrid} from './basket-visuals.js'
 import {shopLoss,streetIndex,funds,matchFunds,wholeUnits,chips,demandLoss,placeCompany,shiftBills,settleBill} from './basket-math.js'
 
 function closing(state,save) {
-  const gap = amount('100 元平分给两家，茶铺关门。100 −（100 ÷ 2）＝ ？','元',50,
-    '余额 ＝ 原来的钱 − 茶铺那份。填整数。','每家分到 50 元，只剩另一家的 50 元。')
-  return experiment(state,save,{shops:1,closed:false},gap,({shops,closed},change)=>{
+  return experiment(state,save,{shops:1,closed:false},null,({shops,closed},change)=>{
     const {inTea,loss,left} = shopLoss(shops,closed)
     const groups = switches('分给几家',[1,2,100,0],shops,n=>change({shops:n,closed:false}),
       n=>n ? n+' 家' : '没买')
@@ -17,15 +14,13 @@ function closing(state,save) {
     const share = '100 ÷ ' + shops + ' ＝ ' + inTea + ' 元'
     return {items,
       formula:shops ? (closed ? share + '，100 − ' + loss + ' ＝ ' + left + ' 元' : '分给茶铺 ' + share) : '100 − 0 ＝ 100 元',
-      result:closed || !shops ? '茶铺关门，你少了 ' + loss + ' 元，100 元还剩 ' + left + ' 元。'
+      result:!shops ? '100 元还在手里。' : closed ? '茶铺关门，你少了 ' + loss + ' 元，100 元还剩 ' + left + ' 元。'
         : '目前一共值 100 元。茶铺占了其中的 ' + inTea + ' 元。'}
   },s => s.closed || s.shops === 0)
 }
 
 function indexBoard(state,save) {
-  const gap = amount('只看两家面包店，乙没动，丙跌 10%。平均跌 5%，从 100 点走到多少点？','点',95,
-    '今天点数 ＝ 100 ×（1 − 5%）。填整数。','100 × 95% ＝ 95 点。每家只占一半。')
-  return experiment(state,save,{group:null,combined:false},gap,({group,combined},change)=>{
+  return experiment(state,save,{group:null,combined:false},null,({group,combined},change)=>{
     const index = streetIndex(group)
     const map = streetMap(group,combined,pick=>change({group:pick,combined:false}))
     if (!index) return {items:[map],result:'点一个名单，圈出这次要算的店。'}
@@ -42,10 +37,8 @@ function indexBoard(state,save) {
 }
 
 function fundCounter(state,save) {
-  const gap = amount('每份改为 12 元，30 元只够买 2 份。收据上的余款是多少？','元',6,
-    '余款 ＝ 30 − 2 × 12。填整数。','买两份共 24 元，还剩 6 元，不够再买一份。')
   const initial = {marks:Array(6).fill(false),checked:false,receipt:false,price:10,budget:30}
-  return experiment(state,save,initial,gap,({marks,checked,receipt,price,budget},change)=>{
+  return experiment(state,save,initial,null,({marks,checked,receipt,price,budget},change)=>{
     if (!receipt) {
       const table = el('div','fund-grid')
       table.append(el('span','','基金说明'),el('span','','跟指数'),el('span','','在交易所买'))
@@ -65,10 +58,11 @@ function fundCounter(state,save) {
       }
       const wrong = matchFunds(marks)
       const ready = checked && wrong===-1
-      const check = action('classify',ready ? '选甲，换收据' : '核对两列',()=>ready ?
+      const check = action('classify',ready ? '甲' : '核对两列',()=>ready ?
         change({receipt:true},'报价0') : change.answer({checked:true},'classify'),true)
+      if (ready) check.setAttribute('aria-label','甲，查看买入收据')
       const result = !checked ? '同一只基金可以同时符合两列。' : ready ?
-        '甲两列都选，乙只跟指数，丙只在交易所买。现在试试拿 30 元买甲。' :
+        '甲两列都选，乙只选「跟指数」，丙只选「在交易所买」。再用 30 元买甲。' :
         '再读' + funds[wrong].name + '的说明。' + (wrong===1 ? '向基金公司申请，能在交易所买吗？' :
           wrong===2 ? '经理自己选，能确定是照着指数买吗？' : '买什么和在哪买，都有交代。')
       return {items:[table,check],result,judgment:checked ? judged(ready,'两列都对了。','还有没对上的一行。') : undefined}
@@ -87,12 +81,10 @@ function fundCounter(state,save) {
 }
 
 function sharedOrders(state,save) {
-  const gap = amount('四格里只剩两家芯片公司受影响。每格 25 元，跌 20%，两格共少多少钱？','元',10,
-    '25 × 20% × 2，填整数。','两家各少 5 元，合计少 10 元。')
   /** @type {Array<'none'|'orders'|'all'>} */
   const news = ['none','orders','all']
   const initial = {slots:Array(4).fill('现金'),selected:-1,shock:news[0],note:''}
-  return experiment(state,save,initial,gap,({slots,selected,shock,note},change)=>{
+  return experiment(state,save,initial,null,({slots,selected,shock,note},change)=>{
     const {hit,affected,loss} = demandLoss(slots,shock)
     function pick(index) {
       if (slots[index]==='现金') {
@@ -120,11 +112,9 @@ function sharedOrders(state,save) {
 }
 
 function deadline(state,save) {
-  const gap = amount('明早要付 40 元。5 张钱全放进明年才到期的借条，明早卖不掉，还差多少？','元',40,
-    '缺口 ＝ 应付的 40 元 − 可用现金。填整数。','眼下现金为 0 元，40 − 0 ＝ 40 元。')
   const labels = ['现金','借条','股票']
   const initial = {piles:[1,2,2],page:0,source:-1,count:1,repayment:21,price:10,note:''}
-  return experiment(state,save,initial,gap,(sample,change)=>{
+  return experiment(state,save,initial,null,(sample,change)=>{
     const {piles,page,source,count,repayment,price,note} = sample
     const {cash,short,paid,left,debt,stock,total} = settleBill(sample)
     const items = [el('strong','bench-ticket',['今天 · 5 张，每张 20 元','明早 · 没有买家','一年后 · 结账'][page])]

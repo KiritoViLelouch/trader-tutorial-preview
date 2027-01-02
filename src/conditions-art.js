@@ -1,3 +1,4 @@
+import {el} from './dom.js'
 import {money} from './numbers.js'
 import {action,experiment,row} from './experiment.js'
 import {more,selectOne} from './chart-tools.js'
@@ -15,10 +16,22 @@ const nextCloses=[31,29]
 const decision=paused=>paused?'暂停':'再查下一条'
 const boundary=(limit,inclusive)=>(inclusive?'差不超过 ':'差要小于 ')+price(limit)
 
-/** @typedef {{days:number,limit:number,inclusive:boolean,paused:boolean}} RangeRule */
+/** @typedef {{days:number,limit:number,inclusive:boolean,paused:boolean,end?:number,person?:string}} RangeRule */
+/** @typedef {import('./experiment.js').Experiment & {firstRange?:RangeRule}} RangeState */
 
-/** @type {import('./story.js').Lab} */
+/** 旧档里五天只有一种日期范围，三天却可能在第 3、4、5 天量过。
+ * @param {string} name @param {RangeRule} rule */
+export function rangeRecord(name,rule) {
+  const end=rule.end??(rule.days===5?5:null)
+  const dates=end==null?'旧档 '+rule.days+' 天，日期未记':'第 '+(end-rule.days+1)+' 至 '+end+' 天'
+  return name+' · '+dates+'，'+boundary(rule.limit,rule.inclusive)+'，'+decision(rule.paused)+'。'
+}
+
+/** @param {RangeState} state @param {()=>void} save */
 function range(state,save) {
+  // 旧版 before 只在五日揭完之后保存。没记是谁时，不替它认人。
+  const old=state.sample?.before??state.past?.find(entry=>entry.before)?.before
+  if (old) state.firstRange??={...old,end:5}
   const initial={set:0,seen:1,days:5,limit:0.4,inclusive:true,shown:false,done:false,
     own:/** @type {RangeRule|null} */ (null),before:/** @type {RangeRule|null} */ (null),tomorrow:-1}
   return experiment(state,save,initial,conditionsGaps[1],(s,change)=>{
@@ -29,23 +42,30 @@ function range(state,save) {
     const focus=s.own?'另一人的规则':'我的规则'
     const revise=patch=>change({...patch,shown:false,tomorrow:-1})
     const next=s.tomorrow>=0?nextCloses[s.tomorrow]:undefined
-    const snapshot={days,limit,inclusive,paused:verdict.pause}
-    const currentText=focus+'：'+days+' 天，'+boundary(limit,inclusive)+'。'
-    const originalText=s.own?'我的原规则：'+s.own.days+' 天，'+boundary(s.own.limit,s.own.inclusive)+'，'+decision(s.own.paused)+'。':''
+    const snapshot={days,limit,inclusive,paused:verdict.pause,end:s.seen,person:s.own?'同桌':'我'}
+    const original=s.own?rangeRecord('我',s.own):''
+    const current=rangeRecord(snapshot.person,snapshot)
     const items=/** @type {HTMLElement[]} */ ([conditionsRange({prices:series,start:windowStart,
       summary:verdict.missing?undefined:verdict,next})])
     if (next!==undefined) {
-      const prior=s.before??snapshot
+      if (original) items.push(el('p','note',original))
+      items.push(el('p','note',current))
+      const first=state.firstRange
+      const prior=first?rangeRecord(first.person??'旧档',first):''
+      if (prior&&prior!==current) items.push(more('看首次揭开前的记录',prior))
       items.push(row(action('range-next-branch','换另一种明天',()=>change({tomorrow:1-s.tomorrow})),
         action('range-return','回看昨天的判断',()=>change({tomorrow:-1},'range-tomorrow'))))
-      return {items,formula:originalText||'昨天的规则：'+prior.days+' 天，'+boundary(prior.limit,prior.inclusive)+'。',
-        result:'明天收在 '+price(next)+'。揭开前留下的判断是'+decision(prior.paused)+'。'}
+      return {items,result:'第 6 天收在 '+price(next)+'。这一天不计入上面的判断。'}
     }
     if (s.shown) {
+      if (original) items.push(el('p','note',original))
       items.push(action('range-edit','调整条件',()=>revise({})),
         action('range-reset','换一段重新量',()=>change({own:null,before:null,seen:1,shown:false},'换一段收盘')))
       if (!s.own) items.push(action('range-share','把同一段交给另一人',()=>change({own:snapshot,shown:false},'看最近几天'),true))
-      if (s.set===0&&s.seen===5) items.push(action('range-tomorrow','看明天',()=>change({tomorrow:0,before:s.before??snapshot},'range-next-branch')))
+      if (s.set===0&&s.seen===5) items.push(action('range-tomorrow',state.firstRange?'再看明天':'看明天',()=>{
+        state.firstRange??=snapshot
+        change({tomorrow:0,before:s.before??snapshot},'range-next-branch')
+      }))
     } else {
       items.push(selectOne('看最近几天',[5,3],days,days=>revise({days}),n=>'最近 '+n+' 天'),
         selectOne('允许的收盘价差',thresholds,limit,limit=>revise({limit}),n=>'最多差 '+price(n)),
@@ -61,7 +81,7 @@ function range(state,save) {
       !s.shown?'跨度 '+price(verdict.span)+'。再查是否有来回，以及价差是否合格。':
         (verdict.turns?'有来回或全平。':'只朝一个方向走。')+(verdict.fits?'价差合格。':'价差没过条件。')+
           focus+decision(verdict.pause)+'。'+(!verdict.pause?'这不表示要下单。':'')
-    return {items,formula:originalText||(!verdict.missing?currentText:undefined),result}
+    return {items,formula:s.shown?current:original||undefined,result}
   },s=>s.done)
 }
 
@@ -101,19 +121,24 @@ function intraday(state,save) {
           action('tick-person','写同桌的条件',()=>change({person:'friend'},'和昨收差几元'),true)))
       } else {
         items.push(row(action('tick-person','回到我的条件',()=>change({person:'own'},'和昨收差几元')),
-          action('tick-lock','锁住两份条件',()=>change({step:0,repeat:!!viewed[pathKey(up,ending)]},'tick-next'),true)))
+          action('tick-lock','锁住两份条件',()=>{
+            state.firstTick??={up,own:{...own},friend:{...friend},ending}
+            change({step:0,repeat:!!viewed[pathKey(up,ending)]},'tick-next')
+          },true)))
       }
       return {items,formula:(up?'旧股 100 股，卖后与留到次日开盘比。':'现金 4,000 元，没有股。买到就次日开盘卖清。')+'昨收和 9:30 都是 30 元。只查 10:00 和 11:00。',result:proverb+'。'+title+'：'+direction(up)+'。'}
     }
+    if (step>0) items.push(action('tick-back','退回上一笔',()=>change({step:step-1},'tick-next')))
     if (step<4) items.push(action('tick-next',nextNames[step],()=>{
+      const repeat=s.repeat||!!viewed[pathKey(up,ending)]
       if (step===3) {
         viewed[pathKey(up,ending)]=true
         state.firstTick??={up,own:{...own},friend:{...friend},ending}
       }
-      change({step:step+1},step===3?'tick-replay':'tick-next')
+      change({step:step+1,repeat},step===3?'tick-replay':'tick-next')
     },true))
     else {
-      items.push(row(action('tick-replay','改写条件重走',()=>change({step:-1,person:'own'},'和昨收差几元'),true),
+      items.push(row(action('tick-replay','另写一份条件重走',()=>change({step:-1,person:'own'},'和昨收差几元'),true),
         action('tick-ending','换一个结局',()=>change({step:3,ending:1-ending,repeat:!!viewed[pathKey(up,1-ending)]},'tick-next'))))
       if (state.firstTick) {
         const old=state.firstTick
@@ -125,13 +150,13 @@ function intraday(state,save) {
     }
     const details=(result,rule)=>result.index>=0?times[result.index]+' '+price(result.price)+(up?'卖一手':'买一手'):
       !rule.act&&result.trigger>=0?'达到了，只记不做':step<2?'等下一笔':'没到门槛'
-    const note=s.repeat?'这段已经看过，本轮是重走。':''
+    const note=s.repeat||step<4&&viewed[pathKey(up,ending)]?'这段已经看过，本轮是重走。':''
     const result=step===4?'第二天开盘 '+price(my.next)+'。我比不动 '+net(my.diff)+'，同桌比不动 '+net(other.diff)+'。'+
       (my.index<0?'我'+details(my,own)+'。':'')+(other.index<0?'同桌'+details(other,friend)+'。':''):
-      step===0?'刚开盘，不检查条件。':'我：'+details(my,own)+'。同桌：'+details(other,friend)+'。'
+      step===0?'两份条件已经锁住。刚开盘，等下一笔成交。':'我：'+details(my,own)+'。同桌：'+details(other,friend)+'。'
     return {items,formula:step===4?(up?'（卖价 − 第二天开盘价）':'（第二天开盘价 − 买价）')+' × 100 股。没交易相对 0 元。':undefined,
       result:note+result}
-  },s=>s.step===4)
+  },s=>s.step===4,{locked:true})
 }
 
 /** @satisfies {Record<number,import('./story.js').Lab>} */

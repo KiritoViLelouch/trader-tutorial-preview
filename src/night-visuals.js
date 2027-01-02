@@ -43,12 +43,19 @@ function showSource(item,source) {
   if (label instanceof HTMLElement) keyed(label,source==='cash'?'stripe':source==='reference'?'outline':'block')
 }
 
-/** @param {number} value @param {string} unit @param {boolean} [quote] */
-function shift(value,unit,quote=false) {
-  const label = value === 0 ? '＝ 相同' :
-    value > 0 ? (quote ? '↑ 涨' : '↑ 差额') : (quote ? '↓ 跌' : '↓ 差额')
-  const numeric = money(quote ? Math.abs(value) : value,2,!quote)
-  const item = valueItem(label,numeric + (unit ? ' ' + unit : ''),'night-shift')
+/**
+ * @param {number} value
+ * @param {string} unit
+ * @param {string} reference
+ * @param {readonly [string,string]} [directions]
+ */
+function shift(value,unit,reference,directions=['高了','低了']) {
+  const label = value===0 ? '和'+reference+'一样，相差' : '比'+reference+directions[value>0?0:1]
+  const amount = valueText(Math.abs(value),unit)
+  const item = valueItem(label,amount,'night-shift')
+  item.setAttribute('role','group')
+  item.setAttribute('aria-label',label+' '+amount)
+  for (const child of item.children) child.setAttribute('aria-hidden','true')
   item.dataset.tone = tone(value)
   return item
 }
@@ -56,7 +63,7 @@ function shift(value,unit,quote=false) {
 /** 每枚日期章只显示自己的起点和读数。换算和是否揭开由课程决定。
  * @param {{stamps:readonly Clock[],selected?:string,onPick?:(id:string)=>void}} view */
 export function nightClocks({stamps,selected,onPick}) {
-  const root = paper('night-clocks','两枚独立日期章')
+  const root = paper('night-clocks','分别看公司交报告的两个期限')
   if (onPick) root.setAttribute('role','group')
   for (const stamp of stamps.slice(0,2)) {
     const started = stamp.elapsed != null || stamp.remaining != null || stamp.date != null
@@ -70,10 +77,10 @@ export function nightClocks({stamps,selected,onPick}) {
     tile.replaceChildren(head)
     if (stamp.elapsed != null || stamp.remaining != null) {
       const counters = el('span','night-counters')
-      if (stamp.elapsed != null) counters.append(valueItem('已过',daysText(stamp.elapsed)))
-      if (stamp.remaining != null) counters.append(valueItem('还剩',daysText(stamp.remaining)))
+      if (stamp.elapsed != null) counters.append(valueItem('已经过了多久？',daysText(stamp.elapsed)))
+      if (stamp.remaining != null) counters.append(valueItem('还剩多久要交？',daysText(stamp.remaining)))
       tile.append(counters)
-    } else if (!started) tile.append(el('span','night-quiet','待揭日期'))
+    } else if (!started) tile.append(el('span','night-quiet','还没选开始数的日子'))
     if (started && stamp.progress != null) {
       const scale = el('span','night-clock-rail')
       scale.setAttribute('aria-hidden','true')
@@ -124,7 +131,7 @@ function comparisonRuler(actual,reference,difference) {
 
 /** 只比这一行同期间、同单位的两个数。缺项不补零。
  * @param {Compare} view */
-export function nightCompare({label,actual,reference,referenceLabel='事前预期',actualLabel='公布值',
+export function nightCompare({label,actual,reference,referenceLabel='公布前估的数',actualLabel='公司公布的数',
   unit,difference,range,note}) {
   const root = paper('night-compare',label)
   const head = el('div','night-heading')
@@ -142,22 +149,22 @@ export function nightCompare({label,actual,reference,referenceLabel='事前预�
     showSource(item,'reference')
     values.append(item)
   }
-  if (actual != null && reference != null && difference != null) values.append(shift(difference,unit))
+  if (actual != null && reference != null && difference != null) values.append(shift(difference,unit,'估计'))
   if (values.childElementCount) root.append(values)
   if (actual != null && reference != null) root.append(comparisonRuler(actual,reference,difference))
-  if (range) root.append(el('p','night-note','范围 '+money(range[0])+' 至 '+valueText(range[1],unit)))
+  if (range) root.append(el('p','night-note','公司估计在 '+money(range[0])+' 至 '+valueText(range[1],unit)))
   if (note) root.append(el('p','night-note',note))
   return root
 }
 
 /** 盘后单独提供一张小票。
  * @param {Quote} view */
-export function nightTicket({label='盘后成交',price,reference,difference,note}) {
+export function nightTicket({label='收盘以后成交的价',price,reference,difference,note}) {
   const root = paper('night-ticket',label)
   const ticket = el('div','night-values')
-  ticket.append(valueItem(label,price == null ? '待揭' : dollars(price)))
-  if (price != null && reference != null) ticket.append(valueItem('常规收盘',dollars(reference)))
-  if (price != null && difference != null) ticket.append(shift(difference,'美元',true))
+  ticket.append(valueItem(label,price == null ? '还没打开看' : dollars(price)))
+  if (price != null && reference != null) ticket.append(valueItem('正常交易的收盘价',dollars(reference)))
+  if (price != null && difference != null) ticket.append(shift(difference,'美元','收盘价'))
   root.append(ticket)
   if (note) root.append(el('p','night-note',note))
   return root
@@ -166,9 +173,9 @@ export function nightTicket({label='盘后成交',price,reference,difference,not
 /** 一次只转写一行真实公告，链接和公司行情分离。
  * @param {Excerpt} view */
 export function nightExcerpt({locator,heading,value,unit,period,basis,date,url,source,note}) {
-  const root = paper('night-excerpt','真实公告摘行')
+  const root = paper('night-excerpt','英伟达真实公告中的一行')
   const line = el('div','night-excerpt-locator')
-  line.append(el('span','night-source-tag',date ? '真实公告 · '+date : '真实公告'),
+  line.append(el('span','night-source-tag',date ? '来自公告，发布日期 '+date : '真实公告'),
     el('strong','night-locator',locator))
   root.append(line)
   if (heading || value != null || period || basis) {
@@ -187,9 +194,9 @@ export function nightExcerpt({locator,heading,value,unit,period,basis,date,url,s
   if (note) root.append(el('p','night-note',note))
   if (url?.startsWith('https://')) {
     if (typeof navigator !== 'undefined' && navigator.onLine === false) {
-      root.append(el('p','night-note','暂不能跳转'))
+      root.append(el('p','night-note','现在还不能打开公告'))
     } else {
-      const link = el('a','night-source',source ?? '回原公告核对这一行')
+      const link = el('a','night-source',source ?? '打开原公告，看看这一行怎么写')
       link.href = url
       link.target = '_blank'
       link.rel = 'noopener noreferrer'
@@ -202,7 +209,7 @@ export function nightExcerpt({locator,heading,value,unit,period,basis,date,url,s
 /** 按给出的记录日和提交日排版。周末保留位置，但明确跳过。
  * @param {{days:readonly CalendarDay[],note?:string}} view */
 export function nightCalendar({days,note}) {
-  const root = paper('night-calendar','记录日期和申报日期')
+  const root = paper('night-calendar','比较表上记的日期、交表日期和阅读日期')
   const row = el('ol','night-day-list')
   row.style.gridTemplateColumns = 'repeat(' + Math.max(1,Math.min(7,days.length)) + ',minmax(0,1fr))'
   for (const day of days.slice(0,7)) {
@@ -211,7 +218,7 @@ export function nightCalendar({days,note}) {
     item.append(el('strong','',day.label))
     if (day.date) item.append(el('span','',day.date))
     if (day.detail) item.append(el('span','',day.detail))
-    else if (day.state === 'weekend') item.append(el('span','','跳过'))
+    else if (day.state === 'weekend') item.append(el('span','','周末不算'))
     row.append(item)
   }
   root.append(row)
@@ -225,7 +232,7 @@ const fraction = (value,cap) => (bound(value,cap) / cap * 100) + '%'
 /** 原来估值刻度一直保留。现金从左边固定，剩股估值只在右端伸缩。
  * @param {Balance} view */
 export function nightBalance({cash,shares,price,position,baseline,total,difference,cap,note}) {
-  const root = paper('night-balance','固定现金和过夜持股')
+  const root = paper('night-balance','比较卖掉后留下的现金和过夜的股票')
   const initialShares = Math.max(0,baseline-cash)
   const displayedPosition = position ?? initialShares
   const width = Math.max(1,cap ?? baseline*1.25,cash)
@@ -241,21 +248,21 @@ export function nightBalance({cash,shares,price,position,baseline,total,differen
   marker.style.left = fraction(baseline,width)
   strip.append(cashBlock,shareBlock,marker)
   const values = el('div','night-values night-balance-values')
-  const left = valueItem('固定现金',dollars(cash))
+  const left = valueItem('卖出后手里的现金',dollars(cash))
   showSource(left,'cash')
-  const right = valueItem('过夜持股',accessibleShareCount(shares))
+  const right = valueItem('留过夜的股票',accessibleShareCount(shares))
   showSource(right,'stocks')
   values.append(left,right)
-  if (price != null) values.append(valueItem('开盘价',dollars(price)))
+  if (price != null) values.append(valueItem('开盘时一股多少钱？',dollars(price)))
   root.append(values,strip)
   if (price != null && baseline > 0) {
-    const origin = el('span','night-balance-origin','决定时 ' + dollars(baseline))
+    const origin = el('span','night-balance-origin','昨晚决定时一共值 ' + dollars(baseline))
     origin.style.width = fraction(baseline,width)
     root.append(origin)
   }
   const results = el('div','night-values night-balance-summary')
-  if (price != null && total != null) results.append(valueItem('账面合计',dollars(total)))
-  if (price != null && difference != null) results.append(difference ? shift(difference,'美元') : valueItem('合计','和做决定时一样'))
+  if (price != null && total != null) results.append(valueItem('现金和股票加起来值多少？',dollars(total)))
+  if (price != null && difference != null) results.append(difference ? shift(difference,'美元','昨晚',['多了','少了']) : valueItem('加起来的结果','和昨晚决定时值一样多'))
   if (results.childElementCount) root.append(results)
   if (note) root.append(el('p','night-note',note))
   return root

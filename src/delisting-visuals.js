@@ -55,34 +55,34 @@ function listed(date) {
 export function delistingIPO({ipo,timing,result,percent=false}) {
   const {name,symbol,date,offer,open,high,low,close,volume}=ipo
   const day=listed(date)
-  const node=panel('ipo',name+' 上市首日的成交记录')
-  node.append(el('p','screen-key','真实历史记录 · 美东 '+day))
-  const issue=cell(read('上市前发行价',price(offer)))
+  const node=panel('ipo',name+' 上市第一天的模拟记录')
+  node.append(el('p','screen-key','模拟数据。美国东部日期： '+day))
+  const issue=cell(read('上市前按每股多少钱发给获配的人',price(offer)))
   issue.classList.add('delist-offer')
   node.append(issue)
-  const graph=marketChart({bars:[{label:'上市首日',open,high,low,close,volume}],reads:[],volume:true,
-    title:name+'（'+symbol+'）上市当天',alt:'开盘 '+price(open)+'，最高 '+price(high)+'，最低 '+price(low)+'，收盘 '+price(close)+'，成交 '+shares(volume)+'。'})
-  graph.querySelector('.market-units').textContent='价格 · 美元　成交量 · 股'
+  const graph=marketChart({bars:[{label:'首日',open,high,low,close,volume}],reads:[],volume:true,
+    title:name+'（'+symbol+'）上市当天',alt:'开盘价是 '+price(open)+'，当天最高价是 '+price(high)+'，最低价是 '+price(low)+'，收盘价是 '+price(close)+'，一共成交 '+shares(volume)+'。'})
+  graph.querySelector('.market-units').textContent='价格用美元表示，成交量用股数表示'
   graph.classList.add('screen-chart','delist-ipo-chart')
   node.append(graph,facts([read('开盘',price(open)),read('最高',price(high)),read('最低',price(low)),read('收盘',price(close)),read('成交量',shares(volume))]))
   if (result) {
-    const line=facts([read(timing===0?'假设分到发行股':'我付的',price(result.price)),read('同日收盘',price(result.close)),
-      read(percent?'和实付相比':'每股差额',percent?money(result.pct,2,true)+'%':signed(result.diff))])
+    const line=facts([read(timing===0?'假设你获配，买进时每股付了多少钱':'你实际买进的每股价格',price(result.price)),read('当天收盘时每股多少钱',price(result.close)),
+      read(percent?'比实际买进时涨跌多少':'每股赚了或亏了多少',percent?money(result.pct,2,true)+'%':signed(result.diff))])
     line.classList.add('delist-ipo-result')
     node.append(line)
-    if (timing===2) node.append(el('p','screen-key','刚在收盘买到，还没经历以后的涨跌。'))
+    if (timing===2) node.append(el('p','screen-key','你在收盘时才买到，之后的涨跌还没发生。'))
   }
   return node
 }
 
 /** @param {{total?:number,institution?:number,channel?:number,requested?:number,got?:number,need?:number,fields?:readonly Field[]}} view */
 export function delistingAlloc({total,institution,channel,requested,got,need,fields=[]}) {
-  const node=panel('allocation','把分配清单和我的回单分开')
+  const node=panel('allocation','看新股分给了哪些人，再看你分到多少')
   /** @type {Field[]} */
   const book=[]
-  if (total!==undefined) book.push(read('本次分配',shares(total)))
-  if (institution!==undefined) book.push(read('机构拿到',shares(institution)))
-  if (channel!==undefined) book.push(read('这个渠道一共拿到',shares(channel)))
+  if (total!==undefined) book.push(read('这次总共分了多少股',shares(total)))
+  if (institution!==undefined) book.push(read('机构合起来分了多少股',shares(institution)))
+  if (channel!==undefined) book.push(read('经这家券商申请的人一共拿到',shares(channel)))
   if (book.length) node.append(facts(book))
   if (total>0&&institution!==undefined&&channel!==undefined) {
     const strip=el('div','delist-allocation-track')
@@ -97,9 +97,9 @@ export function delistingAlloc({total,institution,channel,requested,got,need,fie
   }
   /** @type {Field[]} */
   const personal=[]
-  if (requested!==undefined) personal.push(read('我申请',shares(requested)))
-  if (got!==undefined) personal.push(read('我分到',shares(got)))
-  if (need!==undefined) personal.push(read('离目标还差',shares(need)))
+  if (requested!==undefined) personal.push(read('我一共申请了多少股',shares(requested)))
+  if (got!==undefined) personal.push(read('我实际分到多少股',shares(got)))
+  if (need!==undefined) personal.push(read('和我申请的相比还差多少股',shares(need)))
   if (personal.length||fields.length) node.append(facts([...personal,...fields]))
   return node
 }
@@ -108,23 +108,24 @@ export function delistingAlloc({total,institution,channel,requested,got,need,fie
 export function delistingLock({held,eligible,sold,remaining,quote,fields=[]}) {
   /** @type {Field[]} */
   const readings=[]
-  if (held!==undefined) readings.push(read('这批旧股',shares(held)))
-  if (eligible!==undefined) readings.push(read('现在能卖',shares(eligible)))
-  if (sold!==undefined) readings.push(read('实际已卖',shares(sold)))
-  if (remaining!==undefined) readings.push(read('手里还剩',shares(remaining)))
-  if (quote!==undefined) readings.push(read('另给的后来价',price(quote)))
-  return delistingSlip({title:'旧股解锁记录',fields:[...readings,...fields]})
+  if (held!==undefined) readings.push(read('原来的股东一共有多少股',shares(held)))
+  if (eligible!==undefined) readings.push(read('到期以后可以卖多少股',shares(eligible)))
+  if (sold!==undefined) readings.push(read('原来的股东实际卖了多少股',shares(sold)))
+  if (remaining!==undefined) readings.push(read('原来的股东手里还剩多少股',shares(remaining)))
+  if (quote!==undefined) readings.push(read('后来每股多少钱',price(quote)))
+  return delistingSlip({title:'原来的股东什么时候可以卖股票',fields:[...readings,...fields]})
 }
 
 /** @param {readonly number[]} series @param {'nasdaq'|'nyse'} market */
 function counterCells(series,market) {
   const node=el('ol','delist-count-cells')
-  node.setAttribute('aria-label',market==='nasdaq'?'用收盘买价逐日数':'用收盘成交价留最近三十天')
+  node.setAttribute('aria-label',market==='nasdaq'?'按天查看纳斯达克用的收盘买价':'按天查看纽交所用的收盘成交价')
   const shown=series.slice(-30)
   for (let i=0;i<30;i++) {
     const entry=shown[i]
     const cell=el('li')
-    cell.setAttribute('aria-label','第 '+(i+1)+' 格，'+(entry===undefined?'尚无记录':price(entry)))
+    const kind=market==='nasdaq'?'收盘时买家报的价是每股 ':'收盘成交价是每股 '
+    cell.setAttribute('aria-label','第 '+(i+1)+' 天，'+(entry===undefined?'还没有打开这天的价格':kind+price(entry)))
     if (entry!==undefined) cell.dataset.revealed='true'
     if (market==='nasdaq'&&entry!==undefined&&entry>=1) cell.dataset.reset='true'
     if (i===shown.length-1) cell.dataset.last='true'
@@ -135,7 +136,7 @@ function counterCells(series,market) {
 
 /** @param {{result:Count,bids?:readonly number[],closes?:readonly number[],market?:'both'|'nasdaq'|'nyse'}} view */
 export function delistingCounters({result,bids=[],closes=[],market='both'}) {
-  const node=panel('counters','分别按两个交易所的价格栏核普通条件')
+  const node=panel('counters','两家交易所用不同的价格判断要不要发通知')
   for (const m of /** @type {const} */ (['nasdaq','nyse'])) {
     if (market!=='both'&&market!==m) continue
     const nasdaq=m==='nasdaq'
@@ -145,19 +146,20 @@ export function delistingCounters({result,bids=[],closes=[],market='both'}) {
     const title=el('div','delist-counter-title')
     const card=el('section','delist-counter')
     card.dataset.market=m
-    card.setAttribute('aria-label',name+'的一美元计数器')
+    card.setAttribute('aria-label',nasdaq?'纳斯达克怎样数收盘买价连续低于 1 美元的天数':
+      '纽交所怎样算最近 30 天的平均收盘成交价')
     title.append(el('strong','',name),el('span','screen-key',nasdaq?'收盘买价':'收盘成交价'))
     card.append(title,counterCells(seen,m))
     /** @type {Field[]} */
     const figures=[]
-    if (last!==undefined) figures.push(read('最后一格',price(last)))
-    if (nasdaq) figures.push(read('连续低于一美元',whole(result.days)+' 天'))
+    if (last!==undefined) figures.push(read('最后一天的价格',price(last)))
+    if (nasdaq) figures.push(read('连着多少天低于 1 美元',whole(result.days)+' 天'))
     else {
-      if (result.seen>0) figures.push(read(result.seen>=30?'最近 30 天合计':'目前这些天合计',price(result.total)))
-      if (result.average!=null) figures.push(read('30 天均价',price(result.average)))
+      if (result.seen>0) figures.push(read(result.seen>=30?'最近 30 天的价格加起来':'已看到的这些天，价格加起来',price(result.total)))
+      if (result.average!=null) figures.push(read('最近 30 天的平均价格',price(result.average)))
     }
-    card.append(facts(figures),el('p','screen-key',result.seen<30?'记录还不够 30 天':
-      result[m]?'触发普通一美元条件':'未触发普通一美元条件'))
+    card.append(facts(figures),el('p','screen-key',result.seen<30?'还没有看到 30 天的记录':
+      result[m]?'按这家交易所的算法，这次会收到价格低于 1 美元的通知。':'按这家交易所的算法，这次不会收到价格低于 1 美元的通知。'))
     node.append(card)
   }
   return node
@@ -165,11 +167,11 @@ export function delistingCounters({result,bids=[],closes=[],market='both'}) {
 
 /** @param {{beforeShares?:number,beforePrice?:number,ratio?:number,afterShares?:number,afterPrice?:number,total?:number,fields?:readonly Field[]}} view */
 export function delistingSplit({beforeShares,beforePrice,ratio,afterShares,afterPrice,total,fields=[]}) {
-  const node=panel('split','股数和每股价格一起核对')
+  const node=panel('split','并股前后，看看股数和每股价格怎么变')
   /** @type {Field[]} */
   const before=[]
-  if (beforeShares!==undefined) before.push(read('原来的股数',shares(beforeShares)))
-  if (beforePrice!==undefined) before.push(read('原每股价格',price(beforePrice)))
+  if (beforeShares!==undefined) before.push(read('并股以前一共有几股',shares(beforeShares)))
+  if (beforePrice!==undefined) before.push(read('并股以前一股多少钱',price(beforePrice)))
   const pair=el('div','grid-pair delist-split-pair')
   if (before.length) {
     const side=delistingSlip({title:'并股前',fields:before})
@@ -178,7 +180,7 @@ export function delistingSplit({beforeShares,beforePrice,ratio,afterShares,after
   }
   /** @type {Field[]} */
   const after=[]
-  if (afterShares!==undefined) after.push(read('合后的股数',shares(afterShares)))
+  if (afterShares!==undefined) after.push(read('并股以后一共有几股',shares(afterShares)))
   if (afterPrice!==undefined) after.push(read('每股价格',price(afterPrice)))
   if (after.length) {
     const side=delistingSlip({title:'并股后',fields:after})
@@ -186,8 +188,8 @@ export function delistingSplit({beforeShares,beforePrice,ratio,afterShares,after
     pair.append(side)
   }
   if (pair.childElementCount) node.append(pair)
-  if (ratio!==undefined) node.append(el('p','delist-split-ratio',whole(ratio)+' 股旧股 → 1 股新股'))
-  if (total!==undefined||fields.length) node.append(facts([...(total===undefined?[]:[read('整笔持股值',usd(total))]),...fields]))
+  if (ratio!==undefined) node.append(el('p','delist-split-ratio',whole(ratio)+' 股原来的股票并成 1 股新股票'))
+  if (total!==undefined||fields.length) node.append(facts([...(total===undefined?[]:[read('手里的股票一共值多少钱',usd(total))]),...fields]))
   return node
 }
 
@@ -197,33 +199,33 @@ function splitPieces(count,lot,side) {
   pile.dataset.side=side
   const groups=Math.floor(count/lot)
   if (groups<=10) pile.setAttribute('aria-label',groups+' 组，每组 '+shares(lot))
-  else pile.setAttribute('aria-label','图中只画前 10 组，每组 '+shares(lot))
+  else pile.setAttribute('aria-label','图里画出前 10 组，每组 '+shares(lot))
   for (let i=0;i<Math.min(10,groups);i++) pile.append(el('span'))
   return pile
 }
 
-/** @param {{bid?:number|null,ask?:number|null,capacity?:number,held?:number,net?:number,spread?:number,support?:boolean,fields?:readonly Field[]}} view */
-export function delistingQuote({bid,ask,capacity,held,net,spread,support,fields=[]}) {
-  const node=panel('quote','核有没有买家和能接的股数')
-  if (support!==undefined) node.append(el('p','delist-status',support?'券商支持本例的场外卖出':'券商不支持这笔卖出'))
+/** @param {{bid?:number|null,ask?:number|null,capacity?:number,held?:number,net?:number,spread?:number,support?:boolean,beforeExit?:boolean,fields?:readonly Field[]}} view */
+export function delistingQuote({bid,ask,capacity,held,net,spread,support,beforeExit=false,fields=[]}) {
+  const node=panel('quote','看有没有买家出价，以及他愿意买几股')
+  if (support!==undefined) node.append(el('p','delist-status',beforeExit?'下市以前，券商让你在原来的市场卖':support?'这家券商肯让你在场外卖':'这家券商不能做这笔卖单'))
   /** @type {Field[]} */
   const quote=[]
-  if (bid!==undefined) quote.push(read('买家报买',bid===null?'没有买家报价':price(bid)))
-  if (ask!==undefined) quote.push(read('卖家报卖',ask===null?'没有卖家报价':price(ask)))
-  if (capacity!==undefined) quote.push(read('买家能接',shares(capacity)))
-  if (spread!==undefined) quote.push(read('买卖价差',price(spread)))
+  if (bid!==undefined) quote.push(read('买家愿意出的每股价格',bid===null?'没有买家报价':price(bid)))
+  if (ask!==undefined) quote.push(read('卖家愿意接受的每股价格',ask===null?'没有卖家报价':price(ask)))
+  if (capacity!==undefined) quote.push(read('买家愿意买几股',shares(capacity)))
+  if (spread!==undefined) quote.push(read('买方和卖方的每股报价差多少',price(spread)))
   if (quote.length) node.append(facts(quote))
   /** @type {Field[]} */
   const receipt=[]
-  if (net!==undefined) receipt.push(read('净到账',usd(net)))
-  if (held!==undefined) receipt.push(read('手里还剩',shares(held)))
+  if (net!==undefined) receipt.push(read('扣掉费用以后到账多少钱',usd(net)))
+  if (held!==undefined) receipt.push(read('你现在还剩多少股',shares(held)))
   if (receipt.length||fields.length) node.append(facts([...receipt,...fields]))
   return node
 }
 
 /** @param {{events:readonly TapeEntry[],investigated?:boolean,stop?:string,selected?:string,status?:string}} view */
 export function delistingTape({events,investigated=false,stop,selected,status}) {
-  const node=panel('tape',investigated?'事后核到的成交对手':'当时公开的消息和成交')
+  const node=panel('tape',investigated?'事后模拟调查确认了谁在买、谁在卖':'当时公开的消息和成交')
   const rail=el('ol','delist-timeline')
   for (const event of events) {
     const row=el('li','delist-tape-row')
@@ -234,8 +236,8 @@ export function delistingTape({events,investigated=false,stop,selected,status}) 
     const reading=el('div','delist-tape-reading')
     if (event.text) reading.append(el('span','',event.text))
     if (event.price!==undefined) reading.append(el('strong','',price(event.price)+(event.shares===undefined?'':' · '+shares(event.shares))))
-    if (event.time===stop) reading.append(el('strong','delist-stop','记下：先停一步'))
-    if (investigated&&event.identity) reading.append(el('span','delist-identity','调查记录 · '+event.identity))
+    if (event.time===stop) reading.append(el('strong','delist-stop','你选了在这里停下来'))
+    if (investigated&&event.identity) reading.append(el('span','delist-identity','调查记录： '+event.identity))
     row.append(time,reading)
     rail.append(row)
   }

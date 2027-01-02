@@ -44,8 +44,9 @@ export function branches(sign,pick,period='下一天') {
 /** 第一次点猜题时保留全部选项和演示。开始动手后让出画图的位置，随时可原地改选。
  * @param {HTMLElement} intro @param {HTMLElement} guess @param {HTMLElement} lab
  * @param {import('./progress.js').SectionProgress} record
- * @param {import('./tasks.js').Task} task @param {()=>void} save */
-export function foldAnswered(intro,guess,lab,record,task,save) {
+ * @param {import('./tasks.js').Task} task @param {()=>void} save
+ * @param {boolean} [restoreToggle] */
+export function foldAnswered(intro,guess,lab,record,task,save,restoreToggle=record.tried) {
   const scene=intro.querySelector('p.scene')
   const toggle=button('再看开头猜题',()=>{
     const show=guess.hidden
@@ -67,7 +68,7 @@ export function foldAnswered(intro,guess,lab,record,task,save) {
     const lead=intro.querySelector('p.lead')
     if (lead instanceof HTMLElement) lead.hidden=!show
   }
-  if (record.tried && record.guess!=null) update(!!record.guessOpen)
+  if (restoreToggle && record.guess!=null) update(!!record.guessOpen)
   return () => {
     if (guess.hidden || record.guess==null) return
     const pane=lab.closest('#page')

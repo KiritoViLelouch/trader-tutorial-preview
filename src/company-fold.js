@@ -43,27 +43,44 @@ export function equityFold({rows, view}) {
         cards.append(start, center, finish)
       }
       item.append(name, cards)
+    } else if (view === 3) {
+      item.classList.add('company-fold-assets')
+      const assets = closing + debt
+      const debtShare = assets > 0 ? debt / assets * 100 : 0
+      const rounded = Math.round(debtShare * 10) / 10
+      const shareLabel = assets <= 0 ? '年末资产占比无法计算' :
+        (debtShare === rounded ? '占' : '约占') + '年末资产 ' + format(rounded) + '%'
+      const header = el('div', 'company-fold-assets-header')
+      header.append(name, el('span', '', '欠 ' + format(debt) + ' 元 · ' + shareLabel))
+
+      const art = el('div', 'company-fold-track')
+      art.setAttribute('aria-hidden', 'true')
+      art.style.inlineSize = Math.max(0, assets / assetScale) * 100 + '%'
+      const owed = el('span', 'company-fold-debt')
+      owed.style.inlineSize = Math.max(0, Math.min(100, debtShare)) + '%'
+      art.append(owed)
+
+      const equity = el('div', 'company-fold-assets-equity')
+      equity.append(
+        el('span', '', '年初 ' + format(opening) + ' → 年末 ' + format(closing)),
+        el('span', '', '平均 ' + format(average)),
+        el('strong', '', rate === null || average <= 0 ? 'ROE 无法比较' : 'ROE ' + format(rate) + '%')
+      )
+      item.append(header, art, equity)
     } else {
       item.classList.add('company-fold-chart')
       const details = el('div', 'company-fold-details')
       const number = rate === null || average <= 0 ? null : format(rate)
-      let reading = number === null ? '平均不大于 0，不比较' : '每 100 元赚 ' + number + ' 元'
-      const art = el('div', 'company-fold-track')
-      art.setAttribute('aria-hidden', 'true')
-      if (view === 3) {
-        reading = '欠 ' + format(debt) + ' 元' + (number === null ? ' · 不比较' : ' · ' + number + '%')
-        const width = (closing + debt) / assetScale
-        art.style.inlineSize = Math.max(0, width) * 100 + '%'
-        const owed = el('span', 'company-fold-debt')
-        owed.style.inlineSize = width > 0 ? Math.min(100, debt / (closing + debt) * 100) + '%' : '0'
-        art.append(owed)
-      } else if (number !== null) {
+      const reading = number === null ? '平均不大于 0，不比较' : '每 100 元赚 ' + number + ' 元'
+      details.append(el('span', '', reading))
+      if (number !== null) {
+        const art = el('div', 'company-fold-track')
+        art.setAttribute('aria-hidden', 'true')
         const profit = el('span', 'company-fold-profit')
         profit.style.inlineSize = Math.min(Math.abs(rate), 100) + '%'
         art.append(profit)
+        details.append(art)
       }
-      details.append(el('span', '', reading))
-      if (view === 3 || number !== null) details.append(art)
       item.append(name, details)
     }
     list.append(item)

@@ -57,9 +57,9 @@ export function buyback(bought,profit=360,midYear=false) {
   return {...report(100,bought,0,profit,4,!midYear),cash:dollars(15000-paid),paid:dollars(paid),profit,personalCashChange:0}
 }
 export const issues=[
-  {label:'承诺 20 股，未发',pending:20,issued:0},
-  {label:'已给员工新发 20 股',pending:0,issued:20},
-  {label:'向投资人新发 40 股',pending:0,issued:40}
+  {label:'公司答应以后给 20 股，今天没发',pending:20,issued:0},
+  {label:'公司发了 20 股给员工',pending:0,issued:20},
+  {label:'公司卖了 40 股新股给投资人',pending:0,issued:40}
 ]
 export function issue(path,profit=360) {
   const {issued,pending}=issues[path]

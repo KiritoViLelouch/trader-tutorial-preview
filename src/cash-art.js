@@ -1,19 +1,25 @@
 import {el, link, keepInView} from './dom.js'
 import {numericInput,range} from './widgets.js'
 import {artFrame,artChoices,artAction,artStepper,live,yuan,whole,signedWhole} from './stock-art.js'
-import {envelopes,reserveBills,wholeAmount,runway,carMonth,repayOrInvest,lossRoom} from './cash-math.js'
+import {
+  envelopes,reserveBills,emergencyAccess,wholeAmount,runway,emergencyHolding,
+  sellForEmergency,carCashMonth,repayOrInvest,lossRoom
+} from './cash-math.js'
 
 /** @typedef {{kept?:number[], cash?:string, monthly?:string, months?:number,
+ * medicalLocked?:boolean, priceFalls?:boolean, paidNextMonth?:boolean,
  * change?:number, jobs?:number, example?:number, tolerable?:string, limit?:number}} CashState */
 
 /** @param {CashState} state @param {()=>void} save */
 export function envelopesArt(state,save) {
   const {node,card,side} = artFrame('每笔钱只留一次')
-  const safe = live(el('div'))
+  node.classList.add('envelopes-art')
+  const safe = live(el('div','envelopes-reading'))
   const amount = el('strong','art-subnumber')
   safe.append(el('span','widget-label','还没分配的钱'),amount)
   const report = live(el('p','practice-detail'))
   const kept = new Set(state.kept ?? [])
+  const medicalIndex = 2
   const controls = envelopes.map(({label,value},index) => artAction(label + '　' + yuan(value),()=>{
     if (kept.has(index)) kept.delete(index)
     else kept.add(index)
@@ -22,7 +28,15 @@ export function envelopesArt(state,save) {
     keepInView(report)
     save()
   },'secondary'))
-  card.append(safe,...controls,report)
+  const access = live(el('p','practice-detail'))
+  const timing = artChoices('看病备用金怎么放',['随时可取','到期才可取'],index=>{
+    state.medicalLocked = index === 1
+    render()
+    keepInView(access)
+    save()
+  })
+  const comparison = el('span','widget-label','试算同一笔 ' + yuan(envelopes[medicalIndex].value) + ' 的放法')
+  card.append(safe,...controls,report,comparison,timing.node,access)
   function render() {
     const {remaining,kept:total,unreserved,free} = reserveBills([...kept])
     amount.textContent = yuan(remaining)
@@ -34,6 +48,12 @@ export function envelopesArt(state,save) {
     report.textContent = unreserved
       ? '还有 ' + yuan(unreserved) + '已经有了用途，暂时不能动。'
       : '三笔都留好了。余下 ' + yuan(free) + '，可以再决定怎么用，也可以先留着。'
+    const {today,extraAtMaturity} = emergencyAccess(state.medicalLocked)
+    timing.sync(state.medicalLocked ? 1 : 0)
+    const whenKept = kept.has(medicalIndex) ? '这样放，' : '假如留出这笔钱，'
+    access.textContent = whenKept + '今天能取 ' + yuan(today) + '。' + (state.medicalLocked
+      ? '两个月后才能取，到时能多拿 ' + yuan(extraAtMaturity) + '。'
+      : '这个放法随时能用，放两个月也不会多拿钱。')
     side.update([
       {label:'一共存了',value:'12,000 元'},
       {label:'已经单独留好',value:yuan(total)},
@@ -52,6 +72,14 @@ export function runwayArt(state,save) {
   const outcome = live(el('div','art-result-band'))
   const sum = el('strong','art-subnumber')
   const detail = el('p','widget-note')
+  const sale = live(el('p','practice-detail'))
+  const {shares:held, buyPrice} = emergencyHolding
+  const prices = artChoices('股票价格情景',['股价不变','股价跌三成'],index=>{
+    state.priceFalls = index === 1
+    render()
+    keepInView(sale)
+    save()
+  })
   const duration = range({
     label:'几个月没有收入',min:0,max:12,step:1,value:state.months ?? 3,
     stepper:true,format:value=>value+' 个月',onInput:value=>{
@@ -72,14 +100,18 @@ export function runwayArt(state,save) {
   bind(monthly.input,'monthly','3,000')
   bind(cash.input,'cash','12,000')
   outcome.append(sum,detail)
-  card.append(monthly.node,cash.node,outcome,duration.node)
+  card.append(monthly.node,cash.node,outcome,duration.node,
+    el('p','widget-note','手上另有 ' + whole(held) + ' 股，每股买入价 ' + yuan(buyPrice) + '。假设可按整股卖出，忽略费用。'),
+    prices.node,sale)
   duration.node.addEventListener('change',()=>keepInView(outcome))
   function render() {
     const m = wholeAmount(monthly.input.value,false)
     const c = wholeAmount(cash.input.value)
+    prices.sync(state.priceFalls ? 1 : 0)
     if (m === null || c === null) {
       sum.textContent = ''
       detail.textContent = '请填不超过 8 位的整元数。开销要大于 0，应急的钱可以填 0。'
+      sale.textContent = ''
       side.node.hidden = true
       return
     }
@@ -90,6 +122,12 @@ export function runwayArt(state,save) {
     detail.textContent = '最多够用 ' + fullMonths + ' 个整月。' + (remainder
       ? '到第 ' + (fullMonths+1) + ' 个月只剩 ' + yuan(remainder) + '，不够用一整月。'
       : fullMonths ? '第 ' + fullMonths + ' 个月结束时用完。' : '第一个月就没有备用的钱。')
+    const {price,shares,proceeds,loss,uncovered} = sellForEmergency(missing,state.priceFalls)
+    const saleLoss = loss ? '亏 ' + yuan(loss) : '不亏'
+    sale.textContent = '现在每股 ' + yuan(price) + '。' + (missing
+      ? '卖 ' + whole(shares) + ' 股收 ' + yuan(proceeds) + '，卖出的部分' + saleLoss + '。' +
+        (uncovered ? '全部卖完还缺 ' + yuan(uncovered) + '。' : '')
+      : '现金够付这段开销，可以不卖股票。')
     side.update([
       {label:'每月开销 × ' + months + ' 个月',value:yuan(need)},
       {label:'应急的钱',value:yuan(c)},
@@ -143,20 +181,35 @@ export function carArt(state,save) {
     keepInView(note)
     save()
   })
-  const reading = live(el('strong','art-subnumber'))
-  const note = el('p','practice-detail')
-  card.append(el('span','widget-label','这个月口袋里多了还是少了？'),reading,adjust.node,note)
+  const note = live(el('p','practice-detail'))
+  const timing = artChoices('本月送的货什么时候收款',['本月收款','下月收款'],index=>{
+    state.paidNextMonth = index === 1
+    render()
+    keepInView(note)
+    save()
+  })
+  const results = live(el('div','art-two-readings'))
+  const work = el('div')
+  const cash = el('div')
+  const workResult = el('strong','art-subnumber')
+  const cashResult = el('strong','art-subnumber')
+  work.append(el('span','widget-label','送货款减车费'),workResult)
+  cash.append(el('span','widget-label','本月口袋里'),cashResult)
+  results.append(work,cash)
+  card.append(adjust.node,timing.node,results,note)
   function render() {
     const count = state.jobs ?? 0
-    const {received,spent,net} = carMonth(count)
+    const {spent,workNet,cashReceived,pending,cashNet} = carCashMonth(count,state.paidNextMonth)
     adjust.sync(count+' 次',count===0,count===10)
-    reading.textContent = net ? signedWhole(net)+' 元' : '刚好抵消'
-    note.textContent = (count ? '用这辆车送货，' : '只自己用车，') + '本月收到 ' + yuan(received) +
-      '，花掉 ' + yuan(spent) + '。' + (net < 0 ? '还有钱要贴进去。' : net > 0 ? '扣掉开销还能留下一些钱。' : '收入刚好够付开销。')
+    timing.sync(state.paidNextMonth ? 1 : 0)
+    workResult.textContent = workNet ? signedWhole(workNet)+' 元' : '刚好抵消'
+    cashResult.textContent = cashNet ? signedWhole(cashNet)+' 元' : '刚好抵消'
+    note.textContent = '本月收到 ' + yuan(cashReceived) + '，花掉 ' + yuan(spent) + '。' +
+      (pending ? yuan(pending) + '的送货款下月才到账。' : '')
     side.update([
-      {label:'送货收入　300 × ' + count,value:yuan(received)},
-      {label:'开销　500 ＋ 50 × ' + count,value:yuan(spent)},
-      {label:'本月收支之差',value:signedWhole(net)+' 元',total:true}
+      {label:state.paidNextMonth ? '本月实收' : '本月实收　300 × ' + count,value:yuan(cashReceived)},
+      {label:'本月开销　500 ＋ 50 × ' + count,value:yuan(spent)},
+      {label:'本月收支之差',value:signedWhole(cashNet)+' 元',total:true}
     ])
   }
   render()
@@ -248,6 +301,7 @@ export function personalRisk(record,limit,save) {
     info.textContent = '用 ' + yuan(budget) + '除以 ' + yuan(drop) + '，只取整股。' +
       (shares ? '如果跌得更多，仍可能超出这个数。' : '连 1 股也会超过这个数，先不买也可以。')
     side.update([{label:'你选的金额',value:yuan(budget)},
+      {label:'买入要备',value:yuan(120*shares)},
       {label:whole(shares) + ' 股会少',value:yuan(loss)},
       {label:'再多 1 股会少',value:yuan(oneMore),total:true}])
   }

@@ -40,13 +40,16 @@ export function planIssue(d) {
   return ''
 }
 
-/** @param {Draft} d */
-export function orderIssue(d) {
+/** 旧版未成交的单子自动填 0，没有记录想买的股数。只在读回时兼容。
+ * @param {Draft} d @param {boolean} [saved] */
+export function orderIssue(d,saved=false) {
   if (!Object.hasOwn(actions,d.kind)) return '请选实际做的事。没下单也要明确选「没买」。'
-  if (d.kind==='early' || d.kind==='verified') {
-    const shares = whole(d.quantity)
-    if (!Number.isInteger(shares) || shares<1 || shares>4) return '买入请填 1 至 4 的整数股数。没买要单独选，空白不能当 0。'
-  } else if (whole(d.quantity)!==0) return '没有成交时不记买入股数。'
+  const requested = whole(d.quantity)
+  if (d.kind==='skip') {
+    if (requested!==0) return '没下单，股数记 0。'
+  } else if (!(saved && d.kind==='miss' && requested===0)) {
+    if (!Number.isInteger(requested) || requested<1 || requested>4) return '填想买的股数，限 1 至 4 股，填整数。没下单选「没买」，空白不能当 0。'
+  }
   if (whole(d.fee)!==0) return '题里不计费，请明确填 0 元。'
   return ''
 }
@@ -54,16 +57,18 @@ export function orderIssue(d) {
 /** 资金不够则整笔拒绝。执行看作决定时的证据和尝试股数，盈亏只看实际成交。
  * @param {Draft} d */
 export function diaryResult(d) {
-  if (planIssue(d) || orderIssue(d)) return null
+  if (planIssue(d) || orderIssue(d,true)) return null
   const verified = d.kind==='verified' || d.kind==='miss'
   const price = d.kind==='early' ? 10 : d.kind==='verified' ? 9 : null
-  const requested = whole(d.quantity)
-  const short = Math.max(0,requested*(price ?? 0)-30)
-  const shares = short ? 0 : requested
+  const quantity = whole(d.quantity)
+  const requested = d.kind==='miss' && quantity===0 ? null : quantity
+  const short = Math.max(0,quantity*(price ?? 0)-30)
+  const shares = short || price==null ? 0 : quantity
   const cash = 30-(price ?? 0)*shares
   const total = cash+shares*8
-  const exceeded = Math.max(0,requested-whole(d.cap))
-  const followed = d.kind==='skip' || (verified && !exceeded)
+  // 旧回单只能确认没成交，不能据此推断当时有没有超量下单。
+  const exceeded = requested===null ? null : Math.max(0,requested-whole(d.cap))
+  const followed = requested===null ? null : d.kind==='skip' || (verified && !exceeded)
   return {verified,requested,price,short,exceeded,shares,cash,total,net:total-30,followed}
 }
 

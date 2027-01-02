@@ -1,4 +1,3 @@
-import {checked} from './entry-math.js'
 import {el, link} from './dom.js'
 import {ordinal, blockName} from './catalog.js'
 import {db, saveWindow} from './store.js'
@@ -9,7 +8,7 @@ const pane = document.getElementById('page')
 const footer = document.querySelector('.wf')
 const name = document.getElementById('window-title')
 const headings = {
-  map:['COURSES','课程地图'], progress:['PROGRESS','建设进度'], tools:['TOOLS','工具箱'],
+  trial:['LESSON','自己试一次'], map:['COURSES','课程地图'], progress:['PROGRESS','建设进度'], tools:['TOOLS','工具箱'],
   desk:['STATUS','学习档案'], settings:['SETTINGS','涨跌配色'], compare:['LESSON','同一笔买卖，走两个市场']
 }
 
@@ -28,12 +27,10 @@ export function showWindow(page,chapter,part,route,book) {
       kind = 'LESSON'
       title = chapter.sections[part-1]
       right = el('span','tag','第 ' + ordinal(chapter,part) + ' 节，共 ' + chapter.count + ' 节')
-    } else if (route === 'story' && id==='A8') {
-      kind = 'STORY'
-      title = chapter.task
-      left = link('chapter/A8','A8 · '+checked)
-      left.setAttribute('aria-label','回到'+chapterName+'，'+checked)
-      right = link('exam/A8','回到小考','tag')
+    } else if (route === 'stage' && page.matches('.stage-check')) {
+      kind = 'QUIZ'
+      title = old.textContent
+      right = link('exam/'+book.key,'做小考','tag')
     } else if (route === 'story' && book && endings[book.key]) {
       kind = 'STORY'
       title = endings[book.key].title
@@ -60,9 +57,15 @@ export function showWindow(page,chapter,part,route,book) {
 let active = ''
 let timer
 history.scrollRestoration = 'manual'
+// 旧档按位置保存开合状态。后来插在中间的说明排在末尾，原来的讲解和来源仍用原位。
+function windowDetails() {
+  const items = Array.from(pane.querySelectorAll('details'))
+  return [...items.filter(item => !item.dataset.saveLast), ...items.filter(item => item.dataset.saveLast)]
+}
+
 function storePosition() {
   if (!active) return
-  const expanded = Array.from(pane.querySelectorAll('details'), item => item.open)
+  const expanded = windowDetails().map(item => item.open)
   saveWindow(active, {top:pane.scrollTop,expanded})
 }
 
@@ -84,7 +87,7 @@ export function restore(path) {
   active = path
   const saved = db.windows?.[path]
   if (saved && Array.isArray(saved.expanded)) {
-    pane.querySelectorAll('details').forEach((item,i) => {
+    windowDetails().forEach((item,i) => {
       if (typeof saved.expanded[i] === 'boolean') item.open = saved.expanded[i]
     })
   }

@@ -52,7 +52,7 @@ export function netWorth(debt, cash=70, due=40, equipment=0) {
   return {assets,debt,equity:assets-debt}
 }
 
-/** 同一张交货单，三步收款都按本月累计数对账。 */
+/** 同一张交货单，改用三种月底收款情况。最后一种把余款提前到本月收。 */
 export function reconcile(step) {
   if (!Number.isInteger(step) || step<0 || step>2) throw RangeError('已收齐，不能重复进账')
   const bill = cashDrawer([0,60,100][step])

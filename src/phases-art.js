@@ -14,7 +14,7 @@ import {currentMarks,diaryLab,exampleDiaries,ledgers,receiptLine} from './phases
 const note=text=>el('p','note',text)
 const yuan=n=>money(n,Number.isInteger(n)?0:2)+' 元'
 const shares=n=>whole(n)+' 股'
-const yesNo=['挨着两天','隔一天又高','中间仍很高','中间只少 100 股','换前三天各 1,200 股']
+const yesNo=['挨着两天','隔一天又高','把中间一天改成 3,000 股','中间只少 100 股','换前三天各 1,200 股']
 
 /** @type {import('./story.js').Lab} */
 function volumeBursts(state,save) {
@@ -123,12 +123,17 @@ function reviewDiary(state,save,source,showDemo=false) {
       switches('对照哪份原稿',[0,1,2],s.group,changeGroup,i=>ledgers[i]),
       action('cover',s.short?'打开完整记录':'只看到第 5 天',()=>change({short:!s.short,day:5,mark:null})),
       action('volume',s.volumes?'收起固定量线':'点亮固定量线',()=>change({volumes:!s.volumes}))]
-    if (s.short&&s.group!==1) items.push(action('other','保持前五天，换后面三天',()=>changeGroup(s.group===0?2:0)))
-    const written='第 '+day+' 天原话 · '+statement(acted,selected.bar)
+    if (s.short&&s.group!==1) {
+      const other=s.group===0?2:0
+      items.push(action('other','整份换到'+ledgers[other],()=>changeGroup(other)))
+    }
+    const decision=day===8?'':acted.action==='卖'?'决定离场。':acted.action==='买'?'决定买 100 股。':'决定不动。'
+    const written=ledgers[s.group]+'第 '+day+' 天原话 · '+statement(acted,selected.bar)+decision
     const volumeText=s.volumes?'第 '+high.join('、')+' 天够三倍。':''
     if (s.short) {
       const checked=s.mark?'第 '+s.mark.day+' 天'+(s.mark.filled?'实际成交。':'留下决定。'):''
-      return {items,formula:written,result:checked+volumeText+(s.group===1?'只看截至第五天的记录。':'前五天的证据分不开记录一和三。')}
+      const comparison=s.group===1?'只看记录二前五天。':'记录一和记录三前五天的行情相同，原话和决定各自保留。'
+      return {items,formula:written,result:checked+volumeText+comparison+'点“打开完整记录”看后三天。'}
     }
     if (!s.mark) {
       const name=phaseName(s.group,day)

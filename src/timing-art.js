@@ -1,15 +1,12 @@
 import {el} from './dom.js'
-import {amount} from './tasks.js'
 import {action,experiment,switches,row} from './experiment.js'
 import {calendar,feeTimeline,paydays,monthlyPrices,splitMoney,moveTen} from './timing-math.js'
 import {feeChart,mealBoxes,balanceRows} from './time-visuals.js'
 import {wholeUnits} from './basket-math.js'
 
 function yearBook(state,save) {
-  const gap = amount('前两年利息都留下，账上已有 121 元。第三年按 10% 算，单是这年能得多少利息？','元',12.1,
-    '当年利息 ＝ 年初的钱 × 10%。四舍五入到分。','121 × 10% ＝ 12.10 元。加上原来的 121 元才是合计。')
   const initial = {year:0,rate:10,withdraw:null}
-  return experiment(state,save,initial,gap,(sample,change)=>{
+  return experiment(state,save,initial,null,(sample,change)=>{
     const {year,rate,withdraw} = sample
     const {rows,balance,drawer,total} = calendar(sample)
     const book = el('div','year-book')
@@ -50,8 +47,6 @@ function yearBook(state,save) {
 }
 
 function fees(state,save) {
-  const gap = amount('第一年涨到 105 元，按 0.2% 扣了 0.21 元。低费这边还剩多少？','元',104.79,
-    '余额 ＝ 涨完的钱 − 费用。填到分。','105.00 − 0.21 ＝ 104.79 元，第二年从这里算起。')
   const initial = {year:0,equal:false,watchHigh:false}
   let chart
   const precision = el('details','fee-precision')
@@ -59,7 +54,7 @@ function fees(state,save) {
   precision.setAttribute('name','lesson-note')
   precision.append(el('summary','','相减为什么可能差一分？'),el('p','note',
     '第一年高费这边，105 × 1.5% ＝ 1.575 元，扣完是 103.425 元。两边差 104.79 − 103.425 ＝ 1.365 元。余额和差额各自四舍五入到分，显示 103.43 元和 1.37 元。以后每年也都从没取整的数接着算。'))
-  return experiment(state,save,initial,gap,({year,equal,watchHigh},change)=>{
+  return experiment(state,save,initial,null,({year,equal,watchHigh},change)=>{
     chart ??= feeChart(value=>change({year:value}))
     const series = feeTimeline(equal)
     chart.update(series,year)
@@ -84,9 +79,7 @@ function fees(state,save) {
 }
 
 function lunch(state,save) {
-  const gap = amount('钱包改成 132 元，价签还是 12 元。能装满几个饭盒？','份',11,
-    '整份数 ＝ 钱包 ÷ 单价，舍去小数。','132 ÷ 12 ＝ 11 份。比原来 120 元按 10 元买少一份。')
-  return experiment(state,save,{price:10,wallet:120},gap,({price,wallet},change)=>{
+  return experiment(state,save,{price:10,wallet:120},null,({price,wallet},change)=>{
     const ticket = wholeUnits(wallet,price)
     const items = [
       el('strong','year-heading','午饭 · 每份多少钱'),
@@ -103,10 +96,8 @@ function lunch(state,save) {
 }
 
 function receipts(state,save) {
-  const gap = amount('每月到账 20 元，三次报价依次为 10、5、10 元。第二月留作现金，其他两次全买。一共买了几份？','份',4,
-    '合计份数 ＝ 20 ÷ 10 ＋ 0 ＋ 20 ÷ 10。填整数。','一共 4 份，最后值 40 元。加上第二月留下的 20 元，共 60 元。')
   const initial = {path:0,held:/** @type {boolean[]} */ ([]),compare:false}
-  return experiment(state,save,initial,gap,({path,held,compare},change)=>{
+  return experiment(state,save,initial,null,({path,held,compare},change)=>{
     const {income,receipts,shares,cash,total,upfront} = paydays({path,held})
     const last = receipts.at(-1)
     const items = [el('strong','bench-ticket','发薪 '+held.length+' / 3 次 · 已到账 '+income+' 元')]
@@ -134,12 +125,12 @@ function receipts(state,save) {
       items.push(action('compare-pay',compare?'收起对照':'如果第一天就有 60 元',()=>change({compare:!compare})))
       if (compare) {
         const pair = el('div','pay-pair')
-        const actual = el('div')
-        actual.append(el('span','','每月才到账'),el('strong','',total+' 元'),el('span','',shares+' 份 ＋ '+cash+' 元'))
-        const other = el('div')
-        other.append(el('span','','第一天全买'),el('strong','',upfront.total+' 元'),
-          el('span','',upfront.shares+' 份 × '+last.price+' 元'))
-        pair.append(actual,other)
+        for (const plan of [{title:'每月才到账',shares,cash,total},{title:'第一天全买',...upfront,cash:0}]) {
+          const column = el('div')
+          column.append(el('span','',plan.title),el('strong','',plan.total+' 元'),
+            el('span','',plan.shares+' 份 × '+last.price+' 元'),el('span','','＋ '+plan.cash+' 元现金'))
+          pair.append(column)
+        }
         items.push(pair)
       }
     }
@@ -150,10 +141,8 @@ function receipts(state,save) {
 }
 
 function rebalance(state,save) {
-  const gap = amount('基金跌到 30 元，现金有 50 元。想各放 40 元，该买多少元的基金？','元',10,
-    '买入额 ＝ 基金目标 − 现有基金。填整数，不计费。','40 − 30 ＝ 10 元。买入后基金多 10 元，现金少 10 元，各为 40 元。')
   const initial = {opening:70,moved:0,added:false,warning:''}
-  return experiment(state,save,initial,gap,(sample,change)=>{
+  return experiment(state,save,initial,null,(sample,change)=>{
     const {opening,added,warning} = sample
     const {fund,cash,plan} = splitMoney(sample)
     const items = [

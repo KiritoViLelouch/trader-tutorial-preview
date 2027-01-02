@@ -5,7 +5,7 @@ import {el} from './dom.js'
 import {artStepper} from './stock-art.js'
 import {action,experiment,row,switches} from './experiment.js'
 import {fromTrades,editPrice,bodyEdges,priceRange} from './candle-math.js'
-import {tickets,ticketGap} from './candles.js'
+import {tickets} from './candles.js'
 import {makeCandleEditor,priceNames} from './candle-chart.js'
 
 /** @typedef {import('./candle-math.js').PriceKey} PriceKey */
@@ -71,7 +71,7 @@ export function foldTickets(state,save) {
     stepper.sync(bar[key]+' 元',bar[key]===priceRange.min,bar[key]===priceRange.max)
   }
 
-  return experiment(state,save,start,ticketGap,(s,commit,show) => {
+  return experiment(state,save,start,null,(s,commit,show) => {
     change = commit
     preview = show
     const {mode,source,compared} = s
@@ -91,7 +91,7 @@ export function foldTickets(state,save) {
     if (!bar) return {items,result:'今天没有成交小票，四个价格都不知道。这里不画日 K 线。'}
     if (mode==='tape') {
       items.push(action('fold','收成一根',()=>change({mode:'folded'},'shape'),true))
-      return {items,result:'在这组记录里，第一笔叫开盘价，最后一笔叫收盘价。再找出全天最高价和最低价。'}
+      return {items,result:'这次用首尾两笔作开盘价和收盘价。真实行情要查交易所公布的价格。'}
     }
     if (!editing) {
       const shape = action('shape','自己捏',()=>{

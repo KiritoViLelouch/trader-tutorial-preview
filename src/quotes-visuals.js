@@ -2,13 +2,13 @@ import {button, el} from './dom.js'
 import {money, whole} from './numbers.js'
 import {svg, tone} from './widgets.js'
 
-/** @typedef {{price:number, qty:number}} Level 价格单位为元，数量单位为股。 */
+/** @typedef {{price:number, qty:number}} Level 价格单位为元。数量默认按股，切成手时跟随表头。 */
 /** @typedef {'买'|'卖'} BookSide */
-/** @typedef {{aligned:boolean, percent:boolean, scope:boolean, price:number, indexRate:number, stockRate:number}} PairView 涨跌幅以百分数传入。 */
-/** @typedef {{side:'总览'|BookSide, bids:Level[], asks:Level[], count:number, total:number|null, slip:boolean}} BookView */
+/** @typedef {{aligned:boolean, percent:boolean, scope:boolean, rebased?:boolean, price:number, indexRate:number, stockRate:number}} PairView 涨跌幅以百分数传入。 */
+/** @typedef {{side:'总览'|BookSide, bids:Level[], asks:Level[], count:number, total:number|null, slip:boolean, unit?:string}} BookView */
 /** @typedef {{bids:Level[], total:number|null, latest:number, volume:number, unknown:boolean, event:'原状'|'全撤'|'成交'|'部分', open:boolean}} ChangedView */
-/** @typedef {'rise'|'percent'|'amount'} Column */
-/** @typedef {{name:string, prev:number, price:number, rise:number|null, percent:number|null, amount:number|null, rank:number|null, included:boolean}} Rank */
+/** @typedef {import('./quotes-math.js').RankColumn} Column */
+/** @typedef {{name:string, prev:number, price:number, rise:number|null, percent:number|null, amount:number|null, volume:number|null, rank:number|null, included:boolean}} Rank */
 /** @typedef {{rows:Rank[], column:Column, selected:string, previous:number|null}} RankView */
 
 const tierNames = ['一', '二', '三', '四', '五', '六']
@@ -16,7 +16,8 @@ const tierNames = ['一', '二', '三', '四', '五', '六']
 const columns = [
   {key: 'rise', label: '每股涨额', unit: '元'},
   {key: 'percent', label: '涨幅', unit: '%'},
-  {key: 'amount', label: '累计成交金额', unit: '万元'}
+  {key: 'amount', label: '累计成交金额', unit: '万元'},
+  {key: 'volume', label: '成交量', unit: '相对股数'}
 ]
 let disclosureSequence = 0
 
@@ -83,12 +84,14 @@ export function quotePair(view, onScope, onAlign) {
   if (view.aligned && view.percent) {
     const comparison = el('div', 'quotes-comparison')
     const scale = el('div', 'quotes-rate-scale')
-    scale.append(el('span', '', '−5%'), el('span', '', '0%'), el('span', '', '+5%'))
+    const ticks=view.rebased?['95','100','105']:['−5%','0%','+5%']
+    scale.append(...ticks.map(label=>el('span','',label)))
     scale.setAttribute('aria-hidden', 'true')
     const plot = el('div', 'quotes-rate-plot')
     for (const [index, pair] of pairs.entries()) {
       const row = el('div', 'quotes-rate-row')
       const reading = el('strong', 'quotes-rate-reading', direction(pair.rate) + ' ' + rateText(pair.rate,false))
+      if (view.rebased) reading.textContent='100 → '+money(100+pair.rate,0)+' · '+rateText(pair.rate,true)
       reading.dataset.tone = tone(pair.rate)
       const track = el('div', 'quotes-rate-track')
       const bar = el('span', 'quotes-rate-bar')
@@ -127,9 +130,9 @@ function bookCells(name, level, note = '') {
   ]
 }
 
-function bookHead() {
+function bookHead(unit='股') {
   const head = el('div', 'quotes-book-row quotes-book-head')
-  head.append(el('span', '', '档位'), el('span', '', '价格 · 元'), el('span', '', '数量 · 股'))
+  head.append(el('span', '', '档位'), el('span', '', '价格 · 元'), el('span', '', '数量 · '+unit))
   return head
 }
 
@@ -161,7 +164,8 @@ export function quoteBook(view, onSide, onCount) {
   const overview = view.side === '总览'
   const figure = panel(overview ? '晴禾纸品 · 五档报价' : '晴禾纸品 · ' + view.side + '方', 'quotes-book')
   figure.classList.toggle('quotes-book-zoom',!overview)
-  figure.append(bookHead())
+  const unit=view.unit??'股'
+  figure.append(bookHead(unit))
   if (view.side === '总览') {
     const options = el('div', 'quotes-book-options')
     for (const side of /** @type {BookSide[]} */ (['卖', '买'])) {
@@ -184,7 +188,7 @@ export function quoteBook(view, onSide, onCount) {
     const rank = index + 1
     const row = control('quote-count-' + rank, '', () => onCount(rank), 'quotes-book-row')
     row.setAttribute('aria-pressed', String(rank === view.count))
-    row.setAttribute('aria-label', name + '，' + money(level.price) + ' 元，' + whole(level.qty) + ' 股。数到这里')
+    row.setAttribute('aria-label', name + '，' + money(level.price) + ' 元，' + whole(level.qty) + ' '+unit+'。数到这里')
     row.toggleAttribute('data-in-range', rank <= view.count)
     row.toggleAttribute('data-slip', view.slip && rank === 6)
     row.append(...bookCells(name, level, rank === 6 ? '底单' : rank === view.count ? '数到这里' : ''))
@@ -197,7 +201,7 @@ export function quoteBook(view, onSide, onCount) {
     stack.append(bracket)
   }
   const summary = view.count === 0 ? '点一个档位，数到这里' :
-    view.total === null ? '合计未知' : '合计 ' + whole(view.total) + ' 股'
+    view.total === null ? '合计未知' : '合计 ' + whole(view.total) + ' '+unit
   const total = el('strong', 'quotes-book-total', summary)
   if (levels.length === 2) total.prepend(el('span', '', '只见两档 · '))
   figure.append(stack, total)
@@ -267,6 +271,7 @@ export function changedBook(view, onRecords) {
 /** @param {Column} key @param {number|null} value */
 function rankValue(key, value) {
   if (value === null) return el('span', 'quotes-rank-value', '—')
+  if (key === 'volume') return el('span', 'quotes-rank-value quotes-rank-volume', ['', '最少', '其次', '最多'][value])
   const numeric = el('span', 'quotes-rank-value', key === 'percent' ? rateText(value) :
     money(value, key === 'rise' ? 2 : Number.isInteger(value) ? 0 : 2, key === 'rise'))
   if (key !== 'amount') numeric.dataset.tone = tone(value)
@@ -308,10 +313,15 @@ export function quoteRanks(view, onColumn, onCompany, onToggle) {
   for (const {key, label, unit} of columns) {
     const cell = el('div', 'quotes-rank-column')
     cell.setAttribute('role', 'columnheader')
-    if (key === view.column) cell.setAttribute('aria-sort', 'descending')
-    const title = control('quote-column-' + key, '', () => onColumn(key), 'quotes-rank-sort')
-    title.append(el('span', '', label), el('small', '', unit + (key === view.column ? ' ↓' : '')))
-    title.setAttribute('aria-label', '按' + label + '从高到低排，单位' + (unit === '%' ? '百分比' : unit))
+    const current = key === view.column
+    if (current) cell.setAttribute('aria-sort', 'descending')
+    const title = control('quote-column-' + key, '', () => {
+      if (!current) onColumn(key)
+    }, 'quotes-rank-sort')
+    if (current) title.setAttribute('aria-disabled', 'true')
+    title.append(el('span', '', label), el('small', '', unit + (current ? ' ↓' : '')))
+    title.setAttribute('aria-label', key === 'volume' ? '按成交量从多到少排，比较累计成交股数的相对顺序' :
+      '按' + label + '从高到低排，单位' + (unit === '%' ? '百分比' : unit))
     cell.append(title)
     header.append(cell)
   }

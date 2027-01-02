@@ -95,15 +95,17 @@ function closeBell(state,save) {
     const chart=reminders(order,close,skip,(key,time)=>change({[key]:time}))
     const items=[chart,switches('试一张回执',/** @type {import('./watch-math.js').ClosingCase[]} */ (['撤回确认','又成一笔','缺回执','没有余单']),
       sample,name=>change({sample:name}),name=>name==='又成一笔'?'确认前又成 100 股':name)]
-    const reference=close==='14:58'?'14:58 参考 '+price(status.reference)+'。':''
-    const final=status.close==null?reference+'正式收盘价还没出来。':
-      '正式收盘价 '+price(status.close)+'，比 14:58 参考价 '+price(status.reference)+'高 '+price(status.diff)+'。'
+    const reference=close==='14:58'?'参考价 '+price(status.reference)+'。':''
+    const final=!close?'再选记收盘的时刻。':close+' 记收盘，'+(status.close==null?
+      reference+'正式收盘价还没出来。等记录发出再看。':
+      '正式收盘价 '+price(status.close)+'，比 14:58 参考价 '+price(status.reference)+'高 '+price(status.diff)+'。')
     const wait=skip?'已没有在等的单，省掉查单。':!order?'原报 300 股，14:50 已成 100 股。请先选查原单的时刻。':
       missing?'缺少回执，不能当作已经撤掉。':early?(sample==='又成一笔'?'先成 100 股，确认前又成 100 股。':'余单撤销已确认。'):
-      order==='14:58'?'已不受理这种撤销。':'这时今天的竞价已结束。'
+      order==='14:58'?'已不受理这种撤销。':'竞价已结束。'
     const assumption=late && !skip && filled!=null?'假设收盘时余单全成。':''
     const total=filled==null?'':'共成交 '+filled+' 股，确认撤掉 '+cancelled+' 股。'
-    return {items,result:wait+assumption+total+final}
+    const stamp=order && !skip?order+' 查原单，':''
+    return {items,result:stamp+wait+assumption+total+final}
   },s=>s.close==='15:01' && (!!s.order||s.sample==='没有余单'))
 }
 

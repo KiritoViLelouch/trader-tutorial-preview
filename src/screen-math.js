@@ -75,11 +75,16 @@ export function quota(first,last,permitted=true,limit=2000,sz=false,initial=2000
   const average=(10*first+10*last)/20
   const byValue=average<10000?0:Math.floor(average/5000)*500
   const exchange=sz?999999500:99999500
-  const bound=Math.min(byValue,initial/1000,exchange,limit)
+  const caps=[
+    {name:'市值额度',shares:byValue},
+    {name:'网上初始发行股数的千分之一',shares:initial/1000},
+    {name:'交易所上限',shares:exchange},
+    {name:'本次发行公告上限',shares:limit}
+  ]
+  const bound=Math.min(...caps.map(cap=>cap.shares))
   const max=permitted?Math.floor(bound/500)*500:0
   const reason=!permitted?'没有相应权限':average<10000?'日均市值不到 10,000 元':
-    bound===byValue?'市值额度':bound===exchange?'交易所上限':
-      bound===limit?'本次发行公告上限':'网上初始发行股数的千分之一'
+    caps.filter(cap=>cap.shares===bound).map(cap=>cap.name).join('、')
   return {average,byValue,max,reason}
 }
 

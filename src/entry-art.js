@@ -2,7 +2,7 @@ import {el} from './dom.js'
 import {judged,experiment,action,row,switches} from './experiment.js'
 import {entryGaps} from './entry.js'
 import {accountLines,codeTicket,assetDays,eligibilityWindows} from './entry-visuals.js'
-import {initialAccount,paperwork,records,destinations,readTicket,rounds,needMore,dailyMean,applicantDays,
+import {initialAccount,paperwork,records,destinations,readTicket,ticketHint,rounds,needMore,dailyMean,applicantDays,spreadLastDay,
   minimum,targets,mainBoard,eligibility,monthsNeeded} from './entry-math.js'
 import {whole} from './numbers.js'
 
@@ -22,13 +22,14 @@ function lookUp(state,save) {
     if (topic===2) {
       const permission = el('div','entry-receipt')
       permission.append(el('strong','','创业板权限'),el('span','',receipt))
-      items.push(permission)
+      const available = missing ? '基本手续未齐，先核对记录。' : opened ? '可参与沪深主板和已开通的创业板。' : '可参与沪深主板，创业板还不能买。'
+      items.push(permission, note(available))
       if (!missing) {
         items.push(switches('换一张券商回执',[false,true],opened,value=>change({opened:value}),v=>v?'已开':'未开'))
       } else items.push(note('还没找到这项权限的办理记录。把三项手续办齐，再查一次。'))
     } else {
       items.push(accountLines(done,topic===0?1:0),
-        note('委托协议约定券商怎样代你买卖。这里只数表里的三项，沪市假设已办妥指定交易。'))
+        note('本例已在沪市选定一家券商办理交易，这叫指定交易。新开沪市 A 股账户的普通投资者首次申购或交易主板股票前，还要签《主板投资风险揭示书》。'))
     }
     const formula = topic===0 ? '资金账户记交易用的钱。现金 '+whole(initialAccount.cash)+' 元，暂无委托。'
       : topic===1 ? '证券账户记名下的股票等证券。'+(done[0]?'现有 0 股。':'这份记录还没办。')
@@ -74,8 +75,8 @@ function sortCodes(state,save) {
       result = ticket.group===needMore ? '第四位还没露出来。先选「还要查」。'
         : '这一轮照着放。开头 '+prefix+' 对应'+ticket.group+'。'
     }
-    if (pick && !correct) result = '再看亮起的数字。'+(prefix==='001'?'第四位还遮着，能确定类别吗？':'按原样核对，零也占一格。')
-    if (correct) {
+    if (pick && !correct) result = '再看亮起的数字。'+ticketHint(prefix,pick)
+    if (correct && !bad) {
       result = pick===needMore ? '只看这几位还分不清，先对原始代码和证券类别。'
         : '你手里这张票的开头是 '+prefix+'，在本题对应'+ticket.group+'。'
       if (prefix==='001') {
@@ -102,26 +103,33 @@ const lasts = [9,10,29]
 
 /** @type {import('./story.js').Lab} */
 function averageAssets(state,save) {
-  const start = {last:10,borrowed:false,uniform:false,missing:false,even:false}
+  const start = {last:10,borrowed:false,uniform:false,missing:false,even:false,distributed:0}
   return experiment(state,save,start,entryGaps[3],(s,change)=>{
-    const {last,borrowed,uniform,missing,even} = s
+    const {last,borrowed,uniform,missing,even,distributed=0} = s
     const values = applicantDays(last,borrowed,uniform,missing)
     const mean = dailyMean(values)
+    const shown = spreadLastDay(values,distributed)
     const choose = n=>change({...start,last:n})
     const cycle = ()=>choose(lasts[(lasts.indexOf(last)+1)%lasts.length])
     const view = uniform?'每天一样':missing?'只有 19 天':'换最后一天'
     /** @type {HTMLElement[]} */
-    const items = [assetDays(values,even,cycle,mean),
+    const items = [assetDays(shown,even,cycle,mean,distributed>0),
       switches('最后一天，单位万元',lasts,(uniform||missing)?null:last,choose,n=>n+' 万元'),
       switches('日期记录',['换最后一天','每天一样','只有 19 天'],view,mode=>
         change({...start,last,uniform:mode==='每天一样',missing:mode==='只有 19 天'}))]
     if (mean===null) return {items,result:'还差一天的记录，先补齐再算。不能补零，也不能改成除以 19。'}
     if (!uniform && last===29) {
-      const loan = action('loan','最后一天有 1 万元是向券商借来的钱',()=>change({borrowed:!borrowed}))
+      const loan = action('loan','最后一天有 1 万元是向券商借来的钱',()=>change({borrowed:!borrowed,distributed:0}))
       loan.setAttribute('aria-pressed',String(borrowed))
       items.push(loan)
     }
-    items.push(action('spread',even?'看每天实录':'摊到每一天',()=>change({even:!even}),true))
+    if (!uniform && values[19]>values[0] && !even) {
+      items.push(distributed===19
+        ? action('distribute','收回分出去的钱',()=>change({distributed:0}))
+        : action('distribute',distributed?'再分给前面一天':'把最后一天的钱分给前面一天',
+          ()=>change({distributed:distributed+1})))
+    }
+    items.push(action('spread',even?'看每天实录':'摊到每一天',()=>change({even:!even,distributed:0}),true))
     const formula = (uniform?'20 × 10':'（19 × 9 ＋ '+values[19]+'）')+' ÷ 20 ＝ '+mean+' 万元'
     const gap = eligibility('创业板',mean,0).assetGap
     const result = '这 20 个交易日平均每天有 '+mean+' 万元可计入，'+
@@ -143,7 +151,7 @@ function compareEntry(state,save) {
     const items = [switches('申请对象',targets,target,name=>change({target:name,receipt:false}))]
     const check = eligibility(target,assets,months)
     if (target===mainBoard) {
-      items.push(note('核对本人实名普通账户、委托协议和券商办理记录。券商还要了解你的情况，评估是否适合参与，这叫适当性核查。'))
+      items.push(note('先核实名账户、协议和办理记录。普通投资者新开沪市 A 股账户，首次申购或交易主板股票前必须签《主板投资风险揭示书》。深市按券商提示核对。券商也要评估是否适合你，这叫适当性核查。'))
       return {items,result:'普通主板这一步不套用其他板块的两项专门门槛，还要核对开户和交易手续。'}
     }
     const {required,assetGap,timeGap,met} = check
@@ -152,7 +160,7 @@ function compareEntry(state,save) {
       switches('已经参与证券交易',[0,23,24],months,n=>change({months:n,receipt:false}),n=>n+' 个月'),
       action('receipt',receipt?'收起申请回执':'查申请回执',()=>change({receipt:!receipt})))
     const formula = receipt?'券商尚未确认开通。新开权限 0 项。':met?'符合这两项。还要申请，等券商核验。':'两项要分别达到。'
-    const result = '按'+target+'的一般条件，资产'+(assetGap?'差 '+assetGap+' 万元':'够')+
+    const result = target+'，资产'+(assetGap?'差 '+assetGap+' 万元':'够')+
       '，交易经验'+(timeGap?'差 '+timeGap+' 个月':'够')+'。'
     return {items,formula,result}
   })

@@ -3,7 +3,6 @@ import {money} from './numbers.js'
 import {action,experiment,row} from './experiment.js'
 import {netSlips} from './net-slips.js'
 import {netSummary,slipsFor} from './method-math.js'
-import {netGap} from './methods.js'
 
 /** @typedef {{mode:string,phase:'place'|'groups'|'all'|'table'|'inside',
  *   placed:number[],drawn:number|null,draws:number}} Bag */
@@ -13,7 +12,7 @@ const amount = value=>money(value,Number.isInteger(value)?0:2,true)+' 元'
 export function sortReceipts(state,save) {
   /** @type {Bag} */
   const start = {mode:'base',phase:'place',placed:[],drawn:null,draws:0}
-  return experiment(state,save,start,netGap,({mode,phase,placed,drawn,draws},change)=>{
+  return experiment(state,save,start,null,({mode,phase,placed,drawn,draws},change)=>{
     const values = slipsFor(mode)
     const stats = netSummary(values)
     const {count,wins,meanWin,meanLoss,ratio,net,average,rate} = stats

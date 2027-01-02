@@ -9,12 +9,12 @@ const usd=n=>money(n,Number.isInteger(n)?0:2)+' 美元'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)+' 美元'
 const shares=n=>whole(n)+' 股'
 const field=(label,value)=>({label,value})
-const historyNames=['从没并过','半年前 2 合 1','22、16 个月前分别 10 合 1 和 20 合 1','22、16 个月前分别 10 合 1 和 25 合 1']
+const historyNames=['看没并过股的公司','看半年前把 2 股并成 1 股的公司','最后一次是 20 股并 1 股（共两次）','最后一次是 25 股并 1 股（共两次）']
 
 /** @type {import('./story.js').Lab} */
 function seeConsolidation(state,save) {
   const initial={view:'split',shareCount:100,combined:false,lower:false,observe:0,record:0,
-    venue:0,days:9,low:false,marketSmall:false,marketDays:29,seen:false}
+    venue:0,days:9,low:false,marketSmall:false,marketDays:29,afterStay:false,seen:false}
   return experiment(state,save,initial,delistingGaps[4],(s,change)=>{
     const {view,shareCount,combined,lower,observe,record,venue,days,low,marketSmall,marketDays}=s
     if (view==='split') {
@@ -22,83 +22,89 @@ function seeConsolidation(state,save) {
       const items=[delistingSplit({beforeShares:shareCount,beforePrice:.50,ratio:10,
         afterShares:combined?split.shares??undefined:undefined,afterPrice:combined?split.price:undefined,
         total:combined?split.value??undefined:undefined})]
-      if (!combined) items.push(action('apply-split','十股合成一股',()=>change({combined:true},'check-recent'),true))
-      items.push(action('split-lot',shareCount===100?'试原有 103 股':'换回原有 100 股',()=>change({shareCount:shareCount===100?103:100})))
-      if (combined) items.push(row(action('show-split-prices','看看合后两种价格',()=>change({view:'prices',observe:0},'换合后报价')),
-        action('check-recent','查近两年并股记录',()=>change({view:'history'},'换过去的并股记录'),true)))
-      return {items,result:!combined?'先按没有新成交的情形核账。':split.whole?
-        '合后 '+shares(split.shares)+'，合计 '+usd(split.value)+'。股数和每股价格一起变。':'原股数不能整除。零股怎么处理要看公司公告。'}
+      if (!combined) items.push(action('apply-split','把每 10 股并成 1 股',()=>change({combined:true},'check-recent'),true))
+      items.push(action('split-lot',shareCount===100?'改成原来有 103 股':'改回原来有 100 股',()=>change({shareCount:shareCount===100?103:100})))
+      if (combined) items.push(row(action('show-split-prices','看并股以后两种可能的股价',()=>change({view:'prices',observe:0},'选择并股后看到的价格')),
+        action('check-recent','打开公司过去两年的并股记录',()=>change({view:'history'},'选择公司过去的并股记录'),true)))
+      return {items,result:!combined?'先只把旧股换成新股。这里假设还没有新的买卖。':split.whole?
+        '并股之后有 '+shares(split.shares)+'，一共还值 '+usd(split.value)+'。股数和每股价格一起变。':'原来的股数除以 10 有余数。剩下一点凑不成整股，要查公司公告说怎么处理。'}
     }
 
     if (view==='prices') {
       const price=lower?.80:5
-      const items=[delistingSlip({title:'原有 100 股的合后行情',fields:[field('仍持有','10 股'),field('当前每股',usd(price)),field('持股估值',usd(price*10))]}),
-        selectOne('换合后报价',[false,true],lower,lower=>change({lower,observe:0}),lower=>lower?'后来回落的一组':'维持原价的一组')]
-      if (observe===0) items.push(action('observe-next','核到第 10 个营业日',()=>change({observe:1},'observe-next'),true))
-      if (observe===1) items.push(action('observe-next','再核月末和近 30 日',()=>change({observe:2,seen:true},'check-recent'),true))
-      items.push(action('check-recent','查近两年并股记录',()=>change({view:'history'},'换过去的并股记录')))
-      return {items,result:observe===0?'这是合后另给的价格，能不能恢复还要看随后的观察。':observe===1?
-        '本例给足 10 个营业日的同一收盘买价。'+(lower?'仍低于 1 美元。':'买价达到 1 美元，还要查正式通知和其他上市条件。'):
-        '假定到了月末核对日，最近 30 个交易日都按本例同一价格成交。'+
+      const items=[delistingSlip({title:'原来有 100 股，并股以后价格怎么走',fields:[field('现在还持有多少股','10 股'),field('现在每股多少钱',usd(price)),field('手里的股票现在值多少',usd(price*10))]}),
+        selectOne('选择并股后看到的价格',[false,true],lower,lower=>change({lower,observe:0}),lower=>lower?'股价后来又跌了':'股价后来没再变')]
+      if (observe===0) items.push(action('observe-next','看到第 10 个营业日',()=>change({observe:1},'observe-next'),true))
+      if (observe===1) items.push(action('observe-next','看这个月最后一个交易日和最近 30 天的记录',()=>change({observe:2,seen:true},'check-recent'),true))
+      items.push(action('check-recent','打开公司过去两年的并股记录',()=>change({view:'history'},'选择公司过去的并股记录')))
+      return {items,result:observe===0?'这是并股之后的模拟股价。接着看它能不能在接下来的交易日保持在 1 美元或以上。':observe===1?
+        '这 10 个营业日，收盘时买家的报价都一样。'+(lower?'仍低于 1 美元。':'买价达到 1 美元这一关了。还要看交易所的正式通知和其他上市条件。'):
+        '假设今天是这个月最后一个交易日，过去 30 个交易日每天都按图上的同一个价格收盘。'+
         (lower?'收盘价和平均价都没到 1 美元。':'收盘价和平均价都到了 1 美元，仍须查其他上市条件。')}
     }
 
     if (view==='history') {
       const rule=splitRule(histories[record])
       const dates=histories[record].map(item=>item.months+' 个月前 '+item.ratio+' 合 1').join('、')
-      const status=regular=>regular?'单看并股还可走普通期':'查停牌和退市通知'
-      const items=[delistingSlip({title:'普通一美元条件再次失守',fields:[field('过去并股日期',dates||'没有并股'),
-        field('两年累计',whole(rule.product)+' 合 1'),field('纳斯达克',status(rule.nasdaq)),field('纽交所',status(rule.nyse))]}),
-      selectOne('换过去的并股记录',[0,1,2,3],record,record=>change({record,seen:true}),n=>historyNames[n]),
-      action('show-split-low','另查极低价格',()=>change({view:'low'},'另查哪个市场'),true),
-      action('show-split-prices','看看合后两种价格',()=>change({view:'prices',observe:0},'换合后报价')),
-      action('split-other','查并股后的其他指标',()=>change({view:'other-rule'},'split-other')),
-      action('split-back','回股数换算',()=>change({view:'split'},'split-lot'))]
-      return {items,result:rule.recent?'过去一年有并股，两边都不给普通期。':
-        '没有一年内的记录，再看两年累计。纳斯达克达到 250 合 1、纽交所达到 200 合 1，各自不走普通期。'}
+      const status=regular=>regular?'单看并股记录，通常还有时间补救':'不再给普通补救期，需要查停牌和退市通知'
+      const items=[delistingSlip({title:'假设并股以后，股价又低到了交易所要发通知的程度',fields:[field('公司在哪些时候并过股',dates||'没有并股'),field('两年里并了几次',whole(histories[record].length)+' 次'),
+        field('两年里总共并了多少',whole(rule.product)+' 合 1'),field('纳斯达克',status(rule.nasdaq)),field('纽交所',status(rule.nyse))]}),
+      selectOne('选择公司过去的并股记录',[0,1,2,3],record,record=>change({record,seen:true}),n=>historyNames[n]),
+      action('show-split-low','看股价特别低时怎么办',()=>change({view:'low'},'选择要看的交易所规则'),true),
+      action('show-split-prices','看并股以后两种可能的股价',()=>change({view:'prices',observe:0},'选择并股后看到的价格')),
+      action('split-other','看并股以后还要符合什么条件',()=>change({view:'other-rule'},'split-other')),
+      action('split-back','回到并股前后股数的计算',()=>change({view:'split'},'split-lot'))]
+      return {items,result:rule.recent?'过去一年并过股。再次因价格过低要下市时，这两家交易所都不再给普通补救期。':
+        '过去一年没并过股，再查两年合起来并了多少。纳斯达克的界线是 250 股并成 1 股，纽交所是 200 股并成 1 股。达到各自的界线，交易所就不再给普通补救期。'}
     }
 
-    if (view==='other-rule') return {items:[delistingSlip({title:'查并股后其他持续上市条件',fields:[
-      field('纳斯达克','其他受损指标要先补好，再满足买价观察。'),
-      field('纽交所','禁止导致其他持续上市条件失守的并股。')]}),
-    action('split-other','回并股记录',()=>change({view:'history'}))],result:'每股价格达到一美元，还有其他上市条件要核。'}
+    if (view==='other-rule') return {items:[delistingSlip({title:'并股后，还要符合哪些上市条件？',fields:[
+      field('纳斯达克','如果并股让公司达不到其他上市条件，公司得先重新达到那些条件，再让收盘买价连续达到要求。'),
+      field('纽交所','如果并股会让公司达不到其他上市条件，纽交所就不允许这样并股。')]}),
+    action('split-other','回去看公司的并股记录',()=>change({view:'history'}))],result:'股价回到 1 美元以后，也要查公司还符合不符合其他上市条件。'}
 
     if (view==='size') {
       const value=marketSmall?4990000:5000000
-      const size=otherLimits(marketDays,.50,.50,value).size
-      const items=[delistingSlip({title:'纳斯达克 · 另查上市证券合计市值',fields:[field('本组上市证券合计市值',usd(value)),
-        field('连续观察',marketDays+' 个营业日')]}),
+      if (!s.afterStay) return {items:[delistingSlip({title:'纳斯达克怎样看上市证券的总市值',fields:[
+        field('500 万美元的规定','这项规定已经获批，但目前暂停执行。'),field('从哪一天开始数？','从恢复执行后的第一个营业日开始数。')]}),
+        action('market-trial','假设暂停已经结束，看看市值要求',()=>change({afterStay:true},'market-quote'),true),
+        action('market-back','回去看股价特别低时怎么办',()=>change({view:'low'},'选择要看的交易所规则'))],
+      result:'先查美国证监会（SEC）的解除令。从解除后的首个营业日起才计数。核对时尚未查到解除令。'}
+      const size=otherLimits(marketDays,.50,.50,value,s.afterStay).size
+      const items=[delistingSlip({title:'假设规定恢复执行，看看怎么数',fields:[field('这组上市证券一共值多少钱',usd(value)),
+        field('恢复执行后连续看了多久？',marketDays+' 个营业日')]}),
       row(action('market-quote',marketSmall?'换成恰好 500 万美元':'换成 499 万美元',()=>change({marketSmall:!marketSmall})),
-        action('market-days',marketDays===29?'补到 30 个营业日':'退回第 29 个营业日',()=>change({marketDays:marketDays===29?30:29}))),
-      action('market-back','回极低价格核对',()=>change({view:'low'},'另查哪个市场'))]
-      return {items,result:size?'连续 30 个营业日低于 500 万美元，单看这一条没有普通补救时间。':
-        '要连续 30 个营业日都低于 500 万美元；恰好 500 万不算低于。'}
+        action('market-days',marketDays===29?'把观察推进到第 30 个营业日':'回到第 29 个营业日',()=>change({marketDays:marketDays===29?30:29}))),
+      action('market-back','回去看股价特别低时怎么办',()=>change({view:'low'},'选择要看的交易所规则'))]
+      return {items,result:size?'规定恢复执行后，如果总市值连续 30 个营业日都低于 500 万美元，单看这一条，公司没有普通补救期。':
+        '规定恢复执行后，要连续 30 个营业日总市值都低于 500 万美元，才达到这条规则的条件。刚好 500 万美元的日子不算在内。'}
     }
 
     const price=venue===0?(low?.11:.10):(low?.09:.10)
     const limits=otherLimits(days,venue===0?price:.50,venue===1?price:.50)
     const triggered=venue===0?limits.nasdaq:limits.nyse
-    const items=[delistingSlip({title:venue===0?'纳斯达克另查极低买价':'纽交所另查极低成交价',
+    const items=[delistingSlip({title:venue===0?'看纳斯达克怎样处理买价特别低的股票':'纽交所 · 按 2026 年实务试算',
       fields:[field(venue===0?'收盘买价':'成交价',usd(price)),...(venue===0?[field('连续营业日',String(days))]:[])]}),
-    selectOne('另查哪个市场',[0,1,2],venue,venue=>{
-      if (venue===2) change({view:'history'},'换过去的并股记录')
+    selectOne('选择要看的交易所规则',[0,1,2],venue,venue=>{
+      if (venue===2) change({view:'history'},'选择公司过去的并股记录')
       else change({venue,low:false})
-    },n=>['纳斯达克','纽交所','回并股记录'][n]),
+    },n=>['纳斯达克','纽交所','回去看公司的并股记录'][n]),
     action('price-edge',low?'回到 0.10 美元':venue===0?'换成 0.11 美元':'换成 0.09 美元',()=>change({low:!low})),
-    action('other-entry','还有别的门槛吗',()=>change({view:'size'},'market-quote'))]
-    if (venue===0) items.push(action('price-days',days===9?'补到第 10 个营业日':'退回第 9 个营业日',()=>change({days:days===9?10:9})))
+    action('other-entry','看有没有其他上市要求',()=>change({view:'size',afterStay:false},'market-trial'))]
+    if (venue===0) items.push(action('price-days',days===9?'把观察推进到第 10 个营业日':'退回第 9 个营业日',()=>change({days:days===9?10:9})))
     const guide=venue===0?'连续 10 个营业日的收盘买价都在 0.10 美元或以下，不用先等满 30 天。':
-      '成交低过 0.10 美元会迅速启动程序，刚好相等不算。'
-    return {items,result:guide+(triggered?'本例查停牌和退市通知。':'本例没到这里的条件。')}
+      '本例看成交价低于 0.10 美元，刚好相等不算。'
+    const formula=venue===1?'2027 年 7 月 1 日起，任一交易日收盘价低于 0.25 美元，纽交所就会启动停牌和退市程序。':undefined
+    return {items,formula,result:guide+(triggered?'这时要查停牌和退市通知。':'这条停牌和退市条件还没有达到。')}
   },s=>s.seen)
 }
 
 const snapshots=[
-  {label:'原市场的报价',bid:.99,ask:1.01,volume:100,enabled:true},
-  {label:'场外只接四十股',bid:.60,ask:1.20,volume:40,enabled:true},
-  {label:'场外无人报买',bid:null,ask:1.20,volume:0,enabled:true},
-  {label:'券商不支持',bid:null,ask:null,volume:0,enabled:false},
-  {label:'场外新的买家',bid:.98,ask:1.02,volume:100,enabled:true}
+  {label:'看下市以前的市场报价',bid:.99,ask:1.01,volume:100,enabled:true},
+  {label:'看下市以后，买家只接 40 股',bid:.60,ask:1.20,volume:40,enabled:true},
+  {label:'看下市以后，没有人想买',bid:null,ask:1.20,volume:0,enabled:true},
+  {label:'这家券商不给做这笔场外交易',bid:null,ask:null,volume:0,enabled:false},
+  {label:'看下市以后，新买家愿意买 100 股',bid:.98,ask:1.02,volume:100,enabled:true}
 ]
 
 /** @type {import('./story.js').Lab} */
@@ -106,45 +112,46 @@ function checkBuyer(state,save) {
   const initial={sample:0,stage:0,finished:false,documents:false,restructure:false,seen:false}
   return experiment(state,save,initial,delistingGaps[5],(s,change)=>{
     const {sample,stage,finished,documents,restructure}=s
-    if (documents) return {items:[delistingSlip({title:'公司文件另查',fields:[field('公司状态',restructure?'重组中':'仍在经营'),
-      field('这批股份',restructure?'旧股可能被注销，要看正式重组文件':'仍持有股份，能否卖另查报价')]}),
-    row(action('file-business','仍在经营',()=>change({restructure:false})),action('file-restructure','进入重组',()=>change({restructure:true}))),
-    action('file-back','回卖单',()=>change({documents:false},'company-file'))],result:'查不到原来的代码，先核公司文件，再分别查券商和报价。'}
     const quote=snapshots[sample]
     const settlement=finished?sale(100,quote.volume,quote.bid,quote.enabled):undefined
+    if (documents&&settlement) return {items:[delistingSlip({title:'看公司文件里写了什么',fields:[field('公司状态',restructure?'重组中':'仍在经营'),
+      field('原来的股票还有效吗？',restructure?'旧股可能被注销，要看正式重组文件':'在这个例子里，原来的股票仍然有效。'),
+      field('这张单子卖了以后，你还剩几股',shares(settlement.remaining))]}),
+    row(action('file-business','仍在经营',()=>change({restructure:false})),action('file-restructure','进入重组',()=>change({restructure:true}))),
+    action('file-back','回到刚才的卖单',()=>change({documents:false},'company-file'))],result:restructure?'卖单写的是成交以后你还剩几股。重组以后股票还有什么权利，要看正式的重组文件。':'公司文件讲股份是否有效。你还持有几股，要查自己的成交记录。'}
     const difference=stage>=2&&quote.enabled?spread(quote.bid,quote.ask):null
-    const figure=delistingQuote({bid:stage>=2&&quote.enabled?quote.bid:undefined,ask:stage>=2&&quote.enabled?quote.ask:undefined,
+    const figure=delistingQuote({beforeExit:sample===0,bid:stage>=2&&quote.enabled?quote.bid:undefined,ask:stage>=2&&quote.enabled?quote.ask:undefined,
       support:stage>0?quote.enabled:undefined,capacity:stage>=3&&quote.enabled?quote.volume:undefined,
       held:settlement?.remaining??100,net:settlement?.net,spread:difference??undefined,
-      fields:settlement?.filled?[field('实际成交',shares(settlement.filled)),field('本笔费用',usd(settlement.fee))]:[]})
-    const items=[figure,selectOne('换一张独立快照',[0,1,2,3,4],sample,sample=>change({sample,stage:0,finished:false}),n=>snapshots[n].label)]
-    if (stage===0) items.push(action('thin-next','先查券商支持吗',()=>change({stage:1},'thin-next'),true))
-    if (stage===1&&quote.enabled) items.push(action('thin-next','再查今天有人报买吗',()=>change({stage:2},'thin-next'),true))
-    if (stage===2) items.push(action('thin-next','查买家够接几股',()=>change({stage:3},'thin-sell'),true))
-    if (stage===3&&!finished) items.push(action('thin-sell','按可接数量报卖',()=>change({finished:true,seen:true},'company-file'),true))
-    if (stage===1&&!quote.enabled&&!finished) items.push(action('thin-sell','查退回来的卖单',()=>change({finished:true,seen:true},'company-file'),true))
+      fields:settlement?.filled?[field('真正卖了多少股',shares(settlement.filled)),field('这次卖出收了多少费用',usd(settlement.fee))]:[]})
+    const items=[figure,selectOne('选择要试哪种下市场景',[0,1,2,3,4],sample,sample=>change({sample,stage:0,finished:false,restructure:false}),n=>snapshots[n].label)]
+    if (stage===0) items.push(action('thin-next','先查券商让不让卖',()=>change({stage:1},'thin-next'),true))
+    if (stage===1&&quote.enabled) items.push(action('thin-next','看看现在有没有人出价买',()=>change({stage:2},'thin-next'),true))
+    if (stage===2) items.push(action('thin-next','查买家愿意买几股',()=>change({stage:3},'thin-sell'),true))
+    if (stage===3&&!finished) items.push(action('thin-sell','按买家愿意接的股数提交卖单',()=>change({finished:true,seen:true},'company-file'),true))
+    if (stage===1&&!quote.enabled&&!finished) items.push(action('thin-sell','看券商为什么退回这张卖单',()=>change({finished:true,seen:true},'company-file'),true))
     if (finished) {
-      items.push(action('company-file','查公司文件',()=>change({documents:true},'file-business')))
-      if (sample!==4) items.push(action('other-buyer','新买家愿接全部',()=>change({sample:4,stage:0,finished:false},'thin-next')))
+      items.push(action('company-file','打开公司的正式文件',()=>change({documents:true},'file-business')))
+      if (sample!==4) items.push(action('other-buyer','换成有买家肯买全部股票',()=>change({sample:4,stage:0,finished:false,restructure:false},'thin-next')))
     }
-    if (!stage) return {items,result:'每张快照独立，从持有 100 股开始。旧成交价不是今天能卖的价格。'}
+    if (!stage) return {items,result:sample===0?'这里是下市以前的模拟报价。下市以后在哪卖、有没有买家，都要重新查。每次模拟都从 100 股开始。':'你有 100 股，现在试着在场外卖。要看现在买家肯出多少钱。'}
     if (settlement) return {items,result:settlement.filled?
-      '这张卖单净到账 '+usd(settlement.net)+'，还剩 '+shares(settlement.remaining)+'。余单撤回。':
-      (quote.enabled?'今天无人报买。':'券商不支持这一笔。')+'没有成交，够不到的报价不当到账。仍有 '+shares(settlement.remaining)+'。'}
-    if (!quote.enabled) return {items,result:'券商不支持，不能假定能提交成交。'}
-    if (stage===1) return {items,result:'券商支持。接下来还要看这时有没有买盘。'}
-    if (quote.bid==null) return {items,result:'当前没有买价。价差缺一边，不用 0 填。'}
-    return {items,result:stage===2?'当前买卖报价的差是 '+usd(difference)+'。这不是卖掉全部股份的价。':
-      '此刻买家肯接 '+shares(quote.volume)+'，最多按这个量成交。'}
+      '这张单子扣了费用，到账 '+usd(settlement.net)+'，还剩 '+shares(settlement.remaining)+'。'+(settlement.remaining?'没卖掉的部分已经撤回。':'全部成交。'):
+      (quote.enabled?'现在没有买家出价。':'这家券商不支持这笔场外卖出。')+'单子没卖成，到账的钱是 0 美元。仍有 '+shares(settlement.remaining)+'。'}
+    if (!quote.enabled) return {items,result:'这家券商不支持这笔场外卖出，所以没有成交。'}
+    if (stage===1) return {items,result:'券商允许这笔交易。接下来查有没有买家出价。'}
+    if (quote.bid==null) return {items,result:'现在没人出价买，计算价差还缺买家这一边。'}
+    return {items,result:stage===2?'当前买卖报价的差是 '+usd(difference)+'。要知道能卖几股，还得查买家愿意买多少。':
+      '现在买家愿意买 '+shares(quote.volume)+'，最多按这个量成交。'}
   },s=>s.seen)
 }
 
 const warnings=/** @type {{time:string,text:string,price?:number,shares?:number,identity?:string,kind:'message'|'trade'|'quote'}[]} */ ([
-  {time:'09:35',text:'有人买入',price:.50,shares:200,identity:'买家就是后来发消息的人',kind:'trade'},
-  {time:'10:00',text:'群里传“大订单”，没有出处',identity:'发话人同 09:35 的买家',kind:'message'},
-  {time:'10:02',text:'另一些人成交',price:.80,shares:50,kind:'trade'},
-  {time:'10:04',text:'群里仍喊涨，后来者买入',price:1,shares:200,identity:'卖家就是群里发话的人',kind:'trade'},
-  {time:'10:06',text:'后来给出的买价',price:.40,kind:'quote'}
+  {time:'09:35',text:'有人在市场上买进',price:.50,shares:200,identity:'这笔的买家就是后来在群里发消息的人',kind:'trade'},
+  {time:'10:00',text:'群里有人说有“大订单”，可是没有出处',identity:'这条话是 09:35 买进股票的人发的',kind:'message'},
+  {time:'10:02',text:'另一些人买卖成交',price:.80,shares:50,kind:'trade'},
+  {time:'10:04',text:'群里还在说会涨，后来进群的人买进',price:1,shares:200,identity:'卖家就是群里说有“大订单”的人',kind:'trade'},
+  {time:'10:06',text:'这是后来买家愿意出的价，还没成交',price:.40,kind:'quote'}
 ])
 
 /** @type {import('./story.js').Lab} */
@@ -154,38 +161,44 @@ function followWarning(state,save) {
     const {through,stop,view,answer,price}=s
     if (view==='compare') {
       const data=warningCase(price)
-      const fields=[field('模拟调查中卖方差额',signed(data.speaker)),field('后来者到账',usd(data.received)),
-        ...(data.net==null?[field('后来者仍有',shares(data.held))]:[field('后来者净差',signed(data.net))])]
-      return {items:[delistingSlip({title:'后来者的账',fields}),selectOne('换后来给的买价',[.40,1.10,null],price,
+      const terms=price==null?'没有买家，未成交。':
+        '本例买家能接 200 股。后来者按每股 '+money(price)+' 美元卖完 200 股，不计费。'
+      const fields=[field('模拟调查里，发消息的人卖出赚了多少',signed(data.speaker)),field('后来买进的人卖出时收到了多少钱',usd(data.received)),
+        ...(data.net==null?[field('后来买进的人还剩多少股',shares(data.held))]:[field('后来买进的人卖出时赚亏了多少',signed(data.net))])]
+      return {items:[delistingSlip({title:'后来买进的人赚了还是亏了',note:terms,fields}),selectOne('选择后来买家肯出的价格',[.40,1.10,null],price,
         price=>change({price}),n=>n==null?'后来没有买家':money(n)+' 美元'),
-      action('warning-back','回模拟调查',()=>change({view:'investigate'},'warning-outcome'))],
-      result:data.net==null?'没有买家就没有到账，股份仍在。':'后来涨跌会改这本账，但并不能证明订单消息真。'}
+      action('warning-back','回到事后的模拟调查',()=>change({view:'investigate'},'warning-outcome'))],
+      result:data.net==null?'没有到账，股份仍在。':'后来的股价会改变你最后赚了还是亏了。单凭涨跌不能确认那条“大订单”消息是真的。'}
     }
 
     if (view==='investigate') {
       const right=answer==='10:04'
-      const picker=selectOne('哪笔接走了发话者的股',['',...warnings.map(event=>event.time)],answer,
-        answer=>change.answer({answer},'哪笔接走了发话者的股'),n=>n||'挑出那笔实际成交')
+      const picker=selectOne('选择后来的人哪一笔买走了发消息者的股票',['',...warnings.map(event=>event.time)],answer,
+        answer=>change.answer({answer},'选择后来的人哪一笔买走了发消息者的股票'),n=>n||'选出两边真的成交的那一笔')
       const items=[delistingTape({events:warnings,investigated:true,stop,selected:answer}),picker]
-      if (right) items.push(action('warning-outcome','换后来报价，看两本账',()=>change({view:'compare',seen:true},'换后来给的买价'),true))
-      items.push(action('warning-back','回第一遍记录',()=>change({view:'first',answer:''},'标记最迟停下的时刻')))
-      const hint=answer==='10:06'?'等到后续报价才查已经晚了，回到 10:04 的成交对手。':
-        '这一刻可以先停下来，不过尚未发生后来者接手那笔。'
-      return {items,result:'这份身份来自事后模拟调查。请找后来者已经接手的那笔成交。',
-        judgment:answer?judged(right,'10:04 的模拟记录显示，后来者从发消息的人手上接走了股票。',hint):undefined}
+      if (right) items.push(action('warning-outcome','改后来的股价，再比两边赚亏了多少',()=>change({view:'compare',seen:true},'选择后来买家肯出的价格'),true))
+      items.push(action('warning-back','回到当时能看到的消息和成交',()=>change({view:'first',answer:''},'选择你会在哪一条停下来')))
+      const hint=answer==='10:06'?'10:06 只有报价。回到 10:04，看那笔真实成交是谁买、谁卖。':
+        '你可以在这条先停下来。后来的人是在更晚的一笔买到股票的，再往后找。'
+      return {items,result:'事后模拟调查认出了谁在买、谁在卖。请选出后来的人已经买到股票的那笔。',
+        judgment:answer?judged(right,'对了。模拟调查显示，后来的人在 10:04 从发消息的人手上买了股票。',hint):undefined}
     }
 
     const events=warnings.slice(0,through).map(({identity,...event})=>event)
     const items=[delistingTape({events,stop:stop||undefined})]
-    if (through) items.push(selectOne('标记最迟停下的时刻',['',...events.map(event=>event.time)],stop,
-      stop=>change({stop}),time=>time||'选最迟停下的时刻'))
-    if (through<warnings.length) items.push(action('warning-next','揭下一条记录',()=>change({through:through+1},
-      through+1===warnings.length?'标记最迟停下的时刻':'warning-next'),true))
-    else if (stop) items.push(action('warning-investigate','第二遍：翻模拟调查',()=>change({view:'investigate'},'哪笔接走了发话者的股'),true))
+    if (through) items.push(selectOne('选择你会在哪一条停下来',['',...events.map(event=>event.time)],stop,
+      stop=>change({stop}),time=>time||'选一个你会停下来的时间'))
+    if (events.length) {
+      const latest=events.at(-1)
+      items.push(action('warning-stop','在 '+latest.time+' 这条停下来',()=>change({stop:latest.time})))
+    }
+    if (through<warnings.length) items.push(action('warning-next','看下一条消息或成交',()=>change({through:through+1},
+      through+1===warnings.length?'选择你会在哪一条停下来':'warning-next'),true))
+    else if (stop) items.push(action('warning-investigate','打开事后调查，看那时候是谁在卖',()=>change({view:'investigate'},'选择后来的人哪一笔买走了发消息者的股票'),true))
     return {items,result:stop?(stop==='09:35'?'你在第一笔就停下来。公开记录只告诉你有人成交。':
-      '已标记 '+stop+'。第一遍只有消息和成交；10:00 的消息已经没有可查的出处。'):
-      '只读这时公开看见的记录，先标下自己最迟愿意停的时刻。'}
-  },s=>s.seen)
+      '你选了在 '+stop+' 停下来。那时公开能看到的是消息和成交。10:00 的消息没有能查到的出处。'):
+      '一条一条看当时能看到的消息和成交。看到想停的地方，就记下来。'}
+  },s=>s.seen||s.view==='investigate'&&!!s.stop)
 }
 
 export const thinLab={4:seeConsolidation,5:checkBuyer,6:followWarning}

@@ -95,7 +95,7 @@ export const session = {
     },
     4:{
       activity:'session',notice:trial,
-      remember:'收盘后要另报一张单。买入限价仍是最多愿意出的价。',review:{id:'F5',part:4,label:'回看限价'},
+      remember:'盘后单要另报，白天就能报，15:05 才开始配对。买入限价是最多愿出的价。',review:{id:'F5',part:4,label:'回看限价'},
       question:'下午三点收盘了，后来还有人买到吗？',
       scene:'沪深两市的普通主板股票可以参加盘后固定价格交易。这只模拟股票今天收在 10 元。你另报了盘后买 200 股，排在买方最前。到 15:10 只有 100 股合适的卖单。',
       guess:choice('你的盘后买入限价是 10.20 元，第一批能按什么价买到多少？',

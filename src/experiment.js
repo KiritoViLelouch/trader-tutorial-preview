@@ -21,7 +21,7 @@ export function judged(ok,yes,no,field) {
 /** 没填、没选或写法不对，都还不能判。只在旁边提示，不铺屏，也不变红。
  * @param {string} text @param {string} [field] @returns {Judgment} */
 export const unanswered = (text,field) => ({ok:null,text,field})
-/** @typedef {{sample?:Record<string,any>, past?:Record<string,any>[], filling?:boolean,
+/** @typedef {{sample?:Record<string,any>, past?:Record<string,any>[], filling?:boolean, choiceOnly?:boolean,
  *    draft?:string, reply?:string, tried?:boolean}} Experiment */
 
 /** 价格、日历和格子用稳定的按键名，重画后键盘焦点留在同一项。 */
@@ -96,7 +96,7 @@ export function missingNumber(task, state, save) {
 
 /** 存操作前的选择，不把推导值写进档案。两种例子共用一块课文窗。
  * @template {Record<string,any>} T
- * @param {Experiment} state @param {()=>void} save @param {T} initial @param {Task} gap
+ * @param {Experiment} state @param {()=>void} save @param {T} initial @param {Task|null} gap
  * @param {(sample:T,change:Change<T>,
  *    preview:(patch:Partial<T>)=>void)=>Drawing} draw
  * @param {(sample:T)=>boolean} [ready] 看到关键结果，再开放讲解和练习。
@@ -105,14 +105,15 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
   const shell = el('section','widget-card art-card bench')
   const example = el('div','bench-example')
   const surface = el('div','bench-surface')
-  const tabs = artChoices('选择例子',['动手试试','补一格'],index=>{
+  if (state.choiceOnly) gap = null
+  const tabs = gap && artChoices('选择例子',['动手试试','补一格'],index=>{
     state.filling = index === 1
     show()
     save()
   },true)
   const formula = el('p','bench-formula')
   const sentence = live(el('p','bench-result'))
-  const fill = missingNumber(gap,state,save)
+  const fill = gap && missingNumber(gap,state,save)
   const past = state.past ??= []
   const back = button('退一步',()=>{
     if (!past.length) return
@@ -132,7 +133,12 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
       if (event.target instanceof Element && event.target.closest('button')) keepInView(sentence)
     })
     surface.addEventListener('change',()=>keepInView(sentence))
-    surface.addEventListener('lostpointercapture',()=>keepInView(sentence))
+    surface.addEventListener('lostpointercapture',event=>{
+      // 触屏轻点也会隐式捕获。在 click 前滚动，会把手指下的按钮换成别的控件。
+      if (event.pointerType==='touch' && event.target instanceof Element &&
+          event.target.closest('button,select,label,input:not([type="range"]),textarea,a')) return
+      keepInView(sentence)
+    })
   }
   actions.addEventListener('click',()=>keepInView(sentence))
   surface.addEventListener('input',event=>{
@@ -141,9 +147,11 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
     tint(field,null)
     sentence.textContent='新答案待核对。'
   })
-  shell.append(tabs.node,example,fill)
+  if (fill) shell.append(tabs.node,example,fill)
+  else shell.append(example)
 
   function show() {
+    if (!fill) return
     example.hidden = !!state.filling
     fill.hidden = !state.filling
     tabs.sync(state.filling ? 1 : 0)

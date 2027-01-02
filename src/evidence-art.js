@@ -3,7 +3,7 @@ import {svg} from './widgets.js'
 import {money} from './numbers.js'
 import {judged,action,experiment,row,switches} from './experiment.js'
 import {threeDayMean,ticketNet} from './lines-math.js'
-import {today,tomorrow,ticketGap} from './lines.js'
+import {today,tomorrow} from './lines.js'
 
 /** @typedef {{latest?:'known'|'predicted',known?:boolean,predicted?:boolean,seen:number[],active:number,fee:number}} Tickets */
 const mean = threeDayMean(today,3)
@@ -36,7 +36,7 @@ export function testEvidence(state,save) {
   /** @type {Tickets} */
   const start = {known:null,predicted:null,seen:[],active:-1,fee:0}
   const plot = closeChart()
-  return experiment(state,save,start,ticketGap,(s,change)=>{
+  return experiment(state,save,start,null,(s,change)=>{
     const {known,predicted,seen,active,fee} = s
     const items = [plot]
     /** @param {'known'|'predicted'} key @param {string} prompt */

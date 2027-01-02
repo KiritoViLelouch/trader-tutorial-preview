@@ -1,8 +1,9 @@
+import {queueBalance} from './china-queue.js'
 import {isUsTrial} from './us-trial.js'
-import {trialBalance,isTrial,isObservation} from './entry-math.js'
+import {trialBalance,isTrial} from './entry-math.js'
 import {calendar,feeTimeline,paydays,splitMoney} from './timing-math.js'
 import {shopLoss,demandLoss,settleBill} from './basket-math.js'
-import {ownedLots, shareCost, shopLedger, dayPrices, sessions, overnightPrices, intradayPrices} from './art-math.js'
+import {ownedLots, shareCost, shopLedger, dayPrices, overnightPrices, intradayPrices} from './art-math.js'
 import {exposure, roundTrips} from './fee-math.js'
 import {planOutcome, reaction} from './discipline.js'
 import {averagingOrders, config, position, stopSale} from './simulation.js'
@@ -10,6 +11,7 @@ import {additionalRisk} from './risk.js'
 import {catalog, findChapter, readingOrder, volumeByKey, stages, studyPath} from './catalog.js'
 import {storyPath, completed} from './progress.js'
 import {endings} from './ending.js'
+import {currentEnding} from './chapter-editions.js'
 import {currentFrame} from './story.js'
 
 /** @typedef {{start:number, now:number, day?:number, floor?:number, note?:string, unit?:string}} Balance */
@@ -74,20 +76,12 @@ function falling(part, art, db) {
   return {start:500, now:500+change, floor:trigger*5, note:choice ? '已卖出' : '按触发后的报价估值'}
 }
 
-// 「补一格」的账户只显示本题已知的钱，不带入上一张图的答案。
-const gapAmounts = {
-  'F9/1':100, 'F9/3':30, 'F9/4':100, 'F9/5':100,
-  'F10/1':121, 'F10/2':105, 'F10/3':132, 'F10/4':60, 'F10/5':80
-}
-
 /** @returns {Balance | null} */
 export function lessonBalance(db,id,part) {
   if (isTrial(id)) return trialBalance(db.aShare)
   if (isUsTrial(id)) return {start:1000,now:1000,unit:id==='U1' && part===3?'元':'美元',note:'试算另记，练习账户不变'}
   const record = db.study?.[id+'/'+part] ?? {}
   const a = record.art ?? {}
-  const given = gapAmounts[id+'/'+part]
-  if (a.filling && given!=null) return {start:given,now:given,note:'补一格，按这道题给出的钱算'}
   if (id === 'F10' && part === 1) {
     return {start:100,now:calendar(a.sample).total,note:'账上加抽屉里的钱'}
   }
@@ -147,10 +141,7 @@ export function lessonBalance(db,id,part) {
   if (id === 'F6' && part === 4) return {start:1000,now:roundTrips(a.rounds ?? 0).balance}
   if (id === 'F7') return allocation(part,record.value)
   if (id === 'F8') return falling(part,a,db)
-  if (id === 'A4' && part === 3) {
-    const day = a.day ?? 1
-    return {start:5000, now:500*sessions[day-1].price, day}
-  }
+  if (id === 'A4' && (part === 2 || part === 3)) return queueBalance(part,a)
   if (id === 'U3' && part === 1) {
     const prices = intradayPrices[a.scenario] ?? intradayPrices[1]
     const price = prices[a.hour] ?? prices[0]
@@ -164,11 +155,10 @@ export function lessonBalance(db,id,part) {
 }
 
 export function storyBalance(db,id) {
-  if (id==='A1' || isObservation(id)) return trialBalance(db.aShare)
   const model = endings[id]
   if (!model) return null
   const book = volumeByKey(id)
-  const state = db.study?.[book.id+'/'+book.parts.at(-1)]?.ending
+  const state = currentEnding(book.id,db.study?.[book.id+'/'+book.parts.at(-1)])
   return currentFrame(model,state ?? {}).frame.account ?? null
 }
 
@@ -186,7 +176,7 @@ export function accounts(db) {
   for (const [key,model] of Object.entries(endings)) {
     const {id,parts} = volumeByKey(key)
     const last = parts.at(-1)
-    if (!db.study?.[id+'/'+last]?.ending?.choices?.length) continue
+    if (!currentEnding(id,db.study?.[id+'/'+last])?.choices?.length) continue
     const balance = storyBalance(db,key)
     if (balance) list.push({path:storyPath(key) || studyPath(id,last), name:model.title,
       id, balance, embedded:!storyPath(key)})

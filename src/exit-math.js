@@ -62,6 +62,16 @@ export function stop(bars,line,charge=0,byDate=false) {
     market:book.left?yuan(cents(bars.at(-1).close)*book.left):null}
 }
 
+/**
+ * 写纸条时假定正好按线成交。价差和费用都按分算，实际跳过线仍以回单为准。
+ * @param {number} line
+ */
+export function lossAtLine(line,shares=100) {
+  const gap=(cents(buyPrice)-cents(line))*shares
+  const fees=2*cents(fee)
+  return {gap:yuan(gap),fees:yuan(fees),loss:yuan(gap+fees)}
+}
+
 /** 按线成交才适用。把每股可用的价差向下取整到分，等同于止损价向上进位。 */
 export function budgetLine(limit,shares=100) {
   const allowance=cents(limit)-2*cents(fee)

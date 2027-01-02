@@ -138,11 +138,12 @@ export function gapNote(background,branch,day) {
   const diff=difference(last,upGap[1].close)
   let note='先记候选，等后面的记录。'
   if (day && left===.5) note='已经回了一半，先不定名。'
-  if (filled) note='第 '+filled+' 个后日补完，先看下一笔。'
+  const when='留缝后的第 '+filled+' 个交易日补完'
+  if (filled) note=when+'，先看下一笔。'
   if (day===3) {
     if (background===0) note=last<=before.high?'偏普通，仍在原来 48 到 55 元之间。':'后来才走出老范围，还难分。'
     if (background===1) note=extra.every(d=>d.close>before.high)?'偏突破，后面三天都收在旧高 51 元之外。':'出了老范围又退回，还难分。'
-    if (background===2) note=filled?'事后像竭尽，第 '+filled+' 个后日已补完，最后一天收盘 49 元。':'偏持续，从 44 元一路走到 57 元。'
+    if (background===2) note=filled?'事后像竭尽。'+when+'，最后一天收盘 '+last+' 元。':'偏持续，从 44 元一路走到 '+last+' 元。'
   }
   return {bars,before,record,left,filled,last,diff,note}
 }

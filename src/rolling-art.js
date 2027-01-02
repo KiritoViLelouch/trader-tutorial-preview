@@ -2,7 +2,7 @@ import {el} from './dom.js'
 import {action,experiment,row} from './experiment.js'
 import {makeRollingChart} from './rolling-chart.js'
 import {threeDayMean,rollWindow} from './lines-math.js'
-import {fiveCloses,rollingGap} from './lines.js'
+import {fiveCloses} from './lines.js'
 
 const means = fiveCloses.map((_,i)=>threeDayMean(fiveCloses,i+1))
 
@@ -11,7 +11,7 @@ export function moveWindow(state,save) {
   const start = {day:3,from:3}
   /** @type {ReturnType<typeof makeRollingChart>} */
   let chart
-  return experiment(state,save,start,rollingGap,({day,from},change,preview)=>{
+  return experiment(state,save,start,null,({day,from},change,preview)=>{
     function move(next,phase = 'commit') {
       const saved = state.sample ?? start
       if (phase==='cancel' || next===saved.day) return preview({})

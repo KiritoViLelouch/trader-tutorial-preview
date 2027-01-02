@@ -1,7 +1,7 @@
 import {el} from './dom.js'
 import {action,experiment,row,switches} from './experiment.js'
 import {money} from './numbers.js'
-import {today,changeGap} from './candles.js'
+import {today} from './candles.js'
 import {compareCloses} from './candle-math.js'
 import {makeDirectionChart} from './candle-direction.js'
 
@@ -57,7 +57,7 @@ export function compareStarts(state,save) {
   /** @type {View} */
   const start = {basis:'open',previous:12,compared:false,reversed:false}
   const chart = makeDirectionChart()
-  return experiment(state,save,start,changeGap,(s,change)=>{
+  return experiment(state,save,start,null,(s,change)=>{
     const bar = s.reversed ? today.falling : today.rising
     const {basis,previous,compared} = s
     const values = compareCloses(bar,previous)

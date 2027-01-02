@@ -70,7 +70,7 @@ export function overnightBook(view) {
 
 /** @param {{active:Session,fields?:readonly Field[],note?:string}} view */
 export function overnightSessions({active,fields=[],note}) {
-  const node=panel('sessions','委托只看选中的时段')
+  const node=panel('sessions','这张单子只在选择的时段有效')
   const rail=el('ol','overnight-session-rail')
   for (const [key,label] of /** @type {const} */ ([['pre','盘前'],['regular','常规盘'],['after','盘后']])) {
     const item=el('li','',label)
@@ -78,8 +78,8 @@ export function overnightSessions({active,fields=[],note}) {
     if (key===active) {
       item.dataset.active='true'
       item.setAttribute('aria-current','step')
-      item.append(el('span','','委托在这段有效'))
-    } else item.append(el('span','','本单不在这段'))
+      item.append(el('span','','这张单子在这个时段能成交'))
+    } else item.append(el('span','','这张单子在这个时段不能成交'))
     rail.append(item)
   }
   node.append(rail)
@@ -90,39 +90,39 @@ export function overnightSessions({active,fields=[],note}) {
 
 /** @param {{day:string,available:number,pending:number,settles?:string,note?:string}} view */
 export function overnightSettlement({day,available,pending,settles,note}) {
-  const node=panel('settlement','卖款从待收移到已交收')
+  const node=panel('settlement','查看卖股票的钱何时到账、可以使用')
   node.append(el('strong','overnight-title',day))
-  const lanes=facts([field('已交收 · 能用',usd(available)),field('待交收 · 先留这边',usd(pending))])
+  const lanes=facts([field('已经到账，可以用',usd(available)),field('还在路上，不能用',usd(pending))])
   lanes.classList.add('overnight-settlement-lanes')
   node.append(lanes)
-  if (settles) node.append(el('p','overnight-marker','交收时刻 · '+settles))
+  if (settles) node.append(el('p','overnight-marker','预计到账时间： '+settles))
   if (note) node.append(el('p','screen-key',note))
   return node
 }
 
 /** @param {{stage:'before'|'reported'|'after',expected?:number,earned?:number,outlook?:number,quote?:number,fields?:readonly Field[]}} view */
 export function overnightReport({stage,expected,earned,outlook,quote:after,fields=[]}) {
-  const headings={before:'睡前能查的预期',reported:'常规收盘后出财报',after:'财报后另看一笔报价'}
-  const node=panel('report','财报和盘后报价按时点分开')
+  const headings={before:'睡前只能看到大家原先的预期',reported:'白天收盘以后公布业绩',after:'业绩公布以后，有了另一笔报价'}
+  const node=panel('report','按时间顺序看业绩和收盘后的股价')
   const label=headings[stage]
   node.append(el('strong','overnight-title',label))
   /** @type {Field[]} */
   const known=[]
-  if (expected!==undefined) known.push(field('先前预计每股','赚 '+quote(expected)))
-  if (stage!=='before'&&earned!==undefined) known.push(field('本季实际每股','赚 '+quote(earned)))
-  if (stage!=='before'&&outlook!==undefined) known.push(field('公司预计下季每股','赚 '+quote(outlook)))
+  if (expected!==undefined) known.push(field('公布以前预计每股赚多少','赚 '+quote(expected)))
+  if (stage!=='before'&&earned!==undefined) known.push(field('这个季度每股实际赚多少','赚 '+quote(earned)))
+  if (stage!=='before'&&outlook!==undefined) known.push(field('公司预计下个季度每股赚多少','赚 '+quote(outlook)))
   if (known.length) node.append(facts(known))
-  if (stage==='after'&&after!==undefined) node.append(el('p','overnight-marker','盘后报价 · '+quote(after)))
+  if (stage==='after'&&after!==undefined) node.append(el('p','overnight-marker','收盘后的报价是 '+quote(after)))
   if (fields.length) node.append(facts(fields))
   return node
 }
 
 /** @param {{budget?:number,shares?:number,spent?:number,left?:number,price?:number}} view */
 export function overnightFraction({budget,shares:held,spent,left,price=40}) {
-  const node=panel('fraction','按金额买入的碎股试纸')
+  const node=panel('fraction','算一笔钱可以买到几股，包括不满一股的部分')
   /** @type {Field[]} */
-  const due=[field('试纸每股',quote(price))]
-  if (budget!==undefined) due.push(field('打算花',usd(budget)))
+  const due=[field('这个模拟例子里，每股多少钱',quote(price))]
+  if (budget!==undefined) due.push(field('准备花多少钱',usd(budget)))
   node.append(facts(due))
   if (held!==undefined) {
     const blocks=el('div','overnight-fraction-lots')
@@ -138,9 +138,9 @@ export function overnightFraction({budget,shares:held,spent,left,price=40}) {
   }
   /** @type {Field[]} */
   const receipt=[]
-  if (held!==undefined) receipt.push(field('实际买到',share(held)))
-  if (spent!==undefined) receipt.push(field('股款',quote(spent)))
-  if (left!==undefined) receipt.push(field('没有用掉',quote(left)))
+  if (held!==undefined) receipt.push(field('实际能买到几股',share(held)))
+  if (spent!==undefined) receipt.push(field('买这些股票要花多少钱',quote(spent)))
+  if (left!==undefined) receipt.push(field('这笔钱还剩多少',quote(left)))
   if (receipt.length) node.append(facts(receipt))
   return node
 }

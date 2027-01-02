@@ -157,13 +157,16 @@ function turningTime(state,save) {
       }
       const guess='你猜往'+(s.ninth>0?'上':'下')+'。'
       items.push(switches('再揭第 9 天',[1,-1],s.branch,branch=>change({...reset,branch,failed:branch<0,count:9}),
-        n=>n>0?'买的人多了，走上去':'又往下掉'))
+        n=>n>0?'成交变多，收得更高':'成交变多，收得更低'))
       if (!s.branch) return {items,formula,result:guess+'选一种后来，猜测会留下。'}
       if (!complete) items.push(step)
       else items.push(changeDay(s.sign,sign=>change({sign,index:-1})))
-      return {items,formula:guess+'第 8 天 '+whole(bars[7].volume)+' 股，第 9 天 '+whole(bars[8].volume)+' 股。',
-        result:(hit?'第 9 天收 48.00 元，比 46 元高 2.00 元。成交变多，符合这张潜伏底的约定。':
-          '第 9 天收 45.00 元，反而低了 1.00 元。那六天还没形成底。')+
+      const ninth=bars[8]
+      const diff=ninth.close-extreme
+      const gap=diff===0?'和 '+whole(extreme)+' 元持平':'比 '+whole(extreme)+' 元'+(diff>0?'高 ':'低 ')+price(Math.abs(diff))
+      const close='第 9 天收 '+price(ninth.close)+'，'+gap+'。'
+      return {items,formula:guess+'第 8 天 '+whole(bars[7].volume)+' 股，第 9 天 '+whole(ninth.volume)+' 股。',
+        result:close+(hit?'成交变多，符合这张潜伏底的约定。':'成交也变多了，那六天还没形成底。')+
           (s.count>9?today:'')+lastText(bars,s.sign)}
     }
     items.push(row(action('three',s.failed?'只看起点、原转折处和最后一天收盘':top?'只看起点、最高和最后一天收盘':'只看起点、最低和最后一天收盘',()=>change({summary:true})),

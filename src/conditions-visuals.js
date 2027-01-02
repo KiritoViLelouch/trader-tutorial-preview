@@ -185,18 +185,35 @@ export function conditionsOffset({held,original=200,common=Math.min(100,held,ori
 }
 
 function guessRange(option) {
-  const node=el('div','conditions-guess-range')
-  const readings=option===0?['30 元','待查','32 元','待查','30 元']:
-    option===1?['30 元','查收盘','查收盘','查收盘','30 元']:['30 元','待查','32 元','待查','30 元']
-  for (const [i,value] of readings.entries()) {
-    const cell=field({label:dayName(i),value})
-    if (option===1&&i>0&&i<4) cell.dataset.flip='true'
-    if (option!==1&&i===2) cell.dataset.point='true'
-    if (option===2) cell.append(el('span','conditions-equal-volume'))
-    node.append(cell)
+  const readings=option===1?['30 元','查收盘','查收盘','查收盘','30 元']:
+    ['30 元','待查','32 元','待查','30 元']
+  const drawRow=(values,mark)=>{
+    const row=el('div','conditions-guess-range')
+    for (const [i,value] of values.entries()) {
+      const cell=field({label:dayName(i),value})
+      if (option===1&&i>0&&i<4) cell.dataset.flip='true'
+      if (mark&&i===2) cell.dataset.point='true'
+      if (option===2) {
+        const volume=el('span','conditions-equal-volume')
+        volume.setAttribute('aria-hidden','true')
+        cell.append(volume)
+      }
+      row.append(cell)
+    }
+    return row
   }
-  if (option===2) node.setAttribute('aria-label','成交量一样，中间的价格却走远了')
-  return node
+  const first=drawRow(readings,option!==1)
+  if (option!==2) return first
+  const second=drawRow(Array(5).fill('30 元'),false)
+  const compare=el('div','screen-panel')
+  compare.setAttribute('role','group')
+  compare.setAttribute('aria-label','两组模拟行情，每天成交量相同')
+  first.setAttribute('role','group')
+  first.setAttribute('aria-label','上排，收盘价有变化')
+  second.setAttribute('role','group')
+  second.setAttribute('aria-label','下排，连续五天收盘 30 元')
+  compare.append(el('p','screen-key','模拟数据 · 上下两排每天成交量相同'),first,second)
+  return compare
 }
 
 function guessTape(option) {

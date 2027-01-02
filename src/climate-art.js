@@ -2,7 +2,7 @@ import {el} from './dom.js'
 import {money,whole} from './numbers.js'
 import {textInput} from './widgets.js'
 import {action,experiment,judged,row,switches} from './experiment.js'
-import {selectOne} from './chart-tools.js'
+import {more,selectOne} from './chart-tools.js'
 import {emptyEntry,labEntry} from './lab-entry.js'
 import {amount} from './tasks.js'
 import {caption,year,points,interval,measure,paths,daily,rate,released,side,describe,labels} from './climate-math.js'
@@ -207,15 +207,15 @@ const news=(state,save)=>experiment(state,save,
   },s=>s.tag===1)
 
 const codes=['甲','乙','丙','丁','戊']
-const resetGraph={stage:0,mark:-1,later:0,seen:0,month:0}
-const rules='先比头尾。够方向线就停。没够，跨度不超过 3% 叫像牛皮市。跨度至少 8%，折返至少两次，头尾相差不超过 3%，叫像猴市。其余分不清，漏点写缺资料。'
+const resetGraph={stage:0,direction:-1,mark:-1,later:0,seen:0,month:0}
+const rules='缺一个月就写“缺资料”。六点齐了，涨幅达到方向线就写“偏牛”，跌幅达到就写“偏熊”。都没到，再看跨度。跨度不超过 3%，像牛皮市。跨度至少 8%、折返至少两次、头尾相差不超过 3%，才像猴市。其余写“分不清”。'
 
 /** @type {import('./story.js').Lab} */
 const identify=(state,save)=>{
   const book=notebook(state,save)
   return experiment(state,save,{graph:-1,line:6,...resetGraph},climateGaps[5],(s,change)=>{
     /** @type {HTMLElement[]} */
-    const items=[]
+    const items=[more('展开完整分法',rules)]
     if(s.graph<0) {
       items.push(action('start','固定 6%，取第一幅图',()=>change({graph:0}),true))
       return {items,result:'从第 1 至 6 月看头尾。涨幅达到 6% 就写偏牛，跌幅达到 6% 写偏熊。先固定分法，再看图。'}
@@ -242,6 +242,14 @@ const identify=(state,save)=>{
       return {items,result:sample+'只看第 1 至 6 月。涨跌幅达到 '+s.line+'% 就停，按方向写偏牛或偏熊。'}
     }
     const edge=caption(1,6,values)
+    const direction=over?(info.delta>0?0:1):2
+    if(s.stage===1&&!checked&&s.direction!==direction) {
+      items.push(switches('先看头尾',[0,1,2],s.direction??-1,direction=>change.answer({direction}),
+        i=>['涨到方向线','跌到方向线','都没到'][i]))
+      const why=s.direction===2?'涨跌幅等于门槛也算达到。':'先看末点比起点高还是低，再把涨跌幅和门槛比。'
+      return {items,result:sample+edge+'方向线是 '+s.line+'%。',
+        judgment:s.direction>=0?judged(false,'',why,'先看头尾'+s.direction):undefined}
+    }
     if(!ready) {
       if(s.stage===1)items.push(action('span','再量跨度',()=>change({stage:2}),true))
       else items.push(action('turns','数折返',()=>change({stage:3}),true))
@@ -250,7 +258,7 @@ const identify=(state,save)=>{
     }
     const evidence=edge+(s.stage>=2?'跨度 '+pct(info.span)+'。':'')+(s.stage>=3?'方向为'+info.moves.join('、')+'，折返 '+info.turns+' 次。':'')
     if(!ok) {
-      items.push(note(evidence),over?note('达到方向线就停。看方向，别用跨度代替。'):note(rules))
+      items.push(note(evidence),note(over?'达到方向线就停。看方向，别用跨度代替。':'没到方向线。对照完整分法，先查跨度。'))
       if(!pinned)items.push(book.draft(name))
       items.push(switches('给这六点起名',[0,1,2,3,4],s.mark,mark=>{
         book.pin('graph'+s.graph,period+'，'+rule+'写“'+labels[mark]+'”。'+(s.line===6?'':'（复测）'),name)
@@ -262,7 +270,7 @@ const identify=(state,save)=>{
     items.push(switches('揭开第七月',[4,-4],s.later,later=>change({later,seen:s.seen|(later>0?1:2),month:0}),n=>n>0?'比刚才高 4 点':'比刚才低 4 点'))
     if(s.seen===3&&s.line===6)items.push(action('recheck','另开一份，方向线改成 10%',()=>change({line:10,...resetGraph}),true))
     return {items,judgment:!s.later?judged(true,'和分法相符。',''):undefined,formula:evidence,
-      result:sample+period+'，'+rule+'写“'+answer+'”。'+last+'换方向线也不改第一次写下的判断。'}
+      result:sample+'按 '+s.line+'% 写“'+answer+'”。'+last+(s.line===10?'原判断仍保留。':'')}
   },s=>s.seen===3)
 }
 

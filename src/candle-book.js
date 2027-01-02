@@ -9,6 +9,8 @@ import {startFilter,names,example,filtered,matches} from './candle-names.js'
 
 export const bookStart={filter:startFilter,page:0,entry:'',later:0}
 
+const hangingName='上吊阳线'
+
 /** 同一把样本尺，开收不等时不让“零”假扮极短。筛选可多选候选，图只画当前样本。
  * @param {typeof bookStart} state @param {(patch:Partial<typeof bookStart>,focus?:string)=>void} change
  * @returns {import('./experiment.js').Drawing} */
@@ -44,7 +46,7 @@ export function bookPage(state,change) {
   const sample=example(shape)
   const chart=marketChart({bars:[sample,...later?[oneLater(sample.close,later)]:[]],selected:0,
     priceRange:{min:43,max:57,ticks:[44,47,50,53,56]},part:shape.lower?'lower':shape.upper?'upper':'body',
-    title:entry||'样本开 50 元',volume:false,reads:['high','low','close']})
+    title:entry===hangingName?hangingName+'的形状':entry||'样本开 50 元',volume:false,reads:['high','low','close']})
   const list=el('div','candle-hits')
   list.setAttribute('role','group')
   list.setAttribute('aria-label','在符合条件的名称里选一根')
@@ -59,7 +61,7 @@ export function bookPage(state,change) {
     const count=Math.ceil(entries.length/perPage)
     list.append(action('names','换一页 '+(page+1)+' / '+count,()=>change({page:(page+1)%count})))
   }
-  const exact=matches(shape).map(e=>e.name)
+  const exact=matches(shape).map(e=>e.name===hangingName?hangingName+'（还要看前面是否涨过）':e.name)
   const text='实体 '+money(Math.abs(shape.delta))+' 元，'+(shape.upper||shape.lower?
     '上影 '+money(shape.upper)+' 元，下影 '+money(shape.lower)+' 元。':'上下都没伸出。')
   const result=!shape.delta && !shape.upper && !shape.lower?'全天同价，画一横，不硬叫 T 形或十字。':

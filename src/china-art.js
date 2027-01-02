@@ -1,5 +1,6 @@
 import {confirmTrade} from './dialog.js'
 import {sessions} from './art-math.js'
+import {buyQueueState, rungs} from './china-queue.js'
 import {el,keepInView} from './dom.js'
 import {chart, largeNumber, money, priceTag, setNumber, svg, tone} from './widgets.js'
 import {priceBounds, queueFront, recoveryPercent, tradeDelta} from './art-math.js'
@@ -140,8 +141,7 @@ function ruler(state, save) {
 
 /** @param {ChinaState} state @param {()=>void} save */
 function buyQueue(state, save) {
-  const {node, card, side} = artFrame('等谁先成交', '同价先到先得')
-  const rungs = [11, 10.9, 10.8, 10.7]
+  const {node, card, side} = artFrame('模拟账户', '现金含冻结的钱，不计费用')
   const heading = live(el('div'))
   const current = largeNumber(0)
   const label = el('div', 'art-measure-row')
@@ -164,17 +164,20 @@ function buyQueue(state, save) {
   const info = live(el('p', 'art-explain'))
   const controls = el('div', 'art-actions art-actions-three')
   const next = artAction('来一个买家', () => {
-    state.buys = buys() + 1
+    state.buys = buyQueueState(state).buys + 1
     update()
     save()
   })
   const mine = artAction('我也排队', () => {
-    confirmTrade({side:'buy',price:rungs[0],quantity:100,pending:true,
-      description:'同价按排队顺序买入。等到有人卖才会成交。'},() => {
-      state.mine = buys() - rungs.length
-      state.buys = buys() + 1
+    const {buys, price, quantity, canJoin} = buyQueueState(state)
+    if (!canJoin) return
+    confirmTrade({side:'buy',price,quantity,pending:true,
+      description:'确认后冻结 '+whole(price * quantity)+' 元。轮到你时才扣款买入。'},() => {
+      state.mine = buys - rungs.length
+      state.buys = buys + 1
       update()
       save()
+      keepInView(info)
     })
   }, 'secondary')
   const seller = artAction('来个卖家', () => {
@@ -186,25 +189,16 @@ function buyQueue(state, save) {
     state.buys = 0
     state.served = 0
     state.mine = null
-    update()
+    update(true)
     save()
   }, 'text')
   controls.append(next, mine, seller)
   card.append(heading, offers, tape, meta, info, controls, reset)
   card.addEventListener('click',()=>keepInView(info))
-  card.addEventListener('tradeconfirmed',()=>keepInView(info))
 
-  function buys() { return Math.max(0, state.buys ?? 0) }
-
-  function update() {
-    const eaten = Math.min(rungs.length, buys())
-    const resting = Math.max(0, buys() - rungs.length)
-    const served = bounded(state.served, 0, 0, resting)
-    const queued = resting - served
-    const soldOut = eaten === rungs.length
+  function update(restarted = false) {
+    const {eaten, queued, soldOut, here, last, cash, reserved, available, shares, price, canJoin} = buyQueueState(state)
     const isSealed = soldOut && queued > 0
-    const here = state.mine == null ? null : state.mine - served
-    const last = eaten ? rungs[rungs.length - eaten] : 10.6
     setNumber(current, last, {unit: '元'})
     current.dataset.tone = 'gain'
     sealed.textContent = isSealed ? '封住了' : ''
@@ -213,21 +207,22 @@ function buyQueue(state, save) {
       text.textContent = offered ? '有人卖' : '卖完了'
       box.classList.toggle('art-rung-empty', !offered)
     })
-    tape.textContent = '出 11.00 元排队想买的有 ' + queued + ' 人'
+    tape.textContent = '出 '+money(price)+' 元排队想买的有 ' + queued + ' 人'
     meta.replaceChildren(...Array.from({length: queued}, (_, index) =>
       el('span', index === here ? 'art-buy-tile art-buy-mine' : 'art-buy-tile', index === here ? '你' : '')))
-    info.textContent = !soldOut ? '卖单从便宜的开始成交。让买家一个个进来。'
-      : here === null ? '11.00 元的卖单也买完了。新的买家只能在这一价位排队。'
-      : here < 0 ? '轮到你了，以 11.00 元买到了。'
-      : '你前面还有 ' + here + ' 人。有人肯卖，才往前挪。'
+    info.textContent = restarted ? '已重置。可用 '+whole(available)+' 元，持股 '+shares+' 股。'
+      : !soldOut ? '让买家先把便宜的卖单买完。'
+      : here === null ? (canJoin ? '涨停价的卖单已买完。试试「我也排队」。' : '队伍满了，先来个卖家。')
+      : here < 0 ? '轮到你了，买到 '+shares+' 股。已扣 '+whole(price * shares)+' 元，余 '+whole(cash)+' 元。'
+      : '你前面还有 '+here+' 人。冻结 '+whole(reserved)+' 元，可用 '+whole(available)+' 元。'
     next.setAttribute('aria-disabled', String(queued >= 25))
-    mine.setAttribute('aria-disabled', String(!soldOut || state.mine != null || queued >= 25))
+    mine.setAttribute('aria-disabled', String(!canJoin))
     seller.setAttribute('aria-disabled', String(queued === 0))
     side.update([
-      {label: '昨收', value: '10.00 元'},
-      {label: '今天的最高价', value: '11.00 元'},
-      {label: '最高价还有卖单吗', value: soldOut ? '没有' : '有'},
-      {label: '在 11.00 元等的买家', value: queued + ' 人', total: true}
+      {label: '现金余额', value: whole(cash)+' 元'},
+      {label: '冻结资金', value: whole(reserved)+' 元'},
+      {label: '可用现金', value: whole(available)+' 元'},
+      {label: '持股', value: shares ? shares+' 股 · 市值 '+whole(shares * last)+' 元' : '0 股', total: true}
     ])
   }
   update()
@@ -306,7 +301,7 @@ function sellQueue(state, save) {
     arrivals.sync(entry)
     time.textContent = '第 ' + day + ' 天 ' + clocks[slot]
     label.textContent = filled ? '卖掉了' : closed ? '收盘了，没卖掉'
-      : day === 3 ? '今天开在 7.50，有人肯买'
+      : day === 3 ? '今天开在 '+money(session.price)+'，有人肯买'
       : placed !== null ? '你的卖单还在排队' : '跌停价 ' + money(session.price) + '，已经排着'
     setNumber(big, filled ? session.price : ahead, {digits: filled ? 2 : 0,
       unit: filled ? '元 / 股' : placed === null ? '万股在排队' : '万股在你前面'})
@@ -319,9 +314,10 @@ function sellQueue(state, save) {
       group.node.append(self)
     }
     squares.replaceChildren(group.node)
-    note.textContent = filled ? '从想卖到卖掉，用了三个交易日。'
+    note.textContent = filled ? '持股 0 股，收回 '+whole(session.price * 500)+' 元。'+
+        '实际亏了（10 − '+money(session.price)+'）× 500 ＝ '+whole(-tradeDelta(10,session.price,500))+' 元。'
       : closed ? '这次挂单只在当天有效。第二天想卖，要重新挂单。'
-      : day === 3 ? '本例有买家肯以 7.50 元接下 500 股。' : '每个小方块约是 2 万股，先挂单的人排在你前面。'
+      : day === 3 ? '本例有买家肯以 '+money(session.price)+' 元接下 500 股。' : '每个小方块约是 2 万股，先挂单的人排在你前面。'
     action.textContent = filled ? '从头再来' : closed ? '再等一天'
       : placed !== null ? '再等一会儿' : '挂单，卖出 500 股'
     side.update(sessions.map(({price}, index) => {

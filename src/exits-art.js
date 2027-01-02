@@ -6,7 +6,7 @@ import {selectOne,more} from './chart-tools.js'
 import {oneLater} from './chart-data.js'
 import {revisit} from './revisit.js'
 import {exitPaper,exitSchedule,exitQueue,exitSplit,exitReceipts} from './exit-visuals.js'
-import {paths,basis,stop,date,compareSlip,sellQueue} from './exit-math.js'
+import {paths,basis,stop,date,compareSlip,sellQueue,buyPrice,lossAtLine} from './exit-math.js'
 import {takeProfit,approach,fourSlips} from './exit-ledger.js'
 import {exitsGaps} from './exits.js'
 
@@ -34,17 +34,17 @@ function chart(bars,s,change,spec={}) {
   const shown=s.sign?[...bars,oneLater(bars.at(-1).close,s.sign)]:bars
   return exitPaper({bars:shown,selected:s.index<0?shown.length-1:s.index,onPick:index=>change({index}),...spec})
 }
-const another=(s,change)=>switches('另看后日',[1,-1,0],s.sign,sign=>change({sign,index:-1}),
+const another=(s,change)=>switches('另看下一天',[1,-1,0],s.sign,sign=>change({sign,index:-1}),
   n=>n===1?'再高收 1 元':n===-1?'再低收 1 元':'盖回去')
 const ended=(bars,s)=>s.sign?'另一天收 '+price(bars.at(-1).close+s.sign)+'，原账不动。':''
 
 /** @type {import('./story.js').Lab} */
 function distance(state,save) {
-  const start={...initial,line:49,path:2,revealed:false,extra:false,count:false,past:null}
+  const start={...initial,line:49,path:2,revealed:false,extra:false,count:false,past:null,day:0}
   return experiment(state,save,start,exitsGaps[1],(s,change)=>{
     const bars=paths[s.path]
     const book=stop(bars,s.line)
-    const n=s.revealed&&book.day?book.day+Number(s.extra):s.revealed?bars.length:0
+    const n=s.revealed&&book.day?book.day+Number(s.extra):s.revealed?bars.length:(s.day??0)
     const length=['短段','中段','长段']
     const previous=s.revealed&&book.day?{day:book.day,price:book.price}:s.past
     /** @type {HTMLElement[]} */
@@ -60,8 +60,13 @@ function distance(state,save) {
       mutedAfter:s.revealed&&book.day?book.day:undefined}),
       switches('选一段',[0,1,2],s.path,path=>change({...start,path,line:s.line}),i=>length[i]))
     if (!s.revealed) {
-      items.push(action('first','走到第一次碰到',()=>change({...initial,revealed:true}),true))
-      return {items,result:'每股 50 元买了 100 股。先从买入日重开，走到 '+price(s.line)+'就卖一次。'}
+      const day=n+1
+      items.push(row(action('day','看第 '+day+' 天',()=>{
+        change({...initial,day,revealed:day===book.day||day>=bars.length})
+      },true),action('first','走到第一次碰到',()=>change({...initial,revealed:true}))))
+      const result=n?'第 '+n+' 天最低 '+price(bars[n-1].low)+'，还没碰到 '+price(s.line)+'。':
+        '每股 50 元买了 100 股。先从买入日重开，走到 '+price(s.line)+'就卖一次。'
+      return {items,result}
     }
     if (book.day&&!s.extra) items.push(action('one','只多看一天',()=>change({...initial,extra:true}),true))
     if (s.extra||!book.day) items.push(another(s,change))
@@ -85,6 +90,23 @@ function hint(i,limit) {
   return ['50 − 1，填元。','50 ×（1 − 4%），填元。','50 −（'+limit+' − 12）÷ 100，有零头向上进到分。',
     '取两个最低价中较低的，再减 1 元。','两天分别算最高减最低。取平均，乘 2，再从 50 元里扣掉。',
     '只看第 3 天收盘。还低于 50 元，就在下一交易日开盘走。填第几天。'][i]
+}
+
+// 只根据纸条正面和填写的数字提示，不提前揭卖点。
+function explainSlip(rule,limit,value) {
+  if (rule===2) {
+    if (value>=buyPrice) return '两单费用以外还要留出亏损的价差。线价应低于买价。'
+    const {gap,fees,loss}=lossAtLine(value)
+    if (gap===limit) return '价差已用满 '+limit+' 元。两张单再花 '+fees+' 元，共亏 '+loss+' 元。先给费用留钱。'
+    const compare=loss>limit?'超出 '+whole(loss-limit)+' 元。先留费用，再算每股能亏多少。':
+      '低于纸条上的 '+limit+' 元。题目要算正好用到这个数的线价。'
+    return '按线卖，价差亏 '+whole(gap)+' 元，加两笔费 '+fees+' 元，共亏 '+whole(loss)+' 元。'+compare
+  }
+  if (rule===0) return '少 1 元指每股比买价低 1 元，先不用扣手续费。'
+  if (rule===1) return '4% 要乘买价，先算每股能少几元。'
+  if (rule===3) return '先比两天的最低价，从更低的那个数再往下量。'
+  if (rule===4) return '每天先用自己的最高减最低，再把两天的差取平均。'
+  return '等第 3 天收完，才知道下一个交易日要不要卖。填开盘的日号。'
 }
 
 /** @type {import('./story.js').Lab} */
@@ -123,7 +145,7 @@ function reasons(state,save) {
         const value=input.value.trim().normalize('NFKC')
         const valid=/^\d+(?:\.\d{1,2})?$/.test(value)
         if (!valid||Number(value)!==plan.line) {
-          change.answer({draft:input.value,error:!valid?'先填一个有效数字。':'还差一步。'},'slip')
+          change.answer({draft:input.value,error:!valid?'先填一个有效数字。':'再算一次。'},'slip')
           return
         }
         change.answer({...initial,draft:input.value,front:false,error:''})
@@ -131,9 +153,9 @@ function reasons(state,save) {
       input.onkeydown=e=>{if (e.key==='Enter') {e.preventDefault();check()}}
       items.push(text(hint(s.rule,s.limit)),row(node,action('reverse','翻面查卖点',check,true)))
       const judgment=s.error && /^\d+(?:\.\d{1,2})?$/.test(s.draft.trim().normalize('NFKC')) ?
-        judged(false,'','还差一步。','slip') : undefined
+        judged(false,'',s.rule===2?'核对总损失。':'再算一次。','slip') : undefined
       return {items,judgment,formula:s.rule===3||s.rule===4?'前一天高 50、低 47 元，买入日高 50、低 48 元。':'买入 100 股付 5,006 元，每张成交单收 6 元。',
-        result:judgment?hint(s.rule,s.limit):s.error||'只用买入时已知的条件。先写价或日，再看后来的记录。'}
+        result:judgment?explainSlip(s.rule,s.limit,Number(s.draft.trim().normalize('NFKC'))):s.error||'只用买入时已知的条件。先写价或日，再看后来的记录。'}
     }
     const count=plan.day?plan.day+Number(s.later):3
     const shown=plan.bars.slice(0,count)
@@ -150,9 +172,9 @@ function reasons(state,save) {
     } else items.push(action('pin','钉住这张，另选一张',()=>change({...start,pair:record,rule:(s.rule+1)%6})))
     const judgment=!s.later && Number(s.draft.trim().normalize('NFKC'))===plan.line ? judged(true,'和纸条约定相符。','') : undefined
     if (!plan.day) return {items,judgment,result:'第 3 天收回 50.00 元。条件没触发，100 股还在手里。'+ended(shown,s)}
-    const formula=(time?'第 3 天仍收在 50 元下。':'给价差留 '+price(Math.round(5000-plan.line*100))+'。')+
+    const formula=(time?'第 3 天仍收在 50 元下。':'给价差留 '+price(lossAtLine(plan.line).gap)+'。')+
       fillLabel(plan.day,plan.price)+'，到手 '+price(plan.received)+'。'
-    return {items,judgment,formula,result:'两单共付 12.00 元。净盈亏 '+signed(plan.net)+'。'+
+    return {items,judgment,formula,result:'两单共付 '+price(plan.fees)+'。净盈亏 '+signed(plan.net)+'。'+
       (s.later?'下一天收盘 '+price(plan.next)+'。':'')+ended(shown,s)}
   },s=>!s.front)
 }

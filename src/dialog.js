@@ -64,9 +64,9 @@ function stat(label,value,large = true) {
   return line
 }
 
-/** @param {{total:number, missed:string[], seconds:number, chapter:string}} result
+/** @param {{total:number, missed:string[], seconds:number, chapter:string, scripted?:boolean}} result
  * @param {()=>void} again */
-export function settlement({total,missed,seconds,chapter}, again) {
+export function settlement({total,missed,seconds,chapter,scripted}, again) {
   const {box,heading,show,dismiss} = overlay('settlement','小考结算')
   const card = el('section','rs')
   const duration = (seconds >= 60 ? Math.floor(seconds/60) + ' 分 ' : '') + seconds%60 + ' 秒'
@@ -81,11 +81,12 @@ export function settlement({total,missed,seconds,chapter}, again) {
     control.append(disc,el('span','tx',label))
     actions.append(control)
   }
-  row('↻',missed.length ? '错题换个数字再做' : '换一组题再试',() => {
+  const retryLabel = chapter==='F1' || scripted ? '错题换一题再做' : '错题换个数字再做'
+  row('↻',missed.length ? retryLabel : '换一组题再试',() => {
     dismiss()
     again()
   },'r on')
-  row('看','看每题的解释',dismiss,'r show-answers')
+  row('看',missed.length && scripted ? '看看错在哪里' : '看每题的解释',dismiss,'r show-answers')
   row('目','回到课程目录','chapter/'+chapter,'r')
   box.append(card,actions)
   show()
@@ -93,7 +94,7 @@ export function settlement({total,missed,seconds,chapter}, again) {
 
 /**
  * @typedef {{side:'buy'|'sell', price?:number, quantity:number, unit?:string, piece?:string,
- *   name?:string, fee?:number, description?:string, pending?:boolean, both?:boolean, limit?:number}} Order
+ *   name?:string, fee?:number, description?:string, plainLanguage?:boolean, pending?:boolean, both?:boolean, limit?:number}} Order
  */
 
 const symbols = {
@@ -118,6 +119,7 @@ function seal(kind) {
 export function confirmTrade(order, apply, context = 'lesson') {
   const {price,limit,quantity,unit = '元',piece = '股',name,fee = 0,description,pending} = order
   const buying = order.side === 'buy'
+  const requested = pending && buying && price == null
   const verb = buying ? '买入' : '卖出'
   const {box,heading,show,dismiss} = overlay('trade',verb)
   const exercise = context === 'lesson' ? document.querySelector('#page .lab') : null
@@ -125,7 +127,8 @@ export function confirmTrade(order, apply, context = 'lesson') {
   const flow = el('div','order-flow')
   const arrow = el('i','','▶')
   arrow.setAttribute('aria-hidden','true')
-  flow.append(el('span','','你给出'),arrow,el('span','',pending ? '成交后得到' : '你得到'))
+  flow.append(el('span','',requested ? '买入条件' : '你给出'),arrow,
+    el('span','',requested ? '你的委托' : pending ? '成交后得到' : '你得到'))
   const table = el('div','order-table')
   function cell(icon,label,value) {
     const item = el('div','order-line')
@@ -142,14 +145,14 @@ export function confirmTrade(order, apply, context = 'lesson') {
   const total = price == null ? '按成交算' : value(quantity * price + (buying ? fee : -fee))
   cash.append(cell(unit === '美元' ? 'dollar' : 'yuan',fee ? '计费后现金' : pending && price != null ? '按报价估算' : '现金',total),
     cell('tag',fee ? '本次费用' : limit != null ? '每股限价' : '每' + piece + '价格',fee ? value(fee) : quote))
-  shares.append(cell('stock',name || (piece === '份' ? '小店的份额' : '股票'),
+  shares.append(cell('stock',requested ? '想买' : name || (piece === '份' ? '小店的份额' : '股票'),
     (order.both ? '各 ' : '') + money(quantity,0) + ' ' + piece),
-    cell(fee ? 'tag' : 'time',fee ? '每' + piece + '价格' : '订单',fee ? quote : pending ? '等待成交' : '模拟买卖'))
+    cell(fee ? 'tag' : 'time',fee ? '每' + piece + '价格' : order.plainLanguage ? '这次操作' : '订单',fee ? quote : requested ? '尚未下单' : pending ? '等待成交' : '模拟买卖'))
   table.append(...(buying ? [cash,shares] : [shares,cash]))
   const label = el('div','order-units r on')
   const tag = seal('stock')
   const count = quantity
-  label.append(tag,el('span','tx',(order.both ? '每边' : '') + piece+'数'),el('span','u',String(count)))
+  label.append(tag,el('span','tx',requested ? '委托股数' : (order.both ? '每边' : '') + piece+'数'),el('span','u',String(count)))
   const digits = el('div','order-digits')
   digits.setAttribute('aria-hidden','true')
   String(count).padStart(4,'0').split('').forEach(d => digits.append(el('span','u',d)))
@@ -158,7 +161,7 @@ export function confirmTrade(order, apply, context = 'lesson') {
     dismiss()
     apply()
     exercise?.dispatchEvent(new Event('tradeconfirmed'))
-  },'先不下单',dismiss)
+  },order.plainLanguage ? (buying ? '先不买' : '先不卖') : '先不下单',dismiss)
   card.append(heading,flow,table,label,digits,info,actions)
   box.append(card)
   show()

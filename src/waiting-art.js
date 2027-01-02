@@ -3,7 +3,6 @@ import {money} from './numbers.js'
 import {action,experiment,row,switches,adjusters} from './experiment.js'
 import {limitSteps} from './limit-steps.js'
 import {advanceLimits,waitDifference} from './habit-math.js'
-import {waitingGap} from './habits.js'
 
 const signed = n=>money(n,0,true)+' 元'
 
@@ -21,7 +20,7 @@ function salesComparison(today,later,totals,show) {
 /** @type {import('./story.js').Lab} */
 export function compareWaiting(state,save) {
   const start = {tries:70,days:0,received:false,stock:false,later:5,show:false}
-  return experiment(state,save,start,waitingGap,(s,change)=>{
+  return experiment(state,save,start,null,(s,change)=>{
     if (!s.stock) {
       const advance = (times,days,early=false)=>change(advanceLimits(s,times,days,early))
       const once = action('once','再过一次',()=>advance(1,0))

@@ -1,11 +1,11 @@
 import {el} from './dom.js'
 import {action,experiment,judged,unanswered} from './experiment.js'
 import {selectOne} from './chart-tools.js'
-import {numericInput} from './widgets.js'
+import {numericInput,textInput} from './widgets.js'
 import {readAmount} from './tasks.js'
 import {money,whole} from './numbers.js'
 import {graduationGaps} from './graduation.js'
-import {names,paperLimit,saveAim,startPrices} from './graduation-math.js'
+import {aimLines,aimPrompts,names,paperLimit,saveAim,startPrices,lossLimit} from './graduation-math.js'
 import {graduationSheet} from './graduation-visuals.js'
 
 const deadlines=['明年六月底前','下个月需要一部分','这笔钱近期都要用','短期没有这笔支出']
@@ -26,12 +26,21 @@ export function preflightLab(state,save,ctx) {
   const priorAmount=carried?readAmount(carried):NaN
   const deadlineOptions=[...new Set(['',...deadlines,oldDeadline])]
   const initial={step:0,deadline:'',reserved:'',loss:'',item:0,seen:/** @type {number[]} */ ([]),
-    reasons:/** @type {Record<number,string>} */ ({}),error:'',field:'',wrong:false}
+    reasons:/** @type {Record<number,string>} */ ({}),writing:false,
+    intent:/** @type {import('./graduation-math.js').AimIntent} */ ({}),error:'',field:'',wrong:false}
   return experiment(state,save,initial,graduationGaps[1],(s,change)=>{
     const aim=ctx.run.aim
-    if (aim) return {items:[graduationSheet({title:'十天账户 · 决策单开头',signed:true,
-      fields:[pair('用钱期限',aim.deadline),pair('能承受的损失',yuan(aim.limit)),pair('对象与依据',names[aim.item]+' · '+aim.basis)]})],
-      result:'这三句已经签好。下一节再写什么条件到了才报单。'}
+    const limitUsed=lossLimit(ctx.run)
+    const signed=Number.isFinite(aim?.limit)&&aim.limit>=0?yuan(aim.limit):'开头未记'
+    if (aim) {
+      const original=aimLines(aim)
+      const sheet=graduationSheet({title:'十天账户 · 决策单开头',signed:true,
+        fields:[pair('用钱期限',aim.deadline),pair('能承受的损失',signed),pair('对象与依据',names[aim.item]+' · '+aim.basis),...original]})
+      if (original.length) sheet.classList.add('grad-aim-sheet')
+      return {items:[sheet],result:limitUsed==null?'旧单未记承受额，无法核对新买。':
+        limitUsed!==aim.limit?'按已有计划和开头能查到的较低金额核对，承受额为 '+yuan(limitUsed)+'。':
+          (original.length?'事前原话已随这张单签好。':'这三句已经签好。')+'下一节再写什么条件到了才报单。'}
+    }
 
     const judgment=s.error?s.wrong?judged(false,'',s.error,s.field):unanswered(s.error,s.field):undefined
     const advance=patch=>change({...patch,error:'',field:''})
@@ -83,6 +92,40 @@ export function preflightLab(state,save,ctx) {
     const name=names[item]
     const seen=s.seen.includes(item)
     const basis=s.reasons[item]??''
+    const sign=()=>{
+      const intent=Object.fromEntries(aimPrompts.flatMap(([key])=>{
+        const value=(state.sample??s).intent?.[key]
+        return typeof value==='string'&&value.trim()?[[key,value]]:[]
+      }))
+      const error=saveAim(ctx.run,{deadline:s.deadline,limit,basis,item,...(Object.keys(intent).length?{intent}:{})})
+      if (error) return reject(error,'paper-sign')
+      advance({step:3})
+    }
+    if (s.writing) {
+      const form=el('form','lab-entry grad-aim-write')
+      for (const [key,label] of aimPrompts) {
+        const {node,input}=textInput(label,'aim-'+key)
+        input.dataset.focus=input.name
+        input.rows=2
+        input.value=s.intent?.[key]??''
+        input.oninput=()=>{
+          const previous=state.sample??s
+          state.sample={...previous,intent:{...previous.intent,[key]:input.value},error:'',field:''}
+          save()
+        }
+        form.append(node)
+      }
+      const send=el('button','button-primary','把原话一起签入十天账户')
+      send.dataset.focus='paper-sign'
+      send.type='submit'
+      form.append(send)
+      form.onsubmit=event=>{
+        event.preventDefault()
+        sign()
+      }
+      const back=action('paper-back','回到资料和理由',()=>change({writing:false},'paper-intent'))
+      return {items:[form,back],judgment,result:'写下此刻的想法。签下后可以回看，开盘计划在下一节另外签。'}
+    }
     const cash=item===4
     const paper=paperLimit(reserve,limit,item)
     const fields=[pair('能动的钱',yuan(paper.free)),pair('自定承受额',yuan(limit))]
@@ -94,15 +137,12 @@ export function preflightLab(state,save,ctx) {
     else {
       items.push(el('p','note',detail[item]),selectOne('这次的理由',['',...reasons[item]],basis,basis=>advance({reasons:{...s.reasons,[item]:basis}}),
         text=>text||'选一条此刻的理由'))
-      if (basis) items.push(action('paper-sign','把这三句签入十天账户',()=>{
-        const error=saveAim(ctx.run,{deadline:s.deadline,limit,basis,item})
-        if (error) return reject(error,'paper-sign')
-        advance({step:3})
-      },true))
+      if (basis) items.push(action('paper-intent','写买、卖、停手三句话',()=>change({writing:true},'aim-buy')),
+        action('paper-sign','把这三句签入十天账户',sign,true))
     }
     items.push(action('paper-revise','改试纸上的承受额',()=>change({step:1,error:'',field:''},'paper-loss')))
     return {items,judgment,result:cash?(basis?'选择先留现金。试纸不产生买单。':'留现金也可以写下一条理由。'):
-      paper.hands===0?'一手还差 '+yuan(paper.short)+'。试纸不成交，正式买入还要核对费用。':
-        '取闲钱和承受额中较小的数，按每手 100 '+(item===3?'份':'股')+'算。真正下单还要加费用。'}
+      paper.hands===0?'一手还差 '+yuan(paper.short)+'。签单还要加费。':
+        '取较小值，每手 100 '+(item===3?'份':'股')+'。报买另加费。'}
   },()=>!!ctx.run.aim,{locked:true})
 }

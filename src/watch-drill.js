@@ -20,13 +20,13 @@ export const maxLooks=5
 export const times=['9:18','9:31','10:00','11:30','13:30','14:50','14:58','15:01']
 export const questions={
   开盘:'今天的开盘价是多少？',
-  可卖:'今天手里有多少股能卖？',
+  可卖:'在标有“可决定”的时刻，下单前能卖几股？',
   上午:'上午最后一笔是多少钱？',
   尾盘:'快收盘时，屏幕上显示的是什么价？',
   收盘:'今天的收盘价是多少？'
 }
 const answers={
-  开盘:['9:31'],可卖:['10:00','14:50'],上午:['11:30'],尾盘:['14:50','14:58'],收盘:['15:01']
+  开盘:['9:31'],上午:['11:30','13:30'],尾盘:['14:50','14:58'],收盘:['15:01']
 }
 const prices={
   甲:[
@@ -213,10 +213,20 @@ export function journal(day) {
   })
 }
 
+/** 查可卖股数只认时间条上能做决定的时刻。第三天下午只能看行情。
+ * @param {Day} day */
+export function answerTimes(day) {
+  if (!day.goal) return []
+  return day.goal==='可卖'?times.filter(time=>isOpportunity(day.number,time)):answers[day.goal]
+}
+
 /** 每天只取能回答所选问题的第一眼。
  * @param {Run} run */
 export function countLooks(run) {
-  const first=run.days.map(day=>day.looks.find(item=>answers[day.goal]?.includes(item.time))?.time??null)
+  const first=run.days.map(day=>{
+    const eligible=answerTimes(day)
+    return day.looks.find(item=>eligible.includes(item.time))?.time??null
+  })
   return {first,total:run.days.reduce((sum,day)=>sum+day.looks.length,0),useful:first.filter(Boolean).length}
 }
 

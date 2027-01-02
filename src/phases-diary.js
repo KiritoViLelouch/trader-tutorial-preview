@@ -91,6 +91,16 @@ export function diaryLab(state,save,gap) {
     const navigation=[previous,next].filter(Boolean)
     if (navigation.length) items.push(adjusters('逐日翻看',...navigation))
 
+    // 第五天的决定会遇到不同的第六天，必须由本人重选。保留已有草稿和试走。
+    if (s.group===2&&s.run===0&&day===1) {
+      const canCopy=()=>diaries[0]?.length===8&&!diaries[2]?.length&&!trials[2]?.length&&
+        !Object.keys(state.sample?.drafts??s.drafts).some(key=>key.startsWith('2/'))
+      if (canCopy()) items.push(action('copy-prefix','沿用记录一前四天，从第 5 天选',()=>{
+        if (!canCopy()) return
+        diaries[2]=diaries[0].slice(0,4).map(entry=>({...entry}))
+        movements({day:5},'今天怎么判断0')
+      }))
+    }
     if (reviewing) return {items,formula:receiptNote,
       result:day===8?'试走结束。持股 '+whole(receipt.shares)+' 股，合计 '+yuan(receipt.total)+'。原稿仍在。':
         '试走只看到第 '+day+' 天。'+(s.run===2?'选择留现金。':'这份试走先买，没买到则再报；第 5 天记离场。')}
@@ -102,8 +112,15 @@ export function diaryLab(state,save,gap) {
       }))
       const order=day===8?'明天未给，保存最后一句。':
         current.action==='买'?'决定明天买 100 股。':current.action==='卖'?'决定明天全部离场。':'决定明天拿着不动。'
-      const done=day===8&&s.run===0?(diariesReady(diaries)?'三份原稿齐全，可以去下一节。':'这份原稿已经封存。接着写下一份。'):''
-      return {items,formula:receiptNote,result:order+reviewNote+done}
+      if (day===8&&s.run===0) {
+        const left=choices.reduce((sum,i)=>sum+8-(diaries[i]?.length??0),0)
+        const nextGroup=choices.find(i=>(diaries[i]?.length??0)<8)
+        const next=nextGroup==null?'三份原稿齐全，24 天都写完了。可以去下一节。':
+          '还剩 '+left+' 天要写。点“'+ledgers[nextGroup]+'”接着写。'+
+          (s.group===0?'最后会比较记录一和记录三。两份记录前五天的行情相同。只要记录三还是空白，就可以沿用记录一前四天的决定。':'')
+        return {items,formula:receiptNote+reviewNote,result:ledgers[s.group]+'已封存。'+next}
+      }
+      return {items,formula:receiptNote,result:order+reviewNote}
     }
 
     /** @type {import('./experiment.js').Judgment|undefined} */

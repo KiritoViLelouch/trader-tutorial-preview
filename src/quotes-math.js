@@ -66,23 +66,24 @@ export function applyReceipt(orders,index,qty) {
   return orders.reduce((sum,n)=>sum+n,0)-qty
 }
 
+// 成交量只存模拟预设的相对顺序，单位不是股。
 export const companies=[
-  {name:'晴禾',prev:10,price:10.5,amount:4},
-  {name:'青松',prev:20,price:20.6,amount:3},
-  {name:'河桥',prev:5,price:5.4,amount:2}
+  {name:'晴禾',prev:10,price:10.5,amount:4,volume:3},
+  {name:'青松',prev:20,price:20.6,amount:3,volume:1},
+  {name:'河桥',prev:5,price:5.4,amount:2,volume:2}
 ]
-export const rankColumns={rise:'每股多了几元',percent:'涨幅',amount:'累计成交金额'}
+export const rankColumns={rise:'每股多了几元',percent:'涨幅',amount:'累计成交金额',volume:'成交量'}
 
 /** 缺少本列数据的行不参与比较，同值共用名次。移出范围后仍能重新勾选。
  * @typedef {keyof typeof rankColumns} RankColumn
- * @typedef {{name:string,prev:number,price:number,amount:number|null}} Company
+ * @typedef {{name:string,prev:number,price:number,amount:number|null,volume?:number|null}} Company
  * @param {RankColumn} column @param {string[]} included @param {Company[]} [list] */
 export function ranked(column,included,list=companies) {
   const rows=list.map(company=>{
-    const {price,prev,amount}=company
+    const {price,prev,amount,volume}=company
     const rise=valid(price)&&valid(prev)?(cents(price)-cents(prev))/100:null
     return {...company,amount:Number.isFinite(amount)&&amount>=0?amount:null,
-      rise,percent:rateOf(company),included:included.includes(company.name),rank:/** @type {number|null} */ (null)}
+      volume:[1,2,3].includes(volume)?volume:null,rise,percent:rateOf(company),included:included.includes(company.name),rank:/** @type {number|null} */ (null)}
   })
   const qualifies=row=>row.included && row[column]!=null
   const ordered=rows.filter(qualifies).sort((a,b)=>b[column]-a[column])

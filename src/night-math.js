@@ -6,9 +6,9 @@ const diff=(a,b)=>dollars(cents(a)-cents(b))
 
 /** 美国本土普通申报人。这里的日数从相应期间结束后起算。 */
 export const filers=[
-  {name:'大型加速',annual:60,quarter:40},
-  {name:'加速',annual:75,quarter:40},
-  {name:'其他',annual:90,quarter:45}
+  {name:'大型公司，按加速期限交',annual:60,quarter:40},
+  {name:'按加速期限交',annual:75,quarter:40},
+  {name:'按其他公司的期限交',annual:90,quarter:45}
 ]
 export const week=['周一','周二','周三','周四','周五','周六','周日']
 /** 课堂日期没有假日。起点不计，隔天开始，跨周末跳过两格。 */
@@ -37,11 +37,11 @@ export function filings(group,yearEnd,periodElapsed,newsElapsed) {
 }
 
 export const lines=[
-  {label:'本季收入',unit:'百万美元'},
-  {label:'本季每股收益',unit:'美元'},
-  {label:'下季收入指引中点',unit:'百万美元'}
+  {label:'这三个月的收入',unit:'百万美元'},
+  {label:'这三个月每股赚多少',unit:'美元'},
+  {label:'公司估的下季收入，取中间数',unit:'百万美元'}
 ]
-export const scenes=['事前均值较低','大家原先估得高','只把下季指引调低','同样三行，换张小票']
+export const scenes=['看大家原先估得较低的情况','看大家原先估得较高的情况','只把公司对下季的估计调低','三个数不变，换一笔盘后成交']
 const base=[95,1,110]
 const expectations=[base,[105,3,130],base,base]
 const later=[54,46,47,49]
@@ -73,7 +73,7 @@ export function compareLine(scene,row,personal,market,noGuide=false) {
   const ref=market?estimates[row]:personal[row]
   const range=row!==2||noGuide?null:scene===2?[90,110]:[110,130]
   const actual=row===0?100:row===1?2:range?midpoint(range[0],range[1]):null
-  const referenceLabel=market?'事前均值':'你原先估'
+  const referenceLabel=market?'公布前大家估的平均数':'你在公布前估的数'
   return {...lines[row],referenceLabel,reference:ref,actual,range,difference:actual==null?null:diff(actual,ref)}
 }
 export function afterHours(scene) {

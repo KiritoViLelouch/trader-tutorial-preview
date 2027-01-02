@@ -40,7 +40,7 @@ function strengthSteps(data,i,name) {
     '收盘比最低处高 '+money(t.rsv*(t.high-t.low)/100)+' 元。把全高当成 100，收盘位置是 '+read(t.rsv)+'。这格也叫 RSV。',
     (i===2?'没有前一笔，先放 50。':'昨天 K 是 '+money(t.oldK)+'。')+'旧 K 算两份，今天的位置一份。三份平均，K 为 '+read(t.k)+'。'
   ]
-  const totals=i===2?'两次一共涨 4 元、跌 2 元。各除以 2。':
+  const totals=i===2?'先算两日 RSI 的初值。这两天一共涨了 4 元，跌了 2 元。把涨额和跌额分别除以 2，就能算出各自的平均数。':
     '昨天平均涨 '+money(old.up)+' 元、跌 '+money(old.down)+' 元。各和今天相应一栏取平均。'
   return [
     (t.delta?'比前一天'+moveText(t.delta):'和昨收一样')+'。只在有变动的那栏加金额。',
@@ -94,9 +94,13 @@ function strength(state,save) {
     if (!fourth) next.append(action('tomorrow','再看一天',()=>edit({count:4},'short'),true))
     else {
       if (!moved) items.push(note('先改最高。拖短上影，或点「最高只到 53」。'))
-      else if (s.mode==='high') next.append(action('lock','锁高改收盘',()=>edit({mode:'close',high:57,close:53},'收盘价（元）2'),true))
-      else {
-        next.append(action('unlock','回去改最高',()=>edit({mode:'high',high:57,close:53},'short')))
+      else if (s.mode==='high') {
+        const label=s.high===57?'固定最高 57 元，再改收盘':'恢复最高 57 元，再改收盘'
+        next.append(action('lock',label,()=>edit({mode:'close',high:57,close:53},'收盘价（元）2'),true))
+      } else {
+        const label=s.close===53?'回去改最高':'恢复收盘 53 元，再改最高'
+        next.append(action('unlock',label,()=>edit({mode:'high',high:57,close:53},'short')))
+        items.push(note('第 4 天最高固定 57 元，下面改收盘。'))
         items.push(switches('收盘价（元）',[51,52,53,54,55,56,57],s.close,
           close=>edit({close,editedClose:finished || close!==53}),c=>String(c)))
       }
@@ -240,6 +244,62 @@ function distanceSteps(t) {
     t.cci==null?'平均距离为零，除不了，这一格留空。':
       '拿今天的偏差 '+money(t.offset)+' 元，除以平均距离的 0.015 倍，得到 '+read(t.cci)+'。0.015 只是换刻度。'
   ]
+}
+
+/**
+ * 只给独立练习用。草稿格不参与交卷，也不占用作答和补考的存档。
+ * @param {HTMLFormElement} form
+ */
+export function showVarianceDraft(form) {
+  const draft=el('details','terms variance-draft')
+  const grid=el('table')
+  grid.setAttribute('aria-label','三天的偏差计算')
+  const days=['第 1 天','第 2 天','第 3 天']
+  const head=grid.createTHead().insertRow()
+  head.insertCell()
+  for (const day of days) {
+    const heading=el('th','',day)
+    heading.scope='col'
+    head.append(heading)
+  }
+  const body=grid.createTBody()
+  const offsets=body.insertRow()
+  const offsetLabel=el('th','','偏差（元）')
+  offsetLabel.scope='row'
+  offsets.append(offsetLabel)
+  for (const offset of ['−1','0','+1']) offsets.insertCell().textContent=offset
+  for (const step of ['平方后','去掉负号后']) {
+    const line=body.insertRow()
+    const label=el('th','',step)
+    label.scope='row'
+    line.append(label)
+    for (const day of days) {
+      const field=el('label','widget-number-field')
+      const input=el('input','widget-number-input')
+      input.inputMode='decimal'
+      input.autocomplete='off'
+      input.setAttribute('aria-label',day+' '+step)
+      input.setAttribute('form','')
+      field.append(input)
+      line.insertCell().append(field)
+    }
+  }
+  const hint=note('先找布林线用的那一列。')
+  hint.setAttribute('role','status')
+  const pick=selectOne('布林线上边先用哪列',[-1,0,1,2],-1,i=>{
+    hint.textContent=[
+      '最高价只告诉你当天最高到了哪里。算布林线要用收盘价。算 CCI 时才要用到最高价、最低价和收盘价。',
+      '对，先用收盘价算布林线的上边。算 CCI 时，要把每天的最高价、最低价和收盘价加起来除以三。这道题里，每天算出的平均数恰好都等于当天的收盘价。',
+      '最高价减去最低价，只能告诉你这两个价格相差多少。这个差不能代替收盘价。'
+    ][i]??'先找布林线用的那一列。'
+    grid.hidden=i!==1
+  },i=>['先选一列','最高价','收盘价','最高减最低'][i+1])
+  grid.hidden=true
+  draft.append(el('summary','','计算草稿（选填）'),pick,hint,grid,
+    note('平方后那行取平均，开平方，再加均价就得到上边。'),
+    note('去掉负号那行取平均就能算 CCI，不用开平方。'),
+    note('再看示范的 47、51、52 元。偏差是 −3、1、2。平方后是 9、1、4，去掉负号后是 3、1、2。'))
+  form.querySelector(':scope > .number-columns')?.before(draft)
 }
 
 /** @type {import('./story.js').Lab} */
