@@ -364,7 +364,7 @@ function volumeRow(row,split,scale) {
   const readings=el('div','climate-readings')
   if (row.total!=null) readings.append(reading('全月',sharesText(row.total)))
   if (row.days!=null) readings.append(reading('交易日',money(row.days,0)+' 天'))
-  else if (split) readings.append(reading('交易日','资料缺失'))
+  else if (split) readings.append(reading('交易日','还不知道'))
   if (split&&row.days>0&&row.average!=null) readings.append(reading('日均',sharesText(row.average)))
   if (readings.childElementCount) node.append(readings)
   if (split&&row.days>0&&row.average!=null) {
@@ -392,7 +392,7 @@ export function climateVolume({rows,split=false,index,note}) {
   if (index) {
     const values=[{month:1,value:index.from},{month:2,value:index.to}]
     const strip=el('div','climate-index')
-    strip.append(reading(index.fromLabel??'前月指数',pointText(index.from)),
+    strip.append(reading(index.fromLabel??'上个月的指数',pointText(index.from)),
       plot(values,{axis:chooseAxis(values),title:'对照指数'}).frame,
       reading(index.toLabel??'本月指数',pointText(index.to)))
     node.append(strip)
@@ -402,7 +402,7 @@ export function climateVolume({rows,split=false,index,note}) {
   stack.append(...rows.map(row=>volumeRow(row,split,scale)))
   node.append(stack)
   if (split&&rows.some(row=>row.days>0&&row.average!=null))
-    node.append(el('p','climate-note','平均，非逐日实录'))
+    node.append(el('p','climate-note','每一份都是平均数，每天实际成交的股数可能不同'))
   if (note) node.append(el('p','climate-note',note))
   return node
 }
@@ -478,7 +478,7 @@ export function climateAnonymous({points,selection,onPick,boundary,threshold,cap
   if (stats.childElementCount) node.append(stats)
   if (threshold||caption) {
     const saved=el('div','climate-saved')
-    if (threshold) saved.append(el('strong','','方向线 '+threshold))
+    if (threshold) saved.append(el('strong','','分界线 '+threshold))
     if (caption) saved.append(el('span','',caption))
     node.append(saved)
   }

@@ -16,7 +16,7 @@ function money(amount) {
  */
 export function debtPhoto({debt, equity, showDirection}) {
   const figure = el('figure', 'company-photo')
-  figure.setAttribute('aria-label', '月底账面定格照，模拟数据')
+  figure.setAttribute('aria-label', '这家店月底有多少钱，谁欠谁多少钱，模拟数据')
   const notes = el('div', 'company-photo-notes')
 
   /** @param {string} label @param {number} amount @param {string} [meaning] */
@@ -28,9 +28,9 @@ export function debtPhoto({debt, equity, showDirection}) {
     notes.append(note)
   }
 
-  entry('抽屉现金', cash)
+  entry('手里的现金', cash)
   entry(showDirection ? '顾客 → 店' : '顾客欠款', owedToStore, showDirection ? '顾客欠店' : '')
-  entry(showDirection ? '店 → 别人' : '借款余额', debt, showDirection ? '店欠别人' : '')
+  entry(showDirection ? '店 → 别人' : '还没还的借款', debt, showDirection ? '店欠别人' : '')
   figure.append(notes)
   if (!showDirection) return figure
 
@@ -54,7 +54,7 @@ export function debtPhoto({debt, equity, showDirection}) {
   layers.append(assetTrack, debtBand, assetEnd)
 
   const result = el('figcaption', 'company-photo-result')
-  const balance = equity < 0 ? '账面缺口 ' : '账面剩 '
+  const balance = equity < 0 ? '还差 ' : '还剩 '
   result.append(el('span', '', '资产 ' + money(assets)), el('strong', '', balance + money(Math.abs(equity))))
   figure.append(layers, result)
   return figure

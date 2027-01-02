@@ -37,7 +37,7 @@ function resultFrame() {
 
 /** @param {ReturnType<typeof resultFrame>} frame @param {ReturnType<typeof position>} sample @param {number} price */
 function report(frame, sample, price) {
-  frame.label.textContent = '股价 ' + money(price) + ' 时，卖掉 ' + sample.qty + ' 股'
+  frame.label.textContent = '股价 ' + money(price) + ' 元时，卖掉 ' + sample.qty + ' 股'
   frame.judgment.textContent = sample.net > 0 ? '赚了' : sample.net < 0 ? '亏了' : '回本'
   frame.judgment.dataset.tone = tone(sample.net)
   setNumber(frame.number, sample.net, {unit: '元', signed: true})
@@ -90,8 +90,9 @@ function profitPlot(min, max) {
       }),
       svg('circle', {cx: selected, cy: current, r: 7, class: 'chart-dot', 'data-tone': tone(net)})
     )
-    curve.setAttribute('aria-label', '盈亏图。回本价 ' + priceText(zero) + '。当前股价 ' +
-      priceText(price) + '，净盈亏 ' + signed(net) + ' 元。')
+    curve.setAttribute('aria-label', '每股卖到多少钱才能回本？回本价是 ' + priceText(zero) + '。你选的卖价是 ' +
+      priceText(price) + '。扣完佣金，' +
+      (net === 0 ? '你正好回本。' : (net > 0 ? '你赚了 ' : '你亏了 ') + priceText(Math.abs(net)) + '。'))
   }
 
   return {node, update}
@@ -105,12 +106,12 @@ export function portfolio(state, save) {
   const result = resultFrame()
   const plot = profitPlot(50, 250)
   const stats = el('dl', 'widget-stats portfolio-stats')
-  const worth = stat('股票市值')
-  const balance = stat('总资产（还没卖）')
-  const breakEven = stat('每股回本价')
-  const side = ledger('这笔怎么计算', '单位为元')
+  const worth = stat('这些股票现在值多少')
+  const balance = stat('卖出前，股票和现金加起来')
+  const breakEven = stat('每股卖多少钱能回本')
+  const side = ledger('卖掉这 6 股，到底赚了还是亏了？', '单位为元')
   const slider = range({
-    label: '卖价（每股）', min: 50, max: 250, step: 0.5, ticks: [50, 100, 150, 200, 250],
+    label: '每股卖价', min: 50, max: 250, step: 0.5, ticks: [50, 100, 150, 200, 250],
     value: state.spot ?? 170, format: priceText, showValue: false,
     onInput: value => {
       state.spot = value
@@ -125,7 +126,7 @@ export function portfolio(state, save) {
   slider.input.addEventListener('change',()=>keepInView(result.node))
   main.append(card, el('p', 'widget-note', '模拟数据，买卖各收 3 元佣金，不计其他税费。'))
   const singleColumn = matchMedia('(width < 960px)')
-  const receipt = receiptDetails('核对净盈亏的算式', side.node)
+  const receipt = receiptDetails('看看买卖两次的佣金是怎么扣的', side.node)
   receipt.classList.add('portfolio-receipt')
   receipt.setAttribute('name', 'f6-portfolio-review')
   receipt.dataset.saveLast = 'true'
@@ -164,17 +165,18 @@ export function portfolio(state, save) {
     worth.value.textContent = money(sample.value)
     worth.note.textContent = sharesText(sample.qty) + ' × ' + money(price)
     balance.value.textContent = money(sample.assets)
-    balance.note.textContent = '市值 + 现金 ' + money(sample.cash)
-    afterSale.textContent = '卖完扣 ' + money(account.fee,0) + ' 元，最后手里有 ' +
+    balance.note.textContent = '起初有 ' + money(gross+account.fee+sample.cash,0) +
+      ' 元，买入共花 ' + money(gross+account.fee,0) + ' 元，还剩现金 ' + money(sample.cash,0) + ' 元。'
+    afterSale.textContent = '卖掉时还要付 ' + money(account.fee,0) + ' 元佣金，最后手里有 ' +
       priceText(sample.assets-account.fee) + '。'
     breakEven.value.textContent = money(sample.breakeven)
     breakEven.note.textContent = '(' + money(gross, 0) + ' + 3 + 3) ÷ ' + sample.qty
     side.update([
       {label: '卖出 ' + sharesText(sample.qty) + ' × ' + money(price), value: money(sample.value)},
-      {label: '卖出佣金', value: signed(-account.fee)},
+      {label: '卖出时付的佣金', value: signed(-account.fee)},
       {label: '当初买入 ' + sharesText(account.shares) + ' × ' + money(account.price), value: signed(-gross)},
-      {label: '买入佣金', value: signed(-account.fee)},
-      {label: '净盈亏', value: signed(sample.net), total: true, tone: tone(sample.net)}
+      {label: '买入时付的佣金', value: signed(-account.fee)},
+      {label: '扣完佣金，实际赚或亏了多少', value: signed(sample.net), total: true, tone: tone(sample.net)}
     ])
   }
 
@@ -194,10 +196,10 @@ function purchaseTable() {
   const node = el('section', 'widget-ledger')
   const title = el('strong')
   const head = el('header', 'widget-ledger-head')
-  head.append(title, el('span', 'widget-note', '每笔佣金 3 元'))
+  head.append(title, el('span', 'widget-note', '每买一次，付 3 元佣金'))
   const table = el('table', 'widget-ledger-table')
   const columns = table.createTHead().insertRow()
-  for (const title of ['买入', '价格（元）', '股数', '付出（元）']) {
+  for (const title of ['买入', '每股几元', '股数', '花了几元']) {
     const cell = el('th', '', title)
     cell.scope = 'col'
     columns.append(cell)
@@ -210,17 +212,17 @@ function purchaseTable() {
   /** @param {import('./simulation.js').Purchase[]} buys @param {ReturnType<typeof position>} sample */
   function update(buys, sample) {
     const pending = sample.shortfall > 0
-    title.textContent = pending ? '拟买清单' : '买入成交单'
+    title.textContent = pending ? '如果钱够，你打算这样买' : '你买了这些股票'
     node.setAttribute('aria-label',title.textContent)
     const orders = [{qty: account.shares, price: account.price}, ...buys]
     body.replaceChildren(...orders.map(({qty, price}, index) =>
-      row(['最初买入', '第一次补买', '第二次补买'][index], [
+      row(['原来买的', '第一次补买', '第二次补买'][index], [
         qty ? money(price) : '–', String(qty), qty ? money(price * qty + account.fee) : '0.00'
       ])))
-    total.replaceChildren(row(pending ? '若全买' : '合计', ['–', String(sample.qty), money(sample.invested)]))
+    total.replaceChildren(row(pending ? '全买的话' : '合计', ['–', String(sample.qty), money(sample.invested)]))
     risk.textContent = pending
-      ? '只有最初的 ' + sharesText(account.shares) + ' 已买入。补买没成，不收补买的费用。'
-      : '一次卖完再扣 3 元。回本价约为（' + money(sample.invested) + ' ＋ 3）÷ ' + sample.qty + '。'
+      ? '你只买到了最初的 ' + sharesText(account.shares) + '。后来想买的都没买到，也就不用再付佣金。'
+      : '一次卖完还要付 3 元佣金。把这笔钱也算进去，每股回本价约为（' + money(sample.invested) + ' ＋ 3）÷ ' + sample.qty + '。'
   }
 
   /** @param {string} title @param {string[]} values */
@@ -306,7 +308,7 @@ function scenarioChart(choose) {
   const heading = el('div', 'scenario-row scenario-heading')
   const scale = el('span', 'scenario-track')
   scale.append(el('span', 'scenario-loss-label', '亏'), el('span', 'scenario-gain-label', '赚'))
-  heading.append(el('span', '', '股价'), scale, el('span', '', '净盈亏'))
+  heading.append(el('span', '', '卖价'), scale, el('span', '', '赚或亏（元）'))
   const split = el('div', 'scenario-row scenario-break')
   const marker = el('span', 'scenario-break-label')
   split.append(marker, el('span', 'scenario-track'))
@@ -334,7 +336,7 @@ function scenarioChart(choose) {
       bar.style.setProperty('--scenario-length', pct(length * 100))
       amount.textContent = signed(value)
       bar.dataset.tone = amount.dataset.tone = tone(value)
-      row.setAttribute('aria-label', '股价 ' + priceText(price) + '，净盈亏 ' + signed(value) + ' 元')
+      row.setAttribute('aria-label', '股价 ' + priceText(price) + '卖出，扣完佣金后是 ' + signed(value) + ' 元')
       row.setAttribute('aria-pressed', String(price === current))
     })
     const upper = rows.find(({price}) => price >= sample.breakeven)
@@ -358,8 +360,8 @@ export function averaging(state, save) {
   const change = el('span', 'averaging-change')
   const bars = purchaseStacks()
   const stats = el('dl', 'widget-stats')
-  const invested = stat('一共投入')
-  const cash = stat('还剩现金')
+  const invested = stat('一共花了多少元')
+  const cash = stat('还剩多少元现金')
   const warning = el('p', 'averaging-warning')
   const purchases = purchaseTable()
   const original = position('base', 100).breakeven
@@ -379,15 +381,15 @@ export function averaging(state, save) {
     })
   }
 
-  const firstPrice = purchaseInput('firstPrice', '第一次买入价', 120)
-  const firstLots = purchaseInput('firstLots', '第一次再买几股', 2)
-  const secondPrice = purchaseInput('secondPrice', '第二次买入价', 110)
-  const secondLots = purchaseInput('secondLots', '第二次再买几股', 3)
+  const firstPrice = purchaseInput('firstPrice', '第一次补买时每股几元', 120)
+  const firstLots = purchaseInput('firstLots', '第一次再买几股？', 2)
+  const secondPrice = purchaseInput('secondPrice', '第二次补买时每股几元', 110)
+  const secondLots = purchaseInput('secondLots', '第二次再买几股？', 3)
   function addPurchase(price, lots, label) {
     const group = el('div', 'averaging-purchase')
     const edit = el('details','widget-note')
     const title = el('summary')
-    const refresh = () => { title.textContent = label + '按 ' + priceText(price.input.valueAsNumber) + '买（可改价）' }
+    const refresh = () => { title.textContent = label + '按 ' + priceText(price.input.valueAsNumber) + '买，点这里改价格' }
     edit.append(title,price.node)
     group.append(edit,lots.node)
     fields.append(group)
@@ -398,14 +400,14 @@ export function averaging(state, save) {
   addPurchase(secondPrice,secondLots,'第二次')
   fields.append(warning)
   warning.setAttribute('aria-live', 'polite')
-  summary.setAttribute('aria-label', '补买方案')
+  summary.setAttribute('aria-label', '补买后，每股卖到多少钱能回本？')
   breakLine.append(breakNumber, change)
   stats.append(invested.node, cash.node)
   summary.append(headline, breakLine, bars.node, stats)
   plan.append(fields, summary)
   breakLine.setAttribute('aria-live','polite')
   fields.addEventListener('change',()=>keepInView(warning.textContent ? warning : breakLine))
-  planMain.append(plan, el('p', 'widget-note', '每格一股，按买价摆。三角标出回本价。'))
+  planMain.append(plan, el('p', 'widget-note', '一个方格代表一股，方格的位置表示买入价。看三角形指在哪儿，就知道卖到多少钱能回本。'))
   const receipt = receiptDetails('', purchases.node)
   const receiptLabel = receipt.querySelector('summary')
   planRow.append(planMain, receipt)
@@ -420,24 +422,24 @@ export function averaging(state, save) {
     const sample = position('base', 100, buys)
     const difference = original - sample.breakeven
     const affordable = sample.shortfall === 0
-    headline.textContent = affordable ? '按此方案，每股回本价约为' : '补买结果'
-    receiptLabel.textContent = affordable ? '核对买入和回本算式' : '核对拟买清单'
-    warning.textContent = affordable ? '' : '现金不够，还差 ' + priceText(sample.shortfall) + '。仍有 ' +
-      sharesText(account.shares) + ' 和现金 ' + priceText(account.cash) + '。试着少买几股。'
+    headline.textContent = affordable ? '每股大约卖到这个价就能回本' : '补买结果'
+    receiptLabel.textContent = affordable ? '看看一共花了多少钱，回本价怎么算' : '看看这笔钱为什么不够'
+    warning.textContent = affordable ? '' : '现金不够，还差 ' + priceText(sample.shortfall) + '。你手里还有 ' +
+      sharesText(account.shares) + ' 和现金 ' + priceText(account.cash) + '。往左调一调股数，试试少买几股。'
     warning.classList.toggle('averaging-warning-active', !affordable)
     setNumber(breakNumber, sample.breakeven, {unit: '元'})
     change.textContent = Math.abs(difference) < 0.005 ? '和补买前一样' :
       '比补买前' + (difference > 0 ? '低 ' : '高 ') + priceText(Math.abs(difference))
     bars.update(buys, sample.breakeven)
-    invested.title.textContent = affordable ? '一共投入' : '若全买需投入'
+    invested.title.textContent = affordable ? '一共花了多少元' : '全部买下要花多少元'
     invested.value.textContent = money(sample.invested)
-    invested.note.textContent = (affordable ? '' : '买齐共 ') + sharesText(sample.qty) + '，含买入佣金'
-    cash.title.textContent = affordable ? '还剩现金' : '现金缺口'
+    invested.note.textContent = (affordable ? '' : '都买下来共 ') + sharesText(sample.qty) + '，已算上买入佣金'
+    cash.title.textContent = affordable ? '还剩多少元现金' : '还差多少元'
     cash.value.textContent = money(Math.abs(sample.cash))
-    cash.note.textContent = '原有 ' + priceText(account.cash)
+    cash.note.textContent = '原来有 ' + priceText(account.cash)
     purchases.update(buys, sample)
     if (!affordable) {
-      breakNumber.textContent = '买不成'
+      breakNumber.textContent = '这次没买到'
       change.textContent = ''
     }
     bars.node.hidden = !affordable
@@ -452,13 +454,13 @@ export function averaging(state, save) {
 export function compareAveraging(state, save) {
   const outer = el('div','widget-split averaging-future')
   const card = el('div','widget-card')
-  const side = ledger('同一天卖完','各扣卖出佣金 3 元')
+  const side = ledger('假如同一天把股票全卖了','两种买法都要扣 3 元卖出佣金')
   const result = resultFrame()
   const comparison = el('p','practice-detail')
   comparison.setAttribute('aria-live','polite')
   const description = el('p','widget-note')
   const slider = range({
-    label:'假设卖价', min:80, max:240, step:0.5, ticks:[80,120,160,200,240],
+    label:'你打算每股卖几元？', min:80, max:240, step:0.5, ticks:[80,120,160,200,240],
     value:state.future ?? 100, format:priceText, showValue:false, onInput:choose
   })
   const prices = scenarioChart(choose)
@@ -473,7 +475,7 @@ export function compareAveraging(state, save) {
   },'practice-reset')
   card.append(description,result.node,comparison,slider.node,prices.node)
   if (custom) card.append(toggle)
-  outer.append(card,receiptDetails('核对两种卖法的算式',side.node))
+  outer.append(card,receiptDetails('看看补买和不补买，最后各赚了多少或亏了多少',side.node))
 
   function choose(value) {
     state.future = slider.set(value)
@@ -486,19 +488,19 @@ export function compareAveraging(state, save) {
     const before = position('base',future)
     const after = position('base',future,buys)
     const delta = Math.round((after.net-before.net)*100)/100
-    const source = !valid ? (earlier.some(b=>b.qty) ? '上节现金不够，改看例题' : '上节没有补买，改看例题') :
-      custom && !state.useExample ? '上节方案' : '例题'
+    const source = !valid ? (earlier.some(b=>b.qty) ? '上一节你的现金不够，这里先用例题的股数和价格' : '上一节你没有补买，这里先用例题的股数和价格') :
+      custom && !state.useExample ? '按你上一节选的股数和价格算' : '例题'
     description.textContent = source + ' · ' +
       buys.filter(b=>b.qty).map(b=>b.price+' 元买 '+b.qty+' 股').join('，') + '。'
-    toggle.textContent = state.useExample ? '换回上节的股数和价格' : '用例题的 2 股和 3 股'
+    toggle.textContent = state.useExample ? '换回我上一节选的股数和价格' : '换成例题，先补买 2 股，再补买 3 股'
     report(result,after,future)
-    comparison.textContent = '不补 ' + signed(before.net) + ' 元。补后' +
-      (delta === 0 ? '和不补一样。' : (delta > 0 ? '多了 ' : '少了 ') + priceText(Math.abs(delta)) + '。')
+    comparison.textContent = '如果不补买，扣完佣金后是 ' + signed(before.net) + ' 元。把多花的本钱和佣金都算上，补买后' +
+      (delta === 0 ? '和不补买一样多。' : (delta > 0 ? '多了 ' : '少了 ') + priceText(Math.abs(delta)) + '。')
     prices.update(buys,after,future)
     side.update([
-      {label:'不补，卖 ' + before.qty + ' 股',detail:money(before.value)+' − 3 − '+money(before.invested),value:signed(before.net)+' 元'},
-      {label:'补后，卖 ' + after.qty + ' 股',detail:money(after.value)+' − 3 − '+money(after.invested),value:signed(after.net)+' 元'},
-      {label:'补后减去不补',value:signed(delta)+' 元',total:true}
+      {label:'不补买，卖掉 ' + before.qty + ' 股',detail:money(before.value)+' − 3 − '+money(before.invested),value:signed(before.net)+' 元'},
+      {label:'补买后，卖掉 ' + after.qty + ' 股',detail:money(after.value)+' − 3 − '+money(after.invested),value:signed(after.net)+' 元'},
+      {label:'补买后比不补买多了多少钱（负数表示少了）',value:signed(delta)+' 元',total:true}
     ])
   }
   update()

@@ -31,15 +31,15 @@ export function preflightLab(state,save,ctx) {
   return experiment(state,save,initial,graduationGaps[1],(s,change)=>{
     const aim=ctx.run.aim
     const limitUsed=lossLimit(ctx.run)
-    const signed=Number.isFinite(aim?.limit)&&aim.limit>=0?yuan(aim.limit):'开头未记'
+    const signed=Number.isFinite(aim?.limit)&&aim.limit>=0?yuan(aim.limit):'当初没写'
     if (aim) {
       const original=aimLines(aim)
-      const sheet=graduationSheet({title:'十天账户 · 决策单开头',signed:true,
-        fields:[pair('用钱期限',aim.deadline),pair('能承受的损失',signed),pair('对象与依据',names[aim.item]+' · '+aim.basis),...original]})
+      const sheet=graduationSheet({title:'十天账户 · 开始前写下的决定',signed:true,
+        fields:[pair('用钱期限',aim.deadline),pair('能承受的损失',signed),pair('你选了什么，为什么',names[aim.item]+' · '+aim.basis),...original]})
       if (original.length) sheet.classList.add('grad-aim-sheet')
-      return {items:[sheet],result:limitUsed==null?'旧单未记承受额，无法核对新买。':
-        limitUsed!==aim.limit?'按已有计划和开头能查到的较低金额核对，承受额为 '+yuan(limitUsed)+'。':
-          (original.length?'事前原话已随这张单签好。':'这三句已经签好。')+'下一节再写什么条件到了才报单。'}
+      return {items:[sheet],result:limitUsed==null?'当时没写最多能亏多少钱，没法判断这次还能不能买。':
+        limitUsed!==aim.limit?'你在计划里和开始时写过两个数。按小的那个算，最多能亏 '+yuan(limitUsed)+'。':
+          (original.length?'你刚才写的三句话已经签好了。':'这三句已经签好。')+'刚才只做了试算。下一节用十天账户里另外的 5,000 元，账户外的钱不动。再写清楚什么情况下单。'}
     }
 
     const judgment=s.error?s.wrong?judged(false,'',s.error,s.field):unanswered(s.error,s.field):undefined
@@ -50,7 +50,7 @@ export function preflightLab(state,save,ctx) {
       const isReserve=stage===0
       const key=isReserve?'reserved':'loss'
       const name=isReserve?'paper-reserve':'paper-loss'
-      const {node,input}=numericInput(isReserve?'5,000 元里先留多少':'这笔钱全失最多承受多少','元',name)
+      const {node,input}=numericInput(isReserve?'账户外的 5,000 元里先留多少':'十天账户里的 5,000 元，你最多能亏多少','元',name)
       input.dataset.focus=name
       input.value=s[key]
       input.oninput=()=>{
@@ -58,7 +58,7 @@ export function preflightLab(state,save,ctx) {
         save()
       }
       const form=el('form','lab-entry grad-preflight-form')
-      const send=el('button','button-primary',isReserve?'记下期限和预留':'核对这张试纸')
+      const send=el('button','button-primary',isReserve?'记下用钱的日子和要留下的钱':'算算剩下的钱够买几手')
       send.type='submit'
       if (isReserve) form.append(selectOne('这笔钱哪天要用',deadlineOptions,s.deadline,deadline=>advance({deadline}),
         text=>text||'选一条用钱期限'))
@@ -69,21 +69,22 @@ export function preflightLab(state,save,ctx) {
         const number=readAmount(input.value)
         const cents=Math.round(number*100)
         if (number<0||!Number.isSafeInteger(cents)||Math.abs(number*100-cents)>=1e-6) {
-          return reject('请填非负金额，最多两位小数。',name)
+          return reject('请填 0 或比 0 大的金额，最多写两位小数。',name)
         }
-        if (isReserve&&number>5000) return reject('试纸上只有 5,000 元，预留不能超过这个数。',name,true)
-        change({[key]:input.value,step:stage+1,error:'',field:''},isReserve?'paper-loss':'试纸选什么')
+        if (isReserve&&number>5000) return reject('账户外一共有 5,000 元。请把预留的钱改成 5,000 元或更少。',name,true)
+        change({[key]:input.value,step:stage+1,error:'',field:''},isReserve?'paper-loss':'想用什么来试算')
       }
-      const starting=isReserve?[pair('手里有','5,000 元')]:[pair('能动的钱',yuan(5000-readAmount(s.reserved)))]
+      const starting=isReserve?[pair('账户外有','5,000 元')]:[pair('账户外还剩',yuan(5000-readAmount(s.reserved)))]
       if (isReserve&&oldDeadline) starting.push(pair('上次写的期限',oldDeadline))
-      const items=/** @type {HTMLElement[]} */ ([graduationSheet({title:'试纸 · 先算能动的钱',fields:starting}),form])
-      if (isReserve&&oldDeadline) items.push(action('paper-reuse-date','沿用上次的期限',()=>advance({deadline:oldDeadline})))
+      const items=/** @type {HTMLElement[]} */ ([graduationSheet({title:'先算算有多少钱可以用',fields:starting}),form])
+      if (isReserve&&oldDeadline) items.push(action('paper-reuse-date','用上次写的日子',()=>advance({deadline:oldDeadline})))
       if (!isReserve&&Number.isFinite(priorAmount)&&priorAmount>=0) {
-        items.push(action('paper-reuse','沿用 '+yuan(priorAmount),()=>advance({loss:String(priorAmount)})))
+        items.push(action('paper-reuse','还按上次的金额算，'+yuan(priorAmount),()=>advance({loss:String(priorAmount)})))
       }
       if (!isReserve) items.push(action('paper-zero','先填零元',()=>advance({loss:'0'})))
-      return {items,judgment,result:isReserve?'先留下要用的钱。可试预留 4,000 元。':
-        ctx.prior?.market==='U'?'可以沿用期限。请重新填人民币上限，也可以填零。':'可试最多承受 800 元，再和闲钱对照。'}
+      return {items,judgment,result:isReserve?'这 5,000 元在十天账户外。试试先留出下个月要用的 4,000 元。':
+        readAmount(s.reserved)===5000?'账户外的钱全留好了。这次问的是十天账户里的 5,000 元，最多能亏多少？可以填 0。':
+        ctx.prior?.market==='U'?'可以用上次写的日子。这次最多能亏多少元，要重新填。也可以填 0。':'试试填 800 元。先用账户外剩下的钱试算。十天账户另有 5,000 元。'}
     }
 
     const reserve=readAmount(s.reserved)
@@ -115,7 +116,7 @@ export function preflightLab(state,save,ctx) {
         }
         form.append(node)
       }
-      const send=el('button','button-primary','把原话一起签入十天账户')
+      const send=el('button','button-primary','签字，把自己写的话存进十天账户')
       send.dataset.focus='paper-sign'
       send.type='submit'
       form.append(send)
@@ -124,25 +125,27 @@ export function preflightLab(state,save,ctx) {
         sign()
       }
       const back=action('paper-back','回到资料和理由',()=>change({writing:false},'paper-intent'))
-      return {items:[form,back],judgment,result:'写下此刻的想法。签下后可以回看，开盘计划在下一节另外签。'}
+      return {items:[form,back],judgment,result:'写下你现在的想法。签字后还能回来看。下一节再写开盘前的计划。'}
     }
     const cash=item===4
     const paper=paperLimit(reserve,limit,item)
-    const fields=[pair('能动的钱',yuan(paper.free)),pair('自定承受额',yuan(limit))]
-    if (cash) fields.push(pair('没有动用的试纸金额','5,000 元'))
-    else fields.push(pair('先不计费，最多',whole(paper.hands)+' 手'))
-    const items=[graduationSheet({title:'试纸 · '+name,fields,note:cash?brief[item]:'每股或每份 '+yuan(startPrices[item])+'。'+brief[item]}),
-      selectOne('试纸选什么',[0,1,2,3,4],item,item=>advance({item}),i=>names[i])]
-    if (!seen) items.push(action('paper-more','翻开资料',()=>change({seen:[...s.seen,item],error:'',field:''},'这次的理由'),true))
+    const fields=[pair('账户外还剩',yuan(paper.free)),pair('你最多能亏多少',yuan(limit))]
+    if (cash) fields.push(pair('这次没花掉的钱','5,000 元'))
+    else fields.push(pair('先不算费用，最多能买',whole(paper.hands)+' 手'))
+    const note='这一步只用账户外的钱试算。签字后，十天账户里另有 5,000 元。'
+    const items=[graduationSheet({title:'试算 · '+name,fields,
+      note:note+(cash?'':'每股或每份 '+yuan(startPrices[item])+'。')+brief[item]}),
+      selectOne('想用什么来试算',[0,1,2,3,4],item,item=>advance({item}),i=>names[i])]
+    if (!seen) items.push(action('paper-more','看看这项选择的资料',()=>change({seen:[...s.seen,item],error:'',field:''},'这次的理由'),true))
     else {
       items.push(el('p','note',detail[item]),selectOne('这次的理由',['',...reasons[item]],basis,basis=>advance({reasons:{...s.reasons,[item]:basis}}),
-        text=>text||'选一条此刻的理由'))
+        text=>text||'选一条你现在这样做的理由'))
       if (basis) items.push(action('paper-intent','写买、卖、停手三句话',()=>change({writing:true},'aim-buy')),
-        action('paper-sign','把这三句签入十天账户',sign,true))
+        action('paper-sign','签字，把这三句话存进十天账户',sign,true))
     }
-    items.push(action('paper-revise','改试纸上的承受额',()=>change({step:1,error:'',field:''},'paper-loss')))
-    return {items,judgment,result:cash?(basis?'选择先留现金。试纸不产生买单。':'留现金也可以写下一条理由。'):
-      paper.hands===0?'一手还差 '+yuan(paper.short)+'。签单还要加费。':
-        '取较小值，每手 100 '+(item===3?'份':'股')+'。报买另加费。'}
+    items.push(action('paper-revise','改一改最多能亏多少钱',()=>change({step:1,error:'',field:''},'paper-loss')))
+    return {items,judgment,result:cash?(basis?'你选择先留现金。这次试算不会下买单。':'留现金也可以写下一条理由。'):
+      paper.hands===0?'一手还差 '+yuan(paper.short)+'。真要下单，还得加上费用。':
+        '用账户外剩下的钱试算时，和你最多能亏的钱比，按小的那个数算。每手 100 '+(item===3?'份':'股')+'。下买单时还要加上费用。'}
   },()=>!!ctx.run.aim,{locked:true})
 }

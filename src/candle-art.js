@@ -15,16 +15,16 @@ import {makeCandleEditor,priceNames} from './candle-chart.js'
 
 /** @param {Candle} bar */
 function readDay(bar) {
-  return '开 '+bar.open+'，最高 '+bar.high+'，最低 '+bar.low+'，收 '+bar.close+' 元。'
+  return '开盘价是 '+bar.open+' 元，最高价是 '+bar.high+' 元，最低价是 '+bar.low+' 元，收盘价是 '+bar.close+' 元。'
 }
 
 /** @param {Candle} bar */
 function edges(bar) {
   const {top,bottom} = bodyEdges(bar)
-  if (top===bottom) return '开、收都是 '+top+' 元，粗块压成一横。'
+  if (top===bottom) return '开盘价和收盘价都是 '+top+' 元，所以中间的粗块变成了一条横线。'
   return bar.close>bar.open
-    ? '上边是收 '+top+'，下边是开 '+bottom+'。收高于开，空心叫阳线。'
-    : '上边是开 '+top+'，下边是收 '+bottom+'。收低于开，实心叫阴线。'
+    ? '粗块的上边是收盘价 '+top+' 元，下边是开盘价 '+bottom+' 元。收盘价比开盘价高，画成空心的阳线。'
+    : '粗块的上边是开盘价 '+top+' 元，下边是收盘价 '+bottom+' 元。收盘价比开盘价低，画成实心的阴线。'
 }
 
 /** @param {import('./experiment.js').Experiment & {selected?:PriceKey}} state @param {()=>void} save */
@@ -81,30 +81,30 @@ export function foldTickets(state,save) {
     chart.update(bar,mode,selected(),tape)
     /** @type {(keyof typeof tickets)[]} */
     const names = ['甲','乙','无成交']
-    const pick = switches('看哪串小票',names,editing ? null : source,name => {
+    const pick = switches('看哪一组成交记录？',names,editing ? null : source,name => {
       const folded = mode!=='tape' && name!=='无成交'
       change({source:name,mode:folded ? 'folded' : 'tape',note:'',
         compared:compared || (mode==='folded' && folded && name!==source)})
-    },name => name==='无成交' ? name : name+'串')
+    },name => name==='无成交' ? '试试一笔都没成交' : '看'+name+'的成交记录')
     /** @type {HTMLElement[]} */
     const items = [pick,chart.node]
-    if (!bar) return {items,result:'今天没有成交小票，四个价格都不知道。这里不画日 K 线。'}
+    if (!bar) return {items,result:'今天一笔都没成交，没法从成交记录里找出四个价格。这里不画日 K 线。点「看甲的成交记录」再试。'}
     if (mode==='tape') {
-      items.push(action('fold','收成一根',()=>change({mode:'folded'},'shape'),true))
-      return {items,result:'这次用首尾两笔作开盘价和收盘价。真实行情要查交易所公布的价格。'}
+      items.push(action('fold','把这些成交画成一根日 K 线',()=>change({mode:'folded'},'shape'),true))
+      return {items,result:'这里把第一笔的价格当作开盘价，把最后一笔的价格当作收盘价。实际开盘价和收盘价要看交易所公布的数字。'}
     }
     if (!editing) {
-      const shape = action('shape','自己捏',()=>{
+      const shape = action('shape','自己捏，试着改价格',()=>{
         state.selected = 'close'
         change({mode:'edit',note:''},'candle-close')
       },true)
-      items.push(row(action('unfold','摊开小票',()=>change({mode:'tape'},'fold')),shape))
-      return {items,formula:'一天的四个价合起来，叫日 K 线。最高到最低连细线，开和收之间加粗。',
-        result:readDay(bar)+(compared ? '两串小票先后不同，留下的四个价一样。' :
-          '换到'+(source==='甲' ? '乙' : '甲')+'串，看看图动了没有。')}
+      items.push(row(action('unfold','回去看每笔成交',()=>change({mode:'tape'},'fold')),shape))
+      return {items,formula:'把一天的四个价格画在一起，就得到日 K 线。从最高价到最低价画一条细线，再把开盘价和收盘价之间的部分加粗。',
+        result:readDay(bar)+(compared ? '甲和乙的成交顺序不同，四个价格却一样，所以画出来的线也一样。' :
+          '点「看'+(source==='甲' ? '乙' : '甲')+'的成交记录」，看看画出来的线变了吗？')}
     }
     syncButtons(bar)
-    items.push(stepper.node,el('p','note','拖或按加减，把收调到 9，再到 10。'))
+    items.push(stepper.node,el('p','note','拖动图上的收盘价，或按加减号，先把收盘价调到 9 元，再调到 10 元。'))
     return {items,formula:edges(bar),result:readDay(bar)+s.note}
   },s => s.mode==='edit' || s.compared,{resultOnChart:true})
 }

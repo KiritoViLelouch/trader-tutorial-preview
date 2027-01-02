@@ -5,14 +5,14 @@ import {selectOne,branches} from './chart-tools.js'
 import {money} from './numbers.js'
 
 export const combinations=[
-  {name:'乌云线',bars:withPrevious([...rising,...cloud]),text:'前面涨过。次日开盘高过昨收，收回第一根阳线的实体里，退过一半。'},
-  {name:'挽袖线 · 从里面跌出去',bars:withPrevious([...rising,...downInside]),text:'从前一根实体内开出，收在前低之下。'},
-  {name:'挽袖线 · 从里面涨出去',bars:withPrevious([...falling,...upInside]),text:'从前一根实体内开出，收在前高之上。'},
-  {name:'向上跳空星形线',bars:inspect(3).bars,text:'小实体整个在上面。上下影仍可能搭在一起。'},
-  {name:'高位切入线',bars:inspect(2).bars,text:'涨来后大阴接小阳。小阳开得更低，收进前实体下端一点。'},
-  {name:'高档横盘大阴线',bars:inspect(5).bars,text:'上涨后几日收得接近，最后一天一大截收低。'},
-  {name:'跌了一段后的回升',bars:inspect(6,true).bars,text:'先跌来。有人解释为也许不再跌。'},
-  {name:'上涨中间歇一下',bars:inspect(7).bars,text:'先涨来。有人解释为也许继续涨。'}
+  {name:'乌云线',bars:withPrevious([...rising,...cloud]),text:'股价先涨了一段。今天开盘比昨天收盘高，收盘时却跌回昨天阳线的实体里，还跌过了实体的中点。'},
+  {name:'挽袖线 · 从里面跌出去',bars:withPrevious([...rising,...downInside]),text:'开盘价在昨天的实体里，收盘价比昨天的最低价还低。'},
+  {name:'挽袖线 · 从里面涨出去',bars:withPrevious([...falling,...upInside]),text:'开盘价在昨天的实体里，收盘价比昨天的最高价还高。'},
+  {name:'向上跳空星形线',bars:inspect(3).bars,text:'小实体整个在前一个实体上面，两根影线还是可能碰到。'},
+  {name:'高位切入线',bars:inspect(2).bars,text:'先涨一段，出现一根大阴线，接着是一根小阳线。第二天开得更低，收盘时才刚涨回前一天的实体里。'},
+  {name:'高档横盘大阴线',bars:inspect(5).bars,text:'股价涨了一段以后，接连几天的收盘价都差不多。最后一天收盘价比开盘价低了一大截。'},
+  {name:'跌了一段后的回升',bars:inspect(6,true).bars,text:'前面跌了一段。有人说“也许不再跌”。'},
+  {name:'上涨中间歇一下',bars:inspect(7).bars,text:'前面涨了一段。有人说“也许继续涨”。'}
 ]
 export const pairStart={item:0,later:0}
 
@@ -24,10 +24,10 @@ export function showPair(state,change) {
   const number=bars.length
   const tail=bars.slice(-2)
   const bar=mergeDays(tail,'合')
-  const choice=selectOne('组合名称',combinations.map((_,i)=>i),item,item=>change({item,later:0}),i=>combinations[i].name)
+  const choice=selectOne('按名字找 K 线组合',combinations.map((_,i)=>i),item,item=>change({item,later:0}),i=>combinations[i].name)
   const chart=marketChart({bars:later?[...bars,oneLater(bar.close,later)]:bars,
     title:name,selected:number-1,reads:['open','close'],fold:{from:number-2,to:number-1},merged:bar})
   return {items:[choice,chart,branches(later,later=>change({later}))],
-    result:text+' 末两天合起来从 '+money(bar.open)+' 到 '+money(bar.close)+' 元。'+
-      (later?'这条路下一天收 '+money(bar.close+later)+' 元。':'后面还没走，先别猜定方向。')}
+    result:text+'把最后两天合成一根 K 线，开盘价是 '+money(bar.open)+' 元，收盘价是 '+money(bar.close)+' 元。'+
+      (later?'这样走，下一天收盘价是 '+money(bar.close+later)+' 元。':'明天涨还是跌，光看这两根线还说不准。')}
 }

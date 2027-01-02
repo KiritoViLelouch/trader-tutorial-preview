@@ -17,12 +17,12 @@ const clampLevel = price => Math.max(min, Math.min(max, price))
 export function makePivotChart(onPick, onLevel) {
   const node = el('div', 'pivot-chart')
   node.setAttribute('role', 'group')
-  node.setAttribute('aria-label', '支撑和压力画线练习，模拟数据')
+  node.setAttribute('aria-label', '模拟数据。在图上找高点和低点，画出压力线和支撑线。')
   const unit = el('span', 'pivot-unit', '价格（元）')
   const plot = el('div', 'pivot-plot')
   const picks = el('div', 'pivot-picks')
   picks.setAttribute('role', 'group')
-  picks.setAttribute('aria-label', '历史价格点')
+  picks.setAttribute('aria-label', '前面每一笔的价格')
 
   const canvas = el('div', 'pivot-canvas')
   canvas.setAttribute('role', 'slider')
@@ -131,7 +131,7 @@ export function makePivotChart(onPick, onLevel) {
     canvas.setAttribute('aria-label', '调' + names[editing] + '价位')
     canvas.setAttribute('aria-valuenow', String(current))
     canvas.setAttribute('aria-valuetext', (editing === 'support' ? low : high) == null
-      ? '尚未画线，从 ' + current + ' 元调起' : current + ' 元')
+      ? '还没画线，可以从 ' + current + ' 元开始调' : current + ' 元')
 
     for (const [index, {point, price}] of oldPoints.entries()) {
       const value = prices[index]
@@ -159,7 +159,7 @@ export function makePivotChart(onPick, onLevel) {
     const next = future.length ? [prices[historyCount - 1], ...future] : []
     newPath.setAttribute('points', next.map((price, index) =>
       plotX(index + historyCount - 1) + ',' + plotY(price)).join(' '))
-    follow.textContent = future.length ? '后续' : '后续待翻开'
+    follow.textContent = future.length ? '后续' : '后面的价格还没揭开'
 
     const levels = [{...support, value:low}, {...resistance, value:high}]
     const drawn = levels.filter(level => level.value != null).sort((a, b) => b.value - a.value)

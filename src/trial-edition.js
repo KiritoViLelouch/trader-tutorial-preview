@@ -246,7 +246,7 @@ export function revisedExam(ctx,text,archive,requirement=undefined) {
     root.append(history)
     for (const k of missing) root.append(link(prefix+k,k==='story'?'去做章末情景':'去做第 '+k+' 节','text-link'))
     if (!submitted) {
-      const [part,label]={S1:[5,'交出自己的五行纸条'],S2:[4,'封好自己的一页纸'],S3:[5,'存好自己的分钱单'],S5:[1,'接着记满三个月的账']}[id]
+      const [part,label]={S1:[5,'交出自己的五行纸条'],S2:[4,'存好自己的一页纸'],S3:[5,'存好自己的分钱单'],S5:[1,'接着记满三个月的账']}[id]
       root.append(link(prefix+part,label+' →','text-link'))
     }
     if (book.passed) root.append(el('p','','本章过关。'))

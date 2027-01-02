@@ -8,14 +8,14 @@ const example = {current:120, stress:100, cash:650, budget:180, fee:3, lot:1}
 function roomDetail(room, capacity) {
   const {fee, current, stress, cash} = example
   const drop = current - stress
-  if (room < 0) return '就算不加，原来的股票也会让损失超出 ' + format(-room) + '。不能再加。'
-  if (!room) return '原来的股票已用完损失额度，不能再加。'
-  if (!capacity) return '只剩 ' + format(room) + ' 额度。加 1 股连同买入费就会少 ' + format(drop + fee) + '，不够。'
+  if (room < 0) return '就算一股也不买，光是原来的股票就会让你亏得太多，超出 ' + format(-room) + '。这时不能再加。'
+  if (!room) return '光是手里的股票就可能亏 180 元，正好是你能承受的全部损失。这时一股也不能再买。'
+  if (!capacity) return '你还能承受的损失只有 ' + format(room) + '。再买 1 股，加上手续费会亏 ' + format(drop + fee) + '，已经超出了。'
   const usable = room - fee
   if ((capacity + 1) * drop <= usable) {
     return '现金 ' + format(cash) + '，最多加 ' + capacity + ' 股。再多 1 股要付 ' + format((capacity+1)*current + fee) + '。'
   }
-  return '剩 ' + format(room) + '，先扣买入费 ' + format(fee) + '。' +
+  return '你还能承受的损失是 ' + format(room) + '，先从中扣掉买入费 ' + format(fee) + '。' +
     usable + ' ÷ ' + drop + ' 是 ' + capacity + ' 余 ' + usable % drop +
     '，最多加 ' + capacity + ' 股。要付 ' + format(capacity * current + fee) + '，现金够。'
 }
@@ -53,14 +53,14 @@ export const risk = {
         ['不对，小陈留着现金，没有亏钱','现金是没有少，可他的 4 股也跌了，少了 80 元。']
       ]),
       action:'先看 80 元时两个人的账，再把股价调到 120 元。看看小陈留下的 600 元有没有变。',
-      activity:scenarios('后来一股值多少',['跌到 80 元','仍是 100 元','涨到 120 元'],index => {
+      activity:scenarios('后来每股值多少钱？',['跌到 80 元','仍是 100 元','涨到 120 元'],index => {
         const price = [80,100,120][index]
         const {all,part} = exposure(price)
         return {
-          heading:'两人相差',value:Math.abs(all-part),unit:'元',
-          visual:{kind:'compare',bars:[bar('小林 · 全买',all),bar('小陈 · 留现金',part)]},
-          detail:all === part ? '两人现在一样多。' : (all > part ? '涨的时候，小林多赚了钱。' : '跌的时候，小陈少亏了钱。') + '小陈留的 600 元没变。',
-          rows:[row('小林　10 × ' + price,format(all)),row('小陈　4 × ' + price + ' ＋ 600',format(part)),row('相差',format(Math.abs(all-part)),true)]
+          heading:'把现金也算上，两个人相差多少钱？',value:Math.abs(all-part),unit:'元',
+          visual:{kind:'compare',bars:[bar('小林把钱全买了股票',all),bar('小陈留了 600 元现金',part)]},
+          detail:all === part ? '把现金和股票加在一起，两人现在一样多。' : (all > part ? '涨的时候，小林多赚了钱。' : '跌的时候，小陈少亏了钱。') + '小陈留的 600 元没变。',
+          rows:[row('小林　10 股 × ' + price,format(all)),row('小陈　4 股 × ' + price + ' ＋ 600',format(part)),row('两人相差多少钱',format(Math.abs(all-part)),true)]
         }
       },1),
       why:'现金不跟着股价变。少买一些，跌的时候亏得少，涨的时候也赚得少。留多少现金，就是在这两样之间选。',
@@ -92,12 +92,12 @@ export const risk = {
       ]),
       action:'每股还是 100 元。把 600 元涂成 6 格，再多买 1 股，看看一格现金怎样变成股票。',
       activity:{
-        label:'买多少股',unit:'股',min:0,max:10,start:2,step:1,ticks:[0,5,10],
+        label:'你想买几股？',unit:'股',min:0,max:10,start:2,step:1,ticks:[0,5,10],
         evaluate:qty => ({
-          heading:'股票占全部钱的比例', value:qty*10, unit:'%',
+          heading:'股票占这 1,000 元的百分之几？', value:qty*10, unit:'%',
           visual:{kind:'shares',total:10,count:qty},
-          detail:'实心格是股票，剩下的格子是现金。每格 100 元。股票跌一半，这笔钱就少 ' + qty*50 + ' 元。',
-          rows:[row('股票市值',format(qty*100)),row('现金',format(1000-qty*100)),row('合计','1,000 元',true)]
+          detail:'点「+」或「−」调股数，格子会自动涂好。每格 100 元，实心格是股票，剩下的是现金。股票跌一半，这笔钱就少 ' + qty*50 + ' 元。',
+          rows:[row('股票现在值多少钱',format(qty*100)),row('还剩多少现金',format(1000-qty*100)),row('股票和现金加起来','1,000 元',true)]
         })
       },
       why:'仓位会跟着股价变。涨了变重，跌了变轻。一只股票占得越重，它一跌，你全部的钱就少得越多。',
@@ -135,10 +135,10 @@ export const risk = {
         const drop = 10 * (index+1)
         const qty = riskBudget({held:0,current:120,stress:120-drop,cash:1000,budget:50,fee:0,lot:1})
         return {
-          heading:'这个假设下最多买', value:qty, unit:'股',
-          visual:{kind:'compare',bars:[bar('买 ' + qty + ' 股会少',drop*qty),bar('多 1 股会少',drop*(qty+1))]},
-          detail:'每股少 ' + drop + ' 元。再多买一股就超过 50 元。',
-          rows:[row('能承受的损失','50 元'),row('一股会少',format(drop)),row('买入要备',format(120*qty)),row('整股数量',qty+' 股',true)]
+          heading:'假如跌到这个价，你最多能买', value:qty, unit:'股',
+          visual:{kind:'compare',bars:[bar('买 ' + qty + ' 股会亏',drop*qty),bar('再多买 1 股会亏',drop*(qty+1))]},
+          detail:'每股会亏 ' + drop + ' 元。再多买 1 股，亏的钱就会超过 50 元。',
+          rows:[row('你最多能亏多少钱','50 元'),row('每股会亏多少钱',format(drop)),row('买这些股票要花多少钱',format(120*qty)),row('只买整股，最多能买',qty+' 股',true)]
         }
       }),
       why:'最多能买的股数 ＝ 能亏的钱 ÷ 每股可能亏的钱，有小数就舍去。这是按你估计的最坏情况算的，真跌得更多，亏的也会更多。',
@@ -170,17 +170,17 @@ export const risk = {
       ]),
       action:'把手里已有的股数从 0 加到 6，再加到 9，看看还剩多少钱可以亏。',
       activity:{
-        label:'已经有几股',unit:'股',min:0,max:10,start:0,step:1,ticks:[0,3,6,10],
+        label:'你手里已经有几股？',unit:'股',min:0,max:10,start:0,step:1,ticks:[0,3,6,10],
         evaluate:held => {
           const {original,capacity} = additionalRisk(held,0)
           const room = example.budget - original
           return {
-            heading:'原来的股票会少', value:original, unit:'元',
-            visual:{kind:'bars',bars:[bar('原有股票会少',original),bar('能承受的损失',example.budget)]},
+            heading:'跌到每股 100 元，原来的股票会亏', value:original, unit:'元',
+            visual:{kind:'bars',bars:[bar('原来的股票会亏多少钱',original),bar('你一共能承受多少损失',example.budget)]},
             detail:roomDetail(room,capacity),
             rows:[row(held + ' 股 × 20 元',format(original)),
-              room < 0 ? row('已超出上限',format(-room)) : row('剩下的损失额度',format(room)),
-              row('最多再买',capacity + ' 股',true)]
+              room < 0 ? row('已经超出你能承受的损失',format(-room)) : row('你还能承受多少损失',format(room)),
+              row('最多还能再买',capacity + ' 股',true)]
           }
         }
       },
@@ -212,26 +212,26 @@ export const risk = {
         ['不能，跌下去会亏得超过上限','9 股都跌 20 元，就是 180 元，再加 3 元手续费，超过了上限。买得起，不等于亏得起。']
       ]),
       action:'分别试试再买 2 股、3 股和 6 股，看看现金够不够，亏不亏得起。',
-      activity:scenarios('决定买多少',['不加','加 2 股','加 3 股','加 6 股'],index => {
+      activity:scenarios('你想再买几股？',['先不买','再买 2 股','再买 3 股','再买 6 股'],index => {
         const extra = [0,2,3,6][index]
         const held = 6
         const {original,loss,remaining,paid} = additionalRisk(held,extra)
         const {cash,stress,budget} = example
-        const payment = row('要付的钱',format(cash - remaining))
+        const payment = row('这次买入要付多少钱',format(cash - remaining))
         if (remaining < 0) {
           const balance = cash + held * stress
           return {
             heading:'现金不够，还差',value:-remaining,unit:'元',
-            detail:'没买成，不扣费。原来的 ' + held + ' 股会少 ' + format(original) + '，账户还剩 ' + format(balance) + '。',
-            rows:[payment,row('假如买成，连费用共少',format(loss)),
-              row('没买成，原来的股票少',format(original)),row('现金加股票还剩',format(balance),true)]
+            detail:'你没买成，不扣费。假设跌到每股 100 元，原来的 ' + held + ' 股会少 ' + format(original) + '，账户还剩 ' + format(balance) + '。',
+            rows:[payment,row('假如买成，算上费用会亏多少',format(loss)),
+              row('这次没买成，原来的股票会亏多少',format(original)),row('现金和股票加起来还剩多少',format(balance),true)]
           }
         }
         return {
-          heading:'跌到 100 元会少',value:loss,unit:'元',
-          detail:loss > budget ? '现金足够，损失超了 ' + format(loss - budget) + '。' : '两项都没有超过。仍要考虑跌得更多的情况。',
-          rows:[payment,row('假设每股少 20 元',format(loss - paid)),
-            row('一次买入费用',format(paid)),row('预计共少',format(loss),true)]
+          heading:'跌到每股 100 元，一共会亏',value:loss,unit:'元',
+          detail:loss > budget ? '钱够买，但亏的钱会比你能承受的多 ' + format(loss - budget) + '。' : '现金够用，按这个价算，你也亏得起。股价还可能跌得更多。',
+          rows:[payment,row('每股跌 20 元，所有股票会亏多少',format(loss - paid)),
+            row('这笔买入的手续费',format(paid)),row('算上手续费，一共会亏多少',format(loss),true)]
         }
       }),
       why:'按现金算一个股数，按能亏的钱再算一个股数，取小的那个。也可以一股都不买。',

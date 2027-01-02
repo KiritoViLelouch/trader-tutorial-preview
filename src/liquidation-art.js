@@ -26,15 +26,15 @@ function liquidation(state,save) {
       const items=[creditRun({prices:data.rows.map(item=>item.price),selected:0,price:current.price,
         rows:[{label:dayName(current.day),shares:current.shares,equity:current.net,
           sale:sold?current.price:undefined,cash:sold?current.cash:undefined}]}),
-      selectOne('换跌停排队情况',[false,true],s.early,early=>change({early,queueDay:0}),
+      selectOne('跌停后，什么时候轮到你卖',[false,true],s.early,early=>change({early,queueDay:0}),
         early=>early?'第一天就轮到':'前几天没轮到')]
       if (current.day>0) items.push(creditFacts({fields:[record('当天成交量',shares(current.volume*100)),
-        sold?record('实际卖款',yuan(current.proceeds)):record('欠款仍在',yuan(current.debt))]}))
-      if (!sold&&s.queueDay<4) items.push(action('queue-next','再查一天回单',()=>change({queueDay:s.queueDay+1,seen:true},'queue-next'),true))
-      items.push(action('queue-back','回三份账户',()=>change({queue:false},'queue-switch')))
-      if (!current.day) return {items,result:'昨收 8 元，已经到处置日。先等实际回单。'}
-      if (!sold) return {items,result:dayName(current.day)+'卖单没轮到。仍持有 '+shares(current.shares)+'，债还在。'}
-      return {items,result:'按 '+yuan(current.price)+'全部卖出，卖款 '+yuan(current.proceeds)+'，当日本息 '+yuan(current.before)+'。'+
+        sold?record('实际卖款',yuan(current.proceeds)):record('还欠多少钱',yuan(current.debt))]}))
+      if (!sold&&s.queueDay<4) items.push(action('queue-next','看看下一天卖掉了没有',()=>change({queueDay:s.queueDay+1,seen:true},'queue-next'),true))
+      items.push(action('queue-back','回去比较三个账户',()=>change({queue:false},'queue-switch')))
+      if (!current.day) return {items,result:'昨天收在 8 元。今天券商要按合同卖你的股票。能卖掉多少，要看实际成交。'}
+      if (!sold) return {items,result:dayName(current.day)+'还没轮到你的卖单。你手里还有 '+shares(current.shares)+'，欠的钱也还没还。'}
+      return {items,result:'按 '+yuan(current.price)+'全部卖出，卖款 '+yuan(current.proceeds)+'。算到今天，本金加利息一共是 '+yuan(current.before)+'。'+
         (current.debt?'还欠 '+yuan(current.debt)+'。':'债已还清，余下 '+yuan(current.cash)+'。')}
     }
 
@@ -48,35 +48,35 @@ function liquidation(state,save) {
       sale:sale?.price,cash:sale?active.cash:undefined}]:
       current.map((item,index)=>({label:accounts[index],equity:item.net}))
     const items=[creditRun({prices:tracks[0].rows.map(item=>item.price),rows,selected:detail?0:undefined,price:current[0].price}),
-      selectOne('查哪份账户',[-1,0,1,2],account,account=>change({account}),n=>n<0?'并排看三份净额':accounts[n]),
-      selectOne('换合同最低线',[...lines],line,line=>change({line,day:0}),n=>n+'%')]
+      selectOne('查哪份账户',[-1,0,1,2],account,account=>change({account}),n=>n<0?'比比三个账户各剩多少钱':accounts[n]),
+      selectOne('换一份合同，看看最低线变了会怎样',[...lines],line,line=>change({line,day:0}),n=>n+'%')]
     if (active?.notice||active?.due) {
-      const title=active.notice?'补款通知':'今天到补足期限'
+      const title=active.notice?'补款通知':'今天是补钱的最后一天'
       items.push(creditFacts({title,fields:[record('担保比例',money(active.ratio,2)+'%'),
-        record(active.notice?'当日估计缺口':'今天应补',yuan(active.required)),record('补足目标',(line+10)+'%')]}))
+        record(active.notice?'按今天的情况要补多少':'今天应补',yuan(active.required)),record('补足目标',(line+10)+'%')]}))
     }
-    if (day<12) items.push(action('track-next',active?.due?'不补，按合同继续':'再过一天',()=>change({day:day+1,
+    if (day<12) items.push(action('track-next',active?.due?'不补钱，看看券商接下来怎么做':'再过一天',()=>change({day:day+1,
       seen:s.seen||day>=3},day===11?'queue-switch':'track-next'),true))
-    if (day>=6) items.push(action('other-track',down?'换回原来的后续':'换另一段后续',()=>change({down:!down,day:6})))
-    items.push(action('queue-switch','试跌停没轮到',()=>change({queue:true},'换跌停排队情况')))
+    if (day>=6) items.push(action('other-track',down?'换回原来的走势':'换一种后来的走势',()=>change({down:!down,day:6})))
+    items.push(action('queue-switch','要是跌停了，没轮到你卖呢',()=>change({queue:true},'跌停后，什么时候轮到你卖')))
 
     if (!detail&&day>=4) {
       const sales=tracks.slice(1).map(t=>t.soldDay==null?'还没卖':dayName(t.soldDay)+'卖出')
       const sameDay=debts.slice(1).map(debt=>creditTrack(debt,150,false,4).rows[4].net)
-      items.push(creditFacts({title:'先查各自的卖出日',fields:sales.map((when,i)=>record(accounts[i+1],when))}))
+      items.push(creditFacts({title:'先看每个账户是哪天卖掉的',fields:sales.map((when,i)=>record(accounts[i+1],when))}))
       return {items,result:'假设两个账户都在第 4 天按每股 7 元卖出。还完本金和利息后，借了 4,000 元的账户还剩 '+yuan(sameDay[0])+
         '，借了 5,000 元的账户还剩 '+yuan(sameDay[1])+'。实际哪天卖出要看各自的合同，两个账户可能不在同一天卖。'}
     }
-    if (!detail) return {items,result:dayName(day)+'股价 '+yuan(current[0].price)+'。点一份账户再查它的通知和回单。'}
-    if (active.notice) return {items,result:'比例低过合同的 '+line+'%。今天发通知，'+dayName(day+1)+'收盘前补到 '+(line+10)+'%。股还在。'}
-    if (active.due) return {items,result:'今天按本息重算。若不补，按题里的约定在下一交易日处置。'}
+    if (!detail) return {items,result:dayName(day)+'股价 '+yuan(current[0].price)+'。选一个账户，看看哪天收到通知、哪天卖掉。'}
+    if (active.notice) return {items,result:'维持担保比例已经低于合同写的 '+line+'%。券商今天通知你，要在'+dayName(day+1)+'收盘前补到 '+(line+10)+'%。股票还在你手里。'}
+    if (active.due) return {items,result:'今天要把新产生的利息也算进去。再不补钱，按这份合同，下一个交易日券商就会卖你的股票。'}
     if (active.sold) return {items,result:'每股 '+yuan(active.price)+'全部卖出，还款 '+yuan(active.paid)+'，余下 '+yuan(active.cash)+'。'}
-    if (tracks[account].soldDay!=null) return {items,result:'已经卖过，持股仍为 0 股，账户余下 '+yuan(active.cash)+'。'}
-    return {items,result:dayName(day)+'股价 '+yuan(active.price)+'，持有 '+shares(active.shares)+'，净额 '+yuan(active.net)+'。'}
+    if (tracks[account].soldDay!=null) return {items,result:'股票已经全卖掉了。你手里有 0 股，账户里还剩 '+yuan(active.cash)+'。'}
+    return {items,result:dayName(day)+'股价 '+yuan(active.price)+'，持有 '+shares(active.shares)+'。扣掉欠款后，自己还剩 '+yuan(active.net)+'。'}
   },s=>s.seen)
 }
 
-const loanCases=['今天有券且符合条件','今天没有可借的股','不在两份名单内','持有同公司受限制股份']
+const loanCases=['今天有股票可借，我也符合条件','今天没有可借的股','没能同时列进两份名单','我有这家公司还不能卖的股份']
 const quoteNames=['限价 9.99 元','限价 10 元','市价申报']
 const returnNames=['买回价 9 元','买回价 10 元','买回价 11 元','这天买不到']
 
@@ -85,52 +85,52 @@ function borrowStock(state,save) {
   const initial={phase:'where',which:-1,fund:false,quote:-1,beforeTrade:false,returned:-1,pausedInfo:false,seen:false}
   return experiment(state,save,initial,creditGaps[5],(s,change)=>{
     const {phase,which,fund,quote,beforeTrade,returned,pausedInfo}=s
-    const pause=()=>action('pause-lending',pausedInfo?'回借股记录':'在名单里就能借吗',()=>change({pausedInfo:!pausedInfo}))
+    const pause=()=>action('pause-lending',pausedInfo?'回去看借了几股':'在名单里就能借吗',()=>change({pausedInfo:!pausedInfo}))
     if (pausedInfo) return {items:[creditFacts({title:'今天能借多少股',note:'名单里有这只股票，也得看券商今天能借给你多少股。'}),pause()],
-      result:'没查到可借数量，先别报单。'}
+      result:'还不知道能借几股，先别下单。'}
     if (phase==='where') {
       /** @type {HTMLElement[]} */
-      const items=[selectOne('先查券源和资格',[-1,0,1,2,3],which,which=>change({which}),
-        which=>which<0?'选择一份核查结果':loanCases[which])]
-      if (which===0) items.push(action('margin-page','查需占多少保证金',()=>change({phase:'margin'},'short-personal'),true))
+      const items=[selectOne('今天有股票可借吗，我能借吗',[-1,0,1,2,3],which,which=>change({which}),
+        which=>which<0?'选一种情况':loanCases[which])]
+      if (which===0) items.push(action('margin-page','算算要留出多少保证金',()=>change({phase:'margin'},'short-personal'),true))
       items.push(pause())
-      const result=['两份名单都列了这只，也有可借的券。先查保证金。','券商没有可借的股，不能发出借股回单。',
-        '交易所和券商两份名单都要符合，本例不借。','持有该公司受限制股份，限制期内不做这笔融券卖出。'][which]??
-        '先同时查交易所和券商名单，再查实际券源及能否借。'
+      const result=['两份名单里都有这只股票，今天也借得到。再算算要留出多少保证金。','券商今天没有股票可以借给你。换一种情况再试。',
+        '这只股票得同时在交易所和券商的名单里。这次借不到，换一种情况再试。','你持有这家公司的受限制股份。限制期内不能借它的股票卖。换一种情况再试。'][which]??
+        '先看这只股票在不在交易所和券商的两份名单里，再查今天有没有股票可借、你能不能借。'
       return {items,result}
     }
     if (phase==='margin') {
       const percent=fund?120:100
       const amount=marginRequired(1000,percent)
-      return {items:[creditFacts({title:'卖出金额 1,000 元',fields:[record('最低保证金比例',percent+'%'),record('需占用',yuan(amount))]}),
+      return {items:[creditFacts({title:'卖出金额 1,000 元',fields:[record('最低保证金比例',percent+'%'),record('要留出的钱',yuan(amount))]}),
         row(action('short-personal','普通个人',()=>change({fund:false})),action('short-fund','私募证券投资基金',()=>change({fund:true}))),
-        action('quote-page','查卖单价格',()=>change({phase:'quote'},'short-quote-0'),true)],result:'100 股，按每股 10 元算卖出金额。保证金比例乘这笔金额。'}
+        action('quote-page','看看能按什么价挂卖单',()=>change({phase:'quote'},'short-quote-0'),true)],result:'100 股，按每股 10 元算卖出金额。保证金比例乘这笔金额。'}
     }
     if (phase==='quote') {
       const ok=quote===1
-      const label=beforeTrade?'今天还没有成交，按昨收 10 元检查。':'最新成交是 10 元。'
+      const label=beforeTrade?'今天还没有成交，先和昨天的收盘价 10 元比。':'最新成交是 10 元。'
       const items=[row(...quoteNames.map((name,i)=>action('short-quote-'+i,name,()=>change.answer({quote:i},'short-quote-'+i)))),
-        action('quote-base',beforeTrade?'换回有成交的例子':'试今天还没成交',()=>change({beforeTrade:!beforeTrade,quote:-1}))]
-      if (ok) items.push(action('short-submit','按 10 元成交，查借股回单',()=>change({phase:'borrowed'},'return-day'),true))
-      const judgment=quote<0?undefined:judged(ok,'10 元和比较价相等，可以报。',quote===2?'这个例子不接市价申报。':
-        '9.99 元比 10 元低一分钱，系统不收这张卖单。','short-quote-'+quote)
-      return {items,result:label+'借来的股票要按这一价或更高报卖。',judgment}
+        action('quote-base',beforeTrade?'换回有成交的例子':'要是今天还没成交呢',()=>change({beforeTrade:!beforeTrade,quote:-1}))]
+      if (ok) items.push(action('short-submit','按 10 元卖掉，看看还欠几股',()=>change({phase:'borrowed'},'return-day'),true))
+      const judgment=quote<0?undefined:judged(ok,'10 元正好等于用来比较的价格，这张卖单可以交上去。',quote===2?'这里不能下市价单。改选限价 10 元试试。':
+        '9.99 元比 10 元低一分钱，系统不收这张卖单。把限价改成 10 元再试。','short-quote-'+quote)
+      return {items,result:label+'卖借来的股票，限价不能低于这个价格。',judgment}
     }
     if (phase==='borrowed') return {items:[creditBorrow({shares:100,price:10,proceeds:1000,
       fields:[record('借入的股票','还欠 100 股'),record('卖款用途','受限')]}),
-    action('return-day','到下一交易日',()=>change({phase:'repay'},'回购时有什么报价'),true),pause()],
-    result:'卖出收到 1,000 元，卖款用途受限。从下一交易日起，可买券还券或直接还券。'}
+    action('return-day','到下一交易日',()=>change({phase:'repay'},'买回来时每股多少钱'),true),pause()],
+    result:'你卖了 1,000 元，这笔钱还不能随便用。下一个交易日起，你可以买回股票还给对方，也可以直接还股票。'}
 
     const price=returned>=0&&returned<3?9+returned:null
     const trial=shortReturn(price)
     const done=price!=null
     const items=[creditBorrow({shares:trial.owed,price:done?price:undefined,proceeds:1000,cost:done?trial.cost:undefined,
       fee:done?2:undefined,net:done?trial.diff:undefined,returned:done,missing:returned===3}),
-      selectOne('回购时有什么报价',[-1,0,1,2,3],returned,returned=>change({returned,seen:s.seen||returned>=0}),
-        i=>i<0?'选一份回购记录':returnNames[i]),pause()]
-    if (returned<0) return {items,result:'到了可以还券的日子，先选一张买回记录。'}
-    if (!done) return {items,result:'今天买不到，仍欠 100 股。借券费用继续按合同查。'}
-    return {items,result:'买回价款 '+yuan(trial.cost)+'，还清 100 股。再扣借券费 2 元，净差 '+signed(trial.diff)+'。'}
+      selectOne('买回来时每股多少钱',[-1,0,1,2,3],returned,returned=>change({returned,seen:s.seen||returned>=0}),
+        i=>i<0?'选一种买回的情况':returnNames[i]),pause()]
+    if (returned<0) return {items,result:'今天可以还股票了。选一种买回的情况，看看结果。'}
+    if (!done) return {items,result:'今天没买到，你还欠 100 股。接下来借股票要花多少钱，得看合同。'}
+    return {items,result:'你花了 '+yuan(trial.cost)+'买回并还清了 100 股。再扣掉 2 元借股费，你的盈亏是 '+signed(trial.diff)+'。'}
   },s=>s.seen)
 }
 
@@ -150,21 +150,21 @@ function findOptionAccount(state,save) {
   return experiment(state,save,initial,creditGaps[6],(s,change)=>{
     const {product,account,step,choice,borrowed,third,done,other}=s
     if (product<0) return {items:[row(...products.map((item,index)=>action('option-product-'+index,item.title,
-      ()=>change({product:index},'option-account-0'))))],result:'看品种末尾分 ETF 和股指。分沪深要看交易场所。'}
+      ()=>change({product:index},'option-account-0'))))],result:'先看名字最后写的是 ETF 期权还是股指期权。要分清是在上海还是深圳买卖，再看交易所的名字。'}
 
     const selected=products[product]
     const indexed=product===2
     const productSelect=selectOne('换一张合约',[0,1,2],product,product=>change({product,account:-1,step:0,choice:-1,done:false,other:false}),n=>products[n].title)
     if (other) return {items:[creditContract({...selected,note:marketProducts[product]}),
-      action('option-other','回这张合约',()=>change({other:false}))],result:'找具体可交易品种和合约规格，以交易所合约页更新为准。'}
+      action('option-other','回到刚才的合约',()=>change({other:false}))],result:'能买卖哪些期权、每张合约怎么规定，要看交易所合约页的最新说明。'}
     if (step===0) {
       const correct=Number(indexed)
       const checked=account>=0
       const items=[creditContract(selected),productSelect,row(...accountNames.map((label,account)=>action('option-account-'+account,label,
         ()=>change.answer({account},'option-account-'+account))))]
-      items.push(account===correct?action('option-next','开始翻开户材料',()=>change({step:1},'funds-change'),true):
-        action('option-other','看这个场所的合约',()=>change({other:true})))
-      return {items,result:'这一张先查哪份账户里的钱？',judgment:checked?judged(account===correct,
+      items.push(account===correct?action('option-next','开始查开户要准备的材料',()=>change({step:1},'funds-change'),true):
+        action('option-other','看看这家交易所有哪些合约',()=>change({other:true})))
+      return {items,result:'申请买卖这份合约，先查哪个账户里的钱？',judgment:checked?judged(account===correct,
         indexed?'股指期权这张先查期货保证金账户。':'ETF 期权这张先查所委托机构的证券和资金账户。',
         indexed?'这张是股指期权，要看期货保证金账户。':'这张是 ETF 期权，要看证券和资金账户。','option-account-'+account):undefined}
     }
@@ -174,40 +174,40 @@ function findOptionAccount(state,save) {
       const met=indexed?data.met:assets>=50
       const correct=Number(met)
       const fields=indexed?[record('各日结算后可用（万元）',data.days.join('、')),record('最低一天',assets+' 万元'),record('五天平均',data.mean+' 万元')]:
-        [record('证券市值与可用余额','32 万元 + 20 万元'),record('剔除融入的','减 '+borrowed+' 万元'),record('核对数',assets+' 万元')]
-      const guide=indexed?'本题按连续 5 个交易日，每日结算后可用资金都要达到 50 万元。':product===1?
-        '本题各日相同。按开户前 20 个交易日的日均资产算，剔除两融借入项。':'本例各日相同，剔除借入项。沪市两份材料写法不同，申请前请向机构确认核验哪几天。'
+        [record('证券市值与可用余额','32 万元 + 20 万元'),record('减去借来的钱','减 '+borrowed+' 万元'),record('自己有多少钱',assets+' 万元')]
+      const guide=indexed?'要连续看 5 个交易日。每天结算后能用的钱，都得有 50 万元。':product===1?
+        '这次每天的资产都一样。先扣掉融资融券借来的部分，再算开户前 20 个交易日平均每天有多少资产。':'这次每天的资产都一样，先减掉借来的部分。沪市两份材料的写法不同。申请前，先问清开户机构要查哪几天。'
       const items=[creditContract({...selected,fields}),productSelect,
         action('funds-change',indexed?(third===49?'把第三天改到 50 万元':'把第三天改回 49 万元'):
-          (borrowed===3?'改为融入 2 万元':'改回融入 3 万元'),()=>change(indexed?{third:third===49?50:49,choice:-1}:{borrowed:borrowed===3?2:3,choice:-1})),
-        row(action('funds-yes','资金项达到',()=>change.answer({choice:1},'funds-yes')),
-          action('funds-no','资金项没达到',()=>change.answer({choice:0},'funds-no')))]
-      if (choice===correct) items.push(action('option-next','翻下一项',()=>change({step:2},'option-next'),true))
-      const judgment=choice<0?undefined:judged(choice===correct,met?'这一例达到资金项，其他材料还要核。':'这一例资金项没有达到。',
-        indexed?'平均数不能顶替最低那一天。':'先剔除借入项，再和 50 万元比。',choice?'funds-yes':'funds-no')
+          (borrowed===3?'改成借了 2 万元':'改回借了 3 万元'),()=>change(indexed?{third:third===49?50:49,choice:-1}:{borrowed:borrowed===3?2:3,choice:-1})),
+        row(action('funds-yes','钱够了',()=>change.answer({choice:1},'funds-yes')),
+          action('funds-no','钱还不够',()=>change.answer({choice:0},'funds-no')))]
+      if (choice===correct) items.push(action('option-next','再查下一项',()=>change({step:2},'option-next'),true))
+      const judgment=choice<0?undefined:judged(choice===correct,met?'钱够了，还得查别的材料。':'这次钱还不够。',
+        indexed?'要看钱最少的那天够不够 50 万元。再看看最低的那一天，重新选。':'先减掉借来的部分，再和 50 万元比一比，重新选。',choice?'funds-yes':'funds-no')
       return {items,result:guide,judgment}
     }
 
     const securitiesPath=product===1?'证券公司开户满 6 个月':'在证券公司指定交易满 6 个月'
     const topics=indexed?[
-      ['交易经历','本题按境内仿真累计至少 10 个交易日且至少 20 笔，或近三年合规实际成交至少 10 笔。具体品种和豁免另核。'],
-      ['基础知识','核应具备的基础知识和相应测试。'],
-      ['民事行为能力','普通个人一般路径要有完全民事行为能力。'],
-      ['诚信与其他条件','核诚信、限制及交易所与期货公司的其他条件。']
+      ['交易经历','这个例子里，境内仿真交易要累计至少 10 个交易日，成交至少 20 笔。也可以看近三年合规的实际成交有没有 10 笔。哪些品种算、哪些情况可以免查，要另问开户机构。'],
+      ['基础知识','查清要懂哪些基础知识，还要参加什么测试。'],
+      ['民事行为能力','普通个人按一般条件申请，要有完全民事行为能力。'],
+      ['诚信与其他条件','还得查诚信记录、有没有交易限制，以及交易所和期货公司还有哪些要求。']
     ]:[
       ['交易经历',securitiesPath+'，并有两融资格或金融期货交易经历。也可查期货公司开户满 6 个月且有金融期货交易经历。'],
       ['知识测试','查交易所认可的知识测试结果。'],
-      ['模拟经历','核交易所认可的模拟交易经历。课堂试算不计入。'],
-      ['风险和诚信','核风险承担能力、诚信、禁止限制及综合评估。已有其他合约账户等情形另核。'],
-      ['交易权限',product===0?'一级权限不能任意买入开仓。二级才含一般买入开仓，实际看机构核定的权限。':'核机构对应的交易权限。资金一项达到，不能替代首次申请的其他核验。']
+      ['模拟经历','要有交易所认可的模拟交易经历。这节课里的练习不算。'],
+      ['风险和诚信','还得看你能承担多大风险、诚信记录如何、有没有禁止或限制交易的情况，以及综合评估的结果。如果已有其他合约账户等，要另行确认。'],
+      ['交易权限',product===0?'一级权限不能任意买入开仓。二级才含一般买入开仓，实际看机构核定的权限。':'问清机构给你开了哪些权限。钱够了，第一次申请时也还得查其他条件。']
     ]
     const [topic,description]=topics[step-2]
     const last=step===topics.length+1
     const items=[creditContract({...selected,fields:[record(topic,description)]}),productSelect,
       action('option-prev','回上一项',()=>change({step:step-1,done:false},step===2?'funds-change':'option-prev'))]
-    if (!last||!done) items.push(action('option-next',last?'完成条件核对':'翻下一项',
+    if (!last||!done) items.push(action('option-next',last?'完成条件核对':'再查下一项',
       ()=>change(last?{done:true}:{step:step+1},last?'换一张合约':'option-next'),true))
-    return {items,result:done?'会找条件。材料和权限是否满足，还要由机构核验。':'只核这一项材料，有例外或资料不全处向机构确认。'}
+    return {items,result:done?'这些条件都查过了。你的材料合不合格、能开哪些权限，还得由开户机构确认。':'这一步只看这一项。如果材料不全，或者你可能符合例外条件，先问开户机构。'}
   },s=>s.done)
 }
 

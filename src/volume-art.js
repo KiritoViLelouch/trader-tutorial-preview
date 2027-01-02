@@ -13,11 +13,11 @@ export function describeVolume(total,noon,{label,shares}) {
   const today = '今天'+time+'成交 '+total+' 股'
   const {difference,multiple} = compareVolume(total,shares)
   if (difference===null) {
-    return {result:today+'。'+label+'缺少记录，无法比较。',formula:''}
+    return {result:today+'。'+label+'缺少记录，所以没法比较成交量。',formula:''}
   }
   const change = difference===0 ? '一样多' :
     (difference>0 ? '多 ' : '少 ')+Math.abs(difference)+' 股'
-  const direction = difference===0 || multiple===null ? '' : difference>0 ? '今天放量。' : '今天缩量。'
+  const direction = difference===0 || multiple===null ? '' : difference>0 ? '今天成交得更多，叫放量。' : '今天成交得更少，叫缩量。'
   const result = today+'，和'+label+'的 '+shares+' 股比，'+change+'。'+direction
   const delta = total+' − '+shares+' ＝ '+money(difference,0,true)+' 股'
   const ratio = multiple===null ? '' : '，'+total+' ÷ '+shares+' ＝ '+multiple+' 倍'
@@ -40,16 +40,16 @@ export function collectVolume(state,save) {
     if (!reference) {
       const next = count+1
       items.push(action('collect','成交',()=>change({collected:next},
-        next===tickets.length ? '换标尺0' : 'collect'),true))
+        next===tickets.length ? '今天的成交量和谁比？0' : 'collect'),true))
       const formula = count>1 ? sum : count===1 ? '第一笔成交 '+total+' 股' : ''
-      const result = count ? '已收 '+count+' 张，共 '+total+' 股。还剩 '+(tickets.length-count)+' 张。' :
-        '买卖双方成交一次，收一张小票。没人接的 '+pending+' 股先放在旁边。'
+      const result = count ? '你已经记下 '+count+' 笔成交，共 '+total+' 股。再点「成交」，还有 '+(tickets.length-count)+' 笔。' :
+        '每点一次「成交」，就记下一笔买卖。挂出来卖的 '+pending+' 股还没人买，不能算进成交量。'
       return {items,formula,result}
     }
     if (!noon) {
-      items.push(switches('换标尺',scales,s.day,day=>change({day}),day=>wholeDays[day].label))
+      items.push(switches('今天的成交量和谁比？',scales,s.day,day=>change({day}),day=>wholeDays[day].label))
     }
-    items.push(action('period',noon ? '回到全天' : '只到中午',()=>change({noon:!noon})))
+    items.push(action('period',noon ? '换回全天的成交量' : '只到中午',()=>change({noon:!noon})))
     const {result,formula} = describeVolume(total,noon,reference)
     const calculation = !noon && s.day==='average' ?
       '（'+previousDays.join(' ＋ ')+'）÷ '+previousDays.length+' ＝ '+reference.shares+' 股' : sum

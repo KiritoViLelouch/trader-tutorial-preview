@@ -18,10 +18,10 @@ export function shareBundles(quantity, mode, fits, enough) {
   const figure = el('figure', 'charges-bundles')
   const stock = el('div', 'charges-stock')
   if (mode === '卖零股') {
-    stock.append(el('span', 'charges-share-bundle charges-loose-shares', '试报 ' + whole(quantity) + ' 股'),
+    stock.append(el('span', 'charges-share-bundle charges-loose-shares', '试着填 ' + whole(quantity) + ' 股'),
       el('span', 'charges-share-note', '可卖零头 50 股'))
   } else if (mode === '科创板') {
-    stock.append(el('span', 'charges-share-bundle', '试报 ' + whole(quantity) + ' 股'),
+    stock.append(el('span', 'charges-share-bundle', '试着填 ' + whole(quantity) + ' 股'),
       el('span', 'charges-share-note', '单笔最低 200 股'))
   } else {
     const bundles = Math.floor(quantity / 100)
@@ -29,7 +29,7 @@ export function shareBundles(quantity, mode, fits, enough) {
     for (let i = 0; i < bundles; i++) {
       stock.append(el('span', 'charges-share-bundle', '100 股'))
     }
-    if (loose) stock.append(el('span', 'charges-share-bundle charges-loose-shares', '散股 ' + loose + ' 股'))
+    if (loose) stock.append(el('span', 'charges-share-bundle charges-loose-shares', '零头 ' + loose + ' 股'))
   }
   const checks = el('figcaption', 'charges-bundle-checks')
   function condition(ok,yes,no) {
@@ -95,7 +95,7 @@ export function transferCopies(amount, fee, linked, buyerOnly, toggle) {
   if (!buyerOnly) {
     const sell = el('div', 'charges-copy charges-copy-sell')
     const sellerFee = el('div', 'charges-copy-fee')
-    sellerFee.append(el('span', '', '过户费'), el('strong', '', linked ? yuan(fee) : '未揭开'))
+    sellerFee.append(el('span', '', '过户费'), el('strong', '', linked ? yuan(fee) : '点买方的按钮看'))
     sell.append(el('strong', '', '卖方'), el('span', '', '成交 ' + yuan(amount)), sellerFee)
     figure.append(sell)
   }
@@ -112,10 +112,10 @@ export function taxStub(sale, tax, hidden) {
   const figure = el('figure', 'charges-tax-stubs')
   const buy = el('div', 'charges-tax-buy')
   buy.append(el('strong', '', '买入'),
-    el('span', hidden ? 'charges-tax-covered' : '', hidden ? '金额已遮住' : yuan(100000)))
+    el('span', hidden ? 'charges-tax-covered' : '', hidden ? '买价已遮住' : yuan(100000)))
   figure.append(buy)
   if (sale === 0) {
-    figure.append(el('figcaption', 'charges-tax-absent', '未卖出'))
+    figure.append(el('figcaption', 'charges-tax-absent', '股票还没卖掉'))
   } else if (sale !== null) {
     const sell = el('div', 'charges-tax-sell')
     sell.append(el('strong', '', '卖出'), el('span', '', yuan(sale)),
@@ -139,7 +139,7 @@ export function foldedSlip(bill, sell, paid) {
     el('dt', '', '佣金'), el('dd', '', yuan(bill.commission)),
     el('dt', '', '过户费'), el('dd', '', yuan(bill.transfer)))
   if (sell) rows.append(el('dt', '', '印花税'), el('dd', '', yuan(bill.tax)))
-  figure.append(el('figcaption', 'charges-slip-side', sell ? '卖出面' : '买入面'), rows)
+  figure.append(el('figcaption', 'charges-slip-side', sell ? '卖出时的账单' : '买入时的账单'), rows)
   if (sell && paid !== null) figure.append(el('p', 'charges-slip-paid', '买入实付 ' + yuan(paid)))
   return figure
 }

@@ -413,7 +413,7 @@ function years(ctx, model, d) {
       button('撤回上一个年份',()=>{picked.pop();model.change({yearMiss:null})}),
       ...(picked.length === 3 ? [button('看排好的三年收入',()=>model.change({phase:2}),'button-primary')] : [])
     ))
-    if (!isA(ctx)) model.body.append(hint('看看 AMD 每年结账的日子','截至 2021-12-25、2022-12-31、2023-12-30。财年长度可能不同，本练习各按原报告年度比较。'))
+    if (!isA(ctx)) model.body.append(hint('看看 AMD 每年结账的日子','先看 AMD 每年在哪一天结账。公司算一年的天数可能不同，这里照年报各自算的一年来比。这三年分别在 2021-12-25、2022-12-31、2023-12-30 结账。'))
     return
   }
   const rowIndex = Math.min(2,phase-2)
@@ -546,29 +546,32 @@ function liquidity(ctx, model, d) {
   if (a) {
     const blocked = model.state.blocked === true
     cashRulers(rulers,ctx,c.balance,c.debt,c.liabilities,label,blocked ? c.restricted : 0,d.divisor)
-    model.body.append(original(d,c.detailPage,'质押式报价回购 ' + format(c.restricted) + ' 元仍列在期末余额内。另有 ' + format(c.excluded) + ' 元已经剔除，不再另扣。',d.notesReport ?? d.report),
-      group('是否暂扣仍列入的一笔钱',[
+    model.body.append(original(d,c.detailPage,'有 ' + format(c.restricted) + ' 元押在别处，暂时不能动，可是还算在年底的现金里。另外 ' + format(c.excluded) + ' 元，年报已经先扣掉了，这里不用再扣一次。（年报上叫“质押式报价回购”。）',d.notesReport ?? d.report),
+      group('要不要先拿掉那笔不能动的钱？',[
         toggle('用年报里的全部现金余额',!blocked,()=>model.change({blocked:false})),
         toggle('试一试：先拿掉 10 亿元',blocked,()=>model.change({blocked:true,pressureChecked:true}))
       ]),rulers)
     if (!model.state.pressureChecked) model.body.append(el('p','tl-note','点“试一试”，先拿掉还算在余额里但不能动的钱。看看两张账单各还差多少。'))
   } else {
     model.body.append(original(d,c.detailPage,
-      '一年内到期长期债务的本金为 750 百万美元。这是同一笔债按本金列出的金额。循环授信没有未偿借款，商业票据没有未偿余额。'),
+      '别把这笔债算两次。年报这里写的是同一笔一年内到期的长期债务，按借来的本金算是 750 百万美元。在约好的额度里还了再借，叫循环授信。公司还可以发短期票据借钱，这种票据叫商业票据。这两项欠款都是零。'),
       result('公司从循环授信借了多少还没还？','0 百万美元'),
       result('还有多少商业票据款没还？','0 百万美元'),
       result('所有短期借款有多少？','年报没有单独列出','附注 8 只说了这两种借款。它们都是零，不能据此判断所有短期借款都是零。'))
   }
   if (!a || model.state.pressureChecked) {
     const stress = a ? cashGaps(c.balance,c.restricted,c.debt,c.liabilities) : null
+    const gap = value => (value < 0 ? '少 ' : '多 ') + convert(Math.abs(value))
     publishedRow(ctx,model,2,{
       fact:'期末现金比' + label + '多 ' + money(ctx,amount(dGaps.debt,d.divisor)),
       source:reportTitle(d) + ' · ' + pageLabel(c.balancePage) + ' ' + cashLabel + ' · ' + pageLabel(c.debtPage) + ' 负债项目 · ' + pageLabel(c.detailPage) + ' 附注',
       period:d.period + '期末',
       unit,
-      calculation:convert(c.balance) + ' 减 ' + convert(c.debt) + ' 得 ' + signed(amount(dGaps.debt,d.divisor)) + '，对流动负债合计为 ' + signed(amount(dGaps.total,d.divisor)) + ' ' + unit +
-        (stress ? '。假设扣掉仍列在余额的受限资金，对一笔短债 ' + signed(amount(stress.debt,d.divisor)) + '，对合计 ' + signed(amount(stress.total,d.divisor)) + ' ' + unit : ''),
-      missing:a ? '暂扣受限资金只是压力试算。另查账单何时到期和这笔钱何时能用。' : '短期借款未单列。还缺付款日和后续收款记录。'
+      calculation:'现金 ' + convert(c.balance) + '，减掉' + label + ' ' + convert(c.debt) + '，还' + gap(dGaps.debt) +
+        '。要是一年里要还的全部都算上，就' + gap(dGaps.total) + '。' +
+        (stress ? '再拿掉那笔不能动的钱，只还短期借款，还' + gap(stress.debt) + '；全部都还，' + gap(stress.total) + '。' : '') +
+        '单位都是' + unit + '。',
+      missing:a ? '拿掉这笔钱，只是往坏处试一次。还要去查：借的钱哪天要还，这笔钱哪天能动。' : '年报没有把短期借款单独列出来。还要去查：哪天要还，后来又收到多少钱。'
     })
   }
   model.body.append(footer(button('回去看两张账单差多少钱',()=>model.change({phase:3}))))
@@ -699,11 +702,11 @@ function competition(ctx, model, d) {
       external(d.report,'打开年报，查印刷第 14 页 ↗')),bars)
   }
   publishedRow(ctx,model,3,{
-    fact:a ? '争购买便利，年报未点名对手' : '客户机竞争者是' + rival,
+    fact:a ? '年报说比的是谁买起来更方便，没有写对手是谁' : '客户机竞争者是' + rival,
     source:reportTitle(d) + ' · ' + pages,
     period:d.period,unit:'%',
     calculation:comp.expenseLabel + '占全公司 2023 年营收 ' + format(ratio) + '%。',
-    missing:(a ? '还缺购买渠道、同行和销量的可比证据。' : '全公司研发费用不能告诉我们这类处理器丢了多少订单。') +
+    missing:(a ? '还要去查：别家在哪里卖、卖了多少，和它放在一起比。' : '全公司研发费用不能告诉我们这类处理器丢了多少订单。') +
       (model.state.compGuess?.trim() ? '我的猜想是「' + model.state.compGuess.trim() + '」。' : '')
   })
 }
@@ -749,17 +752,21 @@ function priceDemo(owner, model, ctx) {
       '。'+(count===2?'拆股前，手里这一股也是这个价。':'点“1 股拆成 2 股”，看看手里的股票加起来值多少钱。')))
     if (basis === 'mixed') {
       const mismatched = count===2 ? 1.5 : .75
-      output.replaceChildren(proof,result('每股单位对不上','暂停对照',
+      output.replaceChildren(proof,result('一边是拆股以前，一边是拆股以后','先别比',
         '这边用拆'+(count===2?'后':'前')+'报价，另一边却用拆'+(count===2?'前':'后')+
         '每股盈利 '+format(mismatched)+' '+ctx.unit+'。先换成同一种股数单位。'))
       return
     }
-    const message = '收盘价 '+format(price)+' ÷ '+k+'。'
-    const prediction = basis==='loss'
-      ? result('按 '+k+' 倍需要的每股盈利',format(required)+' '+ctx.unit,
-        message+'过去每股亏 '+format(eps)+' '+ctx.unit+'。所需盈利照算，起点为负时不报增长率。')
-      : result('按 '+k+' 倍需要的每股盈利',format(required)+' '+ctx.unit,
-        message+'过去每股赚 '+format(eps)+'，相对过去 '+signed(movement(eps,price/k).percent)+'%。')
+    const message = '股价 '+format(price)+' '+ctx.unit+'，除以 '+k+' 倍，每股要赚 '+format(required)+' '+ctx.unit+'。'
+    let comparison
+    if (basis==='loss') {
+      comparison = '去年每股亏了 '+format(eps)+' '+ctx.unit+'。从亏钱到赚钱，算不出增长了百分之几，只看每股要赚多少。'
+    } else {
+      const change = movement(eps,price/k).percent
+      comparison = '去年每股赚 '+format(eps)+' '+ctx.unit+'，'+(change>0 ? '要多赚 '+format(change)+'% 才够。' :
+        change<0 ? '比去年少赚 '+format(Math.abs(change))+'% 也够。' : '和去年一样就够。')
+    }
+    const prediction = result('按 '+k+' 倍需要的每股盈利',format(required)+' '+ctx.unit,message+comparison)
     output.replaceChildren(proof,prediction)
   }
   owner.append(el('p','','先选一个倍数，看每股要赚多少才能配得上这个价。再拆成两股，看股价和每股赚的钱怎样一起变。'),controls,splits,output,
@@ -814,7 +821,7 @@ function evidencePaper(ctx, model, d, row) {
   const status = live()
   model.body.append(assumption.frame,missing.frame,status)
   if (saved) {
-    model.body.append(el('p','tl-note','最近交出的是第 ' + saved.version + ' 版，截止 ' + saved.cutoff + '。再次交出会另存。'))
+    model.body.append(el('p','tl-note','你上次交的是第 ' + saved.version + ' 版，用的是 ' + saved.cutoff + ' 以前的资料。再交一次，会存成新的一版，旧的还在。'))
   }
   function submit() {
     if (!Array.from({length:5},(_,i)=>current[i]).every(Boolean)) {
@@ -850,8 +857,8 @@ function evidencePaper(ctx, model, d, row) {
       model.done()
     })
   }
-  model.body.append(footer(button('回看报价口径',()=>model.change({phase:4})),
-    button(saved ? '另存一版交给下一章' : '交出纸条',submit,'button-primary')))
+  model.body.append(footer(button('回去看股价从哪里来',()=>model.change({phase:4})),
+    button(saved ? '再存一版，带到下一章' : '交出纸条',submit,'button-primary')))
 }
 
 function price(ctx, model, d) {
@@ -900,7 +907,7 @@ function price(ctx, model, d) {
   const passes = q.multiples.every(k=>tried.includes(k) || model.state.correct?.['multiple-'+k])
   const aCheck = '每天的报价没有写明，过去的股价有没有为分红、拆股等事调过。这样调价叫复权。年报第 64–65 页写了公司买回一部分股票，再把这些股票注销。我们没在这里看到一股拆成几股、几股合成一股，或给股东送股、转增股数。第 40 页写了上一次每股分了 1.04 元，那时还没到我们选的这一天。'
   const uCheck = '我们还没查到拆股和分红的记录。这里先用文件里写的每股价格和每股利润来算。收盘当天就能看到这个价格，引用它的那份报告要到 2025-02-05 才提交。'
-  const unknown = a ? '尚未核对日线价格是否复权。' : '未核到拆股和分红。仅按披露单位试算。'
+  const unknown = a ? '还没查这个股价有没有为分红、拆股调过。' : '没有查到拆股和分红。先照文件里写的每股来算。'
   const row = {
     fact:d.cutoff + ' 收盘 ' + format(q.price) + ' ' + ctx.unit + '，上一年每股赚 ' + format(q.eps) + ' ' + ctx.unit,
     source:reportTitle(d) + ' · ' + pageLabel(q.epsPage) + ' ' + prior + ' · ' + (a ? '上交所行情收盘列' : '2024 财年 10-K 封面引用的收盘'),

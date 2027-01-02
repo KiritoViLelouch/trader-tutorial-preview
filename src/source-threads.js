@@ -33,7 +33,7 @@ export function sourceThreads({batch, opened, expanded, source}, onMessage, onSo
   node.dataset.batch = String(batch)
   node.dataset.expanded = String(expanded)
   node.setAttribute('role', 'group')
-  node.setAttribute('aria-label', '从转述追查到出处，模拟消息')
+  node.setAttribute('aria-label', '模拟消息。顺着连线，看看每条消息最早来自哪里。')
 
   const map = el('div', 'source-threads-map')
   const scene = svg('svg', {
@@ -42,10 +42,10 @@ export function sourceThreads({batch, opened, expanded, source}, onMessage, onSo
   })
   const messages = el('div', 'source-thread-messages')
   messages.setAttribute('role', 'group')
-  messages.setAttribute('aria-label', '本批消息')
+  messages.setAttribute('aria-label', '这次看到的消息')
   const sources = el('div', 'source-thread-sources')
   sources.setAttribute('role', 'group')
-  sources.setAttribute('aria-label', '已追查到的出处')
+  sources.setAttribute('aria-label', '已经找到的来源')
   const discovered = new Set()
   const count = batch === 2 ? 11 : 10
 
@@ -78,7 +78,7 @@ export function sourceThreads({batch, opened, expanded, source}, onMessage, onSo
   }
 
   if (!discovered.size) {
-    sources.append(el('p', 'source-thread-empty', '点一条消息，追到出处'))
+    sources.append(el('p', 'source-thread-empty', '点一条消息，看看最早是谁发的'))
   }
   for (const index of discovered) {
     const title = titles[index]

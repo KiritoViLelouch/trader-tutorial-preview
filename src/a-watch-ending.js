@@ -12,7 +12,7 @@ export const story = {
     const first = ['撤掉，改成 10.10 元马上买到','不动，接着按 10 元等']
     if (!path.length) return {
       story:'你有 1.1 万元，几个星期里用不到。今天你要上班，早上挂了一张单：最高 10 元，买 1,000 股。不算税和费用。',
-      prompt:'11:30，你看了一眼：买到了 400 股，股价已经到了 10.10 元。剩下的 600 股怎么办？',
+      prompt:'11:20，你看了一眼：买到了 400 股，股价已经到了 10.10 元。剩下的 600 股怎么办？',
       choices:first,log:[],account:balance(start,start-paid,original,10.10),
       order:i=>i ? null : {side:'buy',quantity:rest,price:10.10,plainLanguage:true}
     }

@@ -1,3 +1,4 @@
+import {showLabReadings} from './lab-readings.js'
 import {el,button,keepInView} from './dom.js'
 import {feedback} from './tasks.js'
 import {tint,verdict} from './alert.js'
@@ -145,7 +146,7 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
     const field=event.target
     if (!(field instanceof HTMLInputElement) || !field.dataset.verdict) return
     tint(field,null)
-    sentence.textContent='新答案待核对。'
+    sentence.textContent=field.dataset.recheck??'新答案待核对。'
   })
   if (fill) shell.append(tabs.node,example,fill)
   else shell.append(example)
@@ -185,6 +186,7 @@ export function experiment(state,save,initial,gap,draw,ready = () => true,{resul
       else if (current !== item) current.replaceWith(item)
     }
     while (surface.childElementCount > items.length) surface.lastElementChild.remove()
+    showLabReadings(surface)
     formula.hidden = !sum
     formula.textContent = sum ?? ''
     sentence.textContent = result

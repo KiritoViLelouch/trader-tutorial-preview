@@ -11,14 +11,24 @@ import {overnightFraction} from './overnight-visuals.js'
 import {overnightLab} from './night-art.js'
 
 const deadlines=['明年六月之后','下个月需要一部分','近期都要用','短期没有这笔支出']
-const brief=['做设备维修，原合同年底到期。','卖文具，门店从 6 家变 7 家。','做冷藏运输，运单持平。',
-  '模拟宽基跟着许多家公司走。','现金留在这次账户里，不计息。']
-const details=['一位大客户贡献一半收入。','门店的租金上涨。','燃油开支上涨。','不同公司也可能一起跌。','还没看懂怎么交清时，可以先等。']
+const brief=['这家公司做设备维修，原来的合同年底到期。','这家公司卖文具，门店从 6 家开到了 7 家。','这家公司做冷藏运输，运单数量和原来一样。',
+  '这个模拟基金的价格会随着许多公司的股票价格变化。','把现金留在这个账户里，不会有利息。']
+const details=['一位大客户贡献一半收入。','门店的租金上涨。','燃油开支上涨。','不同公司也可能一起跌。','还不知道卖掉股票的钱什么时候能用，可以先不下单。']
 const bases=[['等今年的维修合同续约','先查这个大客户是否还会续约'],['门店从六家变七家','等确认新店能不能覆盖更高租金'],
   ['运单数量还没变','等查清燃油开支增加多少'],['跟着许多家公司走','愿意承受一篮子股票一起下跌'],
   ['还没看懂钱怎么交清，先放现金','钱近期可能要用，先不交单']]
+const basisLabels={
+  '等确认新店能不能覆盖更高租金':'先看新开的店赚的钱够不够付更高的租金',
+  '跟着许多家公司走':'基金跟着许多家公司的股票价格变化',
+  '愿意承受一篮子股票一起下跌':'我能接受基金里的许多股票一起跌',
+  '还没看懂钱怎么交清，先放现金':'还不清楚卖款什么时候能用，我先留着现金',
+  '钱近期可能要用，先不交单':'近期可能要用钱，我先不下单'
+}
 const exitStock=['如果合同不续约，或者到了计划里约定要卖的时候，就试着卖。没卖掉，下一晚再查。','如果当初买入的理由有了变化，就重新判断要不要卖。没卖掉，下一晚再查。']
-const exitCash=['到复查日仍看不懂，就继续等。','钱还有近期用途，就继续停。']
+const exitCash={
+  '到复查日仍看不懂，就继续等。':'到了计划里写的日期，如果还没看懂，我就继续等。',
+  '钱还有近期用途，就继续停。':'如果这笔钱近期还要用，我就继续等。'
+}
 const usd=n=>money(n,Number.isInteger(n)?0:2)+' 美元'
 const info=(label,value)=>({label,value})
 
@@ -77,7 +87,7 @@ export function bedtimeLab(state,save,ctx) {
         const number=readAmount(input.value)
         const cents=Math.round(number*100)
         if (number<0||!Number.isSafeInteger(cents)||Math.abs(number*100-cents)>=1e-6) {
-          return reject('填非负的美元金额，最多两位小数。',name)
+          return reject('请填 0 或更大的美元金额，最多两位小数。',name)
         }
         return use(number,input.value)
       }
@@ -123,10 +133,10 @@ export function bedtimeLab(state,save,ctx) {
       if (!s.seen.includes(item)) items.push(action('bedtime-info','打开这家公司的模拟资料',()=>ok({seen:[...s.seen,item]},'为什么这样选'),true))
       else {
         items.push(el('p','note',details[item]),selectOne('为什么这样选',['',...bases[item]],s.basis,basis=>ok({basis}),
-          phrase=>phrase||'选你为什么想这样做'))
+          phrase=>basisLabels[phrase]??(phrase||'选你为什么想这样做')))
         if (s.basis) items.push(action('bedtime-next','保存选择的公司和理由',()=>ok({step:4,entry:item!==4},'选择第一晚准备怎么做'),true))
       }
-      return {items,judgment,result:item===4?'只留现金也可以给自己留一句理由。':'看这份模拟资料，选当时能查到的一条理由。'}
+      return {items,judgment,result:item===4?'如果你只留现金，也写一句为什么。':'看这份模拟资料，选当时能查到的一条理由。'}
     }
 
     if (step===4) {
@@ -147,7 +157,7 @@ export function bedtimeLab(state,save,ctx) {
     const over=entry.kind==='amount'?budgetOver(entry.budget,s.loss):0
     const items=/** @type {HTMLElement[]} */ ([graduationSheet({title:'写在什么条件下卖，以及哪天回来再看',fields:[
       info('刚才写下的买法',orderText(entry)),...(over?[info('加上手续费准备花多少钱',usd(entry.budget+1)),info('比最多能亏的钱多多少',usd(over))]:[])]}),
-      selectOne('什么时候卖或停下来？',['',...(s.entry?exitStock:exitCash)],s.exit,exit=>ok({exit}),phrase=>phrase||'选什么时候卖或停下来')])
+      selectOne('什么时候卖或停下来？',['',...(s.entry?exitStock:Object.keys(exitCash))],s.exit,exit=>ok({exit}),phrase=>exitCash[phrase]??(phrase||'选什么时候卖或停下来'))])
     const cap=numericInput('最高愿意出多少钱买一股？','美元','bedtime-first-cap').node
     const capInput=cap.querySelector('input')
     const day=el('input','widget-text-input')
@@ -174,9 +184,10 @@ export function bedtimeLab(state,save,ctx) {
         return reject('最高买价还没填好，请填一个大于零的美元金额。','bedtime-first-cap')
       if (!day.value||day.value<localReviewDay())
         return reject('请选今天或以后的日期。','bedtime-first-review')
-      const plan={...draft,firstPriceCap,firstReview:day.value,deadline:s.deadline,tolerance:readAmount(s.loss),item,basis:s.basis,entry,exit:s.exit,
+      const plan={...draft,firstPriceCap,firstReview:day.value,deadline:s.deadline,tolerance:readAmount(s.loss),item,
+        basis:basisLabels[s.basis]??s.basis,entry,exit:exitCash[s.exit]??s.exit,
         report:item===0&&s.entry?draft.report:/** @type {const} */ ({kind:'wait'})}
-      const error=signPlan(ctx.run,plan,'首夜开盘前写下')
+      const error=signPlan(ctx.run,plan,'在第一晚开盘前写下的计划')
       if (error) return reject(error,'bedtime-sign')
       save()
       root.replaceChildren(overnightLab(1)(state,save,ctx))

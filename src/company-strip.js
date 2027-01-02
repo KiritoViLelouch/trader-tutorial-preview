@@ -7,18 +7,13 @@ function money(amount) {
   return amounts.format(amount) + ' 元'
 }
 
-/** @param {number} amount */
-function deduction(amount) {
-  return amount === 0 ? money(0) : '−' + money(amount)
-}
-
 /**
  * @param {{stage:number, revenue:number, cost:number, expense:number, gross:number, net:number}} data
  * @returns {HTMLElement}
  */
 export function profitStrip({stage, revenue, cost, expense, gross, net}) {
   const figure = el('figure', 'company-strip')
-  figure.setAttribute('aria-label', '面包店金额纸带，模拟数据')
+  figure.setAttribute('aria-label', '这条纸带表示面包店收进和花出去的钱，模拟数据')
   const scale = Math.max(revenue, stage >= 1 ? Math.abs(gross) : 0,
     stage >= 2 ? Math.abs(net) * 3 : 0, 100)
   /** @param {number} value */
@@ -52,17 +47,17 @@ export function profitStrip({stage, revenue, cost, expense, gross, net}) {
     if (prior === undefined) {
       const axis = el('div', 'company-strip-axis')
       axis.setAttribute('aria-hidden', 'true')
-      axis.append(el('span', '', '亏'), el('span', '', '0'))
+      axis.append(el('span', '', '亏钱'), el('span', '', '0'))
       line.append(axis)
     }
     return line
   }
 
-  figure.append(row('面包卖了 ' + money(revenue), '', revenue))
-  if (stage >= 1) figure.append(row('做面包 ' + deduction(cost), '剩 ' + money(gross), gross, revenue))
+  figure.append(row('卖面包收了 ' + money(revenue), '', revenue))
+  if (stage >= 1) figure.append(row('做面包花了 ' + money(cost), '还剩 ' + money(gross), gross, revenue))
   if (stage >= 2) {
-    const result = net < 0 ? '亏 ' + deduction(-net) : net === 0 ? '不赚不亏 · 0 元' : '赚 +' + money(net)
-    figure.append(row('其他开销 ' + deduction(expense), result, net, gross))
+    const result = net < 0 ? '亏了 ' + money(-net) : net === 0 ? '剩 0 元，不赚不亏' : '赚了 ' + money(net)
+    figure.append(row('其他开销是 ' + money(expense), result, net, gross))
   }
   return figure
 }

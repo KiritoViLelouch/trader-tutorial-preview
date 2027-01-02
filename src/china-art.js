@@ -30,7 +30,7 @@ export function verticalDrag(tag, chartBox, present, change, shift) {
 
 /** @param {ChinaState} state @param {()=>void} save */
 function ruler(state, save) {
-  const {node, card, main, side} = artFrame('怎么计算', '价格按分四舍五入')
+  const {node, card, main, side} = artFrame('怎么计算', '价格四舍五入到分')
   const references = [9.97, 10, 20, 36.5]
   const caps = [10, 20, 30]
   const switches = artChoices('选择普通股票的板块',
@@ -62,18 +62,18 @@ function ruler(state, save) {
   flag.append(tag)
   plot.append(topBand, lowerBand, previous, marker, flag)
   plot.setAttribute('role', 'img')
-  const prior = artStepper('昨天收盘', direction => {
+  const prior = artStepper('昨天的收盘价', direction => {
     state.prev = referenceIndex() + direction
     state.px = null
     state.explored = true
     render()
     save()
   })
-  const price = artStepper('今天的价', direction => choose(current() + direction * base() / 100))
+  const price = artStepper('今天的股价', direction => choose(current() + direction * base() / 100))
   const pos = value => (50 - (value / base() - 1) * (100 / 0.75)) + '%'
   card.append(switches.node, plot, instructions, prior.node, price.node)
   card.addEventListener('click',()=>keepInView(instructions))
-  main.append(el('p', 'widget-note', '模拟数据。适用于这些板块正常设涨跌幅限制的股票和交易日。'))
+  main.append(el('p', 'widget-note', '模拟数据。这里只看这些板块里正常有涨跌幅限制的股票和日子。'))
 
   function referenceIndex() {
     return bounded(state.prev, 1, 0, references.length - 1)
@@ -109,11 +109,11 @@ function ruler(state, save) {
     const atLow = spot === low
     const shown = state.explored === true
     switches.sync(boardIndex())
-    highLabel.textContent = shown ? '涨停 ' + money(high) : '涨停？'
-    lowLabel.textContent = shown ? '跌停 ' + money(low) : '跌停？'
+    highLabel.textContent = shown ? '涨停价 ' + money(high) + ' 元' : '涨停价是多少？'
+    lowLabel.textContent = shown ? '跌停价 ' + money(low) + ' 元' : '跌停价是多少？'
     topBand.style.height = pos(high)
     lowerBand.style.insetBlockStart = pos(low)
-    previous.textContent = '昨收 ' + money(base())
+    previous.textContent = '昨天收盘价 ' + money(base()) + ' 元'
     marker.style.insetBlockStart = pos(Math.max(base(), spot))
     marker.style.height = Math.abs(delta / 0.75) + '%'
     marker.dataset.tone = tone(delta)
@@ -121,9 +121,9 @@ function ruler(state, save) {
     tag.textContent = money(spot)
     movement.textContent = percent(delta)
     movement.dataset.tone = tone(delta)
-    hint.textContent = atHigh ? '到顶了，今天不能更高' : atLow ? '到底了，今天不能更低' : '抓住价格牌，上下拖'
-    plot.setAttribute('aria-label', '昨收 ' + money(base()) + ' 元，当前价 ' + money(spot) + ' 元。' +
-      (shown ? highLabel.textContent + ' 元，' + lowLabel.textContent + ' 元。' : '可调价格牌以揭示上下限。'))
+    hint.textContent = atHigh ? '到顶了，今天不能更高' : atLow ? '到底了，今天不能更低' : '上下拖动价格牌试试'
+    plot.setAttribute('aria-label', '昨天收盘价 ' + money(base()) + ' 元，今天的股价是 ' + money(spot) + ' 元。' +
+      (shown ? highLabel.textContent + '，' + lowLabel.textContent + '。' : '按加减按钮，看看今天最高和最低能到多少元。'))
     prior.sync(money(base()), referenceIndex() === 0, referenceIndex() === references.length - 1)
     price.sync(money(spot), atLow, atHigh)
     const cap = caps[boardIndex()]
@@ -141,7 +141,7 @@ function ruler(state, save) {
 
 /** @param {ChinaState} state @param {()=>void} save */
 function buyQueue(state, save) {
-  const {node, card, side} = artFrame('模拟账户', '现金含冻结的钱，不计费用')
+  const {node, card, side} = artFrame('模拟账户', '现金里包括排队买股票时暂时不能用的钱，这里不计费用')
   const heading = live(el('div'))
   const current = largeNumber(0)
   const label = el('div', 'art-measure-row')
@@ -172,7 +172,7 @@ function buyQueue(state, save) {
     const {buys, price, quantity, canJoin} = buyQueueState(state)
     if (!canJoin) return
     confirmTrade({side:'buy',price,quantity,pending:true,
-      description:'确认后冻结 '+whole(price * quantity)+' 元。轮到你时才扣款买入。'},() => {
+      description:'确认后，账户会先冻结 '+whole(price * quantity)+' 元。这笔钱暂时不能用，等轮到你才会扣掉。'},() => {
       state.mine = buys - rungs.length
       state.buys = buys + 1
       update()
@@ -207,14 +207,17 @@ function buyQueue(state, save) {
       text.textContent = offered ? '有人卖' : '卖完了'
       box.classList.toggle('art-rung-empty', !offered)
     })
-    tape.textContent = '出 '+money(price)+' 元排队想买的有 ' + queued + ' 人'
+    tape.textContent = queued ? '有 '+queued+' 人出 '+money(price)+' 元排队等着买' : '现在还没有人出 '+money(price)+' 元排队买'
     meta.replaceChildren(...Array.from({length: queued}, (_, index) =>
       el('span', index === here ? 'art-buy-tile art-buy-mine' : 'art-buy-tile', index === here ? '你' : '')))
-    info.textContent = restarted ? '已重置。可用 '+whole(available)+' 元，持股 '+shares+' 股。'
-      : !soldOut ? '让买家先把便宜的卖单买完。'
-      : here === null ? (canJoin ? '涨停价的卖单已买完。试试「我也排队」。' : '队伍满了，先来个卖家。')
-      : here < 0 ? '轮到你了，买到 '+shares+' 股。已扣 '+whole(price * shares)+' 元，余 '+whole(cash)+' 元。'
-      : '你前面还有 '+here+' 人。冻结 '+whole(reserved)+' 元，可用 '+whole(available)+' 元。'
+    info.textContent = restarted ? '重新开始。你有 '+whole(available)+' 元可以用，手里有 '+shares+' 股。'
+      : !soldOut ? '点「来一个买家」。买家会先买最便宜的股票。'
+      : here === null && !canJoin ? '队伍满了。点「来个卖家」，让前面的人先买。'
+      : here === null && state.buys===rungs.length ? '第 4 个买家刚买走最后一笔。再点一次「来一个买家」，让第 5 个人先排队。'
+      : here === null ? '连涨停价的股票也卖完了。现在点「我也排队」，看看前面还有几个人。'
+      : here < 0 ? '轮到你了，买到 '+shares+' 股。账户扣了 '+whole(price * shares)+' 元，还剩 '+whole(cash)+' 元。'
+      : (here ? '你前面还有 '+here+' 人，还没轮到你。' : '你排在第一个。还得等下一个人来卖。')+
+        '账户冻结 '+whole(reserved)+' 元，你还能用 '+whole(available)+' 元。'
     next.setAttribute('aria-disabled', String(queued >= 25))
     mine.setAttribute('aria-disabled', String(!canJoin))
     seller.setAttribute('aria-disabled', String(queued === 0))
@@ -234,7 +237,7 @@ const openingSlots = [0, 1, 3]
 
 /** @param {ChinaState} state @param {()=>void} save */
 function sellQueue(state, save) {
-  const {node, card, side} = artFrame('你的 500 股', '10 元买入，不计交易费用')
+  const {node, card, side} = artFrame('你的 500 股', '你买的时候每股 10 元，这里不算交易费用')
   const entryNote = el('div', 'widget-label', '第 1 天，你几点挂单？')
   const arrivals = artChoices('第 1 天的挂单时间', ['一开盘', '10:30', '14:00'], entry => {
     state.entry = entry
@@ -301,8 +304,8 @@ function sellQueue(state, save) {
     arrivals.sync(entry)
     time.textContent = '第 ' + day + ' 天 ' + clocks[slot]
     label.textContent = filled ? '卖掉了' : closed ? '收盘了，没卖掉'
-      : day === 3 ? '今天开在 '+money(session.price)+'，有人肯买'
-      : placed !== null ? '你的卖单还在排队' : '跌停价 ' + money(session.price) + '，已经排着'
+      : day === 3 ? '今天开盘价是 '+money(session.price)+' 元，有人肯买'
+      : placed !== null ? '你的卖单还在排队' : '跌停价 ' + money(session.price) + ' 元，已经有人排队卖了'
     setNumber(big, filled ? session.price : ahead, {digits: filled ? 2 : 0,
       unit: filled ? '元 / 股' : placed === null ? '万股在排队' : '万股在你前面'})
     const count = Math.ceil(ahead / 2)
@@ -314,12 +317,12 @@ function sellQueue(state, save) {
       group.node.append(self)
     }
     squares.replaceChildren(group.node)
-    note.textContent = filled ? '持股 0 股，收回 '+whole(session.price * 500)+' 元。'+
+    note.textContent = filled ? '500 股都卖掉了，收回 '+whole(session.price * 500)+' 元。'+
         '实际亏了（10 − '+money(session.price)+'）× 500 ＝ '+whole(-tradeDelta(10,session.price,500))+' 元。'
       : closed ? '这次挂单只在当天有效。第二天想卖，要重新挂单。'
-      : day === 3 ? '本例有买家肯以 '+money(session.price)+' 元接下 500 股。' : '每个小方块约是 2 万股，先挂单的人排在你前面。'
+      : day === 3 ? '有人愿意按每股 '+money(session.price)+' 元买下这 500 股。' : '每个小方块约是 2 万股，先挂单的人排在你前面。'
     action.textContent = filled ? '从头再来' : closed ? '再等一天'
-      : placed !== null ? '再等一会儿' : '挂单，卖出 500 股'
+      : placed !== null ? '再等一会儿' : '挂单试着卖 500 股'
     side.update(sessions.map(({price}, index) => {
       const visible = index + 1 < day || (index + 1 === day && (closed || filled))
       const sold = index === 2 && visible
@@ -333,7 +336,7 @@ function sellQueue(state, save) {
 
 /** @param {ChinaState} state @param {()=>void} save */
 function newListing(state, save) {
-  const {node, card, main, side} = artFrame('上市后的交易日', '沪深主板模拟')
+  const {node, card, main, side} = artFrame('上市后的交易日', '模拟一只沪深主板新股上市')
   const closes = [10, 24, 20.4, 26.1, 19.8, 17.5, 19.25, 17.33, 17.9]
   const top = live(el('div'))
   const time = el('div', 'widget-label')
@@ -351,7 +354,7 @@ function newListing(state, save) {
     render()
     save()
   })
-  card.append(graphic, top, next)
+  card.append(el('p','widget-note','这张图换了一组模拟价格，和刚才涨到 15 元的例子分开看。'),graphic,top,next)
   next.addEventListener('click',()=>keepInView(top))
   main.append(el('p', 'widget-note', '模拟数据。每根柱子从前一天的收盘价画到当天收盘价。首日以前的参考价为 10.00 元。'))
 
@@ -365,7 +368,7 @@ function newListing(state, save) {
     setNumber(reading, close, {unit: '元'})
     move.textContent = day ? percent(change) : ''
     move.dataset.tone = tone(change)
-    rule.textContent = limits ? '今天可交易价格范围为 ' + money(limits.low) + ' 至 ' + money(limits.high) + ' 元'
+    rule.textContent = limits ? '今天每股能成交的价格是 ' + money(limits.low) + ' 至 ' + money(limits.high) + ' 元'
       : day ? '今天不设每日涨跌幅限制' : '明天开始交易'
     const x = index => 33 + (index - 1) * 36
     const y = value => 199 - (value - 6) * 7.5
@@ -376,8 +379,8 @@ function newListing(state, save) {
       ...closes.slice(1).map((_, index) => svg('text', {x: x(index + 1), y: 219, class: 'chart-tick', 'text-anchor': 'middle'}, String(index + 1)))
     ]
     if (day > 0) {
-      base.push(svg('text', {x: x(3), y: 17, 'text-anchor': 'middle', class: 'chart-tick'}, '头五天，没有线'),
-        svg('text', {x: x(7), y: 17, 'text-anchor': 'middle', class: 'chart-tick'}, '从这天起有线'))
+      base.push(svg('text', {x: x(3), y: 17, 'text-anchor': 'middle', class: 'chart-tick'}, '前五天不限涨跌幅'),
+        svg('text', {x: x(7), y: 17, 'text-anchor': 'middle', class: 'chart-tick'}, '第六天起有限制'))
     }
     for (let index = 1; index <= day; index++) {
       const from = closes[index - 1]

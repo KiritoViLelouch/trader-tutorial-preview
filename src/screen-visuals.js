@@ -10,7 +10,7 @@ import {tone} from './widgets.js'
 const yuan=value=>money(value,Number.isInteger(value)?0:2)+' 元'
 const price=value=>money(value)+' 元'
 const shares=value=>whole(value)+' 股'
-const net=value=>value==null?'待结算':money(value,Number.isInteger(value)?0:2,true)+' 元'
+const net=value=>value==null?'暂时算不了':money(value,Number.isInteger(value)?0:2,true)+' 元'
 
 function strip(label,value) {
   const cell=el('div','screen-cell')
@@ -37,7 +37,7 @@ function tape(prints) {
   const row=el('div','screen-prints')
   const max=Math.max(...prints.map(p=>p.volume),1)
   for (const p of prints) {
-    const cell=strip(p.time,p.price==null?'报价缺失':price(p.price))
+    const cell=strip(p.time,p.price==null?'没查到当时的价格':price(p.price))
     const amount=el('span','screen-key',shares(p.volume))
     const bar=el('span','screen-volume')
     bar.style.inlineSize=p.volume/max*100+'%'
@@ -50,19 +50,19 @@ function tape(prints) {
 
 /** @param {{stock:number,previous?:number,prints?:readonly Print[],rules?:readonly {label:string,status:'yes'|'no'|'unknown'|'pending',checked?:boolean}[],matches?:number[],pending?:number[]}} view */
 export function screenScanner({stock,previous,prints=[],rules=[],matches,pending=[]}) {
-  const node=panel('当前股票的价量记录','模拟数据 · '+stock+' 号'+(previous==null?'':' · 昨收 '+price(previous)))
+  const node=panel('这只股票的成交价和成交股数','模拟数据 · '+stock+' 号'+(previous==null?'':' · 昨天收盘价 '+price(previous)))
   if (prints.length) node.append(tape(prints))
   if (rules.length) {
     const signals=el('ul','screen-signals')
     for (const rule of rules) {
-      const state=rule.status==='yes'?'符合':rule.status==='no'?'不符合':rule.status==='pending'?'未到时点':'缺记录'
+      const state=rule.status==='yes'?'符合':rule.status==='no'?'不符合':rule.status==='pending'?'还没到这个时间':'没查到记录'
       const item=el('li','',rule.label+' · '+state)
       if (rule.checked) item.dataset.selected='true'
       signals.append(item)
     }
     node.append(signals)
   }
-  if (matches) node.append(el('p','',matches.length?'入选编号 '+matches.map(n=>n+' 号').join('、'):'这一组条件下没有入选股票。'))
+  if (matches) node.append(el('p','',matches.length?'符合条件的是 '+matches.map(n=>n+' 号').join('、'):'这次没有一只股票符合所有条件。'))
   if (pending.length) node.append(el('p','screen-key','待查 '+pending.map(n=>n+' 号').join('、')))
   return node
 }
@@ -75,7 +75,7 @@ function dayBand(first,days,selected,revealedThrough=0) {
     const entry=days.find(row=>row.day===day)
     const mark=el('li','',String(day))
     const seen=day<=revealedThrough
-    const text=entry?(entry.mine==null||entry.friend==null?'待结算':'已翻开'):seen?'已翻开':'未翻开'
+    const text=entry?(entry.mine==null||entry.friend==null?'暂时算不了':'已经看过'):seen?'已经看过':'还没看'
     mark.setAttribute('aria-label','第 '+day+' 天，'+text)
     if (entry||seen) mark.dataset.revealed='true'
     if (day===selected) mark.setAttribute('aria-current','step')
@@ -84,12 +84,12 @@ function dayBand(first,days,selected,revealedThrough=0) {
   return band
 }
 
-/** @param {TrialDay} day */
-function dayProfit({day,mine,friend}) {
+/** @param {TrialDay} day @param {boolean} fees */
+function dayProfit({day,mine,friend},fees) {
   const block=el('div','screen-profit')
   const max=Math.max(Math.abs(mine??0),Math.abs(friend??0),1)
-  block.append(el('strong','','第 '+day+' 天净额'))
-  for (const [label,value] of /** @type {const} */ ([['我的筛选',mine],['朋友盲选',friend]])) {
+  block.append(el('strong','','第 '+day+' 天'+(fees?'扣费后赚或亏了多少':'赚或亏了多少（不扣费）')))
+  for (const [label,value] of /** @type {const} */ ([['我的筛选',mine],['朋友随便挑',friend]])) {
     const row=el('div','screen-profit-row')
     const track=el('span','screen-profit-track')
     track.setAttribute('aria-hidden','true')
@@ -105,10 +105,10 @@ function dayProfit({day,mine,friend}) {
   return block
 }
 
-/** @param {{segment?:0|1,days?:readonly TrialDay[],reviewed?:boolean,locked?:boolean,revealedThrough?:number,detail?:{stock:number,entry?:number,exit?:number,gross?:number,net?:number,bars?:readonly Bar[]},totals?:{mine:number,friend:number,wins:number}}} view */
-export function screenReplay({segment=0,days=[],reviewed=false,locked=false,revealedThrough=0,detail,totals}) {
-  const caption=reviewed?'模拟数据 · 这些日子已经看过':locked?'模拟数据 · 条件已封存':'模拟数据 · 先用前十天试条件'
-  const node=panel('试用和复查分段',caption)
+/** @param {{fees?:boolean,segment?:0|1,days?:readonly TrialDay[],reviewed?:boolean,locked?:boolean,revealedThrough?:number,detail?:{stock:number,entry?:number,exit?:number,gross?:number,net?:number,bars?:readonly Bar[]},totals?:{mine:number,friend:number,wins:number}}} view */
+export function screenReplay({fees=false,segment=0,days=[],reviewed=false,locked=false,revealedThrough=0,detail,totals}) {
+  const caption=reviewed?'模拟数据 · 这些日子已经看过':locked?'模拟数据 · 条件已经定好':'模拟数据 · 先用前十天试条件'
+  const node=panel('前十天试条件，后十天检查结果',caption)
   const active=days.at(-1)
   const track=el('div','screen-day-track')
   const first=el('div')
@@ -117,17 +117,17 @@ export function screenReplay({segment=0,days=[],reviewed=false,locked=false,reve
   second.append(el('span','screen-key','后十天 · 复查'),dayBand(11,segment?days:[],active?.day,segment?revealedThrough:0))
   track.append(first,second)
   node.append(track)
-  if (active) node.append(dayProfit(active))
-  if (totals) node.append(facts([['赚钱日',whole(totals.wins)+' 天'],['我的合计',net(totals.mine)],['朋友合计',net(totals.friend)]]))
+  if (active) node.append(dayProfit(active,fees))
+  if (totals) node.append(facts([['赚了钱的天数',whole(totals.wins)+' 天'],['我的合计',net(totals.mine)],['朋友合计',net(totals.friend)]]))
   if (detail) {
     if (detail.bars?.length) {
-      node.append(marketChart({bars:detail.bars,title:detail.stock+' 号的两笔价格',volume:false,reads:['open']}))
+      node.append(marketChart({bars:detail.bars,title:detail.stock+' 号买入和卖出的价格',volume:false,reads:['open']}))
     }
     /** @type {[string,string][]} */
-    const readings=[[detail.stock+' 号',detail.entry==null?'待查买价':price(detail.entry)]]
+    const readings=[[detail.stock+' 号',detail.entry==null?'还没查到买入价':price(detail.entry)]]
     if (detail.exit!=null) readings.push(['次日开盘',price(detail.exit)])
-    if (detail.gross!=null) readings.push(['毛差',net(detail.gross)])
-    if (detail.net!=null) readings.push(['净额',net(detail.net)])
+    if (detail.gross!=null) readings.push(['没扣费用的盈亏',net(detail.gross)])
+    if (detail.net!=null) readings.push([fees?'扣完费用赚或亏了多少':'这次不扣费，结果不变',net(detail.net)])
     node.append(facts(readings))
   }
   return node
@@ -163,18 +163,18 @@ export function screenQuota({market,span,values,mean,units,maximum,limit}) {
     days.append(valueBand(values.slice(0,10),max,'前十个交易日'),valueBand(values.slice(10,20),max,'后十个交易日'))
     node.append(days)
   }
-  if (mean!==undefined) node.append(facts([['二十天日均',mean==null?'待查':yuan(mean)]]))
+  if (mean!==undefined) node.append(facts([['这 20 天平均每天的市值',mean==null?'待查':yuan(mean)]]))
   if (units!==undefined) {
     const rack=el('div','screen-units')
     const visible=Math.min(8,Math.max(0,units))
     for (let i=0;i<visible;i++) rack.append(el('span','','500'))
     if (units>visible) rack.append(el('span','','另 '+whole(units-visible)+' 份'))
-    node.append(el('p','screen-key','市值折成 '+whole(units)+' 份 · 每份 500 股'),rack)
+    node.append(el('p','screen-key','按市值可以申请 '+whole(units)+' 份 · 每份 500 股'),rack)
   }
   if (maximum!==undefined) {
     /** @type {[string,string][]} */
-    const readings=[['本次最多可报',shares(maximum)]]
-    if (limit) readings.push(['当前限制',limit])
+    const readings=[['这次最多能申请',shares(maximum)]]
+    if (limit) readings.push(['哪一项限制了股数',limit])
     node.append(facts(readings))
   }
   return node
@@ -200,15 +200,15 @@ export function screenTickets({date,stage,requested,numbers,winning,cash,due,pai
   if (stage>0) node.append(el('p','screen-key','上一张 · '+['8 月 12 日','8 月 13 日','8 月 14 日'][stage-1]))
   /** @type {[string,string][]} */
   const readings=[]
-  if (stage===0&&requested!==undefined) readings.push(['申请数量',shares(requested)],['现在预缴',yuan(0)])
+  if (stage===0&&requested!==undefined) readings.push(['申请数量',shares(requested)],['今天要先交多少钱',yuan(0)])
   if (stage===1&&numbers?.length) node.append(ticketLine(numbers))
   if (stage>=2&&winning?.length) node.append(ticketLine(winning,winning))
   if (stage>=2&&winning&&!winning.length) readings.push(['中签号码','无'])
-  if (stage>=2&&due!==undefined) readings.push(['应备',yuan(due)])
+  if (stage>=2&&due!==undefined) readings.push(['要备多少钱',yuan(due)])
   if (stage===2&&cash!==undefined) readings.push(['可用资金',yuan(cash)])
-  if (stage>=2&&paid!==undefined) readings.push(['付款对应',shares(paid)])
-  if (stage>=2&&abandoned!==undefined) readings.push(['放弃数量',shares(abandoned)])
-  if (stage===3&&prior!==undefined) readings.push(['十二个月内累计',whole(prior)+' 次'])
+  if (stage>=2&&paid!==undefined) readings.push(['这些钱够买几股',shares(paid)])
+  if (stage>=2&&abandoned!==undefined) readings.push(['放弃认购的股数',shares(abandoned)])
+  if (stage===3&&prior!==undefined) readings.push(['12 个月里放弃了几次',whole(prior)+' 次'])
   if (readings.length) node.append(facts(readings))
   if (stage===3&&restriction) node.append(el('p','',restriction))
   return node
@@ -240,7 +240,7 @@ export function screenListing({bars=[],cost,quote,available,held,source,change,d
 
 /** @param {{year:number,below:number,total:number,percent:number,basis:string}} view */
 export function screenStats({year,below,total,percent,basis}) {
-  const node=panel('新股上市历史样本',year+' 年 · 沪深样本待核')
+  const node=panel('过去上市的新股，第一天收盘时有多少只跌了',year+' 年在沪深两市上市的新股，数字还要核实')
   const meter=el('div','screen-market-meter')
   meter.setAttribute('aria-hidden','true')
   const fill=el('span')
@@ -252,9 +252,9 @@ export function screenStats({year,below,total,percent,basis}) {
 
 /** @param {{prints?:readonly {time:string,price:number}[],opening?:number,pausedUntil?:string,marks?:readonly {label:string,price:number,touched?:boolean}[],halted?:boolean,floor?:number,ceiling?:number}} view */
 export function screenClock({prints=[],opening,pausedUntil,marks=[],halted,floor,ceiling}) {
-  const node=panel('模拟成交时钟','模拟数据 · 北京时间')
+  const node=panel('按时间看模拟成交','模拟数据 · 北京时间')
   if (floor!==undefined&&ceiling!==undefined) {
-    node.append(facts([['当日下限',price(floor)],['当日上限',price(ceiling)]]))
+    node.append(facts([['今天最低能到',price(floor)],['今天最高能到',price(ceiling)]]))
     return node
   }
   if (prints.length) {
@@ -263,12 +263,12 @@ export function screenClock({prints=[],opening,pausedUntil,marks=[],halted,floor
     clock.classList.add('screen-clock')
     node.append(clock)
   }
-  if (halted&&pausedUntil) node.append(el('p','screen-halt','暂不撮合 · '+pausedUntil+' 复牌'))
+  if (halted&&pausedUntil) node.append(el('p','screen-halt','暂停交易，到 '+pausedUntil+' 复牌'))
   if (opening!==undefined||marks.length) {
     const list=el('ul','screen-signals')
     if (opening!==undefined) list.append(el('li','','今天开盘 '+price(opening)))
     for (const mark of marks) {
-      const item=el('li','',mark.label+' · '+price(mark.price)+(mark.touched?' · 已到过':''))
+      const item=el('li','',mark.label+' · '+price(mark.price)+(mark.touched?' · 今天已经到过':''))
       if (mark.touched) item.dataset.selected='true'
       list.append(item)
     }

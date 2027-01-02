@@ -58,7 +58,7 @@ export function gridHoldings({old,fresh,sellOnly=false}) {
 
 /** @param {{prints?:readonly Print[],readings?:readonly Reading[],previous?:number,holding?:Holdings,sellOnly?:boolean}} view */
 export function gridTape({prints=[],readings=[],previous,holding,sellOnly=false}) {
-  const node=panel('已揭开的分时价和买卖点')
+  const node=panel('到现在为止，每次的成交价和你当时的选择')
   if (prints.length) {
     const bars=prints.map(({time,price})=>({label:time,open:price,high:price,low:price,close:price,previous}))
     const alt=prints.map(p=>p.time+' '+price(p.price)+(p.decision?'，'+p.decision:'')).join('；')
@@ -146,14 +146,14 @@ function priceRuler(levels,anchor,current) {
 
 /** @param {{levels:readonly number[],current?:number,anchor?:number,nextBuy?:number|null,nextSell?:number|null,cash?:number,shares?:number,status?:string,records?:readonly {day:number,price:number,action?:string}[]}} view */
 export function gridRuler({levels,current,anchor,nextBuy,nextSell,cash,shares:held,status,records=[]}) {
-  const node=panel('网格价尺和下一格')
+  const node=panel('网格上每一格的价钱和下一次买卖的价格')
   if (levels.length) node.append(priceRuler(levels,anchor,current))
   /** @type {Reading[]} */
   const dates=[]
   if (current!==undefined) dates.push({label:'当前价格',value:price(current)})
-  if (anchor!==undefined) dates.push({label:'从这个价位算',value:price(anchor)})
-  if (nextBuy!==undefined) dates.push({label:'往下等买',value:nextBuy===null?'区间外没有下一格':price(nextBuy)})
-  if (nextSell!==undefined) dates.push({label:'往上等卖',value:nextSell===null?'区间外没有下一格':price(nextSell)})
+  if (anchor!==undefined) dates.push({label:'从这个价格往两边数',value:price(anchor)})
+  if (nextBuy!==undefined) dates.push({label:'跌到这里就试着买',value:nextBuy===null?'再走一格就出了网格':price(nextBuy)})
+  if (nextSell!==undefined) dates.push({label:'涨到这里就试着卖',value:nextSell===null?'再走一格就出了网格':price(nextSell)})
   if (dates.length) node.append(facts(dates))
   if (records.length) {
     const log=el('ol','grid-prints grid-day-prints')
@@ -175,9 +175,9 @@ export function gridRuler({levels,current,anchor,nextBuy,nextSell,cash,shares:he
 }
 
 /** @param {number} gridTotal @param {number} holdTotal */
-function worthBars(gridTotal,holdTotal) {
+function worthBars(gridTotal,holdTotal,lab=false) {
   const graph=el('div','grid-worth')
-  graph.setAttribute('aria-label','两份总值都从零元算')
+  graph.setAttribute('aria-label',lab?'比较两个账户值多少钱，图上都从零元开始画':'两份总值都从零元算')
   const limit=Math.max(gridTotal,holdTotal,1)
   for (const [label,value] of /** @type {const} */ ([['按网格买卖',gridTotal],['一直拿着',holdTotal]])) {
     const item=cell({label,value:yuan(value)})
@@ -194,23 +194,23 @@ function worthBars(gridTotal,holdTotal) {
 
 /** @param {{trips?:readonly Reading[],tripTotal?:number,cash?:number,shares?:number,quote?:number,gridTotal?:number,holdTotal?:number,delta?:number,status?:string}} view */
 export function gridBook({trips=[],tripTotal,cash,shares:held,quote,gridTotal,holdTotal,delta,status}) {
-  const node=panel('每趟收到的差价和整本账并排看')
+  const node=panel(cash!==undefined?'每次买卖的盈亏和整个账户的价值':'每趟收到的差价和整本账并排看')
   const pair=el('div','grid-pair grid-book')
   /** @type {Reading[]} */
   const paid=[...trips]
-  if (tripTotal!==undefined) paid.push({label:'已经收下的差价',value:signed(tripTotal)})
-  if (!paid.length) paid.push({label:'已经收下的差价',value:'还没有完成一趟'})
-  const detail=ticket('每趟收到的差价',paid)
+  if (tripTotal!==undefined) paid.push({label:cash!==undefined?'每次买卖的盈亏合计':'已经收下的差价',value:signed(tripTotal)})
+  if (!paid.length) paid.push({label:cash!==undefined?'每次买卖的盈亏合计':'已经收下的差价',value:cash!==undefined?'还没凑成一买一卖':'还没有完成一趟'})
+  const detail=ticket(cash!==undefined?'每次一买一卖的盈亏':'每趟收到的差价',paid)
   /** @type {Reading[]} */
   const position=[]
   if (cash!==undefined) position.push({label:'现金',value:yuan(cash)})
   if (held!==undefined) position.push({label:'手里还有',value:shares(held)})
-  if (quote!==undefined) position.push({label:'同价估值',value:price(quote)})
-  if (!position.length&&gridTotal===undefined) position.push({label:'账户总值',value:'等揭开价格'})
-  const ledger=ticket('整本账',position)
-  if (gridTotal!==undefined&&holdTotal!==undefined) ledger.append(worthBars(gridTotal,holdTotal))
+  if (quote!==undefined) position.push({label:'两边都按这个股价算',value:price(quote)})
+  if (!position.length&&gridTotal===undefined) position.push({label:'账户总值',value:cash!==undefined?'还要等最后一天的价格':'等揭开价格'})
+  const ledger=ticket(cash!==undefined?'现金和股票合起来':'整本账',position)
+  if (gridTotal!==undefined&&holdTotal!==undefined) ledger.append(worthBars(gridTotal,holdTotal,cash!==undefined))
   if (delta!==undefined) {
-    const difference=cell({label:'比一直拿着',value:signed(delta)})
+    const difference=cell({label:cash!==undefined?'和一直拿着比，差了多少':'比一直拿着',value:signed(delta)})
     if (delta) difference.dataset.tone=tone(delta)
     ledger.append(difference)
   }

@@ -10,13 +10,13 @@ const days = [1, 2, 3, 4, 5]
 export function makeRollingChart(onDay) {
   const node = el('div', 'rolling-chart')
   node.setAttribute('role', 'group')
-  node.setAttribute('aria-label', '五天收盘价和三日均价，模拟数据')
+  node.setAttribute('aria-label', '模拟数据。图上画的是五天的收盘价和每三天的平均价。')
 
   const tickets = el('div', 'rolling-tickets')
   const frame = el('div', 'rolling-frame')
   frame.tabIndex = 0
   frame.setAttribute('role', 'slider')
-  frame.setAttribute('aria-label', '三日窗口的最后一天')
+  frame.setAttribute('aria-label', '把方框的右边移到哪一天？')
   frame.setAttribute('aria-valuemin', '1')
   frame.setAttribute('aria-valuemax', '5')
   frame.dataset.focus = 'rolling-frame'
@@ -145,7 +145,7 @@ export function makeRollingChart(onDay) {
     for (const {n, price, date, mark, meanTag} of cells) {
       const value = prices[n - 1]
       price.textContent = value + ' 元'
-      date.setAttribute('aria-label', '第 ' + n + ' 天，收盘 ' + value + ' 元')
+      date.setAttribute('aria-label', '第 ' + n + ' 天，收盘价是 ' + value + ' 元')
       if (n === day) date.setAttribute('aria-current', 'date')
       else date.removeAttribute('aria-current')
 

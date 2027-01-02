@@ -13,7 +13,7 @@ const usd=n=>money(n,Number.isInteger(n)?0:2)+' 美元'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)+' 美元'
 const label=(label,value)=>({label,value})
 const directions=/** @type {Side[]} */ (['call','put'])
-const rightName=side=>side==='call'?'有权买':'有权卖'
+const rightName=side=>side==='call'?'看涨：有权买股票':'看跌：有权卖股票'
 const contractType=side=>side==='call'?'看涨':'看跌'
 const actionName={deal:'按说好的价买',shop:'按店里今天的价买',skip:'这次不买灯'}
 
@@ -84,11 +84,11 @@ function contract(state,save) {
         selectOne('选择期权每股收多少钱',quotes,quote,quote=>change({quote}),fixed),
         action('contract-expand',expanded?'收起 100 股的图':'展开这一张管的 100 股',()=>change({expanded:!expanded}))])
       if (expanded) items.push(scenario)
-      return {items,result:contractType(side)+'给你按 50 美元'+(side==='call'?'买':'卖')+'股的权利。'+
-        (expanded?'这一张先付 '+usd(pay)+'。':'当前报价是每股 '+fixed(quote)+'。')}
+      return {items,result:'这张'+contractType(side)+'期权让你可以按每股 50 美元'+(side==='call'?'买入':'卖出')+'股票。'+
+        (expanded?'这一张先付 '+usd(pay)+'。':'现在买这张期权，每股要先付 '+fixed(quote)+'。')}
     }
     if (stage==='scenario') return {items:[optionsSlip({title:'来到用期权的那一天',fields:[label('说好买或卖的价格',usd(50)),label('股票现在每股多少钱',usd(spot))]}),
-      flip,switches('选择用期权当天的股价',deliveryPrices,spot,spot=>change({spot}),n=>'股价 '+n),
+      flip,switches('选择用期权当天的股价',deliveryPrices,spot,spot=>change({spot}),usd),
       action('contract-delivery','用掉期权，看看我得交什么',()=>change({stage:'delivery',done:true},side==='put'?'contract-hold':'选择用期权时的股价'),true)],
     result:'手里有'+contractType(side)+'期权。点按钮，看看按说好的价买卖时要交什么。'}
     if (stage==='abandon') return {items:[optionsSlip({title:'你决定不用这张期权',fields:[label('买期权已经付了多少钱',usd(pay))]}),back,
@@ -99,13 +99,13 @@ function contract(state,save) {
       optionsDelivery({label:contractType(side)+'期权的买方用掉了期权',give:side==='call'?usd(receipt.giveCash):receipt.giveShares+' 股',
         receive:side==='call'?receipt.takeShares+' 股':usd(receipt.takeCash)}):
       optionsSlip({title:'按说好的价做，现在没有更划算',fields:[label('股票现在每股多少钱',usd(spot)),label('说好买或卖的价格',usd(50))]}),flip,
-    selectOne('选择用期权时的股价',deliveryPrices,spot,spot=>change({spot}),n=>'股价 '+n)])
+    selectOne('选择用期权时的股价',deliveryPrices,spot,spot=>change({spot}),usd)])
     if (side==='put') items.push(action('contract-hold',held?'试试手里没有这只股票':'改回手里有 100 股',()=>change({held:!held})))
     items.push(action('contract-skip','选择不用这张期权',()=>change({stage:'abandon'},'contract-offer')),back)
     return {items,result:shortage?'你还缺 '+receipt.missingShares+' 股，交不出股票。请先查券商能不能借股、最晚什么时候要给指示，以及它会怎么处理缺股。':!receipt.used?
       (spot===50?'按约定的每股 50 美元做，和按现在的股价一样。':'现在的股价更划算，用期权反而不合适。'):
       '交出 '+(side==='call'?usd(receipt.giveCash):receipt.giveShares+' 股')+'，收到 '+
-        (side==='call'?receipt.takeShares+' 股':usd(receipt.takeCash))+'。按约比按市价'+(side==='call'?'少付 ':'多收 ')+usd(receipt.advantage)+'。',
+        (side==='call'?receipt.takeShares+' 股':usd(receipt.takeCash))+'。按说好的价格买卖，比按市价'+(side==='call'?'少付 ':'多收 ')+usd(receipt.advantage)+'。',
     formula:receipt.used&&!shortage?'这里比较的是买卖股票的价格，还没减掉买期权花的钱。':undefined}
   },s=>s.done)
 }
@@ -136,7 +136,7 @@ function payoff(state,save) {
     const result=stage===0?'比一比到期股价和说好的每股 50 美元。':stage===1?
       calc.used?'用得上。每股差 '+fixed(calc.perShare)+'，一整张期权值 '+usd(calc.value)+'。':'用不上。这张期权到期时值 0 美元。':
       '到期时值 '+usd(calc.value)+'，扣掉原来花的钱还剩 '+signed(calc.net)+'。'+(calc.net===0?'正好回本。':calc.value===0?'期权没用上，已经付过的钱也拿不回来。':'')
-    const formula=stage===2?(mark!=null&&side==='call'?'50 美元涨 3% 到 51.50 美元，刚够补回每股 1.50 美元。':
+    const formula=stage===2?(mark!=null&&side==='call'?'股价从 50 美元涨 3%，到了 51.50 美元。按 50 美元买，每股省下的 1.50 美元刚好抵掉买期权时先付的钱。':
       '用到期时的价值减去先前付的 150 美元。这是算出来的盈亏，还没有变成现金。'):undefined
     return {items,result,formula,judgment:!s.test?undefined:pick==null?unanswered('请先选一个股价。','选择刚好不亏时的股价'):judged(valid,'对了，这个价格正好回本。',
       side==='call'?'这个数还不能回本。看涨的要每股比 50 美元多出 1.50 美元。':'这个数还不能回本。看跌的要每股比 50 美元少 1.50 美元。',

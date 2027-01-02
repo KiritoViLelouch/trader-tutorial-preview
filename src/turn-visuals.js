@@ -1,3 +1,4 @@
+import {labReading} from './lab-readings.js'
 import {keyed} from './legend.js'
 import {action} from './experiment.js'
 import {el} from './dom.js'
@@ -250,24 +251,35 @@ function annotate(paper,shown,{marks=[],measures=[],selected,mode,candle,volume,
       ? active.bar.close - shown[at-1].bar.close : dailyMove(active,shown[at-1])
     if (!marks.some(mark=>mark.index === selected && (mark.part ?? 'close') === 'close')
       && candle !== selected) {
-      info.append(el('strong','',active.bar.label + ' 收 ' + yuan(active.bar.close)))
+      const price = yuan(active.bar.close)
+      info.append(labReading(el('strong','',active.bar.label + ' 收 ' + price),
+        active.bar.label + ' 收盘价 ' + price))
     }
     if (move !== null) {
       const what = mode === 'overview' ? '较前一点 ' : '较昨收 '
       const delta = move > 0 ? '↑ 涨 ' + yuan(move) :
         move < 0 ? '↓ 跌 ' + yuan(-move) : '＝ 走平'
       const change = el('span','turn-change',what+delta)
+      const compare = mode==='overview' ? '和前一个点比，' : '和前一天收盘时比，'
+      labReading(change,compare+(move===0 ? '＝ 没有变化' : delta))
       change.dataset.tone = tone(move)
       info.append(change)
     }
-    if (volume && active.bar.volume != null) info.append(el('span','','成交 ' + whole(active.bar.volume) + ' 股'))
+    if (volume && active.bar.volume != null) {
+      const size = whole(active.bar.volume) + ' 股'
+      info.append(labReading(el('span','','成交 ' + size),'成交量 ' + size))
+    }
     if (info.childElementCount) paper.readings.append(info)
   }
   if (candle != null && mode !== 'overview') {
     const item = shown.find(point=>point.index === candle)
-    if (item) paper.readings.append(el('span','turn-four',item.bar.label + ' · ' +
-      '开 ' + money(item.bar.open) + '　高 ' + money(item.bar.high) +
-      '　低 ' + money(item.bar.low) + '　收 ' + yuan(item.bar.close)))
+    if (item) {
+      const {label,open,high,low,close} = item.bar
+      const prices = el('span','turn-four',label + ' · 开 ' + money(open) + '　高 ' + money(high) +
+        '　低 ' + money(low) + '　收 ' + yuan(close))
+      paper.readings.append(labReading(prices,label + ' · 开盘价 ' + yuan(open) + '，最高价 ' + yuan(high) +
+        '，最低价 ' + yuan(low) + '，收盘价 ' + yuan(close)))
+    }
   }
   if (note) paper.readings.append(el('span','turn-note',note))
 }
@@ -304,7 +316,7 @@ function calendar(paper,shown,{mode,scale,shortLabels,cover=0}) {
   if (cover > 0 || scale) {
     const period = el('div','turn-period')
     if (scale) period.append(el('strong','',scale))
-    if (cover > 0) period.append(el('span','','右边还有未揭记录'))
+    if (cover > 0) period.append(labReading(el('span','','右边还有未揭记录'),'右边还有几天没有揭开'))
     paper.root.append(period)
   }
 }
@@ -334,7 +346,7 @@ function datePicker(paper,shown,{onPick,picks,selected,mode,pinned}) {
   if (!onPick) return
   const eligible = shown.filter(item=>picks == null || picks.includes(item.index))
   if (!eligible.length) return
-  const title = mode === 'overview' ? '选择总览点' : '选择日期'
+  const title = mode === 'overview' ? '选整张图上的一个点' : '选择日期'
   paper.track.dataset.pickable = ''
   paper.track.addEventListener('click',event=>{
     const frame = paper.track.getBoundingClientRect()
@@ -404,11 +416,18 @@ export function turnPaper(view) {
   const {root} = drawPaper(view)
   // 读屏逐日核对只能用已揭的记录。总览不把两点之间虚构为单根日线。
   const readings = el('ol','sr-only')
-  readings.setAttribute('aria-label',view.mode === 'overview' ? '已给的收盘点' : '已揭的每日行情')
+  const overview = view.mode === 'overview'
+  readings.setAttribute('aria-label',overview ? '已给的收盘点' : '已揭的每日行情')
+  labReading(readings,overview ? '图上各点的收盘价' : '已经看到的每天行情')
   for (const {bar} of available(view)) {
-    const detail = view.mode === 'candles' ? '开 '+yuan(bar.open)+'，高 '+yuan(bar.high)+'，低 '+yuan(bar.low)+'，' : ''
-    const volume = view.volume && bar.volume != null ? '，成交 '+whole(bar.volume)+' 股' : ''
-    readings.append(el('li','',bar.label+'，'+detail+'收 '+yuan(bar.close)+volume))
+    const {label,open,high,low,close,volume} = bar
+    const candle = view.mode === 'candles'
+    const size = view.volume && volume != null ? whole(volume)+' 股' : ''
+    const detail = candle ? '开 '+yuan(open)+'，高 '+yuan(high)+'，低 '+yuan(low)+'，' : ''
+    const original = label+'，'+detail+'收 '+yuan(close)+(size ? '，成交 '+size : '')
+    const prices = candle ? '开盘价 '+yuan(open)+'，最高价 '+yuan(high)+'，最低价 '+yuan(low)+'，' : ''
+    const spoken = label+'，'+prices+'收盘价 '+yuan(close)+(size ? '，成交量 '+size : '')+'。'
+    readings.append(labReading(el('li','',original),spoken))
   }
   root.append(readings)
   return root

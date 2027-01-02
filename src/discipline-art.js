@@ -9,8 +9,8 @@ import {chart, numericInput, svg, textInput} from './widgets.js'
 /** @typedef {{plan?:Plan, planDraft?:{trigger:string, reason:string}, route?:number, decisions?:Partial<Record<number,Choice>>}} DisciplineState */
 
 const routes = ['走势 1', '走势 2', '走势 3', '走势 4']
-const choiceLabels = {follow: '照做', wait: '再等等'}
-const priceLabels = ['买入', '触发', '后来', '收尾']
+const choiceLabels = {follow: '照做，按计划卖完', wait: '再等等，到最后卖'}
+const priceLabels = ['买入', '该卖了', '后来', '最后']
 const maxReason = 80
 
 /** @param {number[]} prices */
@@ -37,8 +37,8 @@ export function disciplineArt(state, save) {
   const editor = el('details')
   const summary = el('summary')
   const form = el('form')
-  const trigger = numericInput('跌到多少认错（70 至 99 的整数）', '元', 'plan-trigger')
-  const reason = textInput('我会怎么做，为什么', 'plan-reason')
+  const trigger = numericInput('跌到几元就认错，准备卖掉？填 70 到 99 的整数', '元', 'plan-trigger')
+  const reason = textInput('到时你会怎么做？为什么？', 'plan-reason')
   trigger.input.inputMode = 'numeric'
   reason.input.maxLength = maxReason
   reason.input.rows = 2
@@ -51,7 +51,7 @@ export function disciplineArt(state, save) {
   editor.append(summary, form)
 
   const replay = el('section')
-  replay.setAttribute('aria-label', '按计划走过四种股价变化')
+  replay.setAttribute('aria-label', '试试股价有四种不同的走法时，你会怎么做')
   const prompt = live(el('p', 'art-explain'))
   prompt.tabIndex = -1
   const buttons = el('div', 'art-actions')
@@ -59,11 +59,11 @@ export function disciplineArt(state, save) {
     const plan = currentPlan()
     if (!plan) return
     confirmTrade({side:'sell',quantity:5,price:planOutcome(plan.trigger,routeIndex()).first,
-      description:'按眼下有人愿意出的价钱卖完。'},() => choose('follow'))
+      description:'按买家现在肯出的价钱，卖掉手里全部 5 股。'},() => choose('follow'))
   }, 'secondary'),
     artAction(choiceLabels.wait, () => choose('wait'), 'secondary'))
   const results = el('div')
-  const scenarios = artChoices('选择走势', routes, index => {
+  const scenarios = artChoices('换一种走势，试试你的计划', routes, index => {
     state.route = index
     render()
     save()
@@ -89,12 +89,12 @@ export function disciplineArt(state, save) {
     const value = parseTrigger(trigger.input.value)
     const note = reason.input.value.trim()
     if (value == null) {
-      error.textContent = '认错价请填 70 到 99 之间的整数。'
+      error.textContent = '认错价要填 70 到 99 之间的整数。改好后，再点「保存计划」。'
       trigger.input.focus()
       return
     }
     if (!note || note.length > maxReason) {
-      error.textContent = '请用 1 到 80 字写下自己的计划或理由。'
+      error.textContent = '计划和理由要写 1 到 80 个字。改好后，再点「保存计划」。'
       reason.input.focus()
       return
     }
@@ -136,12 +136,12 @@ export function disciplineArt(state, save) {
   function renderSavedPlan() {
     const plan = currentPlan()
     const pending = plan && (trigger.input.value !== String(plan.trigger) || reason.input.value !== plan.reason)
-    savedPlan.textContent = pending ? '上次保存 ' + yuan(plan.trigger) + '。' + plan.reason : ''
+    savedPlan.textContent = pending ? '上次保存的认错价是 ' + yuan(plan.trigger) + '。' + plan.reason : ''
   }
 
   function render() {
     const plan = currentPlan()
-    summary.textContent = plan ? '已保存计划 · 认错价 ' + yuan(plan.trigger) + '（查看或修改）' : '写下自己的计划'
+    summary.textContent = plan ? '已保存计划，认错价是 ' + yuan(plan.trigger) + '，点这里查看或修改' : '点这里写下你的卖出计划'
     renderSavedPlan()
     replay.hidden = !plan
     if (!plan) return
@@ -153,10 +153,10 @@ export function disciplineArt(state, save) {
     buttons.hidden = decided
     results.hidden = !decided
     if (!decided) {
-      prompt.textContent = '已触发。眼下每股能卖 ' + yuan(outcome.first) + '。你选哪一个？'
+      prompt.textContent = '股价已经跌到你定的认错价或更低。现在每股能卖 ' + yuan(outcome.first) + '。你现在卖，还是等到最后再卖？'
       return
     }
-    prompt.textContent = '你选了「' + choiceLabels[choice] + '」。两种选法各赚亏多少？'
+    prompt.textContent = '你选了「' + choiceLabels[choice] + '」。看看两种做法各赚了多少钱，或亏了多少钱。'
     const readings = el('div', 'art-two-readings')
     for (const action of /** @type {const} */ (['follow', 'wait'])) {
       const reading = el('div')
@@ -165,7 +165,7 @@ export function disciplineArt(state, save) {
       readings.append(reading)
     }
     results.replaceChildren(pricePath(outcome.prices), readings, el('p','widget-note',
-      '照做按 ' + outcome.first + ' 元卖，等到最后按 ' + outcome.last + ' 元卖。各自减 100 元，再乘 5 股。'))
+      '现在卖，每股能卖 ' + outcome.first + ' 元。等到最后，每股能卖 ' + outcome.last + ' 元。用每股卖价减去买入价 100 元，再乘 5 股，就知道这笔买卖赚了多少或亏了多少。'))
   }
 
   render()
@@ -176,8 +176,8 @@ export function disciplineArt(state, save) {
 export function reactionArt(state, save) {
   const card = el('div','measure widget-card art-card')
   const reactions = ['想赶快赚回来','怕还要跌','先不想看了']
-  const actions = ['又按 8 元买了 4 股，多付 32 元。','按 8 元把 6 股都卖掉，收回 48 元。','关掉页面，6 股都留着。']
-  const thought = artChoices('你的第一反应',reactions,index => {
+  const actions = ['你又买了 4 股，每股 8 元，多花了 32 元。','你以每股 8 元卖掉了全部 6 股，收回 48 元。','你关掉了页面，6 股都留着。']
+  const thought = artChoices('看到股价跌了，你先想到什么？',reactions,index => {
     state.thought = index
     delete state.later
     show()
@@ -185,7 +185,7 @@ export function reactionArt(state, save) {
     keepInView(action)
   })
   const action = live(el('p','art-explain'))
-  const next = artChoices('第二天的价格',['第二天到 6 元','第二天到 12 元'],index => {
+  const next = artChoices('第二天股价变了，选一个价格看看结果',['第二天跌到 6 元','第二天涨到 12 元'],index => {
     state.later = index
     show()
     save()
@@ -198,15 +198,15 @@ export function reactionArt(state, save) {
     next.sync(state.later)
     const first = state.thought
     next.node.hidden = !actions[first]
-    action.textContent = actions[first] ? '你可能会这样做。' + actions[first] : ''
+    action.textContent = actions[first] ? '比如，' + actions[first] : ''
     if (!actions[first] || state.later == null) {
       report.textContent = ''
       return
     }
     const {held, paid, received, endPrice, net} = reaction(first,state.later ? 12 : 6)
-    report.textContent = (held ? '还留着 ' + held + ' 股，按 ' + endPrice + ' 元一股估算，' +
-      held + ' × ' + endPrice + ' − ' + paid : '已经全卖了，' + received + ' − ' + paid) +
-      ' ＝ ' + signedWhole(net) + ' 元。' + (held ? '没卖之前，这个数还会变。' : '后面的变化不会改掉这笔结果。')
+    report.textContent = (held ? '你手里还有 ' + held + ' 股，按 ' + endPrice + ' 元一股算。减去买入时花的钱，' +
+      held + ' × ' + endPrice + ' − ' + paid : '你已经卖完了。卖出收回的钱减去买入花的钱，' + received + ' − ' + paid) +
+      ' ＝ ' + signedWhole(net) + ' 元。' + (held ? '你还没卖，股价变了，赚或亏的钱也会变。' : '你已经卖了，股价再变也不会影响这笔买卖。')
   }
   show()
   return card

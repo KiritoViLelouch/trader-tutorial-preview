@@ -38,7 +38,7 @@ export function timetable(times, index, labels, holiday, select) {
   } else {
     caption.append(el('strong', '', times[index] + ' ' + labels[index]))
     if (index + 1 < times.length) {
-      caption.append(el('span', '', '下一处观察 ' + times[index + 1] + ' ' + labels[index + 1]))
+      caption.append(el('span', '', '接下来看 ' + times[index + 1] + ' ' + labels[index + 1]))
     }
   }
   figure.append(caption)
@@ -88,12 +88,12 @@ export function cancelStub(time, filled, flipped, reply) {
   const stub = el('figure', 'session-cancel-stub')
   stub.toggleAttribute('data-flipped', flipped)
   if (flipped) {
-    stub.append(el('figcaption', 'session-stub-caption', '撤单回执'),
+    stub.append(el('figcaption', 'session-stub-caption', '交易所对撤单的答复'),
       el('p', 'session-stub-reply', reply))
   } else {
     const details = el('div', 'session-stub-details')
     details.append(el('strong', '', '原买单 300 股'),
-      el('span', 'session-stub-filled', '已成 ' + filled + ' 股'))
+      el('span', 'session-stub-filled', '已成交 ' + filled + ' 股'))
     stub.append(details, el('span', 'session-stub-time', time))
   }
   return stub
@@ -116,7 +116,7 @@ export function closeTicket(limit, supply, quantity, filled) {
   const close = el('div', 'session-close-pin')
   close.append(el('span', '', '收盘价'), el('strong', '', '10 元'))
   const sell = el('div', 'session-close-side')
-  sell.append(el('span', '', '合适卖单'), el('strong', '', supply + ' 股'))
+  sell.append(el('span', '', '愿意卖'), el('strong', '', supply + ' 股'))
   tickets.append(buy, close, sell)
   figure.append(tickets, el('figcaption', 'session-close-result', '成交 ' + filled + ' 股'))
   return figure

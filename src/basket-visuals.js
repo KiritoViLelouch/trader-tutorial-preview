@@ -11,18 +11,18 @@ export function shopTiles(shops, closed) {
   const remaining = 100 - tea
   const figure = el('figure', 'basket-tiles')
   const caption = el('figcaption', 'basket-tiles-caption')
-  caption.append(el('strong', '', '每格 1 元'))
+  caption.append(el('strong', '', '一格代表 1 元'))
 
   const key = el('span', 'basket-tiles-key')
   if (tea) {
     key.append(el('span', 'basket-key-chip ' + (closed ? 'basket-tile-missing' : 'basket-tile-tea')))
     key.lastElementChild?.setAttribute('aria-hidden', 'true')
-    key.append(document.createTextNode(closed ? '茶铺空下 ' + tea + ' 格' : '茶铺 ' + tea + ' 格'))
+    key.append(document.createTextNode(closed ? '茶铺关门，少了 ' + tea + ' 格' : '茶铺占 ' + tea + ' 格'))
   } else {
     key.textContent = '手里留着 100 元'
   }
   caption.append(key)
-  if (tea && remaining) caption.append(el('span', '', '其他店 ' + remaining + ' 格'))
+  if (tea && remaining) caption.append(el('span', '', '其他店占 ' + remaining + ' 格'))
 
   const tiles = el('div', 'basket-tiles-grid')
   tiles.setAttribute('aria-hidden', 'true')
@@ -52,7 +52,7 @@ export function streetMap(group, combined, choose) {
   const node = el('div', 'basket-street')
   const choices = el('div', 'art-choices basket-street-choices')
   choices.setAttribute('role', 'group')
-  choices.setAttribute('aria-label', '选择名单')
+  choices.setAttribute('aria-label', '选一张名单，看看哪些店算在里面')
   for (const {id, label} of streetGroups) {
     const choice = button(label, () => choose(id), 'art-choice')
     choice.dataset.focus = 'basket-street-' + id
@@ -80,19 +80,19 @@ export function streetMap(group, combined, choose) {
     quote.setAttribute('aria-hidden', 'true')
     if (change) quote.dataset.tone = change > 0 ? 'gain' : 'loss'
 
-    const accessible = '，' + place + '，' + (member ? '已入选' : '未入选') + '，今天' + changeLabel +
+    const accessible = '，' + place + '，' + (member ? '这次算这家店' : '这次不算这家店') + '，今天' + changeLabel +
       (change ? Math.abs(change) + '%' : '')
     label.append(el('span', 'basket-sr-only', accessible))
     shop.append(label, quote)
     if (combined && members.length) {
-      const impact = member ? signed(change / members.length) + ' 点' : '未计入'
+      const impact = member ? signed(change / members.length) + ' 点' : '不算这家'
       shop.append(el('span', 'basket-street-impact', impact))
     }
     map.append(shop)
   }
   map.append(bread)
   node.append(choices, map)
-  if (!members.length) node.append(el('p', 'basket-street-empty', '还没选到店'))
+  if (!members.length) node.append(el('p', 'basket-street-empty', '你还没选名单'))
   return node
 }
 
@@ -106,7 +106,7 @@ export function streetMap(group, combined, choose) {
 export function demandGrid(slots, selected, shock, select) {
   const figure = el('div', 'basket-demand')
   figure.setAttribute('role', 'group')
-  figure.setAttribute('aria-label', '投入去处，每格 25 元')
+  figure.setAttribute('aria-label', '点一格，就能换个地方放这 25 元')
   const board = el('div', 'basket-demand-board')
   const affected = []
 
@@ -152,7 +152,7 @@ export function demandGrid(slots, selected, shock, select) {
 
   if (shock !== 'none') {
     const news = shock === 'orders' ? '电脑订单少' : '大家都跌'
-    const note = affected.length ? '圈出的格子受影响' : '这里没有受影响的格子'
+    const note = affected.length ? '圈起来的这些股票跌了' : '你这四格里的钱都没少'
     figure.append(el('p', 'basket-demand-note', news + ' · ' + note))
   }
   return figure

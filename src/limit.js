@@ -14,9 +14,9 @@ const displayPrice = value => money(value) + ' 元'
 function quoteTable(book) {
   const details = el('details', 'limit-quote-details')
   const table = el('table', 'widget-ledger-table')
-  table.setAttribute('aria-label', '模拟报价与可买股数')
+  table.setAttribute('aria-label', '模拟报价。看看每次卖家要多少钱，愿意卖多少股')
   const head = table.createTHead().insertRow()
-  for (const name of ['报价次序', '卖家要价（元）', '可买（股）']) {
+  for (const name of ['第几次报价', '卖家要价（元）', '愿意卖几股']) {
     const cell = el('th', '', name)
     cell.scope = 'col'
     head.append(cell)
@@ -28,7 +28,7 @@ function quoteTable(book) {
     number.scope = 'row'
     row.append(number, el('td', '', money(price)), el('td', '', String(book.sizes[index])))
   })
-  details.append(el('summary', '', '查看 10 个报价和可买股数'), table)
+  details.append(el('summary', '', '逐个看这 10 次报价，每次能买几股？'), table)
   return details
 }
 
@@ -61,7 +61,7 @@ export function limitOrder(state, save) {
   const lowIndex = firstBook.prices.indexOf(lowest)
   const x = index => pct(index / (firstBook.prices.length - 1) * 100)
   const lineLabels = [130, 125, 120, 115, 110]
-  const receipt = ledger('买入结果', '单位为元')
+  const receipt = ledger('你买到了多少股，花了多少钱？', '单位为元')
   const limitControl = range({
     label: '最高买价', min: minLimit, max: maxLimit, step: 0.5,
     value: Number.isFinite(state.limit) ? state.limit : 120, format: displayPrice,
@@ -72,7 +72,7 @@ export function limitOrder(state, save) {
   limitControl.node.addEventListener('change',()=>keepInView(result))
   limitControl.node.addEventListener('click',()=>keepInView(result))
   tag.addEventListener('lostpointercapture',()=>keepInView(result))
-  main.append(card, el('p', 'widget-note', '拖价签或点加减号，先试 120 元，再试 119.50 元。'), quoteTable(firstBook))
+  main.append(card, el('p', 'widget-note', '拖动图上的价钱，或点加减号改最高买价。先试 120 元，再试 119.50 元。'), quoteTable(firstBook))
   receipt.node.append(explanation)
   outer.append(main, receipt.node)
 
@@ -82,14 +82,14 @@ export function limitOrder(state, save) {
     const filled = book.price !== null
     const status = !filled ? '未成交' : book.qty === book.requested ? '全部成交' : '部分成交'
     topLine.textContent = filled
-      ? '第 ' + (book.index + 1) + ' 个报价成交 ' + book.qty + ' 股'
-      : '未成交，最低报价离你的限价还差'
+      ? '第 ' + (book.index + 1) + ' 次报价时，你买到 ' + book.qty + ' 股'
+      : '未成交。卖家要得最少的那一次，也比你肯出的价高'
     setNumber(amount, filled ? book.price : lowest - limit, {unit: filled ? '元 / 股' : '元'})
     tag.textContent = money(limit)
     flag.style.setProperty('--limit-y', pct(y(limit)))
     diagram.setAttribute('aria-label',
-      '模拟报价首个 ' + displayPrice(first) + '，最低 ' + displayPrice(lowest) +
-      '。最高买价 ' + displayPrice(limit) + '，' + topLine.textContent)
+      '模拟报价。卖家第一次要价 ' + displayPrice(first) + '，最低 ' + displayPrice(lowest) +
+      '。你每股最多肯付 ' + displayPrice(limit) + '，' + topLine.textContent)
     axes.replaceChildren(
       ...lineLabels.map(price => svg('line', {
         x1: 0, x2: '100%', y1: pct(y(price)), y2: pct(y(price)), class: 'chart-grid'
@@ -125,14 +125,14 @@ export function limitOrder(state, save) {
       {label: '想买', value: '限价买入 ' + book.requested + ' 股'},
       {label: '最高买价', value: money(limit)},
       {label: '成交价', value: filled ? money(book.price) : '–'},
-      {label: '第几次买到', value: filled ? '第 ' + (book.index + 1) + ' 个报价' : '–'},
+      {label: '到第几次报价才买到', value: filled ? '第 ' + (book.index + 1) + ' 个报价' : '–'},
       {label: '实际买到', value: book.qty + ' 股'},
-      {label: '还差', value: (book.requested - book.qty) + ' 股'},
-      {label: '实际付款（不计费用）', value: money(book.amount), total: true}
+      {label: '没有买到的股数', value: (book.requested - book.qty) + ' 股'},
+      {label: '你一共付了多少钱（先不算费用）', value: money(book.amount), total: true}
     ])
     explanation.textContent = filled
-      ? status + '。该报价有 ' + book.sizes[book.index] + ' 股可买。' +
-        (book.qty < book.requested ? '剩下 ' + (book.requested-book.qty) + ' 股已取消。' : '已经买齐。')
+      ? status + '。卖家这次愿意按这个价卖 ' + book.sizes[book.index] + ' 股。' +
+        (book.qty < book.requested ? '剩下 ' + (book.requested-book.qty) + ' 股没买到，这部分买单已经取消。' : '已经买齐。')
       : status + '。这 10 个报价里，卖家要的价格都高于你的限价。'
   }
 

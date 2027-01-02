@@ -12,7 +12,7 @@ import {compliance,countIssue,localDecisions,readCount,recordFacts,worstCase} fr
 /** @typedef {{version:string,source:'local'|'sample',step:number,count:string,followed:string,
  *   why:string,drop:string,funds:string,limit:number,budget:string,shares:number|null,
  *   impact:string,stop:string,plan:string,route?:import('./trial-records.js').Market,
- *   living?:boolean,realMoneyVersion?:number}} SelfCheck */
+ *   living?:boolean,realMoneyVersion?:number,words?:2}} SelfCheck */
 const sample = {count:10,followed:8}
 const note = text=>el('p','note',text)
 const backTo = (id,part,label)=>revisit({id,part,label},'第 17 章第 6 节')
@@ -94,9 +94,12 @@ export function checkNext(state,save,diary) {
     const usingSample = s.source==='sample'
     const expected = usingSample ? sample : local
     const unknown = !usingSample && local.records.some(r=>r.followed===null)
-    const {why,drop,summary:detail} = recordFacts(expected)
-    const source = usingSample ? '题中样本' : '本机模拟日记'
-    const title = (local.count?'':'还没有记录。')+source
+    const old = s.step===3 && s.words!==2
+    const {why,drop,summary:detail} = recordFacts(expected,old?1:2)
+    const source = usingSample ? (old?'题中样本':'题里给的例子') : '本机模拟日记'
+    const title = !old && !local.count && usingSample
+      ? '这台设备上还没有日记，先用题里给的例子'
+      : (local.count?'':'还没有记录。')+source
     /** @type {HTMLElement[]} */
     const items = [el('strong','audit-title',title)]
     if (state.previous && s.step===0) items.push(oldNote(state.previous,true))
@@ -113,129 +116,138 @@ export function checkNext(state,save,diary) {
     },numeric)
     if (s.step===0) {
       const sources = /** @type {SelfCheck['source'][]} */ (['local','sample'])
-      items.push(switches('按哪份记录核对',sources,s.source,source=>{
+      items.push(switches('你要用哪份记录来核对？',sources,s.source,source=>{
         if (s.source!==source) change({...start,source})
-      },key=>key==='local'?'本机记录':'题中样本'))
-      if (usingSample) items.push(note('例题共 10 次，8 次照做。破例原因和连续余额没有给出。'))
+      },key=>key==='local'?'本机记录':'题里给的例子'))
+      if (usingSample) items.push(note('例题共 10 次决定，其中 8 次按计划做了。没写另外两次为什么破例，也没写每次做完还剩多少钱。'))
       else if (local.count) {
         const rows = el('div','audit-records')
         rows.tabIndex = 0
         for (const r of local.records) rows.append(note('第 '+r.id+' 条 · '+r.reason))
-        items.push(note('这里数的是同一道题的练习记录，不计入三个月的周账。'),rows)
-      } else items.push(note('本机有 0 次决定。可填两个 0，或切到题中样本。'))
+        items.push(note('这些都是入门 16.4 同一道题的日记，不算进三个月的模拟练习。'),rows)
+      } else items.push(note('这台设备上还没写过日记。两格都填 0，或者点「题里给的例子」试试。'))
       const form = submitStep('核对记录',()=>{
         const issue = countIssue({count:s.count,followed:s.followed,drop},expected)
-        if (!issue) change({step:1,why,drop},'资金用途0')
+        if (!issue) change({step:1,why,drop},'这笔钱是做什么用的？0')
         return issue
       },()=>readCount(s.count)!=null && readCount(s.followed)!=null && (
         readCount(s.count)!==expected.count || readCount(s.followed)!==expected.followed))
       const counts = el('div','audit-counts')
-      counts.append(field('count','模拟决定几次',true),field('followed',unknown?'确认照做几次':'照做几次',true))
+      counts.append(field('count','一共做了几次决定？',true),field('followed',unknown?'能确认按计划做了几次？':'其中按计划做了几次？',true))
       form.prepend(counts)
-      items.push(form,backTo('F16',4,'回看每次决定'))
-      return {items,result:unknown?'每条决定只数一次。申报股数不详的，暂不算照做或破例。':
-        '按计划不买也算照做。每条只数一次。分开的模拟日记不能拼成连续余额。'}
+      items.push(form,backTo('F16',4,'回到入门 16.4 看日记'))
+      return {items,result:unknown?'每篇日记只算一次。没写想买几股的，先别算进按计划做的次数，也不要算成破例。':
+        '按计划不买，也算按计划做了。每篇日记只数一次。这几篇日记各算各的，不能把里面的钱连起来算回撤。'}
     }
     const rate = unknown ? null : compliance(expected.count,expected.followed)
-    const percent = unknown?'有记录待核，不算执行率。':rate==null?'还没有记录，不算比例。':
-      '执行率 '+expected.followed+' ÷ '+expected.count+' ＝ '+money(rate*100,
+    const percent = unknown?(old?'有记录待核，不算执行率。':'还有日记没写想买几股，暂时不算执行率。'):rate==null?'还没有记录，不算比例。':
+      (old?'执行率 ':'执行率是 ')+expected.followed+' ÷ '+expected.count+' ＝ '+money(rate*100,
         Number.isInteger(rate*100)?0:2)+'%。'
     const unit = s.route==='U'?'美元':'元'
     const gate = realMoneyGate(db,s.route)
     const signed = s.step===3&&s.realMoneyVersion===realMoneyVersion
     const amountAvailable = gate.ok||signed
-    const summary = '这份练习有 '+expected.count+' 次决定，'+(unknown?'确认':'')+'照做 '+expected.followed+' 次。'
+    const summary = old ? '这份练习有 '+expected.count+' 次决定，'+(unknown?'确认':'')+'照做 '+expected.followed+' 次。' :
+      (usingSample?'例子里一共有 ':'你一共做了 ')+expected.count+' 次决定，'+(unknown?'能确认的有 ':'其中有 ')+expected.followed+' 次按计划做了。'
     /** @type {HTMLFormElement} */
     let budgetForm
     if (s.step===1) {
       if (!s.funds && s.shares==null) {
-        const tally=note('记录次数对上了。')
+        const tally=note('两格填的次数都对了。')
         plate(tally,true)
         items.push(tally)
       }
       const routes = /** @type {SelfCheck['route'][]} */ (['A','U'])
-      items.push(note(percent+detail),switches('自查哪条路线',routes,s.route,route=>
+      items.push(note(percent+detail),switches('你要查 A 股还是美股的练习记录？',routes,s.route,route=>
         change({route,shares:null,budget:'',living:undefined,realMoneyVersion:undefined}),route=>route==='A'?'A 股':'美股'))
       if (!gate.ok) {
         items.push(realMoneyChecks(gate,s.route))
         items.push(action('size-0','本次填 0，继续自查',()=>
           change({step:2,shares:0,budget:'0',living:undefined,impact:''},'impact'),true))
-        return {items,result:s.route?'首次拟用 0 '+unit+'。':'未选路线，本次首次拟用 0。'}
+        return {items,result:s.route?'第一次准备投入 0 '+unit+'。':'你还没选 A 股或美股，第一次准备投入 0。选好市场再看缺什么，也可以填 0 继续。'}
       }
-      const ready = note('本路线的三个月练习和自查已通过，你仍然可以填 0。')
+      const ready = note('自查通过。你仍然可以填 0。')
       ready.dataset.realMoneyGate='open'
       const comparison = realMoneyComparison(gate)
-      items.push(ready,...(comparison?[comparison]:[]),note('沿用每股 10、买一次付 1 的例子，用'+unit+'填。这一步按全失且没有卖出费试算。'),
-        switches('资金用途',['近期要用','另有闲钱'],s.funds,funds=>change({funds})),
-        backTo('F1',2,'回看预留款'))
-      if (!s.funds) return {items,result:summary+'这笔模拟现金有用途吗？'}
-      items.push(switches('能承受的全失金额',[12,0],s.limit,limit=>change({limit}),n=>'承受 '+n+' '+unit))
+      items.push(ready,...(comparison?[comparison]:[]),note('每股 10 '+unit+'，买一次另付 1 '+unit+'。假设钱全亏了，不计卖出费。'),
+        switches('这笔钱是做什么用的？',['近期要用','另有闲钱'],s.funds,funds=>change({funds})),
+        backTo('F1',2,'先留哪些钱？'))
+      if (!s.funds) return {items,result:summary+'这笔钱最近就要用，还是另外留出的闲钱？'}
+      items.push(switches('假设这笔钱全亏了，你最多受得了多少？',[12,0],s.limit,limit=>change({limit}),n=>'最多亏 '+n+' '+unit))
       function choose(shares) {
         const amount = worstCase(shares,30,0,s.limit).cost
         if (shares>0&&!realMoneyGate(db,s.route).ok)
           return change({shares:0,budget:'0',living:undefined})
         change({shares,budget:String(amount),living:undefined})
       }
-      const controls = [0,1,2,3].map(n=>action('size-'+n,n?n+' 股':'先不放钱',()=>choose(n)))
+      const controls = [0,1,2,3].map(n=>action('size-'+n,n?n+' 股':'先填 0',()=>choose(n)))
       budgetForm = submitStep('核对金额',()=>{
         const amount = readCount(s.budget)
         const n = [0,11,21,31].indexOf(amount)
-        if (n<0) return '请填含费的 0、11、21 或 31 '+unit+'，也能点股数试算。'
+        if (n<0) return '买入的费用也要算进去。请填 0、11、21 或 31 '+unit+'，也能点股数试算。'
         choose(n)
         return ''
       })
-      budgetForm.prepend(field('budget','首次拟用金额（含费，'+unit+'）',true))
+      budgetForm.prepend(field('budget','连费用共投多少（'+unit+'）',true))
       budgetForm.oninput = ()=>{
-        budgetForm.querySelector('.feedback').textContent = '新金额待核对，下方仍是上次试算。'
+        budgetForm.querySelector('.feedback').textContent = '下面还是上一次的结果。点「核对金额」再看新结果。'
       }
-      items.push(adjusters('选择股数',...controls),budgetForm,backTo('F7',5,'回看现金和损失上限'))
-      if (s.shares==null) return {items,result:summary+'先选股数，或填含费金额再核对。'}
+      items.push(adjusters('你想试算买几股？',...controls),budgetForm,backTo('F7',5,'能投多少、亏多少？'))
+      if (s.shares==null) return {items,result:summary+'先点股数试算，或者填入包含费用的总金额，再点「核对金额」。'}
     }
     const reserved = s.funds==='近期要用' ? 30 : 0
     const {shares,cost,fee,within,missing,excess} = worstCase(amountAvailable?s.shares??0:0,30,reserved,s.limit)
-    const bound = reserved && cost ? '会动用预留款' : excess ? '超出自定金额 '+excess+' '+unit : '在自定金额内'
-    const risk = cost?'首次拟用 '+cost+' '+unit+'，若全失，'+bound+'。'+
+    const oldBound = reserved && cost ? '会动用预留款' : excess ? '超出自定金额 '+excess+' '+unit : '在自定金额内'
+    const oldRisk = cost?'首次拟用 '+cost+' '+unit+'，若全失，'+oldBound+'。'+
       (missing?'现金还缺 '+missing+' '+unit+'。':''):'首次拟用 '+(s.route?'0 '+unit:'0')+'。'
-    const formula = shares+' 股 × 10 ＋ '+fee+' '+unit+'费用 ＝ '+cost+' '+unit+'。'+(within?'':'先把金额调低。')
+    const bound = reserved && cost ? '会动用你近期要用的钱' :
+      excess ? '比你最多能亏的钱多 '+excess+' '+unit : '没有超过你能承受的金额'
+    const risk = old ? oldRisk : cost
+      ? '第一次准备投入 '+cost+' '+unit+'。如果全亏了，'+bound+'。'+
+        (missing?'你的现金还差 '+missing+' '+unit+'。':'')
+      : '第一次准备投入 '+(s.route?'0 '+unit:'0')+'。'
+    const formula = shares+' 股 × 10 ＋ '+fee+' '+unit+'费用 ＝ '+cost+' '+unit+'。'+(within?'':'请减少股数，或者点「先填 0」。')
     if (s.step===1) {
-      if (within) items.push(row(action('consider','想想全失的后果',()=>{
+      if (within) items.push(row(action('consider','全亏了怎么办？',()=>{
         if (readCount(s.budget)!==cost) {
           budgetForm.requestSubmit()
           return
         }
         change({step:2,impact:'',budget:String(cost)},'impact')
       },true)))
-      return {items,formula,result:summary+risk}
+      return {items,formula,result:risk}
     }
     if (s.step===2) {
       if (s.shares>0&&!gate.ok) items.push(realMoneyChecks(gate,s.route))
       if (cost>0&&s.living!==false) {
-        items.push(note('这笔钱如果全部失去，会影响生活开支吗？'),row(
+        items.push(note('这笔钱要是全亏了，会影响日常生活吗？'),row(
           action('impact-no','不会影响',()=>change({living:false},'impact')),
           action('impact-yes','会影响，本次填 0',()=>change({shares:0,budget:'0',living:true},'impact'))))
-        return {items,formula,result:summary+risk}
+        return {items,formula,result:risk}
       }
       const form = submitStep('记下下一步',()=>{
-        if (!s.impact.trim() || !s.stop.trim() || !s.plan) return '请填全失的影响、停下的条件和下一步。'
+        if (!s.impact.trim() || !s.stop.trim() || !s.plan) return '请写下钱全亏了会怎样、遇到什么情况会停手，再选下一步做什么。'
         const current=realMoneyGate(db,s.route)
         if (cost>0&&!current.ok) {
           change({shares:0,budget:'0',living:undefined},'impact')
           return ''
         }
-        change({step:3,shares,budget:String(cost),realMoneyVersion})
+        change({step:3,shares,budget:String(cost),realMoneyVersion,words:2})
         return ''
       })
-      form.prepend(field('impact','若这笔全失会怎样'),field('stop','哪种情况停下'),
+      form.prepend(field('impact','这笔钱要是全亏了，会有什么影响？'),field('stop','遇到什么情况你会停手？'),
         switches('下一步',['继续模拟','暂不交易'],s.plan,plan=>change({plan})))
       items.push(form,row(action('revise','重新试算',()=>change({step:1}))))
-      return {items,formula,result:summary+risk}
+      return {items,formula,result:risk}
     }
     const comparison = realMoneyComparison(gate)
     if (comparison) items.push(comparison)
     items.push(note(percent+detail),
-      note('综合任务里有连续余额。先点下跌前的高点，再点后面的低点。'),
-      note('全失的影响 · '+s.impact+'。停下的条件 · '+s.stop+'。'),
-      row(action('recount','重查记录',()=>change({step:0,shares:null,budget:'',realMoneyVersion:undefined})),
+      note(old?'综合任务里有连续余额。先点下跌前的高点，再点后面的低点。':
+        '这页没有余额图。想看怎么算最大回撤，回到本章第 1 节，点「再算一张小票」，看余额从最高处跌了多少。'),
+      note(old?'全失的影响 · '+s.impact+'。停下的条件 · '+s.stop+'。':
+        '钱全亏了会怎样？'+s.impact+'。什么时候停手？'+s.stop+'。'),
+      row(action('recount','回去重新核对次数',()=>change({step:0,shares:null,budget:'',realMoneyVersion:undefined})),
         action('revise','重新试算',()=>change({step:1,shares:null,budget:'',realMoneyVersion:undefined}))))
     return {items,formula:s.plan+'。只作自查，没有发生交易。',result:summary+risk}
   },s=>s.step===3)

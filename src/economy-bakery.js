@@ -11,11 +11,11 @@ function shop(name, price, count, each, total) {
   const title = el('div', 'economy-bakery-title')
   title.append(el('strong', '', name), el('span', '', '售价 ' + price + ' 元/个'))
   const unit = el('div', 'economy-bakery-unit',
-    (count === 0 ? '若做 1 个，留 ' : '每个留 ') + gain(each) + ' 元')
+    (count === 0 ? '卖一个能剩 ' : '每个剩 ') + gain(each) + ' 元')
   counter.append(title, unit)
 
   if (count === 0) {
-    counter.append(el('div', 'economy-bakery-empty', '没有制作'))
+    counter.append(el('div', 'economy-bakery-empty', '没人买，没做面包'))
   } else {
     const trays = el('div', 'economy-bakery-trays')
     trays.setAttribute('aria-hidden', 'true')
@@ -42,7 +42,7 @@ function shop(name, price, count, each, total) {
 export function bakeryCounter({cost, base, price, count, each, total}) {
   const figure = el('figure', 'economy-bakery')
   figure.append(
-    el('figcaption', 'economy-bakery-caption', (cost===3?'昨天':'今天') + '每个成本 ' + cost + ' 元 · 模拟数据'),
+    el('figcaption', 'economy-bakery-caption', (cost===3?'昨天':'今天') + '做一个花 ' + cost + ' 元 · 模拟数据'),
     shop('甲店', 5, 10, base.each, base.total),
     shop('乙店', price, count, each, total)
   )

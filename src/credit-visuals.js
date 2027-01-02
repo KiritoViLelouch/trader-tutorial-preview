@@ -81,7 +81,7 @@ export function creditBalance({price,shares:held,market,debt,equity,cash,outside
   if (own!==undefined&&equity===undefined) readings.push({label:'起初自己的钱',value:yuan(own),kind:'own'})
   if (equity!==undefined) readings.push(equityField(equity))
   if (outside!==undefined) readings.push({label:'账户外现金',value:yuan(outside),kind:'own'})
-  if (change!==undefined) readings.push({label:'自有资金变化',value:money(change,Number.isInteger(change)?0:2,true)+'%'})
+  if (change!==undefined) readings.push({label:'自己的钱跟最初比',value:money(change,Number.isInteger(change)?0:2,true)+'%'})
   if (readings.length) node.append(facts(readings))
   return node
 }
@@ -130,7 +130,7 @@ function collateralRuler(ratio,floor,target) {
 
 /** @param {{ratio?:number|null,floor?:number,target?:number,notified?:boolean,assets?:number,debt?:number,interest?:number,funding?:number,shortfall?:number,deadline?:string,fields?:readonly Field[]}} view */
 export function creditCollateral({ratio,floor,target,notified=false,assets,debt,interest,funding,shortfall,deadline,fields=[]}) {
-  const node=panel('把通知线和补足目标分开核对')
+  const node=panel('先看低于多少会收到通知，再看收到通知后要补到多少')
   /** @type {Field[]} */
   const amounts=[]
   if (assets!==undefined) amounts.push({label:'能抵的总额',value:yuan(assets),'kind':'own'})
@@ -139,7 +139,7 @@ export function creditCollateral({ratio,floor,target,notified=false,assets,debt,
   if (amounts.length) node.append(facts(amounts))
   const revealedTarget=notified?target:undefined
   if (ratio!=null||floor!==undefined||revealedTarget!==undefined) node.append(collateralRuler(ratio??null,floor,revealedTarget))
-  if (ratio===null) node.append(el('p','leverage-key','没有可用比例'))
+  if (ratio===null) node.append(el('p','leverage-key','没有欠款，不用算比例'))
   /** @type {Field[]} */
   const notice=[]
   if (notified&&funding!==undefined) notice.push({label:'已补现金',value:yuan(funding),kind:'own'})
@@ -165,7 +165,7 @@ function positionCard(position) {
 
 /** @param {{prices?:readonly number[],start?:number,rows?:readonly Position[],selected?:number,price?:number}} view */
 export function creditRun({prices=[],start=0,rows=[],selected,price}) {
-  const node=panel('用已看到的价格核三份账户')
+  const node=panel('按到今天为止的股价，看看三个账户各剩多少钱')
   if (prices.length) {
     const offset=Math.max(0,prices.length-12)
     const shown=prices.slice(offset)
@@ -191,7 +191,7 @@ export function creditRun({prices=[],start=0,rows=[],selected,price}) {
     const detail=[]
     if (active.shares!==undefined) detail.push({label:'还持有',value:shares(active.shares)})
     if (active.debt!==undefined) detail.push({label:'还欠券商',value:yuan(active.debt),kind:'debt'})
-    if (active.sale!==undefined) detail.push({label:'实际卖出回单价',value:yuan(active.sale)})
+    if (active.sale!==undefined) detail.push({label:'每股实际卖了多少钱',value:yuan(active.sale)})
     if (active.cash!==undefined) detail.push({label:'账户现金',value:yuan(active.cash),kind:'own'})
     if (detail.length) node.append(facts(detail))
   }
@@ -209,15 +209,15 @@ export function creditBorrow({shares:owed,price,proceeds,cost,fee,net,returned=f
     pile.setAttribute('aria-hidden','true')
     for (let i=0;i<Math.min(10,Math.ceil(count/10));i++) pile.append(el('span','leverage-owed-slot'))
     if (count>0) node.append(pile)
-    readings.push({label:returned?'已核回单，欠股':'仍欠出借方',value:shares(count),kind:'debt'})
+    readings.push({label:returned?'还完以后还欠':'仍欠出借方',value:shares(count),kind:'debt'})
   }
   if (price!==undefined) readings.push({label:'每股报价',value:yuan(price)})
-  if (proceeds!==undefined) readings.push({label:'受限的卖款',value:yuan(proceeds),kind:'debt'})
-  if (cost!==undefined) readings.push({label:returned?'买回实际花费':'按这个价买回所需',value:yuan(cost),kind:'requirement'})
+  if (proceeds!==undefined) readings.push({label:'卖了这些钱，用途有限制',value:yuan(proceeds),kind:'debt'})
+  if (cost!==undefined) readings.push({label:returned?'买回来花了多少钱':'按这个价买回所需',value:yuan(cost),kind:'requirement'})
   if (returned&&fee!==undefined) readings.push({label:'借股费用',value:yuan(fee)})
-  if (returned&&net!==undefined) readings.push({label:'自有资金净变动',value:signed(net),kind:'own'})
+  if (returned&&net!==undefined) readings.push({label:'自己的钱最后变了多少',value:signed(net),kind:'own'})
   if (readings.length||fields.length) node.append(facts([...readings,...fields]))
-  if (missing) node.append(el('p','leverage-note','没有买回的成交回单，欠股仍在。'))
+  if (missing) node.append(el('p','leverage-note','还没买到股票还给对方，欠的股数就没变。'))
   return node
 }
 
@@ -225,7 +225,7 @@ export function creditBorrow({shares:owed,price,proceeds,cost,fee,net,returned=f
 export function creditContract({name,venue,account,fields=[],note}) {
   const node=panel('分别核对品种和交易场所')
   node.append(facts([{label:'品种',value:name},{label:'交易场所',value:venue}]))
-  if (account) node.append(el('p','leverage-note','这一步核对 · '+account))
+  if (account) node.append(el('p','leverage-note','这一步要查的是'+account))
   if (fields.length) node.append(facts(fields))
   if (note) node.append(el('p','leverage-key',note))
   return node

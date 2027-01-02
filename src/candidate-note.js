@@ -40,10 +40,10 @@ export function proofText(record) {
 /** @param {string} label @param {SealedNote} record */
 export function noteSlip(label,record) {
   const paper=el('div','candidate-note-slip')
-  const volume=record.proof==='成交股数'?'（量第 '+firstVolumeRank(record.value)+'） · 累计涨幅 '+money(record.seen.rate,2,true)+'%':''
+  const volume=record.proof==='成交股数'?'（按成交股数排第 '+firstVolumeRank(record.value)+'） · 累计涨幅 '+money(record.seen.rate,2,true)+'%':''
   paper.append(el('strong','',label+' · '+record.id+' 号'),
     el('p','candidate-note-copy',record.reason),
-    el('p','note','原凭据 '+proofText(record)+volume+'（涨幅第 '+record.rank+'）'))
+    el('p','note','你当时看的数字是'+proofText(record)+volume+'（涨幅第 '+record.rank+'）'))
   return paper
 }
 

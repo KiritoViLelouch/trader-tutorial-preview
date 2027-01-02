@@ -10,7 +10,7 @@ export function forecastSlips({slips, champion, transferred}) {
   if (champion != null) node.dataset.champion = String(champion)
   const list = el('ul', 'forecast-slip-list')
   list.setAttribute('role', 'list')
-  list.setAttribute('aria-label', '所有已准备的预测纸条')
+  list.setAttribute('aria-label', '你写下了这些猜法')
 
   for (const [index, {guess, hits}] of slips.entries()) {
     const slip = el('li', 'forecast-slip')
@@ -21,10 +21,10 @@ export function forecastSlips({slips, champion, transferred}) {
     const heading = el('div', 'forecast-slip-heading')
     const prediction = el('strong', 'forecast-slip-guess', guess)
     heading.append(prediction)
-    if (isChampion) heading.append(el('span', 'forecast-slip-best', transferred ? '带到新段' : '旧段最佳'))
+    if (isChampion) heading.append(el('span', 'forecast-slip-best', transferred ? '再猜三次' : '前三次猜得最准'))
     const result = el('span', 'forecast-slip-result', hits == null
-      ? '待核对'
-      : '旧段对 ' + hits + ' 次')
+      ? '还没看结果'
+      : '前三次对了 ' + hits + ' 次')
     slip.append(heading, result)
     list.append(slip)
   }

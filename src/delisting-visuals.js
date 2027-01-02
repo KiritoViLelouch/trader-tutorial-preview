@@ -57,16 +57,16 @@ export function delistingIPO({ipo,timing,result,percent=false}) {
   const day=listed(date)
   const node=panel('ipo',name+' 上市第一天的模拟记录')
   node.append(el('p','screen-key','模拟数据。美国东部日期： '+day))
-  const issue=cell(read('上市前按每股多少钱发给获配的人',price(offer)))
+  const issue=cell(read('分到新股的人每股付多少钱',price(offer)))
   issue.classList.add('delist-offer')
   node.append(issue)
-  const graph=marketChart({bars:[{label:'首日',open,high,low,close,volume}],reads:[],volume:true,
+  const graph=marketChart({bars:[{label:'上市第一天',open,high,low,close,volume}],reads:[],volume:true,
     title:name+'（'+symbol+'）上市当天',alt:'开盘价是 '+price(open)+'，当天最高价是 '+price(high)+'，最低价是 '+price(low)+'，收盘价是 '+price(close)+'，一共成交 '+shares(volume)+'。'})
   graph.querySelector('.market-units').textContent='价格用美元表示，成交量用股数表示'
   graph.classList.add('screen-chart','delist-ipo-chart')
-  node.append(graph,facts([read('开盘',price(open)),read('最高',price(high)),read('最低',price(low)),read('收盘',price(close)),read('成交量',shares(volume))]))
+  node.append(graph,facts([read('开盘时每股多少钱',price(open)),read('当天最高价',price(high)),read('当天最低价',price(low)),read('收盘时每股多少钱',price(close)),read('当天一共成交多少股',shares(volume))]))
   if (result) {
-    const line=facts([read(timing===0?'假设你获配，买进时每股付了多少钱':'你实际买进的每股价格',price(result.price)),read('当天收盘时每股多少钱',price(result.close)),
+    const line=facts([read(timing===0?'假设你分到新股，每股付了多少钱':'你实际买进的每股价格',price(result.price)),read('当天收盘时每股多少钱',price(result.close)),
       read(percent?'比实际买进时涨跌多少':'每股赚了或亏了多少',percent?money(result.pct,2,true)+'%':signed(result.diff))])
     line.classList.add('delist-ipo-result')
     node.append(line)
@@ -181,7 +181,7 @@ export function delistingSplit({beforeShares,beforePrice,ratio,afterShares,after
   /** @type {Field[]} */
   const after=[]
   if (afterShares!==undefined) after.push(read('并股以后一共有几股',shares(afterShares)))
-  if (afterPrice!==undefined) after.push(read('每股价格',price(afterPrice)))
+  if (afterPrice!==undefined) after.push(read('并股以后一股多少钱',price(afterPrice)))
   if (after.length) {
     const side=delistingSlip({title:'并股后',fields:after})
     if (afterShares!==undefined&&ratio) side.append(splitPieces(afterShares,1,'new'))
@@ -198,7 +198,7 @@ function splitPieces(count,lot,side) {
   const pile=el('div','delist-split-pieces')
   pile.dataset.side=side
   const groups=Math.floor(count/lot)
-  if (groups<=10) pile.setAttribute('aria-label',groups+' 组，每组 '+shares(lot))
+  if (groups<=10) pile.setAttribute('aria-label','图里有 '+groups+' 组，每组画了 '+shares(lot))
   else pile.setAttribute('aria-label','图里画出前 10 组，每组 '+shares(lot))
   for (let i=0;i<Math.min(10,groups);i++) pile.append(el('span'))
   return pile
@@ -210,8 +210,8 @@ export function delistingQuote({bid,ask,capacity,held,net,spread,support,beforeE
   if (support!==undefined) node.append(el('p','delist-status',beforeExit?'下市以前，券商让你在原来的市场卖':support?'这家券商肯让你在场外卖':'这家券商不能做这笔卖单'))
   /** @type {Field[]} */
   const quote=[]
-  if (bid!==undefined) quote.push(read('买家愿意出的每股价格',bid===null?'没有买家报价':price(bid)))
-  if (ask!==undefined) quote.push(read('卖家愿意接受的每股价格',ask===null?'没有卖家报价':price(ask)))
+  if (bid!==undefined) quote.push(read('买家愿意出的每股价格',bid===null?'没人出价买':price(bid)))
+  if (ask!==undefined) quote.push(read('卖家愿意接受的每股价格',ask===null?'没人出价卖':price(ask)))
   if (capacity!==undefined) quote.push(read('买家愿意买几股',shares(capacity)))
   if (spread!==undefined) quote.push(read('买方和卖方的每股报价差多少',price(spread)))
   if (quote.length) node.append(facts(quote))
@@ -225,7 +225,7 @@ export function delistingQuote({bid,ask,capacity,held,net,spread,support,beforeE
 
 /** @param {{events:readonly TapeEntry[],investigated?:boolean,stop?:string,selected?:string,status?:string}} view */
 export function delistingTape({events,investigated=false,stop,selected,status}) {
-  const node=panel('tape',investigated?'事后模拟调查确认了谁在买、谁在卖':'当时公开的消息和成交')
+  const node=panel('tape',investigated?'事后模拟调查确认了谁在买、谁在卖':'看看当时能看到哪些消息和成交')
   const rail=el('ol','delist-timeline')
   for (const event of events) {
     const row=el('li','delist-tape-row')

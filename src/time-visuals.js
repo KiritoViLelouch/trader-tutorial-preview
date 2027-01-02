@@ -84,7 +84,7 @@ export function feeChart(onYear) {
   input.step = '1'
   input.value = '0'
   input.dataset.focus = 'time-fee-year'
-  input.setAttribute('aria-label', '年份')
+  input.setAttribute('aria-label', '选一年，比较两个账户还剩多少钱')
   input.addEventListener('input', () => onYear(Number(input.value)))
 
   const scale = el('div', 'time-fee-scale')
@@ -105,7 +105,7 @@ export function feeChart(onYear) {
     const lowText = feeMoney(point.low)
     const highText = feeMoney(point.high)
     const yearText = '第 ' + year + ' 年'
-    const labelText = single ? '两边 ' + lowText : '低费 ' + lowText
+    const labelText = single ? '各有 ' + lowText : '收 0.2% ' + lowText
 
     yearLabel.textContent = yearText
     gapLabel.textContent = '相差 ' + gapText
@@ -119,7 +119,7 @@ export function feeChart(onYear) {
     low.label.textContent = labelText
     high.dot.style.insetBlockStart = highY + 'px'
     high.label.style.insetBlockStart = (Math.min(plotHeight - 12, Math.max(highY, labelCenter + split))) + 'px'
-    high.label.textContent = single ? '' : '高费 ' + highText
+    high.label.textContent = single ? '' : '收 1.5% ' + highText
     high.dot.hidden = single
     high.label.hidden = single
 
@@ -128,7 +128,7 @@ export function feeChart(onYear) {
     bracket.style.blockSize = highY - lowY + 'px'
     input.value = String(year)
     input.setAttribute('aria-valuetext', yearText + '，' + labelText +
-      (single ? '' : '，高费 ' + highText) + '，相差 ' + gapText)
+      (single ? '' : '，收 1.5% ' + highText) + '，相差 ' + gapText)
   }}
 }
 
@@ -151,10 +151,10 @@ export function mealBoxes(count) {
   }
 
   const caption = el('figcaption', 'time-meals-caption')
-  caption.append(el('strong', '', '原来 12 份'))
-  if (count === null) caption.append(el('span', '', '没标价，暂时不能算'))
-  else if (count < original) caption.append(el('span', '', '现在 ' + count + ' 份，空出 ' + (original - count) + ' 格'))
-  else caption.append(el('span', '', '现在 ' + count + ' 份'))
+  caption.append(el('strong', '', '原来能买 12 份'))
+  if (count === null) caption.append(el('span', '', '还不知道一份多少钱，算不出能买几份'))
+  else if (count < original) caption.append(el('span', '', '现在能买 ' + count + ' 份，比原来少 ' + (original - count) + ' 份'))
+  else caption.append(el('span', '', '现在能买 ' + count + ' 份'))
   figure.append(caption, grid)
   return figure
 }
@@ -168,8 +168,8 @@ export function balanceRows(fund, cash) {
   const total = fund + cash
   const figure = el('figure', 'time-balance')
   const target = el('figcaption', 'time-balance-caption', total
-    ? '目标各 ' + amountFormat.format(total / 2) + ' 元'
-    : '总额为 0 元，暂时没有比例')
+    ? '两边各要有 ' + amountFormat.format(total / 2) + ' 元'
+    : '两边加起来是 0 元，算不出比例')
 
   const panel = el('div', 'time-balance-panel')
   /** @type {[string, number][]} */

@@ -57,7 +57,7 @@ export const flatThenDown=[
   {label:'今天',open:51,high:51,low:46,close:46,volume:700}
 ]
 
-export const examples=['差一点到 50','刚到 50','收回到 51','实体跳到上面','两天同高','横着走后落下一大截','跌了一段后的回升','上涨中间歇一下']
+export const examples=['收盘 49.50 元，差一点到 50 元','收盘 50 元，刚好到线','收盘 51 元，回到实体里面','实体跳到上面','两天同高','横着走后落下一大截','跌了一段后的回升','上涨中间歇一下']
 /** 只替换题目指定的一项，合图总是最后两天。 */
 export function inspect(example,down=false,changed=false) {
   const left=down?falling:rising
@@ -136,8 +136,8 @@ export function gapNote(background,branch,day) {
   const filled=record.findIndex(item=>item.remaining===0)+1
   const last=bars.at(-1).close
   const diff=difference(last,upGap[1].close)
-  let note='先记候选，等后面的记录。'
-  if (day && left===.5) note='已经回了一半，先不定名。'
+  let note='先记下你的猜测。点「多看一天」，看看后来怎么样。'
+  if (day && left===.5) note='缺口已经补了一半，还不能确定叫什么。'
   const when='留缝后的第 '+filled+' 个交易日补完'
   if (filled) note=when+'，先看下一笔。'
   if (day===3) {

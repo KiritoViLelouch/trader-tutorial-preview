@@ -11,8 +11,8 @@ import {averagesGaps} from './averages.js'
 
 const names=patterns.map(p=>p.name)
 const note=text=>el('p','note',text)
-const side=v=>v>0?'线上':v<0?'线下':'刚好在线上，等于线值'
-const priceLabel=v=>v==null?'暂无，先凑齐三天':money(v/300,2,true)+' 元'
+const side=v=>v>0?'线上':v<0?'线下':'收盘价正好等于均价'
+const priceLabel=v=>v==null?'还不到三天，算不出 3 日均价':money(v/300,2,true)+' 元'
 const buyGuesses=['比买价高','比买价低','相同']
 const sellGuesses=['卖后便宜了','卖后变贵了','相同']
 
@@ -23,9 +23,9 @@ function cleanSheet() {
 }
 
 function planNote(selling) {
-  const copy=note('每段独立，现金 10,000 元。按收盘圈位置，假设下一交易日开盘能'+
+  const copy=note('每段都从 10,000 元现金开始。看完收盘价再画圈。假设下一个交易日开盘时可以'+
     (selling?'卖出 100 股旧股，隔天开盘买回。':'买 100 股新股，隔天开盘卖掉。新买的当天不能卖。')+
-    '开盘取上一天收盘，暂不扣费。 ')
+    '开盘价就用前一天的收盘价，先不算费用。 ')
   copy.append(revisit({id:'A3',part:1,label:'回看可卖股数'},'第 12 章第 '+(selling?4:3)+' 节'))
   return more('试算怎样成交？附八种位置对照',copy)
 }
@@ -33,7 +33,7 @@ function planNote(selling) {
 function yesterdayLine(number) {
   const {name,closes}=patterns[number-1]
   const diff=distance(closes,closes.length-1)
-  return name+'昨天收 '+money(closes.at(-2))+' 元，收减线 '+priceLabel(diff)+'，在'+side(diff)+'。'
+  return name+'昨天收 '+money(closes.at(-2))+' 元，收盘价减去 3 日均价是 '+priceLabel(diff)+'，在'+side(diff)+'。'
 }
 
 /** 两段的前缀长度不同。先用全段算线，再取同一位置的五根对齐，后续仍盖着。
@@ -95,20 +95,20 @@ export function patternLab(selling) {
           if (problem) return miss({attempts:circles,reason:'圈在第 '+day+' 根。'+problem})
           if (selling&&inner) {
             if (page.yesterday===-1) return patch({reason:'先点昨天收盘在 3 日线哪边。'})
-            if (page.yesterday!==(previous>0?0:1)) return miss({reason:'再看前一根。昨天收减线 '+priceLabel(previous)+'。'})
+            if (page.yesterday!==(previous>0?0:1)) return miss({reason:'再看前一根。昨天收盘价减去 3 日均价是 '+priceLabel(previous)+'。'})
           }
           patch({hit:true,attempts:circles,reason:''},'',true)
         }
         if (selling&&inner&&dayBefore!=null) {
           items.push(switches('昨天的位置',[0,1],page.yesterday,
-            yesterday=>patch({yesterday,reason:''}),i=>i?'昨天收在线下':'昨天收在线上'))
+            yesterday=>patch({yesterday,reason:''}),i=>i?'昨天收盘价低于均线':'昨天收盘价高于均线'))
         }
         items.push(row(action('next','再放一天',step,true),action('mark','圈这里',circle)))
         const sample=index===0
-        const message=sample?reason?'看示范。'+reason:'这一天线开始转向，收盘也换边了。试着圈这里。':
-          index===1?'先查昨天收在线的哪边。':'点一根，检查条件够不够。'
+        const message=sample?reason?'看示范。'+reason:'这一天均线开始转向，收盘价也到了线的另一边。点「圈这里」试试。':
+          index===1?'先查昨天收在线的哪边。':'点一根 K 线，看看这一天符不符合条件。'
         const difference=distance(prices,day)
-        return {items,judgment:page.miss?judged(false,'','还有条件没满足。'):undefined,formula:'第 '+day+' 根收减线 '+priceLabel(difference)+'。',result:page.reason||message}
+        return {items,judgment:page.miss?judged(false,'','还有条件没满足。'):undefined,formula:'第 '+day+' 根的收盘价减去 3 日均价是 '+priceLabel(difference)+'。',result:page.reason||message}
       }
       if (canCompare&&s.compare) {
         const pair=el('div','averages-pair')
@@ -126,49 +126,49 @@ export function patternLab(selling) {
       if (canCompare) items.push(action('compare','把两张图的昨天对齐',()=>change({compare:number})))
       const details=planNote(selling)
       details.append(guide)
-      const matched='圈在第 '+limit+' 根。昨天在'+side(previous)+'，今天收减线 '+priceLabel(now)+'。'
+      const matched='圈在第 '+limit+' 根。昨天在'+side(previous)+'，今天收盘价减去 3 日均价是 '+priceLabel(now)+'。'
       if (guess<0) {
         items.push(note(selling?
           '假设有旧股。第 '+(limit+1)+' 天开盘卖，第 '+(limit+2)+' 天开盘买回。猜买回价会怎样？':
           '第 '+(limit+1)+' 天开盘买，第 '+(limit+2)+' 天开盘卖。猜卖价和买价比会怎样？'))
-        items.push(switches('先猜后续',[0,1,2],-1,guess=>patch({guess}),i=>guesses[i]),details)
+        items.push(switches('先猜接下来会怎样',[0,1,2],-1,guess=>patch({guess}),i=>guesses[i]),details)
         return {items,judgment:judged(true,'这一步圈对了。',''),result:matched}
       }
       if (selling) {
         items.push(switches('起点',[1,0],owned,owned=>patch({owned,route:-1,shown:0,day:limit,short:false}),
-          n=>n?'有旧股 100 股':'没有旧股'))
+          n=>n?'之前买的 100 股还在手里':'没有旧股'))
         if (owned!==1) {
           items.push(details)
-          return {items,formula:matched,result:owned===0?'没有旧股，未执行。没有回单，不计输赢。':'先核对旧股。'}
+          return {items,formula:matched,result:owned===0?'你手里没有股票，这张卖单未执行。这一次不算赚，也不算亏。':'先选你手里有没有以前买的股票。'}
         }
       }
       const changePath=n=>patch({route:n,shown:1,day:limit+1,short:false})
-      items.push(switches('选择后续',[0,1],route,changePath,i=>i?'换一个后续':'原记录'))
+      items.push(switches('选后面的一段走势',[0,1],route,changePath,i=>i?'换一种后来的走势':'原记录'))
       const saved='先猜“'+guesses[guess]+'”。'
       if (!shown) {
         items.push(details)
-        return {items,formula:matched,result:saved+'现在才可以揭后面。'}
+        return {items,formula:matched,result:saved+'现在点「原记录」，看看接下来发生了什么。'}
       }
       const first=prices[limit-1]
       const second=prices[limit]
       const trade='第 '+(limit+1)+' 天开盘'+(selling?'卖出':'买入')+' 100 股，按 '+money(first)+' 元成交。'
       if (shown===1) {
-        items.push(action('finish','再下一日开盘',()=>patch({shown:2,day:limit+2}),true))
+        items.push(action('finish','再看下一个交易日开盘',()=>patch({shown:2,day:limit+2}),true))
         if (!selling||!canCompare) items.push(details)
         return {items,formula:saved+trade,result:selling?'只卖了，还没买回。':'今天买的今天不能卖，等下个交易日。'}
       }
       const initial={cash:page.short?moneyToStart(first,second):10000,shares:selling?100:0}
       const receipt=twoOpens({buy:!selling,first,second,initial})
       const {day2,gross}=receipt
-      if (selling&&second>first) items.push(action('short',page.short?'恢复原现金':'试试买回差一分',
+      if (selling&&second>first) items.push(action('short',page.short?'恢复原现金':'要是买回来还差一分钱呢？',
         ()=>patch({short:!page.short})))
       if (selling) items.push(note('一直拿着 '+initial.shares+' 股、'+money(initial.cash)+' 元。卖后买回这边有 '+
         day2.shares+' 股、'+money(day2.cash)+' 元。'))
       if (!selling||!canCompare) items.push(details)
       const formula=saved+trade+'第 '+(limit+2)+' 天开盘'+(gross==null?'报价':selling?'买回价':'卖出价')+' '+money(second)+' 元。'
-      const result=gross==null?'买回还差 0.01 元，只成交一边，不能算这轮。':
-        selling?'两边最后都是 100 股。未计费，现金比不动'+(gross>0?'多':'少')+'留 '+money(Math.abs(gross))+' 元。':
-          '圈在第 '+limit+' 根，未计费盈亏 '+money(gross,2,true)+' 元。'
+      const result=gross==null?'买回股票还差 0.01 元。这次只卖掉了，没买回来，不能算完整的一轮。':
+        selling?'最后都拿着 100 股。先不算费用，卖掉再买回比一直拿着'+(gross>0?'多':'少')+'留 '+money(Math.abs(gross))+' 元。':
+          '圈在第 '+limit+' 根。还没扣费用，这次的盈亏是 '+money(gross,2,true)+' 元。'
       return {items,formula,result}
     },s=>s.pages.some(p=>p.shown===2))
   }

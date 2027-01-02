@@ -34,24 +34,24 @@ export function exam(ctx, run, questions, submit) {
   const heading = el('h2','six-paper-heading',single?'换一道差不多的':scene)
   const status = el('p','six-paper-status')
   status.setAttribute('role','status')
-  const download = button('导出本场草稿',()=>exportDraft(ctx,run),'text-link')
+  const download = button('下载这一场的草稿',()=>exportDraft(ctx,run),'text-link')
   download.hidden = true
   const backup = el('div','six-paper-backup')
   backup.append(status,download)
   const rules = el('div','six-paper-rules')
   const currency = ctx.market==='A'
-    ? 'A 股卷用人民币。除非题目另有说明，按沪深普通主板。'
-    : '美股卷用美元和美东交易日。'
+    ? '这份卷子用人民币。题里没有特别写的，都当成上海、深圳主板的普通股票。'
+    : '这份卷子用美元，日子按美国东部的时间算。'
   rules.append(
-    el('p','',currency+' 所有题均为模拟数据，各题相互独立。'),
-    el('p','','除题中给出的条件外，没有其他费用、税、利息、交易、分红或拆股。'),
-    el('p','','每道题选一项。可以先暂存，回来接着做。')
+    el('p','',currency+'数字都是编的。每道题各算各的，前一题的钱不会带到后一题。'),
+    el('p','','题里没有写到费用、税、利息、分红和拆股，就当作没有。'),
+    el('p','','每道题选一个。做到一半可以先存下来，回来接着做。')
   )
   /** @param {string} [message] */
   function persist(message) {
     const saved = ctx.save()
     download.hidden = saved
-    const next = saved ? (message ?? '') : '本机保存失败。离开前可导出本场草稿。'
+    const next = saved ? (message ?? '') : '这台设备没存上。走以前，先把这一场的草稿下载下来。'
     if (status.textContent !== next) status.textContent = next
   }
 
@@ -132,7 +132,7 @@ export function exam(ctx, run, questions, submit) {
     }
     const tools = el('div','six-paper-tools')
     const details = el('details','six-paper-details')
-    details.append(el('summary','','本卷约定'),rules)
+    details.append(el('summary','','做题以前先看'),rules)
     tools.append(details)
     if (!single) {
       const label = el('label','six-paper-picker')

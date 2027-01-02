@@ -90,11 +90,11 @@ export function quota(first,last,permitted=true,limit=2000,sz=false,initial=2000
 
 /** 在送出前报错，既不缩小申购数量，也不改变原回单。 */
 export function subscriptionError(requested,personal,limit,confirmed=false) {
-  if (confirmed) return '这笔已确认，不能撤回。重复申请不叠加，先查原回执。'
-  if (!personal) return '没有额度。查同一市场的持股市值和权限。'
-  if (requested>limit) return '超过公告上限。没有发单，不能自动改小数量。'
-  if (requested>personal) return '超过个人额度。没有发单，先查券商回执。'
-  if (requested<=0||requested%500) return '按 500 股一份填整数份。没有发单。'
+  if (confirmed) return '这笔申请已确认，不能撤回。重复申请不会增加股数，先查第一笔的确认消息。'
+  if (!personal) return '你没有额度。先查自己在这个市场的股票市值够不够，再查有没有开通这个板块。'
+  if (requested>limit) return '你申请的股数超过公告上限。这张单子没交上去，也不会自动替你减少股数。'
+  if (requested>personal) return '申请的股数超过个人额度，单子没有交上去。先查券商给你的额度。'
+  if (requested<=0||requested%500) return '每份要有 500 股。股数不是 500 的整数倍，单子没交上去。改好股数再申请。'
   return ''
 }
 

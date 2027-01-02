@@ -47,7 +47,7 @@ export function previousWork({id,part,papers,unit}) {
     title='我交过的五行纸条'
     records=papers.notes
   } else if (id==='S2' && part===4) {
-    title='我封好的决定'
+    title='我存好的决定'
     records=papers.decisions
   } else if (id==='S3' && part===5) {
     title='我存好的分钱单'
@@ -69,7 +69,7 @@ export function previousWork({id,part,papers,unit}) {
       })
       page.append(el('h4','','我写下的理由和还要查的事'),el('p','',paper.assumption),el('p','',paper.missing))
     } else if (id==='S2') {
-      page.append(el('p','note','用的是第 '+paper.noteVersion+' 版纸条。封存时间 '+paper.sealedAt))
+      page.append(el('p','note','用的是第 '+paper.noteVersion+' 版纸条。存好的时间：'+paper.sealedAt))
       paper.columns.forEach((text,i)=>page.append(el('h4','','第 '+(i+1)+' 栏'),el('p','',text)))
     } else {
       const d=paper.details

@@ -31,6 +31,7 @@ export const story = {
     const summary = '股票值 '+format(account.shares*account.price)+'，现金 '+format(principal)+
       '，分到的钱'+(tax ? '扣掉 '+format(tax)+'税以后是 ' : '是 ')+format(net)+'。'+total(account)
     const note = sold ? '分红没有让你多赚。股价减了 1 元，开盘又低了 5 角，还多交了一点税。' : bought ? '你没有分到 1 元，可是每股少付了 1 元 5 角。' : shares ? '一年多以后，分红的 1 元已经不要紧了。要紧的是公司赚得多了还是少了。' : '这一段和你没有关系，钱还在。'
-    return finish(group,path,options,account,news[group],summary,note)
+    const holdingTax = shares && !sold ? '（一直拿着的，拿了一年多，不用交。）' : ''
+    return finish(group,path,options,account,news[group],summary,holdingTax,note)
   }
 }

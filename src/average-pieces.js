@@ -187,7 +187,7 @@ export function clips(view,onPick) {
   if (view.mode==='cross') {
     caption.append(el('span','','昨日 · 第 '+(view.day-1)+' 日'),el('span','','今日 · 第 '+view.day+' 日'))
   } else {
-    caption.append(el('span','','第 '+view.day+' 日'),el('span','',view.mode==='spread'?'最远的两条线':'按位置点线名'))
+    caption.append(el('span','','第 '+view.day+' 日'),el('span','',view.mode==='spread'?'最远的两条线':'从上到下依次点均线的名字'))
   }
   const current = known(view.values)
   const past = known(view.previous ?? [])
@@ -198,7 +198,7 @@ export function clips(view,onPick) {
   if (missing.length)
     root.append(el('p','average-clips-note',missing.join('、')+' 暂无'))
   if (!current.length && !missing.length)
-    root.append(el('p','average-clips-note','今日暂无均线记录'))
+    root.append(el('p','average-clips-note','今天还画不出均线'))
   return root
 }
 
@@ -247,7 +247,7 @@ function animateChangedTickets(board,before) {
 export function receiptBins(view,onPick) {
   const before = matchMedia('(prefers-reduced-motion: reduce)').matches ? null : captureTickets()
   const root = el('figure','average-receipts')
-  root.setAttribute('aria-label','按正数、零和负数排列的回单')
+  root.setAttribute('aria-label','把买卖记录按赚钱、持平、亏钱分开列')
   /** @type {{bin:Bin,label:string}[]} */
   const bins = [
     {bin:'positive',label:'正数'},

@@ -73,7 +73,7 @@ function shortcuts(node,label) {
 const horizontal=n=>50+Math.min(10,Math.max(-10,n))*4.45
 
 /** @param {ChangeRow} row @param {number|null} [market] @param {(key:string)=>void} [onPick] */
-function zeroRow(row,market,onPick) {
+function zeroRow(row,market,onPick,lab=false) {
   const node=onPick&&row.key?action('','row-'+row.key,()=>onPick(row.key)):el('div')
   node.classList.add('leaders-zero-row')
   if (row.key) node.dataset.row=row.key
@@ -99,7 +99,7 @@ function zeroRow(row,market,onPick) {
     if (row.value===0) marker.dataset.flat=''
     ruler.append(marker)
   }
-  const percent=el('span','leaders-zero-read',row.value==null?'待补':trend(row.value))
+  const percent=el('span','leaders-zero-read',row.value==null?(lab?'没查到':'待补'):trend(row.value))
   if (row.value!=null) percent.dataset.tone=tone(row.value)
   if (row.previous!=null) {
     node.append(el('span','sr-only','原位置 '+trend(row.previous)+'。'))
@@ -109,15 +109,15 @@ function zeroRow(row,market,onPick) {
 }
 
 /** @param {readonly ChangeRow[]} rows @param {number|null} [market] @param {(key:string)=>void} [onPick] */
-function zeroPlot(rows,market,onPick) {
+function zeroPlot(rows,market,onPick,lab=false) {
   const node=el('div','leaders-zero-plot')
   const hint=el('div','leaders-zero-hint')
   const direction=el('div','leaders-zero-directions')
   direction.append(el('span','','下跌'),el('strong','','0%'),el('span','','上涨'))
   hint.append(direction)
-  node.append(hint,...rows.map(row=>zeroRow(row,market,onPick)))
+  node.append(hint,...rows.map(row=>zeroRow(row,market,onPick,lab)))
   const line=el('div','leaders-zero-key')
-  if (market!=null) line.append(keyed(el('span','','大盘参照 · '+trend(market)),'dashed'))
+  if (market!=null) line.append(keyed(el('span','',(lab?'大盘今天的涨跌幅 ':'大盘参照 · ')+trend(market)),'dashed'))
   if (rows.some(row=>row.previous!=null)) line.append(keyed(el('span','','原位置'),'dotted'))
   if (line.childElementCount) node.append(line)
   if (onPick) shortcuts(node,'选择当前层的一行')
@@ -203,10 +203,10 @@ function dayText(day) {
   return '第 '+whole(day)+' 天'
 }
 
-/** @param {{days:readonly TrackDay[],selected?:number,rows?:readonly ChangeRow[],market?:number|null,
+/** @param {{lab?:boolean,days:readonly TrackDay[],selected?:number,rows?:readonly ChangeRow[],market?:number|null,
  * readings?:readonly Reading[],onDay?:(day:number)=>void}} view
  * 历史只画已给日期，两问已成立才用连接段，不推算下一天。 */
-export function leadersTrack({days,selected,rows,market,readings:values,onDay}) {
+export function leadersTrack({lab=false,days,selected,rows,market,readings:values,onDay}) {
   const node=panel('track')
   const tape=el('div','leaders-day-tape')
   let before
@@ -222,16 +222,17 @@ export function leadersTrack({days,selected,rows,market,readings:values,onDay}) 
     else if (confirmed===null) cell.dataset.sequence='pending'
     if (selected===day) cell.dataset.current=''
     cell.append(el('strong','',dayText(day)))
-    if (count!=null) cell.append(el('span','leaders-label','够 '+whole(count)+' 家'))
-    if (streak!=null) cell.append(el('span','leaders-streak','连续 '+whole(streak)+' 天'))
-    if (confirmed===null) cell.append(el('span','leaders-label','待补'))
+    if (count!=null) cell.append(el('span','leaders-label',lab?
+      whole(count)+' 家涨幅超过大盘':'够 '+whole(count)+' 家'))
+    if (streak!=null) cell.append(el('span','leaders-streak',lab&&!streak?'没达标':'连续 '+whole(streak)+' 天'))
+    if (confirmed===null) cell.append(el('span','leaders-label',lab?'还不知道':'待补'))
     before=view
     tape.append(cell)
   }
-  if (onDay) shortcuts(tape,'查看已揭开的交易日')
+  if (onDay) shortcuts(tape,'看看已经翻到的几个交易日')
   if (days.length) node.append(tape)
-  if (selected!=null&&rows?.length) node.append(el('strong','leaders-day-title',dayText(selected)+' · 当日对照'))
-  if (rows?.length) node.append(zeroPlot(rows,market))
+  if (selected!=null&&rows?.length) node.append(el('strong','leaders-day-title',dayText(selected)+(lab?'，看看每家涨跌多少':' · 当日对照')))
+  if (rows?.length) node.append(zeroPlot(rows,market,undefined,lab))
   if (values?.length) node.append(readings(values))
   return node
 }
@@ -267,7 +268,7 @@ function amountRow({label,total,team,other,share},mode,max,tick) {
   row.append(scale)
   const labels=el('div','leaders-amount-labels')
   if (team!=null) {
-    const value=mode==='amount'?cash(team):share==null||total===0?'占比待补':percent(share)
+    const value=mode==='amount'?cash(team):share==null||total===0?'还算不出占比':percent(share)
     labels.append(keyed(el('span','leaders-amount-team','本组 '+value),'block'))
   }
   if (other!=null) labels.append(keyed(el('span','leaders-amount-other','其余 '+cash(other)),'stripe'))

@@ -6,11 +6,11 @@ import {el} from './dom.js'
 
 const regular = 10
 const captions = {
-  normal: '本月照常',
-  delay: '本月暂缓',
-  catchup: '下月补回',
-  cancel: '下月取消旧单',
-  stop: '本月停工'
+  normal: '这个月照常接单',
+  delay: '这个月有顾客把订单推迟了',
+  catchup: '下个月补上推迟的订单',
+  cancel: '下个月取消推迟的订单',
+  stop: '这个月停工'
 }
 const marks = {done: '✓', later: '→', extra: '+', cancelled: '×', stopped: '—'}
 
@@ -36,7 +36,7 @@ function calendar(name, completed, mode, cancelled) {
   }
 
   add(Math.min(completed, regular), 'done')
-  let note = '原定订单全做完'
+  let note = '原来的订单都做完了'
   if (mode === 'delay') {
     const later = regular - completed
     add(later, 'later')
@@ -44,17 +44,17 @@ function calendar(name, completed, mode, cancelled) {
   } else if (mode === 'catchup') {
     const extra = completed - regular
     add(extra, 'extra')
-    note = '补回 ' + extra + ' 单'
+    note = '补做了 ' + extra + ' 单'
   } else if (mode === 'cancel') {
     add(cancelled, 'cancelled')
-    note = '取消旧单 ' + cancelled + ' 笔'
+    note = '取消了上个月推迟的订单，共 ' + cancelled + ' 笔'
   } else if (mode === 'stop') {
     add(regular - completed, 'stopped')
-    note = '停工，原定单未做'
+    note = '停工了，手里的订单都没做'
   }
 
   const footer = el('div', 'economy-calendar-footer')
-  footer.append(el('span', '', note), el('strong', '', '月租 30 元'))
+  footer.append(el('span', '', note), el('strong', '', '每月付 30 元房租'))
   page.append(cells, footer)
   return page
 }

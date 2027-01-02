@@ -12,7 +12,7 @@ export function makeDirectionChart() {
   const arrow = el('span', 'candle-direction-arrow')
   const start = el('span', 'candle-direction-start')
   const end = el('span', 'candle-direction-end')
-  const unavailable = el('span', 'candle-direction-unavailable', '暂无有效昨收')
+  const unavailable = el('span', 'candle-direction-unavailable', '没查到昨天的收盘价')
   node.setAttribute('role', 'img')
   chart.node.append(unavailable)
   chart.plot.append(layer)
@@ -69,9 +69,9 @@ export function makeDirectionChart() {
     const source = basis === 'open' ? '今开' : '昨收'
     const reference = from === null ? ''
       : '从' + source + '看，' + {up:'上涨', down:'下跌', flat:'没变', unavailable:''}[direction] + '。'
-    node.setAttribute('aria-label', '模拟日 K 线。今开 ' + bar.open + ' 元，最高 ' + bar.high
-      + ' 元，最低 ' + bar.low + ' 元，今收 ' + bar.close + ' 元。'
-      + (past === null ? '暂无有效昨收。' : '昨收 ' + past + ' 元。') + reference)
+    node.setAttribute('aria-label', '模拟日 K 线。今天开盘价 ' + bar.open + ' 元，最高价 ' + bar.high
+      + ' 元，最低价 ' + bar.low + ' 元，收盘价 ' + bar.close + ' 元。'
+      + (past === null ? '没查到昨天的收盘价。' : '昨天收盘价 ' + past + ' 元。') + reference)
   }
 
   return {node, update}

@@ -31,18 +31,19 @@ function calendars(state,save) {
     }
     const early = date===earlyDay
     const closing = side==='收盘'
+    const closingQuestion = '你所在的城市是哪一天收盘？'
     const page = closing?local.close:local.open
     const eastern = closing?ny.close:ny.open
     const day = Number(date.slice(-2))
     items.push(calendarPair(eastern,page,revealed),
       switches('你要看开盘还是收盘？',['开盘','收盘'],side,v=>change({side:v,revealed:false,answer:0}),v=>'看'+v+'时间'))
     if (closing) {
-      items.push(switches('你所在的城市是哪一天收盘？',[day,day+1],answer,n=>change.answer({answer:n,revealed:true}),n=>n+' 日'))
+      items.push(switches(closingQuestion,[day,day+1],answer,n=>change.answer({answer:n,revealed:true}),n=>n+' 日'))
     } else items.push(action('flip',revealed?'收起当地的日期和时间':'翻开当地的日历',()=>change({revealed:!revealed}),true))
     items.push(row(action('holiday','看看休市的那天',()=>change({date:'2026-04-03',revealed:false,answer:0},'normal')),
       early ? normal : action('short','看看提前收盘的那天',()=>change({date:earlyDay,side:'收盘',revealed:false,answer:0},'normal'))))
     const judgment = closing && revealed ? judged(answer===Number(page.iso.slice(-2)),
-      '你选对了收盘日期。','你选的日期不对，看看当地日历上是几号。','先猜收盘是哪天'+(answer-day)) : undefined
+      '你选对了收盘日期。','你选的日期不对，看看当地日历上是几号。',closingQuestion+(answer-day)) : undefined
     const intro = early ? '纽约提前收盘。它旗下的电子市场 Arca，收盘以后可以交易到纽约时间 '+hm(arcaEnd)+'。' : ''
     const result = revealed ? '纽约在 '+eastern.date+side+'。换到'+page.city+'，就是'+page.label+'。'+intro :
       '2026 年 '+ny.open.date+'。'+(early?intro:'纽约照平常的时间开盘和收盘。')+(closing?'先猜'+page.city+'是哪一天收盘。':'先翻开'+page.city+'的日历。')

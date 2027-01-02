@@ -15,7 +15,7 @@ import {svg} from './widgets.js'
 /** @typedef {{label:string,value:number|null}} Price */
 /** @typedef {'upper'|'lower'} Edge */
 
-const groupLabels={up:'涨',down:'跌',flat:'平盘',halt:'停牌',missing:'待补',compared:'可比收盘'}
+const groupLabels={up:'涨',down:'跌',flat:'平盘',halt:'停牌',missing:'没查到',compared:'能比较的股票'}
 const priceText=(/** @type {number} */ n)=>money(n)+' 元'
 const decimal=(/** @type {number} */ n)=>money(n,Number.isInteger(n)?0:2)
 const tone=(/** @type {number} */ n)=>n>0?'gain':n<0?'loss':''
@@ -103,26 +103,28 @@ export function sentimentBreadth({rows,counts,group,selected,onGroup,onRow}) {
     for (const tag of /** @type {Group[]} */ (Object.keys(groupLabels))) {
       const value=counts[tag]
       if (value==null) continue
-      const title=groupLabels[tag]+' '+whole(value)+' 家'
+      const title=tag==='missing' && value===0?'收盘价都查到了':
+        tag==='compared' && value===0?'今天没有能比较的股票':
+          groupLabels[tag]+' '+whole(value)+' 家'
       const item=onGroup?choice(title,'group',tag,tag===group,()=>onGroup(tag)):
         el('span','sentiment-count',title)
       item.dataset.group=tag
       summary.append(item)
     }
-    if (onGroup) keyboard(summary,'按分类核对名字')
+    if (onGroup) keyboard(summary,'点一格，看里面有哪些股票')
     node.append(summary)
   }
   const list=el('div','sentiment-stocks')
   list.toggleAttribute('data-filtered',!!group)
   for (const stock of rows) list.append(stockRow(stock,selected,group,onRow))
-  if (onRow) keyboard(list,'逐只核对')
+  if (onRow) keyboard(list,'点一只股票，核对收盘价')
   node.append(list)
   const focus=rows.find(stock=>stock.key===selected)
   if (focus) {
     const detail=[]
-    if (focus.previous!=null) detail.push({label:focus.name+' · 昨收',value:priceText(focus.previous)})
-    if (focus.close!=null) detail.push({label:'今收',value:priceText(focus.close)})
-    if (focus.detail) detail.push({label:'本行记录',value:focus.detail})
+    if (focus.previous!=null) detail.push({label:focus.name+'昨天的收盘价',value:priceText(focus.previous)})
+    if (focus.close!=null) detail.push({label:'今天的收盘价',value:priceText(focus.close)})
+    if (focus.detail) detail.push({label:'今天的成交情况',value:focus.detail})
     if (detail.length) node.append(readings(detail))
   }
   return node
@@ -214,7 +216,7 @@ export function sentimentLimits({bars,selected,part,level,days,title}) {
     alt:[title,chartAlt(bars)].filter(Boolean).join('。')}))
   if (level!=null||active&&part) {
     const row=el('div','sentiment-level')
-    if (level!=null) row.append(keyed(el('span','sentiment-limit-line','当日上限 '+priceText(level)),'dashed'))
+    if (level!=null) row.append(keyed(el('span','sentiment-limit-line','当天的涨停价 '+priceText(level)),'dashed'))
     if (active&&part) row.append(el('strong','',`${active.label}${part==='high'?'最高':'收盘'} ${priceText(active[part])}`))
     node.append(row)
   }
@@ -286,7 +288,7 @@ export function sentimentRank({rows,stock,prices,high,current,onPick,selected}) 
   if (rows?.length) node.append(ranking(rows,'rank',selected,onPick))
   if (prices?.length) {
     const paper=el('div','sentiment-own-prices')
-    if (stock) paper.append(el('strong','',stock+' · 自己的收盘'))
+    if (stock) paper.append(el('strong','',stock+' · 每天的收盘价'))
     paper.append(priceTrail(prices))
     const values=[]
     if (high!=null) values.push({label:'这段最高收盘',value:priceText(high)})
@@ -376,7 +378,7 @@ export function sentimentMood({scope,rows,checks,score,summary,onPick,selected})
     for (const {label,state,value} of checks) {
       const item=el('div','sentiment-mood-cell')
       item.dataset.state=state==null?'pending':state?'on':'off'
-      item.append(el('strong','',label),el('span','sentiment-label',state==null?'待补':state?'是':'否'))
+      item.append(el('strong','',label),el('span','sentiment-label',state==null?'没查到':state?'是':'否'))
       if (value) item.append(el('span','sentiment-value',value))
       cells.append(item)
     }

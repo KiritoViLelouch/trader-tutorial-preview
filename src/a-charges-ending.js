@@ -14,7 +14,7 @@ export const story = {
   frame(group,path) {
     const start = 10000
     if (!path.length) return decide(path,options,balance(start,start,0,0),
-      '你有 1 万元，打算买一只股票，拿一年。佣金是万分之 5，每笔最少 5 元，卖的时候再交万分之五的税。过户费很少，这里不算。中间每来回一遍，都按 1 万元来算费用。','怎么买？',null)
+      '你有 1 万元，打算全部买一只股票，拿一年。付费用的钱另外放着，不算在这 1 万元里。佣金是万分之 5，每笔最少 5 元，卖的时候再交万分之五的税。过户费很少，这里不算。中间每来回一遍，都按 1 万元来算费用。','怎么买？',null)
     const [split,repeat] = path
     const batches = split ? 5 : 1
     const buy = batches*commission(start/batches)

@@ -14,10 +14,10 @@ function turnDay(state,save) {
     const items = [saleCalendar(day,holiday,held,allowed)]
     if (!bought) {
       items.push(action('purchase','买入',()=>change({bought:true},'try'),true))
-      return {items,result:'周五开市，手里还没有股票。试用 10 元买入 100 股。'}
+      return {items,result:'周五开市，手里还没有股票。点「买入」，按每股 10 元买 100 股。'}
     }
-    if (!index) items.push(row(action('try','试卖',()=>change({attempt:'下午'}),true),
-      action('post','盘后试卖',()=>change({attempt:'盘后'}))))
+    if (!index) items.push(row(action('try','试着卖出',()=>change({attempt:'下午'}),true),
+      action('post','收盘后再试着卖',()=>change({attempt:'盘后'}))))
     const next = days[index+1]
     const flip = next && (index<2 || holiday)
       ? action('calendar','翻到'+next,()=>change({index:index+1,attempt:''}),true)
@@ -25,13 +25,13 @@ function turnDay(state,save) {
     const switchCalendar = action('holiday',holiday?'换成周一开市':'换成周一休市',
       ()=>change({holiday:!holiday,index:Math.min(index,2),attempt:''}))
     items.push(row(flip,switchCalendar))
-    const when = closed?'今天休市':allowed?'今天开市后可报卖 '+allowed+' 股':'今天刚买，今天不能卖'
+    const when = closed?'今天休市':allowed?'今天开市以后，这 '+allowed+' 股就可以卖了':'今天刚买，今天不能卖'
     const result = '手里有 '+held+' 股。'+when+'。股票和现金合起来值 '+whole(total)+' 元。'
-    let reason = '周末休市。试着翻到下一个开市日。'
-    if (attempt==='盘后') reason = '盘后仍是周五，不能提前卖这批股票。'
+    let reason = '周末休市。翻一翻日历，看看哪天再开市。'
+    if (attempt==='盘后') reason = '收盘以后还是周五。今天买的股票，今天不能卖。'
     else if (attempt) reason = '即使有买家，今天也不能卖。买到这天叫 T，下一个交易日叫 T+1。'
-    if (closed) reason = '休市按前一收盘价 9 元计值。'+(holiday?'周一休市，周二正常开市。':'周一正常开市。')
-    if (allowed) reason = '下一个交易日叫 T+1，跳过休市日才到'+day+'。沿用 9 元估值，能报卖还要等成交。'
+    if (closed) reason = '今天休市，股票先按上一次的收盘价 9 元一股来算。'+(holiday?'周一休市，周二正常开市。':'周一正常开市。')
+    if (allowed) reason = '下一个交易日叫 T+1。休市的日子不算，这次要等到'+day+'。先按 9 元一股来算。可以卖，不等于已经卖掉。'
     const formula = '3,000 − 10 × 100 ＝ '+whole(cash)+' 元。股票 9 × 100 ＝ '+whole(value)+' 元。'+reason
     return {items,formula,result}
   },s=>s.bought && (!!s.attempt || s.index>0))
@@ -48,20 +48,20 @@ function heldOrAvailable(state,save) {
     const items = [holdingRows(older,bought,allowed),
       row(buy,action('sell-one','卖出 100 股',()=>offer(100,true))),
       row(action('buy-none','试买 0 股',()=>offer(0)),
-        action('sell-all','试卖全部 '+held+' 股',()=>offer(held,true)))]
+        action('sell-all','试着卖掉手里的全部 '+held+' 股',()=>offer(held,true)))]
     const formula = '持有 100 ＋ '+bought+' − '+sold+' ＝ '+held+' 股。可卖 100 − '+sold+' ＝ '+allowed+' 股。'
-    const result = warning || '现在手里有 '+held+' 股，其中 '+allowed+' 股今天还能报卖。'+
-      (bought?'今天买的 '+bought+' 股要另等。':'今天还没买入这只股票。')
+    const result = warning || '现在手里有 '+held+' 股'+(allowed?'，其中 '+allowed+' 股今天还能卖。':'，今天没有能卖的股票了。')+
+      (bought?'今天买的 '+bought+' 股要等到下一个交易日才能卖。':'今天还没买入这只股票。')
     return {items,result,formula}
   },s=>s.bought>0 || s.sold>0)
 }
 
 const receiptNotes = {
-  start:'从报单前看起。这 300 股全是早上就有的旧股。',
-  sent:'报了 200 股，还没成交。先装进信封，不能再用一次。',
-  half:'成交 100 股，另 100 股留在原单里。',
-  pending:'撤单请求已送出，等确认。信封里还留着 100 股。',
-  cancelled:'余单撤销已确认。只把未成的 100 股还给可用数。',
+  start:'早上你就有这 300 股。先试着卖 200 股。',
+  sent:'你要卖的 200 股还没成交。放在信封里的股票不能再拿来下单。',
+  half:'卖掉了 100 股。信封里还有 100 股在等买家。',
+  pending:'你已经要求撤单。还没收到确认，信封里仍有 100 股。',
+  cancelled:'撤单成功了。没卖掉的 100 股又能拿来下单了，已经卖掉的收不回来。',
   full:'200 股都成交了，信封已空，没有可撤的部分。'
 }
 
@@ -70,11 +70,17 @@ function envelope(state,save) {
   return experiment(state,save,{stage:'start'},resaleGaps[3],({stage},change)=>{
     const {held,reserved,allowed,pending,next} = orderStatus(stage)
     const items = [orderEnvelope(held,reserved,allowed,pending)]
-    const actions = Object.entries(next).map(([label,to],i)=>
-      action('slip'+i,label,()=>change({stage:String(to)}),i===0))
+    const actions = Object.entries(next).map(([label,to],i)=>{
+      const words = to==='pending' ? '请撤掉没卖出的 100 股'
+        : to==='cancelled' ? '看看交易所确认撤单后会怎样'
+        : stage==='half' ? '让剩下的 100 股也成交' : stage==='start' ? '挂单卖出 200 股' : label
+      return action('slip'+i,words,()=>change({stage:String(to)}),i===0)
+    })
     if (actions.length) items.push(row(...actions))
     return {items,formula:receiptNotes[stage],
-      result:'手里还剩 '+held+' 股。原来的单子还占着 '+reserved+' 股，现在最多能再报 '+allowed+' 股。'}
+      result:'手里还剩 '+held+' 股。'+
+        (reserved ? '原来的单子还占着 '+reserved+' 股。' : '信封是空的。')+
+        '现在最多还能卖 '+allowed+' 股。'}
   },s=>s.stage!=='start')
 }
 
@@ -95,13 +101,13 @@ function readType(state,save) {
     const stampText = label=>label==='当天可回转'?'今天能卖':label
     const {verdict,available} = sameDay(index,details,quantity)
     const correct = verdict===stamp
-    const detail = details?'这只基金跟踪的证券或其他对象叫标的。说明确认，标的也能当日回转。':
-      open && cross?'说明上只有“跨境”，还没写跟踪对象（标的）的情况。':'今天新买 '+quantity+' '+unit
-    const items = [switches('选一张品种说明',[0,1,2,3],index,i=>change({index:i}),i=>'第 '+(i+1)+' 张'),
+    const detail = details?'基金跟着什么走，什么就是它的标的。这张说明写着，标的也能当天买、当天卖。':
+      open && cross?'只知道它是跨境基金，还不知道它跟着什么走。':'今天新买 '+quantity+' '+unit
+    const items = [switches('选一张说明，看看你买了什么',[0,1,2,3],index,i=>change({index:i}),i=>'第 '+(i+1)+' 张'),
       fundCard(heading,detail,correct?stampText(stamp):'')]
     if (!open) {
-      items.push(action('read','揭开完整类别',()=>changeCard({open:true}),true))
-      return {items,result:'先看完整类别，不能只凭这几个字盖章。'}
+      items.push(action('read','看看买的是什么',()=>changeCard({open:true}),true))
+      return {items,result:'先点「看看买的是什么」，只看简称还不能盖章。'}
     }
     items.push(switches('盖章',verdicts,stamp,label=>changeCard({stamp:label},true),stampText))
     if (cross && !details) items.push(action('look-up','再查跟踪对象',()=>changeCard({details:true,stamp:''})))
@@ -109,15 +115,15 @@ function readType(state,save) {
       items.push(action('zero',quantity?'换成买到 0 份':'换回 100 份',()=>changeCard({quantity:quantity?0:100})))
     }
     if (!stamp) return {items,result:'按这张说明，今天买的能不能今天再卖？选一枚章。'}
-    const judgment=judged(correct,'这枚章符合说明。','这枚章和说明不符。','盖章'+verdicts.indexOf(stamp))
+    const judgment=judged(correct,'你盖对了。','你盖的章和说明对不上。','盖章'+verdicts.indexOf(stamp))
     if (!correct) {
-      const reason = available==null?'跨境两个字还不够，要先看跟踪的对象。':
-        index?'这张基金说明符合题中的当日回转条件。':'普通 A 股今天新买的要等。'
+      const reason = available==null?'只知道是跨境基金还不够。点「再查跟踪对象」，看它跟着什么走。':
+        index?'按这张说明，这只基金今天买的份额今天就能卖。':'今天买的普通 A 股，要等到下一个交易日才能卖。'
       return {items,judgment,result:reason+'再选一次。'}
     }
     if (!quantity) return {items,judgment,result:'今天买到 0 份，没有新的份额可卖。'}
-    const info = available==null?'还缺标的能否当日回转的信息':available?'可在当天再报卖':'今天不能卖'
-    const formula = available==null?'先查基金跟踪的对象，也叫标的。':'这批今天可报卖 '+available+' '+unit+'。'
+    const info = available==null?'还看不出它跟踪的东西能不能当天买、当天卖':available?'今天就能卖':'今天不能卖'
+    const formula = available==null?'点「再查跟踪对象」，看看基金跟踪的是什么。':'这批今天能卖'+available+' '+unit+'。'
     return {items,judgment,formula,result:'今天新买的'+heading+'，按这份说明'+info+'。'}
   },s=>{
     const current = s.cards[s.index]

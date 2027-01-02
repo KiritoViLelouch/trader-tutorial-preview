@@ -131,7 +131,7 @@ function openPosition(position) {
 
 /** @param {{price:number,rows:readonly Position[],selected?:number,onPick?:(multiple:number)=>void}} view */
 export function leverageCompare({price,rows,selected,onPick}) {
-  const node=panel('compare','同一个价格看三个账户还剩多少')
+  const node=panel('compare','在同一个股价下，三个账户各剩多少钱？')
   node.append(el('strong','leverage-title','现在每股是 '+usd(price)),positionsList(rows,selected,[],onPick))
   const active=rows.find(position=>position.multiple===selected)
   if (active) node.append(openPosition(active))

@@ -14,8 +14,8 @@ const dateOf=day=>'第 '+day+' 天'
 const priceOf=price=>money(price)+' 元'
 const sharesOf=shares=>whole(shares)+' 股'
 const percent=n=>money(Math.abs(n))+'%'
-const movement=n=>n>0?'涨':n<0?'跌':'同'
-const compared=n=>n?'累计'+movement(n)+' '+percent(n):'和第 0 天一样'
+const movement=n=>n>0?'涨了':n<0?'跌了':'一样'
+const compared=n=>n?'累计'+(n>0?'涨':'跌')+' '+percent(n):'和第 0 天一样'
 
 /** @param {string} name @param {string} [label] @param {string} [source] */
 function paper(name,label='',source=simulation) {
@@ -45,22 +45,25 @@ export function candidateBoard({rows,selected,onPick,by='rate',day,chart=true}) 
   const node=paper('board',dateOf(day)+'候选名单')
   const board=el('div','candidate-roster')
   const chosen=rows.find(row=>row.id===selected)??(rows.length===1?rows[0]:undefined)
-  const columns=Math.max(1,Math.min(rows.length,5))
+  const byShares=by==='volume'
+  if (byShares) board.classList.add('candidate-by-shares')
+  const columns=Math.max(1,Math.min(rows.length,byShares?2:5))
   board.style.setProperty('--candidate-columns',String(columns))
   if (onPick) {
     board.setAttribute('role','group')
     board.setAttribute('aria-label','选择编号')
   }
-  const axis=by==='volume'?'成交股数 · 股':'和第 0 天比 · 累计涨跌幅'
-  node.append(el('p','candidate-axis',dateOf(day)+' · '+axis))
+  const axis=by==='volume'?'数字是当天成交的股数。':'百分数是累计涨跌幅。'
+  node.append(el('p','candidate-axis','用'+dateOf(day)+'的收盘价和第 0 天的收盘价比。'+axis))
   for (const row of rows) {
     const {id,rate,volume,top}=row
     const cell=onPick?el('button','candidate-name'):el('div','candidate-name')
     cell.dataset.id=String(id)
     if (by==='volume'?firstVolumeRank(volume)===1:top) cell.dataset.leading=''
     if (chosen?.id===id) cell.dataset.selected=''
-    const sign=el('span','candidate-sign',movement(rate))
-    const value=el('span','candidate-total',by==='volume'?whole(volume):percent(rate))
+    const direction=rate===0?'股价没变':'股价'+movement(rate)
+    const sign=el('span','candidate-sign',byShares?direction:movement(rate))
+    const value=el('span','candidate-total',byShares?'成交 '+sharesOf(volume):percent(rate))
     sign.dataset.tone=tone(rate)
     if (by==='rate') value.dataset.tone=tone(rate)
     cell.append(el('span','candidate-id',numberOf(id)),sign,value)
@@ -68,7 +71,8 @@ export function candidateBoard({rows,selected,onPick,by='rate',day,chart=true}) 
       cell.type='button'
       cell.dataset.focus='candidate-'+id
       cell.setAttribute('aria-pressed',String(chosen?.id===id))
-      cell.setAttribute('aria-label',numberOf(id)+'，'+compared(rate)+'，成交 '+sharesOf(volume))
+      const change=byShares?'股价'+compared(rate):compared(rate)
+      cell.setAttribute('aria-label',numberOf(id)+'，'+change+'，成交 '+sharesOf(volume))
       cell.onclick=()=>onPick(id)
     }
     board.append(cell)
@@ -90,7 +94,7 @@ export function candidateBoard({rows,selected,onPick,by='rate',day,chart=true}) 
       alt:dateOf(day)+'为止，'+numberOf(chosen.id)+'模拟收盘记录',selected:bars.length-1,
       reads:['close','volume'],volume:false}))
     const spot=el('p','candidate-axis',numberOf(chosen.id)+'，'+(by==='volume'?
-      '成交 '+sharesOf(chosen.volume)+'，量第 '+firstVolumeRank(chosen.volume):compared(chosen.rate)+'，涨幅第 '+chosen.rank)+'。')
+      '成交 '+sharesOf(chosen.volume)+'，按成交股数排第 '+firstVolumeRank(chosen.volume):compared(chosen.rate)+'，涨幅第 '+chosen.rank)+'。')
     if (by==='rate') spot.dataset.tone=tone(chosen.rate)
     node.append(spot)
   }
@@ -107,7 +111,7 @@ export function candidateOrders({tried,signed,delivered,active,rates,revealed=3}
     const row=el('div','candidate-lane')
     if (key===active) row.dataset.active=''
     const available=i<revealed?count:null
-    row.append(reading(label,i>=revealed?'待放入':available==null?'未给新数':whole(available)+' 家'))
+    row.append(reading(label,i>=revealed?'还没选到这一行':available==null?'还不知道后来又有几家收货':whole(available)+' 家'))
     const track=el('span','candidate-track')
     const fill=el('span','candidate-fill')
     fill.style.inlineSize=Math.min(100,100*(available??0)/Math.max(1,tried))+'%'
@@ -118,8 +122,8 @@ export function candidateOrders({tried,signed,delivered,active,rates,revealed=3}
   }
   node.append(tracks)
   if (rates&&revealed===3) node.append(readings([
-    ['已签占试用',rates.contract==null?'无法计算':money(rates.contract)+'%'],
-    ['已交付占已签',rates.delivery==null?'无法计算':money(rates.delivery)+'%']]))
+    ['试用以后签了单的比例',rates.contract==null?'无法计算':money(rates.contract)+'%'],
+    ['签单以后收到货的比例',rates.delivery==null?'无法计算':money(rates.delivery)+'%']]))
   return node
 }
 
@@ -147,7 +151,7 @@ export function candidateFloat({stage,total,locked,price,bids,filled,left}) {
   }
   if (stage==='shares') {
     node.append(slots,readings([['总股数',sharesOf(total)],['受限',sharesOf(locked)],
-      ['能交易',capital.shares==null?'资料缺失':sharesOf(capital.shares)]]))
+      ['能交易',capital.shares==null?'还没看到数据':sharesOf(capital.shares)]]))
   } else {
     node.append(slots,readings([['每股价格',priceOf(price)],['流通市值',capital.value==null?'暂不能算':priceOf(capital.value)]]))
   }
@@ -194,8 +198,8 @@ export function candidateEvidence({id,volume,hide='',active,data}) {
   }
   node.append(material,readings([
     ['涨停价',data.limit==null?'暂不能算':priceOf(data.limit)],
-    ['收在涨停价',data.closed==null?'资料缺失':data.closed?'是':'否'],
-    ['成交股数倍数',data.multiple==null?'暂不能算':money(data.multiple)+' 倍'],
+    ['收在涨停价',data.closed==null?'还没看到数据':data.closed?'是':'否'],
+    ['今天成交了昨天的几倍',data.multiple==null?'暂不能算':money(data.multiple)+' 倍'],
     ['两日 RSI',data.rsi==null?'暂不能算':money(data.rsi)]
   ]))
   return node
@@ -212,7 +216,7 @@ export function candidateAccounts({count,people,inference}) {
     if (size>1) slip.dataset.pair=String(Math.floor(i/size)%2)
     slips.append(slip)
   }
-  node.append(slips,readings([['报名账号',whole(count)+' 个'],['人数',people==null?'缺归属资料':whole(people)+' 人']]))
+  node.append(slips,readings([['报名账号',whole(count)+' 个'],['人数',people==null?'还不知道账号归谁':whole(people)+' 人']]))
   if (typeof inference==='string') node.append(el('p','candidate-account-question',inference))
   if (inference===true) node.append(el('p','candidate-account-question','群里的推断（未核实）：十个账号各代表一个人的意见。'))
   return node

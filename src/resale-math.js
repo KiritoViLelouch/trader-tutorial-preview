@@ -24,12 +24,12 @@ export function sharesNow(old,bought,sold,reserved=0) {
 /** 报卖数量不足时退回整张试单，不擅自改成少卖几股。 */
 export function stockChange(bought,sold,quantity,sale) {
   if (!Number.isSafeInteger(quantity) || quantity<=0) {
-    return {bought,sold,warning:'股数要填正整数。这次没有成交，保留原数。'}
+    return {bought,sold,warning:'买卖的股数要大于 0，而且得是整数。没有成交，手里的股数没变。'}
   }
   const {allowed} = sharesNow(100,bought,sold)
   if (sale && quantity>allowed) {
-    const reason = allowed?'可改报 '+allowed+' 股。':'今天可报 0 股，等下一个交易日。'
-    return {bought,sold,warning:'整张退回，还缺 '+(quantity-allowed)+' 股。'+reason}
+    const reason = allowed?'你最多可以卖 '+allowed+' 股。':'今天已经没有能卖的股票了。等下一个交易日再试。'
+    return {bought,sold,warning:'这张卖单被退回了。要按你填的股数卖，还缺 '+(quantity-allowed)+' 股。'+reason}
   }
   return {bought:sale?bought:bought+quantity,sold:sale?sold+quantity:sold,warning:''}
 }

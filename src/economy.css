@@ -8,7 +8,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.economy-bakery ~ .bench-actions[aria-label="乙店接单"] > button { flex-basis: auto; }
+.economy-bakery ~ .bench-actions[aria-label="顾客在乙店买几个面包？"] > button { flex-basis: auto; }
 
 .story-working:not([hidden]) { display: grid; gap: var(--tight); margin-block: var(--tight); }
 .story-working .widget-number-input { font-size: var(--quiz-input); }

@@ -25,11 +25,11 @@ export const costs = {
       activity:{
         label:'每笔佣金',unit:'元',min:0,max:5,start:0,step:1,ticks:[0,1,2,3,4,5],
         evaluate:fee => ({
-          heading:'买卖两次合计费用',value:fee * 2,unit:'元',
-          visual:{kind:'bars',bars:[bar('买入实付',60+fee),bar('卖出实收',60-fee)]},
+          heading:'买一次、卖一次，一共付了多少佣金？',value:fee * 2,unit:'元',
+          visual:{kind:'bars',bars:[bar('买入时一共花了多少',60+fee),bar('卖出后拿回多少钱',60-fee)]},
           detail:'6 股都按每股 10 元买入并卖出。扣掉卖出佣金，手里收回 ' + format(60-fee) +
-            '。' + (fee ? '比买入实付少 ' + format(2*fee) + '。' : '和买入实付一样多。'),
-          rows:[row('买入多付',format(fee)),row('卖出少收',format(fee)),row('两次费用',format(2*fee),true)]
+            '。' + (fee ? '比买的时候一共花的钱少 ' + format(2*fee) + '。' : '和买的时候花的钱一样多。'),
+          rows:[row('买入时付的佣金',format(fee)),row('卖出时付的佣金',format(fee)),row('两次佣金加起来',format(2*fee),true)]
         })
       },
       why:'买和卖各付一次佣金，赚了要付，亏了也要付。买得少的时候，先看每笔最少收多少。',
@@ -95,14 +95,14 @@ export const costs = {
         ['每个月买更好，分开买的平均价一定更低','有时更低，有时更高。要是股价一直涨，分开买反而越买越贵。']
       ]),
       action:'一共付 6 元费用。把股数从 2 股换到 6 股，再换到 20 股，看看摊到每股是多少。',
-      activity:scenarios('一次买入',['2 股','6 股','20 股'],index => {
+      activity:scenarios('一次买多少股？',['2 股','6 股','20 股'],index => {
         const shares = [2,6,20][index]
         const {each,expense,breakEven} = sharedFee(shares)
         return {
-          heading:'平均每股要分担',value:each,digits:2,unit:'元',
-          visual:{kind:'compare',bars:[bar('一共付费',expense),bar('每股回本价',breakEven)]},
-          detail:'每股按 10 元买，卖时要多收 ' + format(each) + '才能回本。',
-          rows:[row('买入加卖出','3 ＋ 3 ＝ 6 元'),row('6 元 ÷ ' + shares + ' 股',format(each)),row('10 元加上每股费用',format(breakEven),true)]
+          heading:'这 6 元费用，平均每股分摊多少？',value:each,digits:2,unit:'元',
+          visual:{kind:'compare',bars:[bar('一共付的费用',expense),bar('每股卖多少能回本',breakEven)]},
+          detail:'买入时每股花 10 元。卖出时，每股还要多卖 ' + format(each) + '才能回本。',
+          rows:[row('买和卖各付一笔费用','3 ＋ 3 ＝ 6 元'),row('6 元 ÷ ' + shares + ' 股',format(each)),row('10 元加上每股费用',format(breakEven),true)]
         }
       },1),
       why:'费用要和买的金额一起看。可是别为了省几元，买超过自己承受得了的数。',

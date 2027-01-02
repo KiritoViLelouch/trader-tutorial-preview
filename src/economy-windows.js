@@ -16,10 +16,10 @@ function paymentWindow(label, amount, other, chosen, revealed) {
   if (!revealed) return entry
 
   const reading = el('div', 'economy-windows-reading')
-  const option = chosen ? '实际选了' : '如果选这边'
+  const option = chosen ? '你选了这边' : '如果选这边'
   reading.append(el('span', 'economy-windows-choice', option))
   if (amount === null) {
-    reading.append(el('strong', '', '还不知道能收多少'))
+    reading.append(el('strong', '', '合同没写能收回多少'))
     entry.append(reading)
     return entry
   }
@@ -55,10 +55,10 @@ function paymentWindow(label, amount, other, chosen, revealed) {
 export function twoWindows({side, rate, deposit, contract}) {
   const figure = el('figure', 'economy-windows')
   figure.classList.toggle('economy-windows-before', side === -1)
-  figure.append(el('figcaption', side===-1?'economy-windows-caption':'sr-only', '同一笔 100 元 · 模拟数据'))
+  figure.append(el('figcaption', side===-1?'economy-windows-caption':'sr-only', '同样的 100 元，两种用法（模拟数据）'))
   figure.append(
-    paymentWindow('左窗 · 存款 ' + rate + '%', deposit, contract, side === 0, side !== -1),
-    paymentWindow('右窗 · 合同', contract, deposit, side === 1, side !== -1)
+    paymentWindow('存银行，年利率 ' + rate + '%', deposit, contract, side === 0, side !== -1),
+    paymentWindow('买合同', contract, deposit, side === 1, side !== -1)
   )
   return figure
 }

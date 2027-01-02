@@ -24,7 +24,7 @@ function snapshot(date, amount) {
  */
 export function equityFold({rows, view}) {
   const figure = el('figure', 'company-fold')
-  figure.setAttribute('aria-label', '各家店的家底，模拟数据')
+  figure.setAttribute('aria-label', '每家店年初和年底的净资产，模拟数据')
   const list = el('ul', 'company-fold-list')
   list.setAttribute('role', 'list')
   const assetScale = Math.max(1, ...rows.map(row => row.closing + row.debt))
@@ -48,7 +48,7 @@ export function equityFold({rows, view}) {
       const assets = closing + debt
       const debtShare = assets > 0 ? debt / assets * 100 : 0
       const rounded = Math.round(debtShare * 10) / 10
-      const shareLabel = assets <= 0 ? '年末资产占比无法计算' :
+      const shareLabel = assets <= 0 ? '算不出欠款占年底资产的百分之几' :
         (debtShare === rounded ? '占' : '约占') + '年末资产 ' + format(rounded) + '%'
       const header = el('div', 'company-fold-assets-header')
       header.append(name, el('span', '', '欠 ' + format(debt) + ' 元 · ' + shareLabel))
@@ -62,16 +62,16 @@ export function equityFold({rows, view}) {
 
       const equity = el('div', 'company-fold-assets-equity')
       equity.append(
-        el('span', '', '年初 ' + format(opening) + ' → 年末 ' + format(closing)),
-        el('span', '', '平均 ' + format(average)),
-        el('strong', '', rate === null || average <= 0 ? 'ROE 无法比较' : 'ROE ' + format(rate) + '%')
+        el('span', '', '净资产从年初的 ' + format(opening) + ' 元到年底的 ' + format(closing) + ' 元'),
+        el('span', '', '平均净资产 ' + format(average) + ' 元'),
+        el('strong', '', rate === null || average <= 0 ? '算不出净资产收益率' : 'ROE ' + format(rate) + '%')
       )
       item.append(header, art, equity)
     } else {
       item.classList.add('company-fold-chart')
       const details = el('div', 'company-fold-details')
       const number = rate === null || average <= 0 ? null : format(rate)
-      const reading = number === null ? '平均不大于 0，不比较' : '每 100 元赚 ' + number + ' 元'
+      const reading = number === null ? '平均净资产是 0，先不比较' : '每 100 元赚 ' + number + ' 元'
       details.append(el('span', '', reading))
       if (number !== null) {
         const art = el('div', 'company-fold-track')

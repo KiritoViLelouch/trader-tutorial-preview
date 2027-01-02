@@ -5,7 +5,7 @@ import {oldSheet} from './trial-archive.js'
 import {previous} from './trial-two-exam.js'
 import {references,trialReview} from './trial-lesson.js'
 import {el} from './dom.js'
-import {labels} from './trial-two-ui.js'
+import {claimText,labels} from './trial-two-ui.js'
 import {lab,draftMenu} from './trial-two-lab.js'
 import {checkClaim,later,priceChange} from './trial-two-math.js'
 import {evidence} from './trial-one-math.js'
@@ -18,7 +18,7 @@ function reviewDraft(ctx) {
   const decision = ctx.papers.decisions.find(item=>item.version===draft.sealed) ?? draft.simSealed
   const columns = decision?.columns ?? draft.columns
   const steps = [[1,2],[3],[4],[5,6],[]][ctx.part-1]
-  if (steps.length) box.append(el('p','note',shelf.activeVersion?'证据纸条第 '+shelf.activeVersion+' 版':'纸盒厂样张 · 模拟数据'))
+  if (steps.length) box.append(el('p','note',shelf.activeVersion?'第 '+shelf.activeVersion+' 版纸条':'纸盒厂样张 · 模拟数据'))
   for (const n of steps) {
     const line = el('details','trial-saved')
     line.setAttribute('name','recap')
@@ -37,13 +37,13 @@ function reviewDraft(ctx) {
     const date = data.quotes[section.laterQuote ?? 0]
     const change = date ? priceChange(evidence[ctx.market].quote.price,date.price,1) : null
     const price = change==null ? '还没查到后来的股价' : date.date+' 每股报价比当时'+(change>0?'高 ':'低 ')+Math.abs(change).toFixed(2)+' '+ctx.unit
-    box.append(el('p','trial-saved',(own?'封存第 '+decision.version+' 版':'模拟条件')+' · '+row.label+'按 '+target+' 亿的界线核，'+outcome+'。'+price+'。'),
-      el('p','note',data.company+' · 历史教学。'+(own && !decision.quantity?'你写的是零股，持股损益为零。':'是否成交要另查回单。')+
+    box.append(el('p','trial-saved',(own?'存好的第 '+decision.version+' 版':'模拟条件')+' · '+row.label+'，你原来定的是 '+target+' 亿。'+claimText(outcome)+'。'+price+'。'),
+      el('p','note',data.company+' · 历史教学。'+(own && !decision.quantity?'没有买，所以没赚也没亏。':'是否成交要另查回单。')+
         '这是当时的资料，不是今天的建议。'))
-    if (section.peek || decision?.previewed) box.append(el('p','note','已看后续。这次作为复习。'))
+    if (section.peek || decision?.previewed) box.append(el('p','note','你已经看过后来发生的事，这一次只算复习。'))
   }
   if (ctx.part===4 && decision) {
-    const signed = el('p','','已封存第 '+decision.version+' 版，计划 '+decision.quantity+' 股。'+(decision.previewed?'写之前已看后续。':''))
+    const signed = el('p','','已经存好第 '+decision.version+' 版，计划 '+decision.quantity+' 股。'+(decision.previewed?'写这一页以前，你已经看过后来发生的事。':''))
     box.append(signed)
   }
   return box
@@ -54,9 +54,9 @@ function source(ctx) {
   const shelf = ctx.book.draft
   const note = ctx.papers.notes.find(item=>item.version===(shelf?.activeVersion ?? ctx.papers.notes.at(-1)?.version))
   if (note) {
-    box.append(el('p','note','用的是第 '+note.version+' 版纸条。资料截至 '+note.cutoff+'，仅供历史练习。这是当时的资料，不是今天的建议。'),
+    box.append(el('p','note','用的是第 '+note.version+' 版纸条。资料到 '+note.cutoff+' 为止，只用来练习当时怎么做决定。这是当时的资料，不是今天的建议。'),
       el('p','','你当时想弄清「'+note.missing+'」。'))
-  } else box.append(el('p','note','纸盒厂用的是模拟数据。还没找到原件的地方先留空。示范里的数字不会写进你的纸条。'))
+  } else box.append(el('p','note','还没找到原件的地方先空着。纸盒厂的数字都是编的，只用来做示范，不会写进你的纸条。'))
   box.append(trialReview(ctx,'S1',5,'回看证据纸条 →'))
   return box
 }

@@ -8,7 +8,7 @@ const limit = 90
 export function limitSteps({tries, days, received}) {
   const node = el('div', 'limit-steps')
   node.setAttribute('role', 'group')
-  node.setAttribute('aria-label', '比较写明次数上限和没有约定日期的两种情况')
+  node.setAttribute('aria-label', '抽卡规定最迟第 90 次会抽到。股票没有这样的保证。')
   const rows = el('div', 'limit-steps-rows')
 
   const promise = el('div', 'limit-steps-promised')
@@ -24,12 +24,12 @@ export function limitSteps({tries, days, received}) {
   const used = el('span', 'limit-steps-used')
   used.style.inlineSize = Math.min(100, Math.max(0, tries / limit * 100)) + '%'
   track.append(used)
-  promise.append(el('span', 'limit-steps-label', '假想抽卡'), result, count, track)
+  promise.append(el('span', 'limit-steps-label', '假设你在抽卡'), result, count, track)
 
   const market = el('div', 'limit-steps-market')
   market.dataset.days = String(days)
-  market.append(el('span', 'limit-steps-label', '股票回到 10 元'),
-    el('strong', 'limit-steps-result', '没有约定日期'),
+  market.append(el('span', 'limit-steps-label', '股价能回到 10 元吗？'),
+    el('strong', 'limit-steps-result', '等多久都没有保证'),
     el('span', 'limit-steps-count', '已过 ' + days + ' 天'))
   rows.append(promise, market)
   node.append(rows)

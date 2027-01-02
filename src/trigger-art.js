@@ -6,7 +6,10 @@ import {openings,fixedStop,followBids,follows,trailAt,validity,firstHit,events} 
 import {pairedStops,shareStubs,trailPlot,expiryTicket,triggerCard} from './trigger-visuals.js'
 
 const scenarioLabels={'跳空':'开盘跌到 41 美元','刚碰线，有人出 48':'正好 48，有人出 48','刚碰线，有人出 47':'正好 48，有人出 47','刚碰线，有人出 46':'正好 48，有人出 46','没碰线':'开盘还在 49 美元','无买家':'开盘跌了，没人买'}
-const signed = n=>money(n,2,true)+' 美元'
+const gainOrLoss = n=>{
+  const amount=money(Math.abs(n),2)+' 美元'
+  return n===0?'不赚不亏（'+amount+'）':(n>0?'赚了 ':'亏了 ')+amount
+}
 
 /** 独立的两份持仓。第一拍不传买价，第二拍才核回单。 */
 function stopRow(minimum,qty,last,bid,step) {
@@ -87,7 +90,8 @@ function tickets(state,save) {
     const formula=quote+(left && mark!=null?'还没卖掉的股票，先按每股 '+mark+' 美元算。':'')
     const result='你已经收到 '+received+' 美元，手里还剩 '+left+' 股。'+
       (left?'这张单还在等人买剩下的股票。':'都卖完了，单子已经结束。')+
-      (net==null?'还不知道剩下股票值多少，先不能算这两股一共赚亏多少。':(left?'按剩下股票现在的估价算，两股一共赚亏 ':'两股都卖完了，一共赚亏 ')+signed(net)+'。')
+      (net==null?'还不知道剩下的股票值多少，先不能算这两股一共赚了还是亏了。点「恢复剩下股票的估价」，就能接着算。':
+        (left?'把手里剩下的股票也按现在的估价算进去，这两股一共':'这两股一共')+gainOrLoss(net)+'。')
     return {items,formula,result,movement:net??undefined}
   })
 }
@@ -112,7 +116,7 @@ function trailing(state,save) {
     const formula='下单以后最高到了 '+high+' 美元。所以卖出线定在 '+(percent?high+' × 90%':high+' − '+distance)+' ＝ '+answerNumber(line)+' 美元。'
     if (sold) {
       items.push(action('next','回到第一笔，重新画线',()=>change({...start,example})))
-      const result='你以 '+price+' 美元卖掉了这股，实际赚亏 '+signed(net)+'。'+(example===1?'后来涨到 26 美元，你手里已经没有这股了。':'')
+      const result='你以 '+price+' 美元卖掉了这股，'+gainOrLoss(net)+'。'+(example===1?'后来涨到 26 美元，你手里已经没有这股了。':'')
       return {items,formula,result,movement:net}
     }
     if (hit!=null) {
@@ -138,6 +142,7 @@ function expiry(state,save) {
   return experiment(state,save,start,triggerGaps[4],({point,end,sold,cancel,guess},change)=>{
     const current=moments[point]
     const ticket=current && validity({...current,end,sold,cancel})
+    const remainingQuestion='猜星期二还有几股挂着等卖'
     const hidden=!ticket || point===2 && guess<0 && ticket.active!=null
     const items=[
       switches('选这张单能留到什么时候',[14,16],end,d=>change({end:d,cancel:'未撤',guess:-1}),d=>d===14?'只管星期一这一天':'一直留到星期三收盘'),
@@ -152,10 +157,10 @@ function expiry(state,save) {
       switches('星期二要不要撤掉剩下的单？',['未撤','处理中','已确认'],cancel,c=>change({cancel:c,guess:-1}),c=>c==='未撤'?'保留这张卖单':c==='处理中'?'请求撤掉，等券商确认':'查看券商确认撤掉之后'))
     if (ticket.active===null) return {items,result:'券商还在处理撤单。先等确认，再看还有几股在单里，以免把同一批股票又挂一遍。'}
     if (point===2) {
-      items.push(switches('猜星期二还有几股挂着等卖',[0,1,2],guess,n=>change.answer({guess:n}),n=>'我猜还有 '+n+' 股挂着'))
+      items.push(switches(remainingQuestion,[0,1,2],guess,n=>change.answer({guess:n}),n=>'我猜还有 '+n+' 股挂着'))
       if (hidden) return {items,result:'先猜一下，星期二早上还有几股挂着等卖？'}
     }
-    const judgment=point===2?judged(ticket.active===guess,'你猜对了还挂着的股数。','你没猜对。手里还有几股，和单子还在卖几股，要分开数。','周二仍挂几股'+guess):undefined
+    const judgment=point===2?judged(ticket.active===guess,'你猜对了还挂着的股数。','你没猜对。手里还有几股，和单子还在卖几股，要分开数。',remainingQuestion+guess):undefined
     const result=validityText[ticket.status]+'。你手里还有 '+ticket.held+' 股，这张单还有 '+ticket.active+' 股挂着等卖。'
     return {items,result,judgment}
   },s=>s.point===1 || s.point===3 || s.point===2 && s.guess>=0)

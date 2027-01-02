@@ -1,6 +1,6 @@
 import {money} from './numbers.js'
-import {realMoneyGate,realMoneyZero} from './real-money.js'
-import {sealSheet,drawdown,rateOf,conclude,limitIssue,reservePurpose,sparePurposeHint} from './docket.js'
+import {realMoneyGate,usClosingZero} from './real-money.js'
+import {sealSheet,drawdown,rateOf,conclude,limitIssue,reservePurpose,usSparePurposeHint} from './docket.js'
 
 /** 对课文、回单、图表用美元和股，记账用整数美分和百分之一股。
  * @typedef {import('./docket.js').Sheet} Sheet
@@ -86,7 +86,7 @@ function tapeAt(path,day,item) {
 
 /** @param {Run} run */
 export function nightTape(run,day,item) {
-  if(!positive(day)||day>run.moves.length||!assets.includes(item)) throw RangeError('只能看已签过的那天和指定的股票。')
+  if(!positive(day)||day>run.moves.length||!assets.includes(item)) throw RangeError('只能看已签过的交易日，以及你选的股票或基金。')
   return tapeAt(route(run),day,item)
 }
 
@@ -103,7 +103,7 @@ export function nightBars(run,item,upto=run.moves.length) {
 /** 本题开盘价和预算为正整美元。股数向下取到百分之一，不能四舍五入超支。 */
 export function amountLot(budget,price) {
   if(!positive(budget)||!positive(price)||!Number.isSafeInteger(100*budget))
-    throw RangeError('请填正整美元。')
+    throw RangeError('请填大于 0 的整数美元。')
   const units=Math.floor((budget*100)/price)
   return {shares:units/100,amount:units*price/100,left:(budget*100-units*price)/100}
 }
@@ -138,7 +138,7 @@ export function overnightTrade(last,instruction,day,quote) {
   }
   if(actual.kind==='wait') return result
   const {kind,item,limit,trigger,budget,days}=actual
-  if(!assets.includes(item)) return reject('请选择一种股票或宽基。')
+  if(!assets.includes(item)) return reject('请先选一只股票或一只宽基基金。')
   const {regular,before,after,previous:prior}=quote(item)
   const isBuy=buying(actual)
   const isStop=conditional(actual)
@@ -150,7 +150,7 @@ export function overnightTrade(last,instruction,day,quote) {
   if(kind==='amount') {
     if(!positive(budget)||!Number.isSafeInteger(budget*100)) return reject('请用正整数美元填写买股预算。')
     quantity=amountLot(budget,regular[0]).shares
-    if(!quantity) return reject('这笔预算买不到百分之一股。')
+    if(!quantity) return reject('这笔钱连 0.01 股也买不到。')
   } else {
     if(!quantity||!valid(quantity)) return reject('请填大于零的股数，最多填两位小数。')
     if(kind!=='open'&&!positive(quantity)) return reject('这种单子只能买卖整股。')
@@ -168,7 +168,7 @@ export function overnightTrade(last,instruction,day,quote) {
   const required=totalCost(actual)
   if(isBuy&&(!valid(required)||required>account.cash)) {
     const short=valid(required)?(cents(required)-cents(account.cash))/100:0
-    return reject('已经到账的钱不够。'+(short?'连费用还差 '+usd(short)+'。':'请核对金额。'),short)
+    return reject('已经到账的钱不够。'+(short?'加上手续费，还差 '+usd(short)+'。':'请检查买股票和付手续费的钱加起来有多少。'),short)
   }
   if(!isBuy&&quantity>account.held[item])
     return reject('你想卖的比手里的股票多，还差 '+shares((cents(quantity)-cents(account.held[item]))/100)+'。')
@@ -208,7 +208,7 @@ export function overnightTrade(last,instruction,day,quote) {
 }
 
 export function paperSession(day,session,limit,cash=300) {
-  if(![2,3].includes(day)) throw RangeError('请选择第二天或第三天。')
+  if(![2,3].includes(day)) throw RangeError('在这个模拟里，请选第二天或第三天。')
   const item=day-1
   const tape=tapeAt(0,day,item)
   const {receipt,account}=overnightTrade({...initialAccount(),cash},{kind:'buy',item,shares:1,session,limit},day,()=>tape)
@@ -223,7 +223,7 @@ export function planOf(run) {
   if(latest) return structuredClone(latest.plan)
   return {deadline:'明年六月之后',tolerance:90,item:0,basis:'等今年的维修合同续约',
     entry:{kind:'amount',item:0,budget:80},exit:'如果合同不续约，或者到了计划里约定要卖的时候，就试着卖。没卖掉，下一晚再查。',
-    reserve:'',stress:0,review:'第六天醒来，另在第十天收盘核总账。',
+    reserve:'',stress:0,review:'第六天醒来查单子的结果。第十天收盘后再检查整个账户。',
     stop:280,stopNote:'用钱的日子提前了也停止新买。手里已经有的股票，仍照原计划看要不要卖。',
     report:{kind:'stop',item:0,shares:2,trigger:38,days:2},target:2,worst:80}
 }
@@ -248,7 +248,7 @@ export function orderText(order) {
 function signedLines(draft,from) {
   const {entry,item,exit,reserve,stress,review,stop,stopNote,report,target,worst,next,nextDay,firstPriceCap,firstReview}=draft
   const waiting=item===4
-  const action=waiting?'这笔钱先留在账户，复查前不下单。':'第一晚的做法是'+orderText(entry)+'。没成交就不再补一张。'
+  const action=waiting?'这笔钱先留在账户里。到计划写的那个日子再看看要不要下单。':'第一晚的做法是'+orderText(entry)+'。没成交就不再补一张。'
   const event=from>=5?'第五晚的做法是'+orderText(report)+'。我想留 '+shares(target)+'，最坏可能会少 '+usd(worst)+'。':''
   const change=next&&nextDay?'第 '+nextDay+' 晚'+orderText(next)+'。':''
   const cap=firstPriceCap==null?'':'每股最高愿出 '+usd(firstPriceCap)+'。'
@@ -263,18 +263,18 @@ function signedLines(draft,from) {
  * @param {Run} run @param {Plan} draft @param {string} reason */
 export function signPlan(run,draft,reason,pendingReport=false) {
   const from=run.moves.length+1
-  if(from>10||run.certificate) return '十晚都签完了，留下原来的记录。'
+  if(from>10||run.certificate) return '十晚的决定都已经签好了，可以回看原来的记录。'
   if(![reason,draft.deadline,draft.basis,draft.exit].every(line=>line?.trim())) return '请写下当时为什么这样做，以及什么时候准备卖或停手。'
   if(!valid(draft.tolerance)||!names[draft.item]) return '请检查最多能亏多少钱，以及自己选的是哪只股票或基金。'
   if(draft.item===4&&draft.entry.kind!=='wait') return '选择留现金，第一晚就先不下单。'
   if(draft.entry.kind!=='wait'&&(!buying(draft.entry)||draft.item!==draft.entry.item)) return '请确认第一笔买的是你查过资料并写进计划的股票或基金。'
-  if(from>1&&!draft.reserve.trim()) return '先写下没买的钱放哪儿。'
-  if(pendingReport&&from!==5) return '只有第四晚能先写财报前的打算。'
+  if(from>1&&!draft.reserve.trim()) return '请先写下没用来买股票的钱放在哪儿。'
+  if(pendingReport&&from!==5) return '要在第四晚才能先写第五晚公布业绩前的打算。'
   if(from>=5&&!pendingReport) {
-    if(!draft.review.trim()||!draft.stopNote.trim()) return '请写明复查时间和停止新买的条件。'
-    if(![draft.stop,draft.stress,draft.target,draft.worst].every(valid)) return '请核对持股和能承受的金额，最多两位小数。'
+    if(!draft.review.trim()||!draft.stopNote.trim()) return '请写下哪天回来检查，以及什么时候不再买。'
+    if(![draft.stop,draft.stress,draft.target,draft.worst].every(valid)) return '请检查留下的股数和金额。两种数字都最多填两位小数。'
   }
-  if(draft.next&&draft.nextDay>from) return '新约定要从下一次还没有签的晚上开始。'
+  if(draft.next&&draft.nextDay>from) return '新的计划从下一次还没签单的晚上开始。'
   const plan=structuredClone(draft)
   // 第四晚改明晚的单，只签下追加的打算。第五晚过完压力试算才把财报决定签进九句话。
   const sheet=sealSheet('U',run.versions.length+1,signedLines(plan,pendingReport?4:from),reason)
@@ -297,15 +297,17 @@ export function orderInputs(kind,held,previous) {
   return {shares,trigger:String(trigger),limit:String(kind==='floor'?floorPrice(trigger):Math.floor(previous))}
 }
 
+export const noWholeShares='没有可以卖的整股。如果手里有不满一股的股票，可以改成白天开盘时卖。'
+
 /** 填单时先纠正止损单。成交引擎仍独立核验，保留既有的拒单回单。
  * @param {Order} order @param {number} previous @param {number} held */
 export function stopIssue(order,previous,held,checkFloor=true) {
   if (!conditional(order)) return ''
   if (!positive(order.trigger)||order.trigger>=previous) return '触发价要低于前一天白天的收盘价，请填正整数美元。'
-  if (held<1) return '没有可卖的整股。碎股可改用常规开盘卖。'
-  if (!positive(order.shares)||order.shares>Math.floor(held)) return '止损数量填正整数，最多 '+Math.floor(held)+' 股。'
+  if (held<1) return noWholeShares
+  if (!positive(order.shares)||order.shares>Math.floor(held)) return '这张卖单要填整股，最少 1 股，最多 '+Math.floor(held)+' 股。'
   if (checkFloor&&order.kind==='floor'&&(!positive(order.limit)||order.limit>order.trigger))
-    return '最低卖价不能高过触发价，请填正整数。'
+    return '最低卖价要等于或低于让卖单开始找买家的价格。请填大于 0 的整数美元。'
   return ''
 }
 
@@ -354,7 +356,7 @@ export function nightNow(run) {
   }
   if(stopped&&buying(expected)) {
     expected={kind:'wait'}
-    condition='已到停止新买的条件，这晚不再买。'
+    condition='已经到了计划里要停止新买的时候，这一晚先不买。'
   }
   return {day,plan,account,available,prices,index,expected,condition,stopped}
 }
@@ -443,7 +445,7 @@ export function submitNight(run,order,reason,fact,fallback,day) {
   if(![reason,fact,fallback].every(line=>line?.trim())) return '请写下当时知道什么、为什么这么做，以及没成交要怎么办。'
   const now=nightNow(run)
   if(now.account.live&&order.kind==='wait') return '请选择继续等这张单子成交、撤回它，或者换一张。'
-  if(!now.account.live&&['keep','cancel'].includes(order.kind)) return '没有需要处理的旧单。'
+  if(!now.account.live&&['keep','cancel'].includes(order.kind)) return '现在没有还有效的单子可以等成交或撤回。'
   const path=route(run)
   const {expected,condition}=now
   const {followed,over,issue}=nightDiscipline(run,order,expected)
@@ -504,17 +506,17 @@ export {reservePurpose} from './docket.js'
 
 /** @param {Run} run @param {Closing} closing @param {any} [db] */
 export function signClosing(run,closing,db) {
-  if(run.certificate) return '已经签过，请保留这份原话。'
+  if(run.certificate) return '这份决定已经保存，可以回去查看。'
   if(!run.audited||!completeU(run)) return '请先查完十晚的交易结果，再看每晚有没有照计划做。'
-  const error=limitIssue(closing)
+  const error=limitIssue(closing,false,true)
   if(error) return error
-  if (closing.date<localReviewDay()) return '复查日已过，请选当地今天或以后的日期。'
+  if (closing.date<localReviewDay()) return '复查日已过，请选今天或以后的日期。'
   if ((reservePurpose(closing.usage)||closing.usage.startsWith('近期要用'))&&closing.budget>0)
-    return '这笔钱近期要用。这次投入的金额连手续费一起算，必须是 0 美元。'+(reservePurpose(closing.usage)?sparePurposeHint:'')
-  if (reservePurpose(closing.usage)&&closing.usage.startsWith('近期不用')) return '生活费或应急款请按近期要用预留。'+sparePurposeHint
+    return '这笔钱近期要用。这次投入的金额连手续费一起算，必须是 0 美元。'+(reservePurpose(closing.usage)?usSparePurposeHint:'')
+  if (reservePurpose(closing.usage)&&closing.usage.startsWith('近期不用')) return '先把生活费和应急的钱留出来。请选“近期要用”。'+usSparePurposeHint
   if (closing.budget>0&&closing.living!==false) return '想一想，如果这笔钱全亏掉，会不会影响生活？会影响的话，这次就填 0 美元。'
-  if (closing.budget>0&&!realMoneyGate(db,'U').ok) return realMoneyZero
-  run.certificate=conclude(run.versions.at(-1).sheet,statsU(run),closing,run.number)
+  if (closing.budget>0&&!realMoneyGate(db,'U').ok) return usClosingZero
+  run.certificate=conclude(run.versions.at(-1).sheet,statsU(run),closing,run.number,true)
   return ''
 }
 

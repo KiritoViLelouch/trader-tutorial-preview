@@ -69,7 +69,7 @@ export function lab(ctx, complete) {
   const actions = [
     {id: 'notify', title: '马上打给券商和有关的银行', body: '用自己信得过的设备，打自己查到的电话。请他们查还没成交的委托、转账和资料改动，问能不能先限制买卖和转出。', buttonText: '记下我已请券商暂停和核查'},
     {id: 'secure', title: '接着保护账户和邮箱', body: '把可能泄露的密码都换掉，也换掉用过同一个密码的账户。退出登录，问券商能不能让别的设备也下线。', buttonText: '记下我已改密码并查登录'},
-    {id: 'record', title: '保存记录，把异议写下来', body: '记下时间和单号，留好账单和机构的受理回执。等机构亲口确认了，才能知道他们已经限制了哪些操作。', buttonText: '记下我已保存材料并写了异议'}
+    {id: 'record', title: '保存记录，把异议写下来', body: '记下时间和单号，留好账单，还有机构收到申请的回信。机构回信说已经限制好了，才算真的限制了。在那以前，只能算你申请过。', buttonText: '记下我已保存材料并写了异议'}
   ]
   const rows = actions.map(({id, title, body, buttonText}) => {
     const li = el('li')

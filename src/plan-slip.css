@@ -20,6 +20,7 @@
 }
 .plan-slip dt { font-size: .8125rem; color: var(--chart-note); }
 .plan-slip-amount {
+  padding-block-start: 6px;
   display: flex;
   align-items: baseline;
   gap: 3px;

@@ -82,7 +82,7 @@ export function weekly(ctx) {
   const sheet = el('div','s5w-sheet')
   const fault = el('p','s5w-error')
   fault.setAttribute('role','alert')
-  const rescue = button('立即导出未封存草稿',downloadDraft)
+  const rescue = button('马上下载还没存好的草稿',downloadDraft)
   rescue.hidden = true
   root.append(progress,fault,rescue,sheet)
 
@@ -661,7 +661,7 @@ export function weekly(ctx) {
     if (success && draft.last?.intent==='draft') sheet.append(el('p','note','草稿可以另外下载。导入账本时，草稿不会算作提前写好的单子。'))
     sheet.append(el('p','note','副本含你写的理由，请在自己的设备保管。'),
       bar(['导出副本',()=>copy(ledger)],null,
-        [button('导出未封存草稿',downloadDraft)].filter(()=>draft.last?.intent==='draft'||!success)))
+        [button('下载还没存好的草稿',downloadDraft)].filter(()=>draft.last?.intent==='draft'||!success)))
     if (ledger.months>=3) sheet.append(link('trial/S5/6','去 S5.6 做自查 →','text-link'))
     if (ledger.paused==='已结束') sheet.append(button('另开一本账继续练习',()=>openSetup()))
     else {
@@ -855,7 +855,7 @@ export function weekly(ctx) {
           ['市场和币种',(found.market==='A'?'A 股':'美股')+' · '+unit],
           ['开始日',dated(found.start)],['最后记录',dated(found.asOf)],['已记周数',String(found.weeks)],
           ['已核月账',String(found.months)],['你的账最后值多少钱',amount(found.balanceCents,unit)],
-          ['只买基金的账最后值多少钱',amount(found.benchmarkCents,unit)],['缺项',result.missing||'未发现缺项'],
+          ['只买基金的账最后值多少钱',amount(found.benchmarkCents,unit)],['还差什么',!result.missing||result.missing==='无缺项'?'什么都不差':result.missing],
           ['冲突',result.conflict?'这一本在当前设备已有不同记录。':'未发现冲突']
         ]))
       if (result.duplicate && found.id!==ledger?.id) {
@@ -906,7 +906,7 @@ export function weekly(ctx) {
     const actionsRow = el('div','s5w-actions')
     if (ledger) actionsRow.append(go('导出当前账本',()=>copy(ledger)))
     if (unsaved || draft.restoreDrafts || Object.keys(draft.entries).length || draft.mode==='setup') {
-      actionsRow.append(button('导出未封存草稿',downloadDraft))
+      actionsRow.append(button('下载还没存好的草稿',downloadDraft))
       sheet.append(el('p','note','没正式存好的决定和过期草稿可以回看，不能算提前写好的单子。'))
     }
     sheet.append(actionsRow,label,inline.node)

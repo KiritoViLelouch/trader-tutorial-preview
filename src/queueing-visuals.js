@@ -39,12 +39,12 @@ function row(rows) {
   return node
 }
 
-/** @param {{data:Tape,folded?:boolean,showBook?:boolean,step?:number,part?:'low'|'open'|'close'}} view */
-export function queueTape({data,folded=false,showBook=true,step,part}) {
+/** @param {{lab?:boolean,data:Tape,folded?:boolean,showBook?:boolean,step?:number,part?:'low'|'open'|'close'}} view */
+export function queueTape({lab=false,data,folded=false,showBook=true,step,part}) {
   const {bar,prints,sealed,shape}=data
   const complete=step===undefined?sealed!=null:step===4
   const chart=marketChart({bars:bar?[bar]:[],selected:0,part,volume:false,reads:complete?['close','change']:[],
-    title:complete?'收盘后的日线':'只画到当前这一笔',alt:'只包含已经出现的模拟成交，价格单位元。',
+    title:complete?'收盘后的日线':(lab?'只画出已经成交的价格':'只画到当前这一笔'),alt:(lab?'图上是已经成交的模拟买卖。每股价格的单位是元。':'只包含已经出现的模拟成交，价格单位元。'),
     baseline:{price:22,label:'涨停价 22.00 元'},note:sample})
   chart.classList.add('queueing-chart','queueing-tape')
   if (!folded) {
@@ -59,28 +59,28 @@ export function queueTape({data,folded=false,showBook=true,step,part}) {
   }
   if (complete) {
     const close=row([['日线形状',shape||'无成交，不命名'],
-      ['收盘盘口',showBook&&sealed!=null?(sealed?'顶价还有买单':'顶价没有买单'):'未查看']])
+      [(lab?'收盘时还有人排队买吗':'收盘盘口'),showBook&&sealed!=null?(sealed?(lab?'还有人按涨停价排队买':'顶价还有买单'):(lab?'没人按涨停价排队买':'顶价没有买单')):(lab?'现在看不到买单':'未查看')]])
     chart.append(close)
   }
   return chart
 }
 
 /** 同一排尺上每百股一格，50 股的半格也保留。
- * @param {{state:Queue|null,label?:string,scale?:number,showCash?:boolean,showReceipt?:boolean,
+ * @param {{lab?:boolean,state:Queue|null,label?:string,scale?:number,showCash?:boolean,showReceipt?:boolean,
  * embedded?:boolean}} view */
-export function queueLine({state,label='只看这张同价队列',scale=1100,showCash=false,showReceipt=true,embedded=false}) {
+export function queueLine({lab=false,state,label='只看这张同价队列',scale=1100,showCash=false,showReceipt=true,embedded=false}) {
   const node=paper('line',label,!embedded)
   node.append(el('strong','queueing-title',label))
   if (!state) {
-    node.append(el('p','queueing-key','资料不全，队列和回单都留空。'))
+    node.append(el('p','queueing-key',(lab?'记录不够，查不到排队顺序，也不知道成交了多少股。':'资料不全，队列和回单都留空。')))
     return node
   }
   const {ahead,mine,behind,filled}=state
   const length=Math.max(scale,ahead+mine+behind,100)
   const lane=el('div','queueing-lane')
   lane.setAttribute('role','img')
-  lane.setAttribute('aria-label','前面 '+shares(ahead)+'，'+(mine?'我还排 '+shares(mine)+'，':'我的委托已不在队中，')+
-    '后面 '+shares(behind)+'。每格 100 股。')
+  lane.setAttribute('aria-label',(lab?'排在我前面的有 ':'前面 ')+shares(ahead)+'，'+(mine?(lab?'我的买单还排着 ':'我还排 ')+shares(mine)+'，':(lab?'我的单子已经不在队里，':'我的委托已不在队中，'))+
+    (lab?'排在我后面的有 ':'后面 ')+shares(behind)+'。每格 100 股。')
   const rail=el('div','queueing-rail')
   rail.setAttribute('aria-hidden','true')
   for (const [side,count] of /** @type {const} */ ([['ahead',ahead],['mine',mine],['behind',behind]])) {
@@ -117,21 +117,21 @@ export function queueSummary({price:limit=22,start=1000,after=800}={}) {
   return node
 }
 
-/** @param {{left:Queue|null,right:Queue|null,side?:number,hidden?:boolean,volume?:number,summary?:boolean}} view */
-export function queueCompare({left,right,side,hidden=false,volume,summary=true}) {
-  const node=paper('compare','同一汇总背后的两种明细',false)
+/** @param {{lab?:boolean,left:Queue|null,right:Queue|null,side?:number,hidden?:boolean,volume?:number,summary?:boolean}} view */
+export function queueCompare({lab=false,left,right,side,hidden=false,volume,summary=true}) {
+  const node=paper('compare',(lab?'排队的总股数相同，撤单的人却排在不同位置':'同一汇总背后的两种明细'),false)
   if (summary) node.append(queueSummary())
   const columns=el('div','queueing-compare-pair')
   for (const [i,state] of [left,right].entries()) {
-    const label=i?'后面撤':'前面撤'
-    const column=hidden?cell(label+' · 我已成交',state?.filled==null?'缺回执':shares(state.filled)):
-      queueLine({state,label,scale:1000,embedded:true})
+    const label=i?(lab?'后面的人撤单':'后面撤'):(lab?'前面的人撤单':'前面撤')
+    const column=hidden?cell(label+' · 我已成交',state?.filled==null?(lab?'还没收到成交的消息':'缺回执'):shares(state.filled)):
+      queueLine({lab,state,label,scale:1000,embedded:true})
     column.dataset.side=String(i)
     if (side===i) column.dataset.active=''
     columns.append(column)
   }
   if (volume!=null&&left?.done&&right?.done&&!hidden)
-    node.append(el('strong','queueing-title','撤后同价实际成交 '+shares(volume)))
+    node.append(el('strong','queueing-title',(lab?'撤单后，这个价格又成交了 ':'撤后同价实际成交 ')+shares(volume)))
   node.append(columns)
   return node
 }
@@ -139,23 +139,23 @@ export function queueCompare({left,right,side,hidden=false,volume,summary=true})
 /** @param {{left:Pool,right:Pool,leftLabel?:string,rightLabel?:string,open?:'left'|'right'|null,
  * onPick?:(side:'left'|'right')=>void,account?:boolean}} view */
 export function queueAverages({left,right,leftLabel='全部碰过的',rightLabel='我买到的',open,onPick,account=false}) {
-  const node=paper('averages','两群股票分别算开盘变化')
+  const node=paper('averages','比较两组股票开盘时各涨跌了多少')
   const pair=el('div','queueing-averages-pair')
   if (onPick) {
     pair.setAttribute('role','group')
-    pair.setAttribute('aria-label','选择哪组均值看分子')
+    pair.setAttribute('aria-label','选一组，看看这个平均数是用哪些股票算的')
   }
   for (const [side,label,group] of /** @type {const} */ ([['left',leftLabel,left],['right',rightLabel,right]])) {
     const item=onPick?el('button','queueing-average'):el('div','queueing-average')
     item.dataset.side=side
-    const value=el('strong','queueing-average-number',group.mean==null?'没有样本':pct(group.mean))
+    const value=el('strong','queueing-average-number',group.mean==null?'还没有股票可以算':pct(group.mean))
     if (group.mean!=null) value.dataset.tone=tone(group.mean)
-    item.append(el('span','',label),value,el('span','queueing-key',(account?'按昨收算 · ':'分母 ')+whole(group.rows.length)+' 只'))
+    item.append(el('span','',label),value,el('span','queueing-key',(account?'按昨天收盘价算 · ':'一共 ')+whole(group.rows.length)+' 只'))
     if (item instanceof HTMLButtonElement) {
       item.type='button'
       item.dataset.focus='queue-average-'+side
       item.setAttribute('aria-pressed',String(open===side))
-      if (group.mean!=null) item.setAttribute('aria-label',label+'，平均 '+pct(group.mean)+'，分母 '+group.rows.length+' 只')
+      if (group.mean!=null) item.setAttribute('aria-label',label+'，平均 '+pct(group.mean)+'，一共 '+group.rows.length+' 只')
       item.onclick=()=>onPick(side)
     }
     pair.append(item)
@@ -170,11 +170,11 @@ export function queueAverages({left,right,leftLabel='全部碰过的',rightLabel
   if (!open) return node
   const chosen=open==='left'?left:right
   const list=el('div','queueing-members')
-  list.setAttribute('aria-label',(open==='left'?leftLabel:rightLabel)+'的分子')
-  if (!chosen.rows.length) list.append(el('p','queueing-key','没有样本'))
+  list.setAttribute('aria-label',(open==='left'?leftLabel:rightLabel)+'里有这些股票')
+  if (!chosen.rows.length) list.append(el('p','queueing-key','还没有股票可以算'))
   else {
     const head=el('div','queueing-member queueing-key')
-    for (const name of ['记录',account?'实际买价':'昨收','次日开盘',account?'实际盈亏':'开盘变化']) head.append(el('span','',name))
+    for (const name of ['记录',account?'实际买价':'昨天收盘价',account?'卖价（第二天开盘）':'第二天开盘',account?'实际盈亏':'开盘变化']) head.append(el('span','',name))
     list.append(head)
     for (const member of chosen.rows) {
       const item=el('div','queueing-member')
@@ -189,20 +189,20 @@ export function queueAverages({left,right,leftLabel='全部碰过的',rightLabel
     }
   }
   node.append(list)
-  if (account) node.append(row([['买成',chosen.filled+' 笔'],['按实际买价合计',money(chosen.total,2,true)+' 元']]))
+  if (account) node.append(row([['实际买到',chosen.filled+' 笔'],['按买入价算的总盈亏',money(chosen.total,2,true)+' 元']]))
   return node
 }
 
-/** @param {{bars:readonly Bar[],comparison?:ReturnType<typeof indexDiff>,indexLevel?:number,ledger?:Trade,note?:string}} view */
-export function queueOpposite({bars,comparison,indexLevel,ledger,note}) {
-  const node=paper('opposite','股票和指数分别从各自昨收算',false)
+/** @param {{lab?:boolean,bars:readonly Bar[],comparison?:ReturnType<typeof indexDiff>,indexLevel?:number,ledger?:Trade,note?:string}} view */
+export function queueOpposite({lab=false,bars,comparison,indexLevel,ledger,note}) {
+  const node=paper('opposite',(lab?'股票和指数都和自己昨天的收盘价比':'股票和指数分别从各自昨收算'),false)
   const bought=ledger?.fees>0?bars[1]?.open:null
   const sold=bought!=null&&ledger?.shares===0?bars[2]?.close:null
   const marks=[]
   if (bought!=null) marks.push({index:1,price:bought})
   if (sold!=null) marks.push({index:2,price:sold})
   const chart=marketChart({bars,selected:bars.length-1,volume:false,reads:['close','change'],
-    title:'只看已出现的戊记录',note:sample,pins:marks,alt:'已揭开的模拟个股日线，价格单位元。'})
+    title:(lab?'戊到这一天为止的价格':'只看已出现的戊记录'),note:sample,pins:marks,alt:(lab?'图上是戊到这一天为止的模拟走势。每股价格的单位是元。':'已揭开的模拟个股日线，价格单位元。')})
   chart.classList.add('queueing-chart')
   node.append(chart)
   if (comparison) {
@@ -211,7 +211,7 @@ export function queueOpposite({bars,comparison,indexLevel,ledger,note}) {
     moves.children[0].setAttribute('data-tone',tone(comparison.stock))
     moves.children[1].setAttribute('data-tone',tone(comparison.index))
     node.append(moves)
-    if (indexLevel!=null) node.append(el('p','queueing-key','指数昨收 1,000 点，今收 '+whole(indexLevel)+' 点。'))
+    if (indexLevel!=null) node.append(el('p','queueing-key',(lab?'指数昨天收在 1,000 点，今天收在 ':'指数昨收 1,000 点，今收 ')+whole(indexLevel)+' 点。'))
   }
   if (ledger) {
     if (bought!=null) node.append(row(sold!=null?[

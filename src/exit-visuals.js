@@ -74,7 +74,7 @@ export function exitPaper(view) {
   const validChannel = channel && bars[channel.from] && bars[channel.to] ? channel : null
   const axis = paperAxis({...view,channel:validChannel},bars,markers)
   const root = marketChart({bars,cover,selected,priceRange:axis,volume:false,reads:['close','change'],
-    alt:'模拟数据 K 线与退出位置'},onPick)
+    alt:'模拟数据。K 线和卖出的位置。'},onPick)
   root.classList.add('exit-paper')
   root.querySelector('.market-caption')?.remove()
   const plot = /** @type {HTMLElement} */ (root.querySelector('.market-price-plot'))
@@ -132,7 +132,7 @@ export function exitPaper(view) {
   if (onPick && selected != null && bars[selected]) {
     const b=bars[selected]
     const details=el('details','chart-more')
-    details.append(el('summary','',b.label+(view.rules?'的四个价、成交量和试算规则':'的四个价和成交量')),
+    details.append(el('summary','',b.label+(view.rules?'的开盘价、最高价、最低价、收盘价、成交量和计算规则':'的开盘价、最高价、最低价、收盘价和成交量')),
       el('p','note','开 '+yuan(b.open)+'，高 '+yuan(b.high)+'，低 '+yuan(b.low)+'，收 '+yuan(b.close)+
         (b.volume==null?'。':'，成交 '+sharesText(b.volume)+'。')))
     if (view.rules) details.append(el('p','note',view.rules))
@@ -225,10 +225,10 @@ export function exitQueue({held,sellable,ahead,cleared=0,bought,sold,status}) {
   if (sellable != null) owned.append(el('span','exit-queue-detail','可卖 '+sharesText(sellable)))
   const used = ahead == null ? 0 : Math.max(0,Math.min(ahead,cleared))
   const remainingAhead = ahead == null ? null : ahead-used
-  const waiting = queueStep('前面还有',remainingAhead == null ? '尚未排队' : sharesText(remainingAhead),'ahead')
+  const waiting = queueStep('前面还有',remainingAhead == null ? '还没开始排队' : sharesText(remainingAhead),'ahead')
   if (ahead != null && ahead > 0) {
     waiting.append(queueBlocks(ahead,used))
-    if (used > 0) waiting.append(el('span','exit-queue-detail','前方已成交 '+sharesText(used)))
+    if (used > 0) waiting.append(el('span','exit-queue-detail','排在前面的人已经卖了 '+sharesText(used)))
   }
   const filled = queueStep('已成交',sold > 0 ? sharesText(sold) : '未成交',sold > 0 ? 'sold' : 'pending')
   if (sold > 0) filled.append(queueBlocks(sold,0))
@@ -236,7 +236,7 @@ export function exitQueue({held,sellable,ahead,cleared=0,bought,sold,status}) {
   root.append(flow)
   if (bought != null || status) {
     const line = el('div','exit-strip')
-    if (bought != null) line.append(el('strong','','后来买量 '+sharesText(bought)))
+    if (bought != null) line.append(el('strong','','后来有人要买 '+sharesText(bought)))
     if (status) line.append(el('span','',status))
     root.append(line)
   }
@@ -272,14 +272,14 @@ export function exitSplit({lots,cash,remaining,note:message}) {
 function receiptSides(receipt,face) {
   const list = el('span','exit-receipt-sides')
   if (face !== 'money') {
-    const plan = receipt.followed == null ? '做法待核' : receipt.followed ? '✓ 照做' : '× 未照做'
+    const plan = receipt.followed == null ? '还没看是否照做' : receipt.followed ? '✓ 照做' : '× 未照做'
     const item = el('span','exit-receipt-mark',plan)
     if (receipt.followed != null) item.dataset.checked = String(receipt.followed)
     list.append(item)
   }
   if (face !== 'plan') {
     const {net} = receipt
-    const label = net == null ? '盈亏待核' :
+    const label = net == null ? '还没看赚了还是亏了' :
       net === 0 ? '持平' : (net > 0 ? '赚 ' : '亏 ') + yuan(Math.abs(net))
     const item = el('span','exit-receipt-mark',label)
     if (net != null) item.dataset.tone = tone(net)
@@ -291,11 +291,11 @@ function receiptSides(receipt,face) {
 /** 做法和净额是两面。任一面没翻开时，只把当前面写进节点。
  * @param {{cards:readonly Receipt[],face:ReceiptFace,selected?:number,onPick?:(index:number)=>void}} view */
 export function exitReceipts({cards,face,selected,onPick}) {
-  const root = panel('四笔回单的做法和盈亏','exit-receipts')
+  const root = panel('四笔买卖有没有照做，各赚了还是亏了','exit-receipts')
   const grid = el('div','exit-receipt-grid')
   if (onPick) {
     grid.setAttribute('role','group')
-    grid.setAttribute('aria-label','选一笔回单')
+    grid.setAttribute('aria-label','选一笔买卖记录')
   }
   for (const [index,receipt] of cards.slice(0,4).entries()) {
     const item = onPick ? el('button','exit-receipt') : el('div','exit-receipt')

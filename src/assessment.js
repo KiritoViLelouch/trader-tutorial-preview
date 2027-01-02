@@ -713,7 +713,9 @@ export function exam(chapter,book) {
       group.setAttribute('aria-label','逐项核对开放题')
       const outcome = el('p','feedback')
       outcome.setAttribute('role','status')
-      const saved = attempt.selfCheck ??= points.map(()=>false)
+      // 只回看美股旧卷时不补写空勾选，等读者真的点过自查再保存。
+      const saved = attempt.selfCheck ?? points.map(()=>false)
+      if (!archived || !id.startsWith('U')) attempt.selfCheck ??= saved
       // A8 旧补考有两项撤单、一项收盘。保留已通过的记录，单勾撤单不能代答无挂单题。
       const checks = switched && saved.length===3 && points.length===2 ?
         [saved.every(Boolean),saved[2]] : saved

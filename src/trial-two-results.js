@@ -4,7 +4,7 @@ import {ask} from './dialog.js'
 import {evidence,amount,movement} from './trial-one-math.js'
 import {checkClaim,later,priceChange} from './trial-two-math.js'
 import {external,footer,format,group,heading,hint,live,numeric,respond,result,signed,toggle} from './trial-lab.js'
-import {labels,iy,aSide,sim,val,see} from './trial-two-ui.js'
+import {claimText,labels,iy,aSide,sim,val,see} from './trial-two-ui.js'
 
 const fixed = value => value.toLocaleString('zh-CN',{minimumFractionDigits:2,maximumFractionDigits:2})
 const priceDelta = value => (value>0?'+':value<0?'−':'')+fixed(Math.abs(value))
@@ -34,7 +34,7 @@ function showLater(ctx,work,model,next) {
   if (!seen && !model.save()) {
     ctx.book.previewed = seen
     work.draft.previewed = marked
-    respond(model.node.querySelector('.tl-storage'),'「已看后续」没能保存，资料暂未展开。请先复制草稿，恢复保存后再试。')
+    respond(model.node.querySelector('.tl-storage'),'这次没能存下“已经看过”，所以还没打开后来的资料。请先复制草稿，等能保存了再试。')
     return
   }
   model.change(next)
@@ -108,8 +108,8 @@ function sampleOutcomes(ctx,work,model) {
   const cases=el('div','tl-pair')
   for(const [id,letter] of [['good','甲'],['bare','乙']]) {
     const quote=id==='good' ? (swap?27:21) : (swap?21:27)
-    cases.append(result(letter+(id==='good'?' · 理由齐':' · 仍缺条件'),signed(priceChange(24,quote,hold?100:0))+' '+ctx.unit,
-      '24 → '+quote+'，'+(hold?'假设买 100 股，只看价差。':'没有买，持股损益零。')))
+    cases.append(result(letter+(id==='good'?' · 理由写全了':' · 还差条件'),signed(priceChange(24,quote,hold?100:0))+' '+ctx.unit,
+      '24 → '+quote+'，'+(hold?'假设买 100 股，只看价差。':'没有买，所以没赚也没亏。')))
   }
   body.append(cases,group('换两封信的结局',[
     toggle('用原来的股价',!swap,()=>change({swap:false})),
@@ -123,11 +123,11 @@ function sampleOutcomes(ctx,work,model) {
   if (state.swapped) {
     const laterButton=button(real?'拿我的这一页对照后来发生的事':'看历史案例',()=>{
       if(real) change({historical:true})
-      else ask({title:'先做哪一步',text:'先看后续会记为「已看后续」。已看以后仍然可以另开一页练习。',accept:'先看后续',refuse:'取消'},()=>{
+      else ask({title:'先做哪一步',text:'先看了后来的事，页面会记下“已经看过”。看过以后，还是可以另外写一页来练。',accept:'先看后来的事',refuse:'取消'},()=>{
         showLater(ctx,work,model,{historical:true,peek:true})
       })
     },'button-primary')
-    body.append(footer(laterButton,work.sealed?trialReview(ctx,'S2',4,'回看封存稿 →'):link('trial/S2/4','先回去封存 →','text-link')))
+    body.append(footer(laterButton,work.sealed?trialReview(ctx,'S2',4,'回看存好的那一页 →'):link('trial/S2/4','先回去把这一页存好 →','text-link')))
   }
 }
 
@@ -176,13 +176,13 @@ function historical(ctx,work,model) {
   const sampleIndex = state.historicalLine ?? 0
   const chosen = state.reportRow ?? 0
   body.append(el('p','tl-meta',info.company+' · 历史教学 · 这是当时的资料，不是今天的建议。'))
-  if (state.peek || actual && paper.previewed) see(body,'已看后续。这次按复习记录，不能当作第一次判断。')
+  if (state.peek || actual && paper.previewed) see(body,'你已经看过后来发生的事，这一次只算复习。')
   if (!state.prepared) {
     const original = state.originalChecks ??= {}
     body.append(heading('回看当时写下的话'),
       el('p','', (a?'上海':'纽约')+' '+base.cutoff+' 收盘后。'+val(ctx,base.quote.price)+' 只作比较，不保证能按这个价格成交。'))
     if (a) {
-      const records = [...(actual?[['own','我的封存稿']]:[]),['good','甲的原话'],['bare','乙的原话']]
+      const records = [...(actual?[['own','我存好的那一页']]:[]),['good','甲的原话'],['bare','乙的原话']]
       body.append(group('读哪张原话',records.map(([id,text])=>toggle(text,sampleChoice===id,()=>change({historicalPaper:id,historicalLine:0})))))
       const lines=sampleChoice==='own'?paper.columns:sampleLines[sampleChoice]
       const label=sampleChoice==='own'?'我的第 '+paper.version+' 版':'模拟决定 · '+(sampleChoice==='good'?'甲':'乙')
@@ -247,19 +247,19 @@ function historical(ctx,work,model) {
         const priceResult=result('收盘 '+val(ctx,quote.price),priceDelta(priceDiff)+' '+ctx.unit+'／股'+rates,
           hypothetical==null ? '没找到原先计划的买入价。要算当时买到后来一共差多少钱，得先找到买入价。' :
           qty ? '按计划买价 '+val(ctx,entry)+' 和 '+qty+' 股试算，价差 '+signed(hypothetical)+' '+ctx.unit+'。这里没有算费用、税和分红。' :
-            '这张计划没有买入，持股损益为 0。每股报价变化另记。')
+            '没有买，所以没赚也没亏。股价变了多少，另外记。')
         priceResult.classList.add(priceDiff>0?'tl-gain':priceDiff<0?'tl-loss':'tl-flat')
         body.append(feedback,priceResult)
         respond(feedback,(correctly?'猜对了。':'后来的价与你猜的不同。')+
           (priceDiff>0?'这张收盘比当时高。':priceDiff<0?'这张收盘比当时低。':'两张价格相同。'),correctly,false)
         if (!qty) body.append(hint('假如当时买了 100 股',
-          '只做对照，假设按原比较价买入，价差为 '+signed(priceChange(base.quote.price,quote.price,100))+' '+ctx.unit+'。这里没有算费用、税和分红，只作比较。'))
-        body.append(hint('看原件和日期',a?'找交易地日期和收盘列。行情未明示是否调整过旧价。核实于 2026-12-29。':
-          '在两份封面上找非关联股东持股市值一句。都取第二财季最后交易日纳斯达克全球精选市场收盘价。第一份在 2025-02-05 提交，第二份在 2026-02-04 提交。报价在交易日已公开。核实于 2026-12-29。',
+          '假如那时按原来的价买了 100 股，只算股价涨跌，赚或亏的钱是 '+signed(priceChange(base.quote.price,quote.price,100))+' '+ctx.unit+'。这里没有算费用、税和分红，只作比较。'))
+        body.append(hint('看原件和日期',a?'想核对这个价，先按交易地的日子找，再看收盘价那一栏。行情里没有写清以前的股价有没有调过。我们在 2026-12-29 核对过。':
+          '要核对这两个价，翻到两份报告的封面。找“非关联股东持股市值”，也就是和公司没有关联关系的股东手里的股票值多少钱。两份报告都用公司财年第二个季度最后一个交易日的收盘价。价格来自纳斯达克全球精选市场，交易当天就公开了。两份报告分别在 2025-02-05 和 2026-02-04 提交。我们在 2026-12-29 核对过。',
           ...(a ? [external(base.quoteReport,'打开上交所行情 ↗')] :
             [external(base.quoteReport,'打开 2024 财年 10-K ↗'),external(info.quoteReport,'打开 2025 财年 10-K/A ↗')])))
         if (a&&info.dividend) body.append(hint('分红另算',
-          '实施公告第 1–2 页，每股含税 1.20 元。2024-05-29 公布，06-04 登记，06-05 除息并发放。除息是把分红从股价参考起点里扣掉。没有送股、转增。符合条件才能另计股息，只比报价看不出总收益。2024 年报第 67 页的回购注销没有把一股拆成多股。核实于 2026-12-29。',
+          '要算一共赚了多少，光比股价还不够。先查自己能不能拿到分红。能拿到，才把它加进去。这次每股分 1.20 元，还没扣税。公司在 2024-05-29 公布，06-04 登记谁能领，06-05 发钱。当天还要从股价的参考起点里扣掉分红，这叫除息。这次没有送股，也没有把公积金转成股份送给股东，也就是没有转增。公司买回股票再注销，也没有把一股拆成多股。请查实施公告第 1–2 页和 2024 年报第 67 页。我们在 2026-12-29 核对过。',
           external(info.dividend,'查看实施公告 ↗'),external(info.report,'回查回购注销 ↗')))
         if (a&&afterQuotes.length>1) body.append(footer(button('看另一天的收盘价',()=>change({laterQuote:(index+1)%afterQuotes.length}))))
       }
@@ -318,21 +318,22 @@ function historical(ctx,work,model) {
       respond(response,(current==='unknown'?'翻到同一行才能确认。':current===direction?'方向猜对了。':'这行实际方向与你猜的不同。')+
         (direction==='up'?'原数增加。':direction==='down'?'原数减少。':'原数持平。'),current==='unknown'?null:current===direction,false)
       body.append(hint('看原件',
-        row.label+'，'+base.period+'第 '+base.series[chosen].page+' 页与 '+info.period+'第 '+row.page+' 页。原数 '+format(row.before)+' → '+format(row.after)+' '+info.rawUnit+'。',
-        (a?'公司在 '+info.published+' 发布。上年比较栏与当年抄的数相同。遇到后来更正的数字，要保留当初看到的那一份。':
-          '本财年截至 2024-12-28，提交于 '+info.published+'。算基本每股收益的股数从 1,614 增至 1,620 百万股。')+
-        '基本每股收益从 '+fixed(base.quote.eps)+' 到 '+fixed(info.eps)+' '+ctx.unit+'，见第 '+info.epsPage+' 页。核实于 2026-12-29。',
+        '把两份年报的“'+row.label+'”放在一起看。这一行从 '+format(row.before)+' 变成了 '+format(row.after)+' '+info.rawUnit+'。'+
+        '先翻到'+base.period+'第 '+base.series[chosen].page+' 页，再翻到'+info.period+'第 '+row.page+' 页。',
+        (a?'要是公司后来改了数字，也要留下当初看到的那一份。这次年报里列的上一年数字和当年抄下的一样。公司在 '+info.published+' 发布了这份年报。':
+          '公司这一年算到 2024-12-28，年报在 '+info.published+' 提交。算基本每股收益用的股数从 1,614 百万股增加到 1,620 百万股。')+
+        '基本每股收益从 '+fixed(base.quote.eps)+' 变成了 '+fixed(info.eps)+' '+ctx.unit+'。请查第 '+info.epsPage+' 页。我们在 2026-12-29 核对过。',
         external(base.report,'打开原年度报告 ↗'),external(info.report,'打开下一年报 ↗'),external(info.release,'核对报告发布日期 ↗')))
       if (a && chosen===0) see(body,'若当初写的是「收入不降」，这一条落空了。经营净现金是另一行。')
       if (actual && chosen===2) body.append(hint('另看两条模拟判断',a?
-        '原数超过 180 亿元，也达到 200 亿元。两条都只检验经营净现金。':
-        '30.41 亿美元能达到 30 亿的目标，没达到 32 亿。两条都只检验经营净现金。'))
+        '只看经营净现金这一行。它超过了 180 亿元，也达到了 200 亿元。':
+        '只看经营净现金这一行。30.41 亿美元达到了 30 亿的目标，没达到 32 亿。'))
       const isPersonal = actual && Number(paper.details.metric)===chosen
       const thresholds = a?[180,200]:[30,32]
       const customThreshold = state.demoThreshold ?? thresholds[0]
       if (!actual && chosen===2) body.append(group('试两条原先写的经营线',thresholds.map(n=>toggle('至少 '+n+' '+iy(ctx),customThreshold===n,()=>change({demoThreshold:n})))))
       const threshold = isPersonal ? paper.details.threshold : !actual && chosen===2 ? customThreshold : null
-      const version = isPersonal ? '按我封存的条件' : '试用原来的示范条件'
+      const version = isPersonal ? '按我存好的条件' : '试用原来的示范条件'
       if (threshold != null) {
         const compare = checkClaim(row.after/info.divisor,threshold,isPersonal && paper.details.rule==='le')
         const checks = state.finalClaims ??= {}
@@ -340,7 +341,7 @@ function historical(ctx,work,model) {
         const decision = checks[trial]
         const line=live()
         body.append(el('p','',version+'，这行'+(isPersonal&&paper.details.rule==='le'?'不高于':'低于')+' '+threshold+' '+iy(ctx)+' 就撤回。'),
-          group('公司做到了你原来写的吗？',['达到','撤回','未定'].map(label=>toggle(label,decision===label,()=>{
+          group('公司做到了你原来写的吗？',['达到','撤回','未定'].map(label=>toggle(claimText(label),decision===label,()=>{
             checks[trial]=label
             model.save()
             model.paint()
@@ -387,9 +388,9 @@ function historical(ctx,work,model) {
     const which = afterQuotes[state.laterQuote??0]
     const move = which ? priceChange(base.quote.price,which.price,1) : null
     const holding = actual ? paper.quantity : a && state.laterQuote!==1 ? 100 : 0
-    body.append(result('经营判断',claim,row.label+' '+fixed(amount(row.after,info.divisor))+' '+iy(ctx)+'，原定界线 '+threshold+' '+iy(ctx)+'。'),
+    body.append(result('公司做到了吗？',claimText(claim),row.label+' '+fixed(amount(row.after,info.divisor))+' '+iy(ctx)+'。你原来定的是 '+threshold+' '+iy(ctx)+'。'),
       result('股价后来怎么变？',move==null?'没查到股价':priceDelta(move)+' '+ctx.unit+'／股',
-        (which?which.date+'。':'')+(holding?'这里按持有 '+holding+' 股作比较。':'计划没有买入，持股损益为零。')),
+        (which?which.date+'。':'')+(holding?'这里按持有 '+holding+' 股作比较。':'没有买，所以没赚也没亏。')),
       result('自己照计划做了吗？','没有成交回单，不能判','收盘价只能说明那一天的价格。要知道有没有成交，要看自己的回单。'))
     if (work.sealed && !work.simulated) {
       work.draft.previewed=true

@@ -1,7 +1,7 @@
 import {selectVersion,resumeSite} from './trial-two-progress.js'
 import {updatePass} from './trial-lesson.js'
 import {outcomes} from './trial-two-results.js'
-import {choices,labels,iy,aSide,words,sim,val,see,display} from './trial-two-ui.js'
+import {choices,claimText,labels,iy,aSide,words,sim,val,see,display} from './trial-two-ui.js'
 import {button, el, link} from './dom.js'
 import {open} from './trial-two-index.js'
 import {ask} from './dialog.js'
@@ -72,7 +72,7 @@ function sampleReference(ctx, model) {
           '第 30 日复查后归档。除非连续两年达到 6 亿，再拿出来重看。'
     ]
     for(const [index,control] of [...actions.children].entries()) control.setAttribute('aria-pressed',String(choices[index][0]===choice))
-    line.replaceChildren(el('strong','','第 '+(selected+1)+' 栏／6 · '+labels[selected]+'。'),document.createTextNode(lines[selected]))
+    line.replaceChildren(el('strong','','六栏里的第 '+(selected+1)+' 栏 · '+labels[selected]+'。'),document.createTextNode(lines[selected]))
   }
   function turn(delta) {
     state.referenceLine=((state.referenceLine??0)+delta+6)%6
@@ -87,11 +87,11 @@ function sampleReference(ctx, model) {
 function draftStart(ctx, work, model) {
   const {body,state,change,save} = model
   body.append(heading('选一张纸条，照着写决定'),el('p','',work.simulated ? '现在用纸盒厂的模拟纸条来练习。' :
-    '现在用你交出的第 ' + work.note.version + ' 版证据，截止 ' + work.note.cutoff + '。'))
+    '现在用你交出的第 ' + work.note.version + ' 版纸条，资料到 ' + work.note.cutoff + ' 为止。'))
   const options = el('select','tl-note-select')
   options.setAttribute('aria-label','你要用哪一版纸条？')
   for (const note of [...ctx.papers.notes].reverse()) {
-    const item = el('option','', '我写的第 ' + note.version + ' 版 · ' + note.cutoff)
+    const item = el('option','', '我写的第 ' + note.version + ' 版纸条 · 资料到 ' + note.cutoff + ' 为止')
     item.value = String(note.version)
     options.append(item)
   }
@@ -135,13 +135,13 @@ export function draftMenu(ctx) {
   if (!ctx.book.draft?.versions || ctx.state.lab?.switchOpen) return null
   const work = workspace(ctx)
   if (!work.draft.nextColumn && !work.sealed) return null
-  const which = work.simulated?'纸盒厂样张':'证据第 '+work.note.version+' 版'
+  const which = work.simulated?'纸盒厂样张':'第 '+work.note.version+' 版纸条'
   const detail = hint('我的六栏 · '+which)
   detail.classList.add('trial-saved')
   const options = el('select','tl-note-select')
   options.setAttribute('aria-label','选择原来用的纸条')
   for (const note of [...ctx.papers.notes].reverse().concat([sample(ctx)])) {
-    const item = el('option','',note.version?'证据第 '+note.version+' 版 · '+note.cutoff:'纸盒厂的练习纸条（模拟数据）')
+    const item = el('option','',note.version?'第 '+note.version+' 版纸条 · 资料到 '+note.cutoff+' 为止':'纸盒厂的练习纸条（模拟数据）')
     item.value=String(note.version)
     options.append(item)
   }
@@ -149,7 +149,7 @@ export function draftMenu(ctx) {
   const brief = el('p','note')
   const show = ()=>{
     const {column:position,field} = resumeSite(work.draft,work.sealed)
-    const where = work.sealed?'已封存，只能另开一页。':position===7?'六行已经写好了，接着逐句检查。':
+    const where = work.sealed?'已经存好。想改，就另外写一页。':position===7?'六行已经写好了，接着逐句检查。':
       '你上次写到第 '+position+' 栏「'+labels[position-1]+'」第 '+(field+1)+' 空。'
     brief.textContent=where+'选择其他纸条也会保留这份。'
   }
@@ -306,7 +306,7 @@ function columnFields(ctx,work,index) {
     ]
     case 3: return [
       {...pick('rule','正好到这条线时，撤回吗？',[['lt','只有比这个数低，才算我看错了'],['le','刚好等于这个数，也算我看错了']]),
-        lead:'第 1 栏选了'+display(f.period)+' · '+stat(ctx,Number(f.metric))+'。界线 '+display(f.goal)+' '+iy(ctx)+'。',
+        lead:'第 1 栏选了'+display(f.period)+' · '+stat(ctx,Number(f.metric))+'。你定的是 '+display(f.goal)+' '+iy(ctx)+'。',
         validate:()=>Number.isFinite(numeric(f.goal)) ? '' : '先回第 1 栏写下要验证的数。'},
       { ...pick('cut','确认要用刚才写的那个数',[[f.goal??'','沿用 '+display(f.goal)+' '+iy(ctx)]]),
         validate:value=>numeric(value)===numeric(f.goal) ? '' : '这个数应该和第一行里的预测用同一个。请回去检查。'},
@@ -395,7 +395,7 @@ function wizard(ctx, work, model, column, accepted, previous) {
     }
     return item.validate?.(value) ?? ''
   }
-  body.append(el('p','tl-meta','第 '+column+' 栏／6 · '+(work.simulated?'模拟数据':'证据第 '+note.version+' 版')+' · 截止 '+note.cutoff),heading(labels[column-1]+' · '+item.label))
+  body.append(el('p','tl-meta','六栏里的第 '+column+' 栏 · '+(work.simulated?'模拟数据':'第 '+note.version+' 版纸条')+' · 资料到 '+note.cutoff+' 为止'),heading(labels[column-1]+' · '+item.label))
   if (item.lead) see(body,item.lead)
   if (column===4 && position>=4 && f.bandMode==='estimate') {
     const low = priceBand(numeric(f.loEps),numeric(f.loMultiple),numeric(f.loEps),numeric(f.loMultiple))
@@ -713,11 +713,11 @@ function claimLine(ctx, work, model) {
     toggle('低于 6 亿才算看错',!inclusive,()=>changeRule(false)),toggle('等于 6 亿也算看错',inclusive,()=>changeRule(true))
   ]))
   const receipt = el('div','tl-threshold')
-  receipt.append(el('span','',value==null?receiptNames[selected]:format(value)+' 亿'),el('i','',value==null?'？':value<6?'＜':value>6?'＞':'＝'),el('span','','界线 6 亿'))
+  receipt.append(el('span','',value==null?receiptNames[selected]:format(value)+' 亿'),el('i','',value==null?'？':value<6?'＜':value>6?'＞':'＝'),el('span','','你定的是 6 亿'))
   body.append(group('选一个报表结果试试',receiptNames.map((label,index)=>
     toggle(label,selected===index,()=>change({receipt:index})))),receipt)
-  if (answer===correct) body.append(result('和你定的线差多少？',value==null?'未定':signed(value-6)+' 亿',value==null?
-    (selected===3?'报表未公布。到约定日仍缺就暂停。':'统计范围变了。先找同范围的原行，再核判断。'):'按目前的约定，'+(correct==='撤回'?'承认看错了，先不要再买。':'继续观察。')))
+  if (answer===correct) body.append(result('和你定的线差多少？',value==null?claimText(correct):signed(value-6)+' 亿',value==null?
+    (selected===3?'年报还没有出来。到了约好的那天还没有，就先停下来，不再买。':'这次算进去的生意和上次不一样。先找到算法一样的那一行，再来判断。'):'按目前的约定，'+(correct==='撤回'?'承认看错了，先不要再买。':'继续观察。')))
   body.append(group('看到这个结果，你接下来怎么做？',[['达到','继续观察'],['撤回','承认看错了，先不要再买'],['未定','还不能判，先停下来查材料']].map(([id,label])=>
     toggle(label,answer===id,()=>{
       answered[answerKey]=id
@@ -752,14 +752,15 @@ function bandLab(ctx, work, model) {
       const band = personalBand(work)
       const current = work.simulated ? 24 : evidence[ctx.market].quote.price
       const place = band && priceAction(current,band.low,band.high)
-      const position = place==='重查' ? '比你写的最低价还低，先查出了什么事。' : place==='等待' ? '比你写的最高价还高，照约好的先等。' : '报价在范围内。'
+      const position = place==='重查' ? '比你写的最低价还低，先查出了什么事。' : place==='等待' ? '比你写的最高价还高，照约好的先等。' : '现在的价在你写的两个价中间。'
       body.append(result(work.simulated ? '模拟收盘价' : '当时价格 · '+work.note.cutoff,val(ctx,current),
         band ? bandWords(ctx,band)+position
           : '资料没核齐，区间留空。这次的买入股数为零。'))
       if (work.f.choice && work.f.choice!=='buy') see(body,'你的决定是「'+words(work.f.choice)+'」，这次数量为零。')
       else if (place==='考虑') see(body,'你选了考虑买一点。还要看看手里能用的钱、买卖的费用和最多亏得起多少。')
       if (!work.simulated) body.append(hint('看这张价的来源',
-        (aSide(ctx)?'上海 · 上交所行情，伊利股份':'纽约 · AMD 披露的纳斯达克收盘价')+' · '+work.note.cutoff+'。这是当时的资料，不是今天的建议。收盘后不能假定仍能按这价成交。',
+        '收盘以后，不一定还能按这个价买到。这是当时的资料，不是今天的建议。要查 '+work.note.cutoff+' 的收盘价，'+
+          (aSide(ctx)?'请在上交所的行情里找伊利股份，用上海当地的日期。':'请在 AMD 的报告里找纳斯达克收盘价，用纽约当地的日期。'),
         external(evidence[ctx.market].quoteReport,'回查价格 ↗')))
       const editPrices = button('改我愿意付的两个价',()=>change({bandRead:false,finished:false}))
       if (saved) {
@@ -825,7 +826,7 @@ function bandLab(ctx, work, model) {
 // 本机写不进去时仍能抄走未收好的空。候选词转为读者看到的句子。
 function unfinishedCopy(ctx) {
   const work = workspace(ctx)
-  const lines = [(work.simulated?'纸盒厂的练习纸条（模拟数据）':'证据第 '+work.note.version+' 版')+' · 截止 '+work.note.cutoff]
+  const lines = [(work.simulated?'纸盒厂的练习纸条（模拟数据）':'第 '+work.note.version+' 版纸条')+' · 资料到 '+work.note.cutoff+' 为止']
   for (let column=1; column<=6; column++) {
     const previous = work.draft.columns[column-1]
     const answers = []
@@ -906,7 +907,9 @@ function sizingDemo(ctx, work, model) {
     change({testLoss:value,testBudgets:checked})
   }))),
   result('扣掉买入费用后，最多能买几股？',format(provisional?.maximum)+' 股',
-    '先用最小的 '+val(ctx,provisional?.limit)+'，扣买入费用 6，再除以每股 24。'+(aSide(ctx)?'按 100 股一手向下取。':'按整股向下取。')))
+    '最小的是 '+val(ctx,provisional?.limit)+'。先留 6 '+ctx.unit+'做买入费用，剩下的除以每股 24 '+ctx.unit+'，'+
+    (provisional?.limit===6+24*provisional?.maximum?'正好 ':'最多能买 ')+format(provisional?.maximum)+' 股。'+
+    (aSide(ctx)?'不够一手的零头不买。':'不够一股的零头不买。')))
   if (untriedBudgets.length) {
     const names = untriedBudgets.map(value=>'“'+format(value)+'”').join('和')
     body.append(live('接下来点'+names+'。试完这两个金额，就能看退出计划。'))
@@ -950,8 +953,8 @@ function reviewLink(ctx,column,label) {
 }
 
 function exportPage(work, lines, paper=null) {
-  const file = new Blob([['纸面决定 · 截止 '+work.note.cutoff,work.simulated?'纸盒厂 · 模拟数据':'证据第 '+work.note.version+' 版',
-    paper?'封存第 '+paper.version+' 版 · '+paper.sealedAt+' · '+(paper.previewed?'已看后续':'封存前未在本站看后续'):'草稿 · 尚未封存',
+  const file = new Blob([['纸面决定 · 资料到 '+work.note.cutoff+' 为止',work.simulated?'纸盒厂 · 模拟数据':'第 '+work.note.version+' 版纸条',
+    paper?'存好的第 '+paper.version+' 版 · 存好的时间：'+paper.sealedAt+' · '+(paper.previewed?'已经看过后来发生的事':'存好以前没有在这里看过后来发生的事'):'草稿 · 还没存好',
     '仅作教学，不构成投资建议。',...lines.map((line,i)=>(i+1)+' '+labels[i]+'　'+line)].join('\n')],{type:'text/plain;charset=utf-8'})
   const download=el('a')
   const url=URL.createObjectURL(file)
@@ -1009,7 +1012,7 @@ function draftAudit(ctx, work, model) {
   }
   select.value=String(starting)
   select.addEventListener('change',()=>change({readColumn:Number(select.value)},false))
-  body.append(el('p','tl-meta','截止 '+note.cutoff),heading('逐句读回草稿'),select)
+  body.append(el('p','tl-meta','资料到 '+note.cutoff+' 为止'),heading('逐句读回草稿'),select)
   const sentenceHere = draft.columns[starting-1]
   body.append(el('blockquote','tl-quote',sentenceHere ?? '这一栏尚未收好。'),
     footer(button('上一句',()=>change({readColumn:(starting+4)%6+1})),
@@ -1051,7 +1054,7 @@ function draftAudit(ctx, work, model) {
       respond(status,'请回第 1 行和第 5 行，检查你写的决定、要查的报表行和最多能亏多少。',false)
       return
     }
-    ask({title:'封好这一页',text:'写下这一刻的原话和证据版本。以后用新一页记录改动。',accept:'封好这版'},()=>{
+    ask({title:'存好这一页',text:'会存下你现在写的话和用的第几版纸条。以后想改，就另外写一页。',accept:'存好这版'},()=>{
       const prior = work.simulated ? draft.simHistory ?? [] : ctx.papers.decisions
       const version = prior.reduce((last,item)=>Math.max(last,item.version),0)+1
       const fields = activeFields({...f,band:currentBand})
@@ -1107,33 +1110,33 @@ function draftAudit(ctx, work, model) {
     })
   }
   see(body,'导出的文件含有自己的想法，请自己保管。')
-  body.append(footer(button('导出这一页',()=>exportPage(work,draft.columns)),button('检查并封好这一页',seal,'button-primary')),status)
+  body.append(footer(button('下载这一页',()=>exportPage(work,draft.columns)),button('检查并存好这一页',seal,'button-primary')),status)
 }
 
 function precedingRead(ctx,work,model) {
   const {body,state,change} = model
   if (ctx.part===1 && state.switchOpen) return draftStart(ctx,work,model)
   const number=ctx.part===1 ? state.column ?? 1 : [1,3,4][ctx.part-1]
-  body.append(el('p','tl-meta','截止 '+work.note.cutoff),heading('已封存第 '+work.sealed.version+' 版'),
+  body.append(el('p','tl-meta','资料到 '+work.note.cutoff+' 为止'),heading('已经存好第 '+work.sealed.version+' 版'),
     result('第 '+number+' 栏 · '+labels[number-1],work.sealed.columns[number-1]))
   if (ctx.part===1) body.append(footer(button(number===1?'看第 2 栏':'看第 1 栏',()=>change({column:number===1?2:1})),
     button('换证据纸条',()=>change({switchOpen:true}))))
-  body.append(footer(link('trial/S2/4','回封存页，可另开一页 →','text-link')))
+  body.append(footer(link('trial/S2/4','回到存好的那一页，可以另外写一页 →','text-link')))
 }
 
 function sealedRead(ctx,work,model) {
   const {body,state,change,save} = model
   const {sealed,draft} = work
-  body.append(el('p','tl-meta',(work.simulated ? '纸盒厂 · 模拟数据' : '证据第 '+sealed.noteVersion+' 版')+' · 截止 '+work.note.cutoff),
-    heading('已封存第 '+sealed.version+' 版'))
+  body.append(el('p','tl-meta',(work.simulated ? '纸盒厂 · 模拟数据' : '第 '+sealed.noteVersion+' 版纸条')+' · 资料到 '+work.note.cutoff+' 为止'),
+    heading('已经存好第 '+sealed.version+' 版'))
   const number = state.sealedRead ?? 1
   body.append(result('第 '+number+' 栏 · '+labels[number-1],sealed.columns[number-1]),
     footer(button('上一句',()=>change({sealedRead:(number+4)%6+1})),button('下一句',()=>change({sealedRead:number%6+1}))))
-  see(body,'封存时间 '+new Date(sealed.sealedAt).toLocaleString('zh-CN')+'。原件只读，修改要另开一页。')
-  if (sealed.previewed) see(body,'已看后续。这版是看过后来资料后写的。')
+  see(body,'存好的时间：'+new Date(sealed.sealedAt).toLocaleString('zh-CN')+'。这一页不能再改。想改，就另外写一页。')
+  if (sealed.previewed) see(body,'写这一页以前，你已经看过后来发生的事。')
   else see(body,'这页保留当时的原话。')
-  body.append(footer(button('导出封存稿',()=>exportPage(work,sealed.columns,sealed)),button('另开一页',()=>ask({
-    title:'另开一页',text:'把当前句子带到新草稿，逐栏核过后可再封一版。',accept:'另开一页'
+  body.append(footer(button('下载这一页',()=>exportPage(work,sealed.columns,sealed)),button('另外写一页',()=>ask({
+    title:'另外写一页',text:'现在写的几句会带过去。一栏一栏看过以后，可以再存一版。',accept:'另外写一页'
   },()=>{
     if (work.simulated) {
       draft.simHistory ??= []
@@ -1156,7 +1159,7 @@ function sealedRead(ctx,work,model) {
     }
     save()
     ctx.redraw()
-  })),...(open.includes(5)?[link('trial/S2/5','拿这页看后续 →','text-link')]:[])))
+  })),...(open.includes(5)?[link('trial/S2/5','拿这一页去看后来发生的事 →','text-link')]:[])))
   const versions = work.simulated ? draft.simHistory : ctx.papers.decisions.filter(item=>item.noteVersion===sealed.noteVersion&&item.version!==sealed.version)
   if (versions?.length) {
     const options = el('select','tl-note-select')

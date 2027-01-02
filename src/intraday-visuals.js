@@ -217,10 +217,11 @@ function pointControls(stage, targets, yOf, change) {
 function retreatReadings(feedback, now, previous, high) {
   const dailyChange = now - previous
   const fromPeak = now - high
-  const today = el('strong', '', '较昨收 ' + (money(dailyChange) === '0.00' ? '持平' : money(dailyChange, 2, true) + ' 元'))
+  const today = el('strong', '', money(dailyChange) === '0.00' ? '和昨天的收盘价一样' :
+    '比昨天收盘时' + (dailyChange > 0 ? '高 ' : '低 ') + money(Math.abs(dailyChange)) + ' 元')
   today.dataset.tone = tone(dailyChange)
-  const againstPeak = el('strong', '', fromPeak > 0 ? '高过原高点 ' + money(fromPeak) + ' 元' :
-    '从高点回落 ' + money(Math.abs(fromPeak)) + ' 元')
+  const againstPeak = el('strong', '', fromPeak > 0 ? '比刚才的高点高 ' + money(fromPeak) + ' 元' :
+    fromPeak === 0 ? '和刚才的高点一样' : '从高点回落 ' + money(Math.abs(fromPeak)) + ' 元')
   feedback.append(today, againstPeak)
 }
 
@@ -270,15 +271,15 @@ function rangeMarks(stage, plot, entries, yOf, view, onPick) {
   }
 
   const picks = [
-    {name:'high', entry:max, label:'夹高点', y:top, at:upperButton, selected:view.high !== null},
-    {name:'low', entry:min, label:'夹低点', y:bottom, at:lowerButton, selected:view.low !== null}
+    {name:'high', entry:max, label:'最高价', y:top, at:upperButton, selected:view.high !== null},
+    {name:'low', entry:min, label:'最低价', y:bottom, at:lowerButton, selected:view.low !== null}
   ]
   for (const {name, entry, label, y, at, selected} of picks) {
     const value = entry.price
     if (value === null) continue
     const pick = control('intraday-range-' + name, selected ? '✓ ' + label : label,
       () => onPick(entry.index), 'intraday-range-pick')
-    pick.setAttribute('aria-label', label + '，' + priceText(value, false))
+    pick.setAttribute('aria-label', '标出' + label + '，' + priceText(value, false))
     pick.setAttribute('aria-pressed', String(selected))
     const caption = el('span', 'intraday-range-price', priceText(value, false))
     pick.append(caption)
@@ -373,7 +374,8 @@ export function intradayChart(view, onPick) {
   const baseline = view.mode === 'retreat' ? view.previous : null
   if (baseline !== null) {
     line(plot, 'intraday-baseline', plotLeft, yOf(baseline), rightEdge, yOf(baseline))
-    annotation(notes, '昨收', rightEdge + 10, yOf(baseline), 'intraday-inline-label')
+    annotation(notes, '昨天', rightEdge + 10, yOf(baseline), 'intraday-inline-label')
+      .append(el('strong', '', '收盘'))
   }
 
   if (view.mode === 'range') rangeMarks(stage, plot, known, yOf, view, onPick)
@@ -381,7 +383,7 @@ export function intradayChart(view, onPick) {
   plotSeries(plot, entries, 'price', yOf)
 
   if (!known.length) {
-    const message = view.mode === 'sample' && !index ? '今天还没成交' : '暂无已知记录'
+    const message = view.mode === 'sample' && !index ? '今天还没成交' : '还没收到记录'
     annotation(notes, message, (plotLeft + rightEdge) / 2, 46, 'intraday-empty')
     feedback.append(el('span', '', message))
   }
@@ -391,7 +393,7 @@ export function intradayChart(view, onPick) {
     const x = xOf(minuteOf(time))
     if (x >= plotLeft && x <= rightEdge)
       line(plot, 'intraday-cursor', x, lowY, x, plotBottom)
-    feedback.append(el('strong', '', '待落点 ' + time))
+    feedback.append(el('strong', '', '请选出这个时间的价格 ' + time))
   }
 
   if (view.mode === 'mean') meanEnds(plot, notes, known, yOf)
@@ -402,10 +404,10 @@ export function intradayChart(view, onPick) {
     if (peak?.price != null && onPick) {
       const target = {
         entry: peak, selected: view.clipped,
-        label: (view.clipped ? '已夹住高点，' : '夹住高点，') + peak.time + '，' + priceText(peak.price, false)
+        label: (view.clipped ? '已经标出高点，' : '点一下标出高点，') + peak.time + '，' + priceText(peak.price, false)
       }
       pointControls(stage, [target], yOf, onPick)
-      annotation(notes, view.clipped ? '已夹住' : '夹高点', peak.x,
+      annotation(notes, view.clipped ? '这是高点' : '标出高点', peak.x,
         yOf(peak.price) - 11, 'intraday-clip-label')
     }
     if (peak?.price != null && end?.price != null && view.clipped) {

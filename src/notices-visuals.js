@@ -80,7 +80,7 @@ export function noticesTrading({days=[],notice,receipt}) {
   const node=panel('trading')
   if (days.length) node.append(dayList(days,'notices-timeline',false))
   if (notice) node.append(paper(notice.title,notice.rows,'notices-paper-notice'))
-  if (receipt?.length) node.append(paper('交易回单',receipt,'notices-paper-receipt'))
+  if (receipt?.length) node.append(paper('股票和卖款的记录',receipt,'notices-paper-receipt'))
   return node
 }
 

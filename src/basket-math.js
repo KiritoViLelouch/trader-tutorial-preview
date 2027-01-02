@@ -39,9 +39,9 @@ export function wholeUnits(budget,price) {
 
 // 每张说明从左往右，分别是跟指数、在交易所买。两个条件独立。
 export const funds = [
-  {name:'甲',description:'跟指数，在交易所买',index:true,listed:true},
-  {name:'乙',description:'跟指数，只向基金公司申请购买',index:true,listed:false},
-  {name:'丙',description:'经理自己选，在交易所买',index:false,listed:true}
+  {name:'甲',description:'跟着指数买，能在交易所买',index:true,listed:true},
+  {name:'乙',description:'跟着指数买，只能向基金公司申请购买',index:true,listed:false},
+  {name:'丙',description:'经理自己选股票，能在交易所买',index:false,listed:true}
 ]
 
 export function matchFunds(marks) {

@@ -8,18 +8,18 @@ export function ruleOrder(values) {
   const {trigger,price,shares,unfilled,close,budget,latest}=values
   const required=1100
   const fail=(field,reason,short=0)=>({ok:false,field,reason,required,short})
-  if (trigger!=='now') return fail('trigger',trigger==='later'?'十点还看不到收盘。':'缺时点和条件。九点半报和十点报不是同一个动作。')
-  if (price==null||!Number.isFinite(price)) return fail('price','缺限价。出 10.99 元还是 11 元？')
-  if (price!==11) return fail('price','这里约定按顶价 11 元报，改回约定的限价。')
-  if (shares!==100) return fail('shares',shares==null?'缺股数。一手和两手用的钱不同。':'按约定只买一手，也就是 100 股。')
-  if (unfilled!=='skip') return fail('unfilled','没成是放弃还是再报？题里只报一次，当天没成就作罢。')
-  if (typeof close!=='boolean') return fail('close','缺卖出时点。次日开盘还是收盘？')
+  if (trigger!=='now') return fail('trigger',trigger==='later'?'上午 10 点还不知道今天的收盘价。选那一刻就能查到的价格。':'还没说几点下单、什么情况下才下单。选一条写清时间和成交价的规则。')
+  if (price==null||!Number.isFinite(price)) return fail('price','还没写每股最多肯出多少。把约好的 11 元填进限价那一格。')
+  if (price!==11) return fail('price','约好的是按涨停价下单。把限价改回 11 元。')
+  if (shares!==100) return fail('shares',shares==null?'你还没填股数。约好只买一手，填 100 股。':'按约定只买一手，也就是 100 股。')
+  if (unfilled!=='skip') return fail('unfilled','你们约好只下一次单。选「当天没买到就算了」。')
+  if (typeof close!=='boolean') return fail('close','还没说什么时候卖。选第二天开盘卖，或者第二天收盘卖。')
   if (budget==null||!Number.isFinite(budget)) return fail('budget','还没填最多能花的钱。试试 1,099 元和 1,100 元。')
   if (!Number.isInteger(budget)||budget<0||budget>5000) return fail('budget','只能花自己的现金，请填 0 到 5,000 之间的整元数。')
-  if (latest==null||!Number.isFinite(latest)) return fail('latest','缺十点的成交价。先查到十点再决定。')
-  if (latest!==price) return fail('latest','十点的成交价没到 11 元，未报。')
-  if (budget<required) return fail('budget','预算不够付整笔股款，未报。',required-budget)
-  return {field:'',ok:true,reason:'已报，等回单。',required,short:0}
+  if (latest==null||!Number.isFinite(latest)) return fail('latest','还没查到上午 10 点的成交价。先查价格再决定要不要下单。')
+  if (latest!==price) return fail('latest','上午 10 点的成交价还没到 11 元，所以没下单。')
+  if (budget<required) return fail('budget','你定的钱不够买 100 股，所以没下单。',required-budget)
+  return {field:'',ok:true,reason:'单子已经交上去了，还得等成交消息。',required,short:0}
 }
 
 /** @typedef {import('./market-chart.js').Bar} Day */

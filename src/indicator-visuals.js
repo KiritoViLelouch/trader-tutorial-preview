@@ -152,7 +152,7 @@ function calendar(labels,cover=0) {
   list.style.gridTemplateColumns = 'repeat(' + Math.max(1,labels.length + cover) + ', minmax(0,1fr))'
   frame.append(el('span','','日'),list)
   for (const label of labels) list.append(el('span','',label))
-  for (let index=0; index<cover; index++) list.append(el('span','indicator-unseen','待揭'))
+  for (let index=0; index<cover; index++) list.append(el('span','indicator-unseen','还没看到这一天'))
   return frame
 }
 
@@ -315,8 +315,8 @@ function wickControl(root,plot,view) {
   alternative.setAttribute('aria-label','点选最高价')
   const label=el('label','')
   label.append('最高价',select)
-  alternative.append(label,action('short','最高只到 '+wick.min,()=>wick.onChange(wick.min)),
-    action('long','最高回到 '+wick.max,()=>wick.onChange(wick.max)))
+  alternative.append(label,action('short','把最高价降到 '+wick.min,()=>wick.onChange(wick.min)),
+    action('long','把最高价调回 '+wick.max,()=>wick.onChange(wick.max)))
   root.append(alternative)
 }
 
@@ -341,7 +341,7 @@ export function indicatorChart(view,previous) {
   const before = bars[selected - 1]
   if (bar && before) {
     const delta = bar.close - before.close
-    quotes.push(delta === 0 ? '和昨收一样' :
+    quotes.push(delta === 0 ? '和昨天的收盘价一样' :
       (delta > 0 ? '↑ 涨 ' : '↓ 跌 ') + yuan(Math.abs(delta)))
   }
   root.append(heading('股价 · 元',...quotes),plot.node)
@@ -375,7 +375,7 @@ export function indicatorSieve({label,days,selected,onPick}) {
   root.append(source)
   const slots = el('div','indicator-sieve-slots')
   const current = days.find(item=>item.index === selected)
-  for (const [status,title] of /** @type {const} */ ([['kept','留下'],['rejected','退回']])) {
+  for (const [status,title] of /** @type {const} */ ([['kept','留下'],['rejected','不符合条件']])) {
     const slot = el('div','indicator-bin')
     slot.dataset.result = status
     slot.append(el('strong','',title))
@@ -389,7 +389,7 @@ export function indicatorSieve({label,days,selected,onPick}) {
   }
   root.append(slots)
   if (current) root.append(el('p','indicator-measure-note',current.label +
-    (current.status === 'kept' ? '留下' : current.status === 'rejected' ? '退回' : '待核对')))
+    (current.status === 'kept' ? '留下' : current.status === 'rejected' ? '不符合条件' : '还没比较')))
   return root
 }
 
@@ -417,7 +417,7 @@ export function indicatorWindows({closes,averages,opened,onOpen}) {
       }
       cell.append(chips,el('span','indicator-reading',yuan(averages[index])))
     } else {
-      cell.append(el('span','indicator-secondary',closes.length < size ? '天数未到' : '未翻开'))
+      cell.append(el('span','indicator-secondary',closes.length < size ? '还没到这一天' : '点开看均价'))
     }
     cells.append(cell)
   }
@@ -445,7 +445,7 @@ export function indicatorBand({closes,middle,lower,upper,original,cci,face,axis}
       mark.setAttribute('aria-hidden','true')
       drawMeasure(plot,{index:end,from:0,to:cci})
     }
-    root.append(heading('CCI · 指标刻度',cci == null ? '无分母 · 暂不算' : 'CCI ' + money(cci,2,true)),plot.node)
+    root.append(heading('CCI · 指标刻度',cci == null ? '不能除以零，先不算 CCI' : 'CCI ' + money(cci,2,true)),plot.node)
   } else {
     const plot = plotFrame(axis ?? {min:46,max:54,ticks:[46,48,50,52,54]},closes.length,end)
     const y = plot.y
@@ -463,8 +463,8 @@ export function indicatorBand({closes,middle,lower,upper,original,cci,face,axis}
     root.append(heading('BOLL · 元',last == null ? '' : '今天收 ' + yuan(last),
       '中线 ' + yuan(middle)),plot.node)
     const labels = el('div','indicator-values indicator-band-labels')
-    labels.append(el('span','','带下边 ' + read(lower) + ' / 上边 ' + yuan(upper)),
-      el('span','indicator-original-label','原带虚边 ' + read(original.lower) + ' / ' + yuan(original.upper)))
+    labels.append(el('span','','布林线下边 ' + read(lower) + ' / 上边 ' + yuan(upper)),
+      el('span','indicator-original-label','虚线是原来的下边和上边，分别是 ' + read(original.lower) + ' / ' + yuan(original.upper)))
     root.append(labels)
   }
   root.append(calendar(closes.map((_,index)=>day(index))))
@@ -510,7 +510,7 @@ function measureFromAverage(plot,index,average,difference) {
 export function indicatorDifference(view) {
   const {bars,fast,slow,dif,dea,histogram,selected,stage,onPick} = view
   const root = el('section','indicator-panel indicator-difference')
-  root.setAttribute('aria-label','模拟数据的 MACD 两把尺')
+  root.setAttribute('aria-label','模拟数据。上面看股价，下面看 MACD 的差值。')
   const prices = plotFrame(view.priceAxis ?? {min:44,max:54,ticks:[44,46,48,50,52,54]},
     bars.length,selected)
   candles(prices,bars)
@@ -540,7 +540,7 @@ export function indicatorDifference(view) {
       if (currentBar != null) quotes.push('零线' + (currentBar > 0 ? '上' : currentBar < 0 ? '下' : '处') +
         ' · 柱 ' + money(currentBar,2,true))
     }
-    root.append(lineHeading('差值尺 · 以 0 为中线',...quotes),difference.node)
+    root.append(lineHeading('两条线差多少，0 在中间',...quotes),difference.node)
     if (stage === 2 && currentDif != null && currentDea != null) {
       root.append(el('p','indicator-measure-note','从差的平均 ' + read(currentDea) +
         ' 量到今天的差 ' + read(currentDif)))

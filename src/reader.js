@@ -115,6 +115,8 @@ import {startSky, sceneChanged} from './sky.js'
 import {startMusic} from './music.js'
 import {showWindow, remember, restore} from './window.js'
 
+const anotherExample = new Set(['U4/1','U6/4','U8/5','U8/6','U11/2','U11/3','U11/6','U12/4','U12/5'])
+
 const main = document.getElementById('page')
 const cover = document.getElementById('home')
 const win = document.querySelector('.win')
@@ -442,8 +444,11 @@ function readSection(chapter, part) {
     record.art ??= {}
     record.art.choiceOnly = true
   }
+  if (anotherExample.has(id+'/'+part)) {
+    lab.append(el('p','note lab-example','下面换一个例子，数字和刚才的不一样。'))
+  }
   lab.append(activity(lesson,record,part,id,example))
-  if (chartLesson) lab.append(lookup(db.chartLookup ??= {},save))
+  if (chartLesson) lab.append(lookup(db.chartLookup ??= {},save,id==='A10' && part===2))
   foldPassedSelfGuess()
   refreshExample()
   // 同图换经过时，第四次搭配只开放练习。把收起猜题提前到“合上两种经过”，避免挪动报价。

@@ -7,7 +7,7 @@ export function handshake(offer) {
 export const messages = [
   {news:'两人谈妥，按 10 元买卖了 1 股。',price:10},
   {news:'有人说愿意出 9 元，没人卖。'},
-  {news:'有人想卖 12 元，没人买。'},
+  {news:'有人想按每股 12 元卖，没人肯买。'},
   {news:'两人同意按 11 元买卖 1 股。',price:11},
   {news:'有人想出 13 元买，还没找到卖家。'}
 ]

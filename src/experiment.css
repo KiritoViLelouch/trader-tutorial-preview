@@ -3258,6 +3258,16 @@ button.entry-day-cell {
   color: var(--market-ink);
 }
 .market-date[data-selected] { font-weight: 700; }
+/* 第一天、最后一天的标签留出半个字。两位数的天数还要多留一点。 */
+.lab :is(.price-limit-days,.exit-paper,.candidate-board,.trace-chart,.rules-candles,.conditions-chart,.conditions-range,.phase-chart) .market-dates {
+  margin-inline: .45em;
+}
+.lab :is(.credit-chart,.grad-chart) .market-dates { margin-inline: .85em; }
+/* 日期下面有留白，短日线图上的“第 2 天”也要写全。 */
+.lab .market-chart:not(.market-sketch) .market-date,
+.lab :is(.exit-paper,.candidate-board,.trace-chart,.rules-candles,.conditions-chart,.conditions-range,.credit-chart,.grad-chart) .market-date {
+  max-inline-size: none;
+}
 .market-control {
   min-inline-size: var(--target);
   min-block-size: var(--target);
@@ -3314,6 +3324,8 @@ button.entry-day-cell {
   gap: 0 var(--micro);
   white-space: nowrap;
 }
+.lab .market-readout-field { max-inline-size: 100%; }
+.lab .market-readout-field > dt { white-space: normal; }
 .market-readout-field > dd { margin: 0; font-weight: 700; }
 .market-readout-field > dd[data-tone="gain"] { color: var(--gain); }
 .market-readout-field > dd[data-tone="loss"] { color: var(--loss); }
@@ -3375,7 +3387,7 @@ button.entry-day-cell {
 .chart-select:focus-visible, .book-trigger:focus-visible {
   outline: 2px solid var(--ol); outline-offset: 2px;
 }
-.candle-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--micro); }
+.candle-filters { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(100%,10rem),1fr)); gap: var(--micro); }
 .candle-hits { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--micro); }
 .candle-hits .art-action { display: block; padding-inline: 2px; font-size: var(--nav); }
 .candle-hits small { display: block; font-size: var(--label); line-height: 1.3; font-weight: 400; }
@@ -4367,6 +4379,13 @@ button.minute-layers-volume-pick { cursor: pointer; }
   pointer-events: none;
 }
 .trend-inline-label[data-placement="below"] { transform: translate(-50%,2px); }
+/* 两条趋势线都画好时，为线名与低点之间留出距离。 */
+.trend-channel .trend-frame:has(.trend-edge[data-dashed]) {
+  margin-inline-end: calc(4em + 9px);
+}
+.trend-channel .trend-track:has(.trend-edge[data-dashed]) {
+  block-size: 204px;
+}
 
 .trend-read-point, .trend-touch-point, .trend-end-point, .trend-partial-point {
   position: absolute;
@@ -4539,6 +4558,13 @@ button.minute-layers-volume-pick { cursor: pointer; }
 }
 .trend-projection :is(.widget-number-field,.widget-number-input) { min-inline-size: 0; }
 .trend-projection button { padding-inline: var(--tight); }
+.trend-projection .widget-number-field { flex-wrap: wrap; row-gap: 0; }
+.trend-projection .widget-field-label {
+  flex: 1 1 9em;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.trend-projection .widget-number-input { flex: 1 0 4em; }
 .trend-steer {
   display: grid;
   grid-template-columns: 2.1em repeat(5,minmax(0,1fr));
@@ -5866,6 +5892,31 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   column-gap: 5px;
 }
 .locked-panel .market-date { max-inline-size: 30%; }
+/* 并排换股图只标第一天和最后一天。窄图给末日的四个字留出两行。 */
+@supports (grid-template-rows: subgrid) {
+  .locked-pair:has(.locked-stock:last-child .market-sketch) > .locked-stock {
+    grid-row: 1 / 4;
+    grid-template-rows: subgrid;
+  }
+}
+.locked-stock .market-dates {
+  display: flex;
+  justify-content: space-between;
+  align-items: start;
+  block-size: auto;
+  min-block-size: var(--market-dates-height);
+}
+.locked-stock .market-date {
+  position: static;
+  transform: none;
+  max-inline-size: 48%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+  text-align: center;
+}
+.locked-stock .market-date[data-selected] { order: 1; }
+.locked-stock .market-date:only-child { margin-inline: auto; max-inline-size: 100%; }
 .locked-stock .market-sketch {
   --market-plot-height: 84px;
   --market-axis-width: max(22px,4ch);
@@ -6201,6 +6252,23 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 .lab-entry { display: flex; gap: var(--micro); flex-wrap: wrap; align-items: stretch; }
 .lab-entry > :is(.widget-number-field,.signed-entry) { min-inline-size: 0; flex: 1 1 11em; }
 .lab-entry .widget-number-field { min-inline-size: 0; }
+.lab-entry > .widget-number-field:has(:is([name^="entitlement-"],[name="audit-worth-0"])) {
+  flex-basis: 15em;
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.lab-entry :is([name^="entitlement-"],[name="audit-worth-0"]) { flex: 1 0 4em; }
+/* 较长的比较对象和金额说明可以独占一行。 */
+.lab-entry .widget-number-field:has(:is([name="top-0"],[name="remainder-0"],[name="paper-loss"],[name="income-0"],[name="balance-0"])) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.lab-entry .widget-number-field:has(:is([name="top-0"],[name="remainder-0"],[name="paper-loss"],[name="income-0"],[name="balance-0"])) .widget-field-label {
+  flex: 1 1 12em;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.lab-entry :is([name="top-0"],[name="remainder-0"],[name="paper-loss"],[name="income-0"],[name="balance-0"]) { flex: 1 0 4em; }
 .lab-entry > button { min-block-size: 44px; }
 
 /* A19 · 月末点位、成交股数与能看到消息的时刻 */
@@ -7272,6 +7340,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   min-inline-size: 0;
 }
 .rotation-heat .rotation-dates { grid-template-columns: repeat(auto-fit,minmax(min(100%,4.5em),1fr)); }
+.lab .rotation-heat .rotation-dates { grid-template-columns: repeat(auto-fit,minmax(min(100%,6em),1fr)); }
 .rotation-date {
   display: grid;
   align-content: start;
@@ -7641,6 +7710,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   display: grid;
   grid-template-columns: 2.8em minmax(0,1fr);
   font-size: var(--label);
+  padding-block-start: .75em;
 }
 .climate-month-frame .climate-graph { block-size: 108px; }
 .climate-month-axis, .climate-month-unit {
@@ -7650,6 +7720,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
   color: var(--climate-quiet);
 }
 .climate-month-axis { position: relative; }
+.climate-month-axis > :first-child { position: relative; inset-block-start: -.75em; }
 .climate-axis-tick {
   position: absolute;
   inset-inline-end: 4px;
@@ -7721,7 +7792,7 @@ button.exit-receipt[aria-pressed="true"] { border-color: var(--exit-ink); }
 }
 .candidate-name {
   display: grid;
-  grid-template-columns: minmax(0,1fr) max-content;
+  grid-template-columns: minmax(0,1fr);
   align-content: center;
   align-items: baseline;
   min-inline-size: 0;
@@ -7741,12 +7812,22 @@ button.candidate-name { cursor: pointer; }
 }
 .candidate-name[data-leading] .candidate-id { font-weight: 700; }
 .candidate-id { white-space: nowrap; }
-.candidate-sign { justify-self: end; }
+.candidate-sign { justify-self: center; }
 .candidate-total {
   grid-column: 1 / -1;
   font-family: var(--num);
   font-size: max(.75rem,.92em);
   white-space: nowrap;
+}
+.candidate-by-shares .candidate-name {
+  grid-template-columns: max-content max-content;
+  justify-content: space-evenly;
+  gap: 3px;
+  padding-block: 5px;
+}
+.candidate-by-shares .candidate-total {
+  font: inherit;
+  white-space: normal;
 }
 .candidate-board .market-chart {
   --market-plot-height: 90px;
@@ -8646,6 +8727,66 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
   grid-template-columns: repeat(2,minmax(0,1fr));
 }
 
+/* A29.2 选条件、A30.4 看账本，菜单展开和收起时都要能读完整句。 */
+.chart-select.wrapping-select {
+  appearance: base-select;
+  align-items: center;
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.chart-select.wrapping-select::picker(select) {
+  appearance: base-select;
+  font: inherit;
+  max-inline-size: calc(100vw - 2rem);
+  background: var(--win);
+  color: var(--ink);
+  border: 1px solid var(--edge);
+  border-radius: var(--tight);
+}
+.chart-select.wrapping-select option {
+  min-block-size: var(--target);
+  padding: var(--tight);
+  white-space: normal;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.wrapping-select-field {
+  position: relative;
+  min-inline-size: 0;
+}
+.wrapping-select-field > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--tight);
+  padding-block: var(--tight);
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.wrapping-select-field > span::after {
+  content: '';
+  flex: none;
+  inline-size: .45em;
+  block-size: .45em;
+  margin-inline-end: .3em;
+  border-inline-end: 2px solid currentColor;
+  border-block-end: 2px solid currentColor;
+  transform: rotate(45deg);
+}
+.wrapping-select-field > select {
+  position: absolute;
+  inset: 0;
+  block-size: 100%;
+  opacity: 0;
+}
+.wrapping-select-field:focus-within {
+  outline: 2px solid var(--ol);
+  outline-offset: 2px;
+}
+
 .screen-panel {
   display: grid;
   gap: 4px;
@@ -9302,6 +9443,14 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
   text-align: start;
 }
 .closing-form input:not([inputmode=decimal]) { grid-column: 1 / -1; }
+.closing-form textarea.widget-number-input {
+  grid-column: 1 / -1;
+  field-sizing: content;
+  min-block-size: max(var(--widget-entry-height), 2.8em);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+  resize: vertical;
+}
 .overnight-title { padding-inline: 3px; }
 .overnight-facts { padding-block: 2px; gap: 2px 4px; }
 .overnight-cell[data-tone=gain] > strong { color: var(--gain); }
@@ -9335,6 +9484,26 @@ button.leverage-position { min-block-size: 44px; cursor: pointer; }
 .overnight-quarter { box-sizing: border-box; block-size: 9px; border: 1px solid var(--ink); }
 .overnight-quarter > span { display: block; block-size: 100%; background: var(--ink); }
 .overnight-guess .overnight-facts { padding-block: 0; border: 0; }
+
+/* 计划价的填法可以占一行，输入区始终留给数字。 */
+.lab .widget-number-field:has([name="plan-trigger"]) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+.lab .widget-number-field:has([name="plan-trigger"]) .widget-field-label {
+  flex: 1 1 100%;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.lab .widget-number-input[name="plan-trigger"] { flex: 1 0 4em; }
+
+/* 这张买单换个出价再算。问题可以折行，输入框要放得下 999.99。 */
+.lab .widget-number-field:has([name="slip-buy-limit"]) .widget-field-label {
+  flex: 0 1 auto;
+  min-inline-size: 0;
+  overflow-wrap: anywhere;
+}
+.lab .widget-number-input[name="slip-buy-limit"] { flex: 1 0 5em; }
 
 .charges-compare {
   display: grid;

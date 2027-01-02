@@ -42,7 +42,7 @@ export function trialReview(ctx,id,step,text) {
 
 export function references(ctx,lesson) {
   const details = el('details','trial-references')
-  details.append(el('summary','','依据与回看'))
+  details.append(el('summary','','这些话从哪里来'))
   if (lesson.source) details.append(lesson.source())
   for (const [id,part,label] of lesson.reviews) {
     const go = id.startsWith('S') ? trialReview(ctx,id,part,label+' →') :

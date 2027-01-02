@@ -33,11 +33,11 @@ export function tapeDay(group,step=4) {
 
 /** 独立练习固定一手。价量在进入本次排队以前先核对。 */
 export function queueError(price,qty) {
-  if (!Number.isFinite(price)||price<=0||!Number.isFinite(qty)||qty<=0) return '请填有效的限价和股数。'
-  if (price>ceiling) return '高过涨停价 22 元，不能报入。'
-  if (!Number.isInteger(qty)||qty%100!==0) return '报买股数要是 100 股的整数倍。'
-  if (price*qty>3000) return '总价超过 3,000 元，余额不足。'
-  if (price!==ceiling||qty!==100) return '这次只给了 22 元、100 股的队列。请按题给条件试。'
+  if (!Number.isFinite(price)||price<=0||!Number.isFinite(qty)||qty<=0) return '价格和股数都得大于零。请填每股 22 元，买 100 股，再提交。'
+  if (price>ceiling) return '你出的价超过了 22 元的涨停价。改成 22 元再提交。'
+  if (!Number.isInteger(qty)||qty%100!==0) return '买入的股数要是 100 股的整数倍。这次请填 100 股，再提交。'
+  if (price*qty>3000) return '要花的钱超过了你手里的 3,000 元。把股数改成 100 股再试。'
+  if (price!==ceiling||qty!==100) return '这里只能模拟按 22 元买 100 股的排队过程。改好价格和股数，再提交。'
   return ''
 }
 
@@ -63,7 +63,7 @@ export function queueStep(group,step) {
   const i=Math.min(step,path.length-1)
   const volume=path[i]
   const update=settleQueue({ahead:600,behind:i>=1?100:0,front:i>=2?200:0,volume})
-  const event=['10:00 报入 100 股','后面加 100 股','前面撤 200 股'][i]??
+  const event=['上午 10 点，你挂了 100 股的买单','你的后面又排了 100 股','你前面的人撤了 200 股'][i]??
     '又有 '+(volume-path[i-1])+' 股按 22 元成交'
   return {...update,event,done:i===path.length-1}
 }

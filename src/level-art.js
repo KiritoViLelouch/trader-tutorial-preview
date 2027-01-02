@@ -26,8 +26,8 @@ export function compareLevel(state,save) {
     turn.classList.add('level-turn')
     const items = [turn,levelChart({open:low,low,high,close},mean,'三日均价')]
     if (day===5) {
-      items.push(switches('替换第五天的收盘价',[2,3,4],page,i=>change({page:i}),
-        i=>'收 '+(i===4?'10.50':levels[i].close)+' 元'))
+      items.push(switches('换个第 5 天的收盘价再试',[2,3,4],page,i=>change({page:i}),
+        i=>'收盘价改成 '+(i===4?'10.50':levels[i].close)+' 元'))
     }
     /** @param {keyof Votes} key @param {string} prompt */
     function query(key,prompt) {
@@ -36,18 +36,18 @@ export function compareLevel(state,save) {
         value=>change.answer({votes:{...votes,[page]:{...voted,[key]:value}}}),v=>v?'是':'否'))
       return group
     }
-    items.push(query('touch','日内范围含这条线吗'),query('above','收盘比线高吗'))
+    items.push(query('touch','今天的价格碰到均线了吗？'),query('above','收盘价站上均线了吗？'))
     const formula = '（' + values.join(' ＋ ') + '）÷ 3 ' +
       (mean===Number(mean.toFixed(2))?'＝ ':'≈ ') + mean.toFixed(2) + ' 元'
-    if (!answered) return {items,formula,result:'两项都选好再数天数。按均价原值比，图上保留两位。'}
+    if (!answered) return {items,formula,result:'两题都选完，再看连续几天站上均线。图上的均价只显示两位小数，判断时用没四舍五入的数。'}
     const feedback = []
-    if (voted.touch!==touches) feedback.push('碰到看最低到最高，端点也算。')
-    if (voted.above!==above) feedback.push('站上只看收盘，等于也不算。')
+    if (voted.touch!==touches) feedback.push('均价在最低价和最高价之间，就算碰到了。等于其中一个也算。请重选第一题。')
+    if (voted.above!==above) feedback.push('收盘价要高于均线才算站上，刚好相等也不算。请重选第二题。')
     const position = above ? '高于' : close===mean ? '等于' : '低于'
-    const result = '今天的价格范围'+(touches?'包含':'没有包含')+'均线，收盘'+position+
-      '均线。连续收在线上方已有 '+streak+' 天。'
-    const judgment=judged(!feedback.length,'两项都对了。',feedback.length===2?'两项都要再看。':voted.touch!==touches?'再看日内范围。':'再看收盘位置。')
+    const result = '今天的价格'+(touches?'碰到了':'没碰到')+'均线，收盘价'+position+
+      '均线。连续站上均线的天数是 '+streak+' 天。'
+    const judgment=judged(!feedback.length,'两题都选对了。',feedback.length===2?'两题都选错了。':voted.touch!==touches?'第一题选错了。':'第二题选错了。')
     return {items,judgment,formula,result:result+feedback.join('')+
-      (streak>=2?'按约定，站稳了。换一笔收盘价再试。':'')}
+      (streak>=2?'按这次的规则，站稳了。换一个收盘价再试试。':'')}
   },s=>s.page>=2 && s.votes[s.page]?.touch!=null && s.votes[s.page]?.above!=null)
 }

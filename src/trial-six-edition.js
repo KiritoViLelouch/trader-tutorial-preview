@@ -20,7 +20,7 @@ export function scoreMessage({latest,passed,stars}) {
   const [index,values]=passed ? [1,[total]] : stars.length ? [2,[total,stars.length]] :
     total<20 ? [3,[total,20-total]] : [4,[low+1,latest[low]]]
   let cursor=0
-  return manuscript.messages[index].replaceAll('〔几〕',()=>String(values[cursor++]))
+  return manuscript.messages[index].replaceAll('〔几〕',()=>' '+values[cursor++]+' ')
 }
 
 export function beginEdition(book) {

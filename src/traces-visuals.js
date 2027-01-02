@@ -43,7 +43,7 @@ export function traceFacts({label,fields,real=false,source}) {
  * @param {{bars:readonly Bar[],selected?:number,part?:'low'|'high'|'volume'|'open'|'close',onPick?:(index:number)=>void}} view */
 export function traceChart({bars,selected,part,onPick}) {
   const node=marketChart({bars,selected:selected??bars.length-1,part,volume:true,title:'行情原记录',
-    alt:'已揭开的模拟日线。上图价格单位元，下图成交量单位股。',note:simulation,
+    alt:onPick?'图上是已经看到的几天。上图是每股价格，单位是元。下图是成交量，单位是股。':'已揭开的模拟日线。上图价格单位元，下图成交量单位股。',note:simulation,
     reads:part==='low'?['low','close']:part==='volume'?['volume','close']:['open','close','volume']},onPick)
   node.classList.add('trace-chart')
   return node
@@ -53,22 +53,22 @@ export function traceChart({bars,selected,part,onPick}) {
 export function traceAccounts({rows,day,hide,selected}) {
   if (hide==='all') return traceFacts({label:'全场成交记录',fields:[
     {label:'每日成交',value:'1,000 股'},{label:'三日合计',value:'3,000 股'},
-    {label:'这方最后持股',value:'缺回单，查不到'}]})
+    {label:'这个账户最后还有几股',value:'没有这个账户的成交记录，查不到'}]})
   const current=rows.find(row=>row.day===(day??selected??rows.at(-1)?.day))
-  const node=panel('accounts','这方的买卖回单')
+  const node=panel('accounts','这个账户的成交记录')
   if (!current) return node
-  node.append(el('strong','trace-label',date(current.day)+' · 这方的回单'))
+  node.append(el('strong','trace-label',date(current.day)+' · 这个账户的成交记录'))
   const slip=el('div','trace-account-slip')
   const left=el('div','trace-slip-half')
   const right=el('div','trace-slip-half')
-  left.append(entry({label:'期初持股',value:shares(current.start)}),
+  left.append(entry({label:'开盘前有几股',value:shares(current.start)}),
     entry({label:'买入',value:shares(current.buy)}))
   if (hide==='sell') {
     right.dataset.covered=''
-    right.append(entry({label:'卖出和最后持股',value:'右页待揭'}))
+    right.append(entry({label:'卖出和最后持股',value:'点「展开卖出一栏」查看'}))
   } else {
-    right.append(entry({label:current.valid?'卖出':'试卖未成',value:shares(current.sell)}),entry({
-      label:'最后持股',value:current.end==null?'查不到':hide==='balance'?'待补':shares(current.end)
+    right.append(entry({label:current.valid?'卖出':'没有卖掉',value:shares(current.sell)}),entry({
+      label:'最后持股',value:current.end==null?'查不到':hide==='balance'?'请填还剩几股':shares(current.end)
     }))
   }
   slip.append(left,right)
@@ -91,12 +91,12 @@ function chipBar(count,kind) {
 }
 
 /** @param {{model?:ReturnType<typeof chipModel>,showNew?:boolean,estimate?:boolean,
- * original?:boolean,uncertain?:boolean,reason?:string}} view */
-export function traceChips({model,showNew=true,estimate=true,original=false,uncertain=false,reason}) {
-  const node=panel('chips','同一个单价下对照原股数与估计余数')
+ * original?:boolean,lab?:boolean,uncertain?:boolean,reason?:string}} view */
+export function traceChips({model,showNew=true,estimate=true,original=false,lab=false,uncertain=false,reason}) {
+  const node=panel('chips',(lab?'按买入价看，原来有几股，现在估计还剩几股':'同一个单价下对照原股数与估计余数'))
   const oldOnly=original||!showNew&&!estimate
   if (model==null&&!oldOnly&&!uncertain) {
-    node.append(el('p','trace-label',reason??'保留旧条，余数留空。'))
+    node.append(el('p','trace-label',reason??(lab?'还能看到原来的股数，但算不出每批还剩多少。':'保留旧条，余数留空。')))
   }
   const board=el('div','trace-chip-board')
   for (const [i,price] of prices.entries()) {
@@ -120,7 +120,7 @@ export function traceChips({model,showNew=true,estimate=true,original=false,unce
       details.append(blank)
     } else if (!oldOnly&&now!=null) {
       const result=el('div','trace-chip-line')
-      const words=i===1?'今天新记 ':estimate?'估计余下 ':'余下 '
+      const words=i===1?(lab?'今天成交了 ':'今天新记 '):estimate?(lab?'估计还剩 ':'估计余下 '):'余下 '
       result.append(el('span','trace-key',words+shares(now)),chipBar(now,i===1?'new':'remainder'))
       details.append(result)
     }
@@ -134,12 +134,12 @@ export function traceChips({model,showNew=true,estimate=true,original=false,unce
 /** @param {{field:string,original?:string|null,screenshot?:string|null,status?:Match,
  * date?:string}} view */
 export function traceCheck({field,original,screenshot,status,date:released}) {
-  const node=panel('check','这条消息和真实原件的对应字段','真实记录'+(released?' · '+released:''))
+  const node=panel('check','把群里转来的消息和官网原文逐项对照','真实记录'+(released?' · '+released:''))
   node.append(el('strong','trace-label',field))
   const pair=el('div','trace-match-pair')
-  pair.append(entry({label:'官网原件',value:original??'未展开'}),entry({label:'转发消息',value:screenshot??'缺失',featured:status==='different'}))
+  pair.append(entry({label:'官网原文',value:original??'还没打开'}),entry({label:'转发消息',value:screenshot??'缺失',featured:status==='different'}))
   node.append(pair)
-  if (status) node.append(el('p','trace-match-result',status==='match'?'这一项能对上':status==='different'?'这一项对不上':'这一项缺资料'))
+  if (status) node.append(el('p','trace-match-result',status==='match'?'这一项能对上':status==='different'?'这一项对不上':'这一项还没查到'))
   return node
 }
 

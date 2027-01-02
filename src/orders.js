@@ -27,9 +27,9 @@ export const orders = {
         label:'你的出价', unit:'元', min:8,max:10,step:1,start:9,ticks:[8,9,10],
         evaluate:bid => ({
           heading:'你现在能买到',value:bid === 10 ? 1 : 0,unit:'股',
-          detail:bid === 10 ? '你的出价最高，也够买到。' : bid === 9 ? '两人同价，小唐先到，排在你前面。两人都没出到 10 元。' : '小唐出价更高，但两个人都还买不到。',
-          visual:{kind:'compare',bars:[bar('排在前面的买价',Math.max(9,bid)),bar('卖家要价',10)]},
-          rows:[row('小唐先来','9 元'),row('你后来',format(bid)),row('排在前面',bid > 9 ? '你' : '小唐',true)]
+          detail:bid === 10 ? '你出价最高，正好是卖家要的 10 元。这 1 股卖给你。' : bid === 9 ? '你们出价相同，小唐先出价，所以他排在前面。卖家要 10 元，现在谁也买不到。' : '小唐出价更高，排在你前面。你们出的价都不到 10 元，谁也买不到。',
+          visual:{kind:'compare',bars:[bar('队伍里最高的买价',Math.max(9,bid)),bar('卖家要价',10)]},
+          rows:[row('小唐先出价','9 元'),row('你随后出价',format(bid)),row('谁排在前面',bid > 9 ? '你' : '小唐',true)]
         })
       },
       why:'先看价格，再看先后。想快，就在价格上让一步。不想让，就得排队等。',
@@ -61,12 +61,12 @@ export const orders = {
       ]),
       action:'买家最多出 10 元。把卖家的要价从 11 元往上调，看看两边差了多少。',
       activity:{
-        label:'卖家最低要价',unit:'元',min:11,max:15,step:1,start:11,choices:['11 元','12 元','13 元','14 元','15 元'],
+        label:'卖家每股至少要多少钱？',unit:'元',min:11,max:15,step:1,start:11,choices:['11 元','12 元','13 元','14 元','15 元'],
         evaluate:ask => ({
-          heading:'两边差了', value:ask - 10, unit:'元',
-          visual:{kind:'compare',bars:[bar('买家最多出',10),bar('卖家最少要',ask)]},
+          heading:'买家和卖家的出价相差', value:ask - 10, unit:'元',
+          visual:{kind:'compare',bars:[bar('买家最多出',10),bar('卖家至少要',ask)]},
           detail:'买家只肯出 10 元，卖家至少要 ' + ask + ' 元。还不能成交。',
-          rows:[row('最低卖价',format(ask)),row('最高买价','10 元'),row('两边相差',format(ask - 10),true)]
+          rows:[row('卖家肯卖的最低价',format(ask)),row('买家肯出的最高价','10 元'),row('两边每股差多少钱',format(ask - 10),true)]
         })
       },
       why:'想马上买，看卖一。想马上卖，看买一。价差越大，一买一卖白白付掉的就越多。',
@@ -103,14 +103,14 @@ export const orders = {
       ]),
       action:'换成很小的股数，看得更清楚。先买 2 股，再加到 3 股，看看总价跳了多少。',
       activity:{
-        label:'想买多少',unit:'股',min:1,max:6,step:1,start:2,ticks:[1,2,3,4,5,6],
+        label:'想买的股数',unit:'股',min:1,max:6,step:1,start:2,ticks:[1,2,3,4,5,6],
         evaluate:n => {
           const low = Math.min(n,2)
           const high = Math.min(n-low,3)
           const total = low * 10 + high * 11
-          return {heading:'这次实际花了',value:total,unit:'元',
-            detail:'买到 ' + (low + high) + ' 股。' + (n > 5 ? '卖家一共只有 5 股，剩下 1 股没买到。' : high ? '超过 2 股的部分按 11 元买。' : '都能按 10 元买。'),
-            rows:[row(low + ' 股 × 10 元',format(low*10)),row(high + ' 股 × 11 元',format(high*11)),row('合计',format(total),true)]}
+          return {heading:'这次买股票一共花了',value:total,unit:'元',
+            detail:'买到 ' + (low + high) + ' 股。' + (n > 5 ? '卖家一共只有 5 股，剩下 1 股没买到。' : high ? '前 2 股每股 10 元，剩下的每股 11 元。' : '每股都按 10 元买。'),
+            rows:[row(low + ' 股 × 10 元',format(low*10)),row(high + ' 股 × 11 元',format(high*11)),row('你一共付了多少钱',format(total),true)]}
         }
       },
       why:'市价单换来的是快，放弃的是价格。买卖的人少，你又要得多，最容易吃亏。',

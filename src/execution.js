@@ -32,22 +32,22 @@ export function depth(lesson = false) {
     order = {index:0, limit: Number(selector.value)}
     update()
   }
-  const label = el('label', '', '最高买价　')
+  const label = el('label', '', lesson ? '每股最高买价　' : '最高买价　')
   label.append(selector)
   const next = button('成交下一档', () => {
     const fill = replay('base',order.limit).fills[order.index]
     if (!fill) return
     confirmTrade({side:'buy',price:fill.price,quantity:fill.size,
-      description:'只买这一档，不计费用。'},() => {
+      description:lesson ? '这次只按箭头指的价钱买，先不算费用。' : '只买这一档，不计费用。'},() => {
       order.index++
       update()
     })
   }, 'button-primary')
-  const back = button('上一步', () => {
+  const back = button(lesson ? '回到刚才这笔成交前' : '上一步', () => {
     order.index--
     update()
   })
-  const reset = button(lesson ? '恢复 120 元' : '重置', () => {
+  const reset = button(lesson ? '重新按 120 元试买' : '重置', () => {
     selector.value = String(base)
     order = {index:0, limit:base}
     update()
@@ -58,7 +58,7 @@ export function depth(lesson = false) {
   function update() {
     const {buy, sell, fills, requested} = replay('base', order.limit)
     order.index = Math.max(0, Math.min(order.index, fills.length))
-    caption.textContent = lesson ? '试买 100 股。改了最高买价，就从头重来。'
+    caption.textContent = lesson ? '你想买 100 股。卖一是最低卖价，卖二是第二低的卖价。改了最高买价，这 100 股就从头试买。'
       : '按第 6 次报价，试买 ' + requested + ' 股。改最高买价会从原盘口重来。'
     body.replaceChildren()
     log.replaceChildren()
@@ -87,11 +87,14 @@ export function depth(lesson = false) {
       log.append(el('li','',fill.size + ' 股 × ' + format(fill.price) + ' ＝ ' + format(fill.amount)))
     }
     const remaining = requested - qty
-    const message = !remaining ? '已经全部成交。'
+    const message = lesson ? (!remaining ? '这 100 股已经全部成交。'
+      : fills.length === order.index ? '下一档卖家要的价钱太高。还有 ' + remaining + ' 股没买到，这部分买单已经取消。买到的股票不能撤单。「回到刚才这笔成交前」只用来重做练习。'
+      : '还要买 ' + remaining + ' 股。点「成交下一档」，按箭头指的价钱买。')
+      : !remaining ? '已经全部成交。'
       : fills.length === order.index ? '下一档超过限价，剩余 ' + remaining + ' 股未成交，本例已取消。'
       : '还需 ' + remaining + ' 股，箭头指向下一档。'
-    const best = done[0]?.size === buy[0].size ? '原卖一已买完，现在最低卖价是 ' + format(buy[1].price) + '。' : ''
-    status.textContent = '已买 ' + qty + ' 股，共花 ' + format(sum) + '。' + best + message
+    const best = done[0]?.size === buy[0].size ? (lesson ? '卖一的股票已经买完了，接下来每股至少要付 ' : '原卖一已买完，现在最低卖价是 ') + format(buy[1].price) + '。' : ''
+    status.textContent = (lesson ? '你买了 ' : '已买 ') + qty + (lesson ? ' 股，一共花了 ' : ' 股，共花 ') + format(sum) + '。' + best + message
     next.disabled = fills.length === order.index
     back.disabled = !order.index
     snapshot(key, order)
@@ -105,9 +108,9 @@ export function depth(lesson = false) {
 export function stopDemo() {
   const key = 'stop-base'
   const panel = el('section','widget-card stop')
-  const label = el('label','','跌到或跌破 120 元后　')
+  const label = el('label','','股价跌到或跌破 120 元时，买家出多少钱？')
   const scenario = el('select')
-  const options = {normal:'买家正好出 120 元',gap:'买家只出 114 元',empty:'一时没有买家'}
+  const options = {normal:'买家正好出 120 元',gap:'买家只出 114 元',empty:'这时没人肯买'}
   for (const [value, title] of Object.entries(options)) {
     const option = el('option','',title)
     option.value = value
@@ -124,18 +127,18 @@ export function stopDemo() {
     output.replaceChildren()
     for (const [name, value] of [
       ['触发价',format(r.price)],
-      ['模拟成交价',r.filled ? format(r.bid) : '未成交'],
-      ['卖出股数',r.filled + ' 股'],
-      ['卖出到手',format(r.received)]
+      ['实际成交价',r.filled ? format(r.bid) : '未成交'],
+      ['卖掉了多少股',r.filled + ' 股'],
+      ['扣完费用拿回了多少钱',format(r.received)]
     ]) {
       const cell = el('div')
       cell.append(el('small','',name),el('strong','',value))
       output.append(cell)
     }
-    text.textContent = r.filled ? '卖出额 ' + format(r.gross) + ' − 手续费 3 元。' +
-        (r.bid < r.price ? '价格直接跨过触发线，这叫跳空。' : '这次恰好在触发价成交。')
-      : '没人出钱买，触发后也卖不出去。未卖出不产生本例的卖出费用。'
-    summary.textContent = '打算卖出 ' + r.qty + ' 股。假设有人出价时，第一位买家就能全买下。'
+    text.textContent = r.filled ? '扣完费用，你能拿回 ' + format(r.gross) + ' − 3 元手续费。' +
+        (r.bid < r.price ? '股价直接从 120 元上方跌到 114 元，中间没有成交，这叫跳空。买家只肯出 114 元，你就按 114 元卖了。' : '这次有人正好肯出 120 元，所以你能按触发价卖掉。')
+      : '你一股也没卖掉。股价已经跌到 120 元或更低，可没人肯买。这次也不用付卖出手续费。'
+    summary.textContent = '你想卖掉 ' + r.qty + ' 股。这里假设只要有人出价，他就能把这几股全买下。'
     snapshot(key, scenario.value)
   }
   scenario.onchange = () => { show(); keepInView(text) }

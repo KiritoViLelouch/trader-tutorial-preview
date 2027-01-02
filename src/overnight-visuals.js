@@ -44,7 +44,7 @@ export function overnightSlip({title,fields,note}) {
 }
 
 /** @param {{bars:readonly Bar[],title?:string,current?:{label:string,price:number}}} view */
-export function overnightChart({bars,title='已收盘的常规交易日',current}) {
+export function overnightChart({bars,title='已经收盘的白天交易日线',current}) {
   return graduationChart({bars,currency:'美元',title,current})
 }
 
@@ -58,9 +58,25 @@ function colorChanges(node) {
   return node
 }
 
+const statuses={
+  '未发单':'没有下单',
+  '拒单':'这张单子没发出去',
+  '已触发未卖出，留到明天':'开始找买家了，还没有卖出。单子留到下一个交易日。',
+  '已触发未卖出，到期':'开始找买家了，还没有卖出。单子到期了。',
+  '未触发，留到明天':'还没开始找买家。单子留到下一个交易日。',
+  '未触发，到期':'还没开始找买家。单子到期了。',
+  '未成交，到期':'单子到期了，没有成交。'
+}
+
+/** 保留存档里的成交状态，只给课内读数换成完整句子。
+ * @param {string} status */
+export function overnightStatus(status) {
+  return statuses[status]??status
+}
+
 /** @param {Parameters<typeof graduationReceipt>[0]} view */
 export function overnightReceipt(view) {
-  return colorChanges(graduationReceipt(view))
+  return colorChanges(graduationReceipt({...view,status:view.status?overnightStatus(view.status):undefined}))
 }
 
 /** @param {Parameters<typeof graduationBook>[0]} view */
@@ -78,8 +94,8 @@ export function overnightSessions({active,fields=[],note}) {
     if (key===active) {
       item.dataset.active='true'
       item.setAttribute('aria-current','step')
-      item.append(el('span','','这张单子在这个时段能成交'))
-    } else item.append(el('span','','这张单子在这个时段不能成交'))
+      item.append(el('span','','这张单子在这个时段有效'))
+    } else item.append(el('span','','这张单子在这个时段无效'))
     rail.append(item)
   }
   node.append(rail)

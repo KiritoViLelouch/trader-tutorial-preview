@@ -12,7 +12,7 @@ import {artChoices, live} from './stock-art.js'
  */
 export function listingArt(state, save, examples) {
   const node = el('div', 'art-listing')
-  const question = el('p', 'art-listing-question', '在交易所能买到这家公司的股票吗？')
+  const question = el('p', 'art-listing-question', '你能在交易所买到这家公司的股票吗？')
   const cases = el('div', 'art-listing-cards')
   for (const {work, company, listed, reason} of examples) {
     const key = company + ' | ' + work
@@ -38,10 +38,11 @@ export function listingArt(state, save, examples) {
       choices.sync(selected ? entry.guess : -1)
       response.hidden = !shown
       const ok = shown ? entry.guess === Number(!listed) : null
-      mark.textContent = shown ? (listed ? '这家公司已上市。' : '这家公司没上市。') : ''
+      mark.textContent = shown ? (listed ? '能买到，这家公司已经上市了。' : '买不到，这家公司还没上市。') : ''
       verdict(mark,ok,fresh)
       for (const item of choices.node.querySelectorAll('button')) tint(item,item.ariaPressed==='true'?ok:null)
-      explanation.textContent = shown ? reason : ''
+      const retry = listed ? '再点“能买到”试试。' : '再点“买不到”试试。'
+      explanation.textContent = shown ? reason + (ok ? '' : retry) : ''
     }
     render()
   }

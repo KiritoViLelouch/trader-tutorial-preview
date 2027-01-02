@@ -87,7 +87,7 @@ function stamp({time,label},name) {
 }
 
 /** @param {readonly Row[]} rows @param {(key:string)=>void} [onPick] */
-function zero(rows,onPick) {
+function zero(rows,onPick,lab=false) {
   const stage=el('div','rotation-zero')
   const head=el('div','rotation-zero-head')
   const hints=el('div','rotation-zero-hints')
@@ -101,7 +101,7 @@ function zero(rows,onPick) {
     if (key) item.dataset.row=key
     const rail=el('span','rotation-zero-rail')
     rail.setAttribute('aria-hidden','true')
-    const text=el('span','rotation-zero-value',value==null?'待补':movement(value))
+    const text=el('span','rotation-zero-value',value==null?(lab?'还没查到':'待补'):movement(value))
     if (value!=null) {
       const bar=el('span','rotation-zero-bar')
       const size=Math.abs(value)/largest*45
@@ -114,7 +114,7 @@ function zero(rows,onPick) {
     item.append(el('strong','',label),rail,text)
     stage.append(item)
   }
-  if (onPick) keyboard(stage,'看当前层的一行')
+  if (onPick) keyboard(stage,'选一行，看看这一组或这一家的排名')
   return stage
 }
 
@@ -151,10 +151,10 @@ export function rotationSnapshotPair(times) {
   return node
 }
 
-/** @param {{tracks:readonly Track[],selected?:number,rows?:readonly Row[],readings?:readonly Reading[],
+/** @param {{lab?:boolean,tracks:readonly Track[],selected?:number,rows?:readonly Row[],readings?:readonly Reading[],
  * onDay?:(day:number)=>void}} view
  * 每一带只显示它自身已经给出的天数、家数和观察词。 */
-export function rotationHeat({tracks,selected,rows,readings:values,onDay}) {
+export function rotationHeat({lab=false,tracks,selected,rows,readings:values,onDay}) {
   const node=panel('heat')
   for (const [index,track] of tracks.entries()) {
     const section=el('div','rotation-heat-track')
@@ -166,13 +166,13 @@ export function rotationHeat({tracks,selected,rows,readings:values,onDay}) {
       card.classList.add('rotation-date')
       card.dataset.day=String(day.day)
       card.append(el('strong','',dayText(day.day)))
-      if (day.count!=null) card.append(el('span','rotation-label','过线 '+whole(day.count)+' 家'))
+      if (day.count!=null) card.append(el('span','rotation-label',lab?(day.count?'上涨 '+whole(day.count)+' 家':'都没涨'):'过线 '+whole(day.count)+' 家'))
       if (day.average!=null) {
         const mean=el('span','rotation-mean',movement(day.average))
         mean.dataset.tone=day.average>0?'gain':day.average<0?'loss':'flat'
         card.append(mean)
       }
-      if (day.streak!=null) card.append(el('span','rotation-label','连续 '+whole(day.streak)+' 天'))
+      if (day.streak!=null) card.append(el('span','rotation-label',lab&&!day.streak?'没达标':'连续 '+whole(day.streak)+' 天'))
       if (day.term) card.append(el('strong','rotation-heat-term',day.term))
       dates.append(card)
     }
@@ -180,7 +180,7 @@ export function rotationHeat({tracks,selected,rows,readings:values,onDay}) {
     if (track.days.length) section.append(dates)
     node.append(section)
   }
-  if (rows?.length) node.append(zero(rows))
+  if (rows?.length) node.append(zero(rows,undefined,lab))
   if (values?.length) node.append(readings(values))
   return node
 }
@@ -222,7 +222,7 @@ function priceWindow(bars,selected,stock) {
   const visible=bars.filter(Boolean)
   pane.append(marketChart({bars,selected,part:'close',title:stock??'收盘记录',
     reads:['close','volume'],volume:visible.some(bar=>bar.volume!=null),
-    alt:visible.map(bar=>`${bar.label}，开 ${yuan(bar.open)}，高 ${yuan(bar.high)}，低 ${yuan(bar.low)}，收 ${yuan(bar.close)}`).join('。')}))
+    alt:visible.map(bar=>`${bar.label}，开盘价 ${yuan(bar.open)}，最高价 ${yuan(bar.high)}，最低价 ${yuan(bar.low)}，收盘价 ${yuan(bar.close)}`).join('。')}))
   if (visible.length>1) {
     const ends=el('div','rotation-price-ends')
     ends.append(el('span','',visible[0].label),el('span','',visible.at(-1).label))
@@ -240,14 +240,14 @@ export function rotationTrade({day,previousRank,currentRank,tickets,noOrder,hold
   if (previousRank) {
     const yesterday=el('div','rotation-slot')
     yesterday.dataset.slot='prior'
-    yesterday.append(el('strong','rotation-slot-title','昨日收盘 · 榜'),stamp(previousRank,'saved'))
+    yesterday.append(el('strong','rotation-slot-title','昨天收盘时的排名'),stamp(previousRank,'saved'))
     desk.append(yesterday)
   }
   const today=el('div','rotation-slot')
   today.dataset.slot='session'
-  today.append(el('strong','rotation-slot-title',dayText(day)+' · 回单'))
+  today.append(el('strong','rotation-slot-title',dayText(day)+' · 成交记录'))
   if (tickets?.length) for (const ticket of tickets) today.append(order(ticket))
-  else today.append(el('span','rotation-label',tickets?(noOrder??'未下单'):'回单尚未揭开'))
+  else today.append(el('span','rotation-label',tickets?(noOrder??'未下单'):'还没看到成交记录'))
   desk.append(today)
   if (currentRank) {
     const close=stamp(currentRank,'current')
@@ -278,9 +278,9 @@ function pile(name,key,rows,selected,onDay) {
     list.append(item)
   }
   if (rows.length) {
-    if (onDay) keyboard(list,name+' · 按日期看回单')
+    if (onDay) keyboard(list,name+' · 按日期查成交记录')
     deck.append(list)
-  } else deck.append(el('span','rotation-label','本页无这类回单'))
+  } else deck.append(el('span','rotation-label','这十天里没有这种记录'))
   return deck
 }
 

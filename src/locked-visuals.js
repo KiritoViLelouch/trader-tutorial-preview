@@ -1,3 +1,4 @@
+import {labReading} from './lab-readings.js'
 import {el} from './dom.js'
 import {keyed} from './legend.js'
 import {changeText,marketSketch} from './market-chart.js'
@@ -55,7 +56,7 @@ function priceRule(basis) {
 /** @param {Account} account */
 function balance({cash,shares,asset,total}) {
   const items=[cell('能直接用的现金',yuan(cash),'cash'),
-    cell(shares===0?'持股':asset?asset+'持股':'原股持股',units(shares),'shares')]
+    cell(shares===0?'持股':asset??'手里原来的股票',units(shares),'shares')]
   if (total!=null) items.push(cell('账户总值',yuan(total),'total'))
   return strip(...items)
 }
@@ -78,11 +79,12 @@ function chart(bars,selected,basis) {
     const previous=bar.previous===undefined?bars[index-1]?.close:bar.previous
     const move=previous==null?'':changeText(bar.close-previous,'元')
     const volume=bar.volume==null?'':'，成交 '+whole(bar.volume)+' 股'
-    return `${bar.label}，开 ${priceText(bar.open)}，高 ${priceText(bar.high)}，低 ${priceText(bar.low)}，收 ${priceText(bar.close)}${volume}${move?'，'+move:''}`
+    return `${bar.label}，开盘价 ${priceText(bar.open)}，最高价 ${priceText(bar.high)}，最低价 ${priceText(bar.low)}，收盘价 ${priceText(bar.close)}${volume}${move?'，'+move:''}`
   }).filter(Boolean)
-  return marketSketch({bars,selected,
-    baseline:basis&&{price:basis.price},volume:bars.some(bar=>bar?.volume!=null),
-    alt:readout.join('。')})
+  const alt=readout.join('。')
+  const figure=marketSketch({bars,selected,
+    baseline:basis&&{price:basis.price},volume:bars.some(bar=>bar?.volume!=null),alt})
+  return alt.includes('和昨收一样') ? labReading(figure,alt.replaceAll('和昨收一样','和前一天的收盘价一样')) : figure
 }
 
 /** @param {Account & {price?:number|null,priceLabel?:string,marketValue?:number|null,basis?:Quote,
@@ -92,7 +94,7 @@ export function lockedHolding({cash,shares,price,priceLabel='当前价',marketVa
   const node=panel('holding')
   if (bars.some(Boolean)) node.append(chart(bars,selected,basis))
   if (basis) node.append(priceRule(basis))
-  node.append(strip(cell('原股持股',units(shares),'shares'),'×',
+  node.append(strip(cell('手里原来的股票',units(shares),'shares'),'×',
     cell(priceLabel,price==null?'还不知道':priceText(price),'price'),'＝',
     cell('持股市值',marketValue==null?'还不知道':yuan(marketValue),'total')))
   const totals=[cell('另有现金',yuan(cash),'cash')]
@@ -101,12 +103,13 @@ export function lockedHolding({cash,shares,price,priceLabel='当前价',marketVa
   return node
 }
 
-/** @param {Account & {receipt?:Receipt,reference?:Reference}} view */
-export function lockedAllocation({cash,shares,total,receipt:slip,reference:comparison}) {
+/** @param {Account & {lab?:boolean,receipt?:Receipt,reference?:Reference}} view */
+export function lockedAllocation({lab=false,cash,shares,total,receipt:slip,reference:comparison}) {
   const node=panel('allocation')
   const lots=strip(...[1,2].map((index)=>{
     const retained=shares>=100*index
-    return cell(retained?'仍持原股':'已卖成现金','100 股',retained?'shares':'sold')
+    const label=lab?(retained?'还拿着原来的股票':'已经卖掉，换成现金'):(retained?'仍持原股':'已卖成现金')
+    return cell(label,'100 股',retained?'shares':'sold')
   }))
   node.append(lots,balance({cash,shares,total}))
   if (slip) node.append(receipt(slip))
@@ -123,12 +126,12 @@ export function lockedReentry({cash,shares,total,sell,buy,reference:comparison,b
   if (bars.some(Boolean)) node.append(chart(bars,selected))
   if (comparison?.shares!=null) {
     const aligned=shares===comparison.shares
-    node.append(strip(cell('这份账户',units(shares),'shares'),
+    node.append(strip(cell('这次手里的股数',units(shares),'shares'),
       aligned?'＝':'≠',cell(comparison.label,units(comparison.shares),'match')))
-    const row=strip(cell('这份现金',yuan(cash),'cash'))
-    if (aligned&&comparison.cash!=null) row.append(cell('参照现金',yuan(comparison.cash),'cash'))
-    if (total!=null) row.append(cell('这份总值',yuan(total),'total'))
-    if (comparison.total!=null) row.append(cell('参照总值',yuan(comparison.total)))
+    const row=strip(cell('这次的现金',yuan(cash),'cash'))
+    if (aligned&&comparison.cash!=null) row.append(cell('一直没卖的现金',yuan(comparison.cash),'cash'))
+    if (total!=null) row.append(cell('这次的账户总值',yuan(total),'total'))
+    if (comparison.total!=null) row.append(cell('一直没卖的账户总值',yuan(comparison.total)))
     node.append(row)
     if (comparison.detail) node.append(el('p','locked-reference-note',comparison.detail))
   } else {
@@ -144,7 +147,7 @@ function swapPrice(name,bars,quote) {
   const last=bars.map(Boolean).lastIndexOf(true)
   const previous=last>0?bars[last-1]?.close:null
   const bar=bars[last]
-  const date=quote?.label ?? (bar?bar.label:'报价尚未揭开')
+  const date=quote?.label ?? (bar?bar.label:'还没看到这一天的股价')
   const value=quote?.price ?? bar?.close
   const head=el('div','locked-stock-title')
   head.append(el('strong','',name),el('span','locked-label',date))
@@ -155,6 +158,8 @@ function swapPrice(name,bars,quote) {
     if (previous!=null&&bar&&!quote) {
       const difference=bar.close-previous
       const change=el('span','locked-change',changeText(difference,'元'))
+      const daily=money(Math.abs(difference))==='0.00'?'没有变化':change.textContent
+      labReading(change,'和前一天的 '+priceText(previous)+'比，'+daily)
       change.dataset.tone=difference>0?'gain':difference<0?'loss':''
       read.append(change)
     }
@@ -166,15 +171,16 @@ function swapPrice(name,bars,quote) {
 }
 
 /** @param {Account & {receipt?:Receipt,reference?:Reference,original?:readonly (Bar|null)[],
- * candidate?:readonly (Bar|null)[],originalQuote?:Quote,candidateQuote?:Quote}} view
+ * candidate?:readonly (Bar|null)[],holding?:string,originalLabel?:string,originalQuote?:Quote,candidateQuote?:Quote}} view
  * 只传已揭报价。原股窗始终保留，两只股票独立定价。 */
-export function lockedSwap({cash,shares,asset,total,receipt:slip,reference:comparison,
-  original=[],candidate=[],originalQuote,candidateQuote}) {
+export function lockedSwap({cash,shares,asset,holding,total,receipt:slip,reference:comparison,
+  original=[],candidate=[],originalLabel='原股 · 没换',originalQuote,candidateQuote}) {
   const node=panel('swap')
   const pair=el('div','locked-pair')
-  pair.append(swapPrice('原股 · 没换',original,originalQuote),
+  pair.append(swapPrice(originalLabel,original,originalQuote),
     swapPrice('备选股',candidate,candidateQuote))
-  node.append(pair,balance({cash,shares,asset,total}))
+  const label=holding??(asset?asset+'持股':undefined)
+  node.append(pair,balance({cash,shares,asset:label,total}))
   if (slip) node.append(receipt(slip))
   if (comparison) node.append(reference(comparison))
   return node
@@ -202,7 +208,7 @@ export function lockedReserve({cash,need,shortfall,shares,asset,total,basis,rece
   if (need==null) node.append(cell('可用现金',yuan(cash),'cash'))
   else node.append(cashRuler(cash,need,shortfall))
   const positions=[]
-  if (shares!=null) positions.push(cell(asset?asset+'持股':'持股',units(shares),'shares'))
+  if (shares!=null) positions.push(cell(asset??'持股',units(shares),'shares'))
   if (total!=null) positions.push(cell('最后一天账户总值',yuan(total),'total'))
   if (positions.length) node.append(strip(...positions))
   if (basis) node.append(priceRule(basis))

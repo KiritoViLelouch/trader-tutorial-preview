@@ -41,9 +41,9 @@ function clocks(state,save) {
       {id:'period',label:'从'+first+'那天开始数',date:period?(s.year?'这一财年的最后一天':'第三季度的最后一天'):undefined,
         elapsed:period?.elapsed,remaining:period?.remaining,detail:period?period.form+' 最晚在 '+period.limit+' 个日历天内交':'点这里看看还剩多少天',
         progress:period?period.elapsed/period.limit:undefined},
-      {id:'news',label:'从公布业绩那天开始数',date:event?'周一公布':undefined,elapsed:event?event.elapsed+' 个工作日':undefined,
+      {id:'news',label:'从公布业绩那天开始数',date:event?'公司在星期一公布业绩':undefined,elapsed:event?event.elapsed+' 个工作日':undefined,
         remaining:event?event.remaining+' 个工作日':undefined,progress:event?event.elapsed/4:undefined,
-        detail:event?'8-K 计算到'+event.now:'先点这里确认哪一天公布'}
+        detail:event?'算 8-K 的期限，现在数到了'+event.now:'先点这里确认哪一天公布'}
     ]})
     const documents = {
       新闻稿:'这篇新闻稿只说这次业绩的重点。没找到公司欠多少钱。',
@@ -76,7 +76,7 @@ function clocks(state,save) {
     if (s.selected==='news') return {items,formula:'公司在星期一公布业绩，从星期二开始数第一个工作日。',
       result:'这份 8-K 从公布这件事算起，通常在 4 个工作日内交，最晚到'+event.due+'。这个日期不能用来判断季报或年报交迟了没有。'}
     return {items,formula:filers[s.group].name+'是这家公司的报告封面上勾的那一类。'+period.form+' 从'+first+'后算。',
-      result:'通常最多有 '+period.limit+' 个日历天，还剩 '+period.remaining+' 天。'+(event?'8-K 还是从星期一公布消息的那天算。':'还不知道哪天公布消息，先不能算 8-K 的期限。')}
+      result:period.form+' 通常最晚要在 '+period.limit+' 个日历天内交。现在还剩 '+period.remaining+' 天。'+(event?'8-K 还是从星期一公布消息的那天算。':'还不知道哪天公布消息，先不能算 8-K 的期限。')}
   },s=>s.period!=null&&s.news!=null||s.other)
 }
 
@@ -184,7 +184,7 @@ function excerpt(state,save) {
       items.push(action('offline',s.offline?'恢复打开原公告的链接':'试试原公告打不开',()=>change({offline:!s.offline})))
     }
     if (s.line===0) {
-      paper({locator:'Revenue',heading:'收入',value:whole(quarterMillions),period:quarter,basis:'GAAP · 美国通用会计准则',
+      paper({locator:'Revenue',heading:'收入',value:whole(quarterMillions),period:quarter,basis:'这项收入按美国通用会计准则（GAAP）计算',
         unit:s.unit?'百万美元':'',note:'有人抄成了“68,127 十亿美元”。先看看表头写的是什么单位。'})
       items.push(action('showUnit',s.unit?'收起表上用的单位':'打开表头看单位',()=>change({unit:!s.unit})))
       if (!s.unit) return {items,result:'先看看英伟达这张表的这一栏，是用百万美元还是十亿美元。'}
@@ -200,7 +200,7 @@ function excerpt(state,save) {
         note:'写着 GAAP 的数按美国统一的会计规定算。“稀释每股收益”是假设有些工具也变成股票，再算每股赚多少钱。'})
       items.push(action('revenue','回去看收入那一行',()=>change({line:0})))
       if (!s.checked) {
-        const {node,input}=numericInput('本季 GAAP','美元','gaap')
+        const {node,input}=numericInput('这三个月按 GAAP 算的每股收益','美元','gaap')
         input.dataset.focus='gaap'
         input.value=s.draft
         input.oninput=()=>{state.sample={...s,draft:input.value,error:''};save()}
@@ -232,7 +232,7 @@ function excerpt(state,save) {
       return {items,result:'这是 2027 财年第一季，公司说实际可能比这个估计高或低 2%。'}
     }
     const ends=outlook(next,percent)
-    return {items,formula:'78 × 0.98 和 78 × 1.02。',result:money(ends.low)+' 到 '+money(ends.high)+' 十亿美元。这只是公司的估计，收入还没有真的发生。'}
+    return {items,formula:'用 78 乘以 0.98，算出这个范围的最低值。用 78 乘以 1.02，算出最高值。',result:money(ends.low)+' 到 '+money(ends.high)+' 十亿美元。这只是公司的估计，收入还没有真的发生。'}
   },s=>s.checked)
 }
 
@@ -278,19 +278,19 @@ function dates(state,save) {
       return {items,result:(s.mask==='trade'?'还不知道是哪一天卖掉的。':'知道哪一天卖了，还不知道哪一天交表。')+'少了一个日期，就不能算卖出和交表隔了多久。'}
     }
     /** @type {Parameters<typeof nightCalendar>[0]['days'][number][]} */
-    const days=[{label:week[s.day],detail:s.award?'授予':'卖出',state:'trade'}]
+    const days=[{label:week[s.day],detail:s.award?'公司给了董事股票':'董事卖掉了股票',state:'trade'}]
     for (const day of trade.days.slice(0,s.walk)) days.push({label:day.date,state:day.skip?'weekend':day.work===2?'deadline':'workday',
-      detail:day.skip?'跳过':day.work===2?'第 2 天':'第 1 天'})
+      detail:day.skip?'周末不算工作日':day.work===2?'第 2 个工作日':'第 1 个工作日'})
     items.push(nightCalendar({days}))
     if (s.walk<trade.days.length) {
       items.push(action('walk','往后翻一天',()=>change({walk:s.walk+1}),true))
       return {items,result:s.walk&&trade.days[s.walk-1].skip?'今天是周末，不算一个工作日。':'卖股票的当天不算，从第二天开始数。'}
     }
-    items.push(row(action('grant',s.award?'换回卖出 8 股':'换成公司授予 8 股',()=>change({award:!s.award})),
+    items.push(row(action('grant',s.award?'改回董事卖掉 8 股':'试试公司给了董事 8 股',()=>change({award:!s.award})),
       action('trade','试试表上没写卖出的日期',()=>change({mask:'trade'})),action('file','试试表上没写交表的日期',()=>change({mask:'file'}))))
-    const formula='原有 30 股，'+(s.award?'公司授予':'卖出')+' 8 股，变为 '+trade.shares+' 股。'
+    const formula='董事原来有 30 股。'+(s.award?'公司给了他 8 股。':'他卖掉了 8 股。')+'现在他有 '+trade.shares+' 股。'
     return {items,formula,result:s.award?'股数涨了，是因为公司给了他股份。单凭这个，不能说他自己花钱买了。':
-      '最晚要在'+trade.due+'交表。如果他那天才交，从卖出到交表隔了 '+trade.delay+' 个日历天，2 个工作日。'}
+      '最晚要在'+trade.due+'交表。如果他那天才交，从卖出到交表隔了 '+trade.delay+' 个日历天，其中有 2 个工作日。'}
   },s=>s.count===3||s.person&&s.walk>=2)
 }
 

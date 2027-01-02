@@ -94,6 +94,6 @@ export function splitMoney({opening=70,moved=0,added=false}={}) {
 export function moveTen(sample,sell) {
   const {fund,cash} = splitMoney(sample)
   const source = sell ? fund : cash
-  if (source<10) return {warning:(sell ? '基金' : '现金')+'只剩 '+source+' 元，不够移 10 元。两边保持原数。'}
+  if (source<10) return {warning:(sell ? '基金' : '现金')+'只剩 '+source+' 元，凑不够 10 元。这次没有买卖。试试往另一边移 10 元。'}
   return {moved:(sample.moved ?? 0)+(sell ? 10 : -10),warning:''}
 }

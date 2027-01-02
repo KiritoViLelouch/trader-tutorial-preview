@@ -54,6 +54,15 @@ function usGraduationCheck(item,gate) {
     case 'due': return item.ok?'已经到期的周记录都查过了。':'还有到期的周记录没检查。'
     case 'months': return item.ok?'你已经检查过三个月的记录。':'已经核对 '+gate.review.months+' 个月，还要核对满 3 个月。'
     case 'weeks': return item.ok?'你练习的周数已够。':'现在有 '+gate.review.weeks+' 周可以算，还要至少 12 周。'
+    case 'execution':
+      return gate.review.weeks?'在 '+gate.review.weeks+' 个练习周里，有 '+gate.review.kept+' 周照着计划做。'+
+        (item.ok?'已经达到九成。':'还要达到九成。'):'还没有练习记录，暂时算不出有多少周照着计划做。'
+    case 'stop':
+      return item.ok?'账户没有跌到你定的停手线。':gate.draw?
+        '账户跌到了你定的停手线。请回去检查每周记录。':'还没有找到你定的停手线。请回去检查每周记录。'
+    case 'paused':
+      return item.ok?'你还在继续每周记账。':gate.ledger?.paused==='已结束'?
+        '这份周记录已经结束。':'这份周记录已经暂停。'
     case 'major': return item.ok?'没有违背关键的风险规则。':'有一条关键的风险规则没照做。先查原因，再按三个月练习的要求重做。'
     case 'pending': return item.ok?'每月记录都对得上。':'还有每月记录里的差额要检查。'
     case 'recovery': return item.ok?'你已经练过从备份恢复记录。':'先练一次从备份恢复记录。'

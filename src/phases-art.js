@@ -14,7 +14,7 @@ import {currentMarks,diaryLab,exampleDiaries,ledgers,receiptLine} from './phases
 const note=text=>el('p','note',text)
 const yuan=n=>money(n,Number.isInteger(n)?0:2)+' 元'
 const shares=n=>whole(n)+' 股'
-const yesNo=['挨着两天','隔一天又高','把中间一天改成 3,000 股','中间只少 100 股','换前三天各 1,200 股']
+const yesNo=['让两天的大成交量挨在一起','隔一天再让成交量变高','把中间一天改成 3,000 股','中间一天离三倍还差 100 股','前三天都改成每天成交 1,200 股']
 
 /** @type {import('./story.js').Lab} */
 function volumeBursts(state,save) {
@@ -26,22 +26,22 @@ function volumeBursts(state,save) {
       marked:s.counted?data.marked:[],picked:s.picked,locked:s.lock,grouped:s.grouped,onPick:s.lock?undefined:pick})
     const items=[panel]
     if (!s.lock) {
-      if (s.picked.length===3) items.push(action('lock','锁住前三天的平均量',()=>change({lock:true},'count'),true))
-      return {items,result:s.picked.length===3?'前三天各 800、1,000、1,200 股。用这三天定一条固定线。':'先点前三根量柱，把三个交易日都选上。'}
+      if (s.picked.length===3) items.push(action('lock','用前三天的平均成交量作比较',()=>change({lock:true},'count'),true))
+      return {items,result:s.picked.length===3?'前三天分别成交了 800 股、1,000 股和 1,200 股。用这三天的平均成交量乘 3，画一条线。':'先点前三根表示成交量的柱子，把前三天都选上。'}
     }
     items.push(switches('后面三天的量',s.grouped?[0,1,2,3,4]:[0,1,2],s.sample,sample=>change({sample}),i=>yesNo[i]))
     if (!s.counted) items.push(action('count','先数达到三倍的日子',()=>change({counted:true},'runs'),true))
-    else if (!s.grouped) items.push(action('runs','把挨着的高量日合起来',()=>change({grouped:true}),true))
+    else if (!s.grouped) items.push(action('runs','把连在一起的日子算成一阵',()=>change({grouped:true}),true))
     const last=data.bars.at(-1)
-    const level='固定参照 '+shares(data.base)+'，达到 '+shares(data.threshold)+'就圈。刚好够也算。'
-    const tally='一共 '+data.days+' 个高量日'+(s.grouped?'，分 '+data.runs+' 阵。':'。')
-    return {items,formula:level,result:s.counted?'最后一天成交 '+shares(last.volume)+'，是起始日均的 '+money(last.volume/data.base)+' 倍。'+tally:
-      '先数达到线的交易日，中间隔一天才另算一阵。'}
+    const level='前三天平均每天成交 '+shares(data.base)+'，达到 '+shares(data.threshold)+'就圈起来。正好达到也算。'
+    const tally='一共 '+data.days+' 天的成交量到了三倍'+(s.grouped?'，分 '+data.runs+' 阵。':'。')
+    return {items,formula:level,result:s.counted?'最后一天成交 '+shares(last.volume)+'，是前三天平均成交量的 '+money(last.volume/data.base)+' 倍。'+tally:
+      '先数有几天的成交量到了线。中间隔了没到线的一天，下一次再到线才算新的一阵。'}
   },s=>s.grouped)
 }
 
 const ideas=['我觉得暂时停住','我觉得已经转弱','还分不清']
-const nextBars=['揭开后续一','揭开后续二','揭开后续三','试收盘刚好等于门槛']
+const nextBars=['看明天的第一种走势','看明天的第二种走势','看明天的第三种走势','试试收盘价正好落在线上']
 
 /** @param {Experiment & {firstCondition?:string,conditionRevisions?:string[]}} state @param {()=>void} save */
 function writeCondition(state,save) {
@@ -56,36 +56,36 @@ function writeCondition(state,save) {
     if (!s.locked) {
       items.push(switches('你怎么看',[0,1,2],s.view,view=>change({view,condition:-1}),i=>ideas[i]))
       if (s.view>=0) items.push(switches('明天收盘的复查条件',[s.view],s.condition,condition=>change({condition}),
-        n=>n===0?'收盘低于今天最低':n===1?'收盘高于今天最高':'两边都记'))
-      if (s.condition<0) return {items,result:s.view<0?'先写一句暂时判断。':'把复查日定在明天，再点门槛。'}
+        n=>n===0?'明天收盘价低于今天的最低价':n===1?'明天收盘价高于今天的最高价':'高过最高价或低过最低价都要重看'))
+      if (s.condition<0) return {items,result:s.view<0?'先选一句话，说说你现在怎么看。再选一个价格条件，图里会自动画线，不用自己填价格。':'点刚出现的价格条件，图里就会按今天的最高价或最低价画线。'}
     }
     const threshold=s.condition===0?'明天收盘低于 '+yuan(lower)+'才重看。':
       s.condition===1?'明天收盘高于 '+yuan(upper)+'才重看。':
         '明天收盘低于 '+yuan(lower)+' 或高于 '+yuan(upper)+' 就重看。'
     const written=ideas[s.view]+'。'+threshold
     if (!s.locked) {
-      items.push(action('seal','封住原句',()=>{
+      items.push(action('seal','存下这句话',()=>{
         if (!state.firstCondition) state.firstCondition=written
         else if (written!==state.firstCondition) {
           const revisions=state.conditionRevisions??=[]
           if (!revisions.includes(written)) revisions.push(written)
         }
-        change({locked:true},'看哪种后来0')
+        change({locked:true},'想看明天哪种走势0')
       },true))
-      return {items,formula:written,result:'条件齐了。把这一句封好再看后一天。'}
+      return {items,formula:written,result:'你已经选好了条件。点「存下这句话」，再看明天怎么走。'}
     }
-    items.push(switches('看哪种后来',[0,1,2,3],s.branch,branch=>change({branch}),i=>nextBars[i]))
-    if (s.branch<0) return {items,formula:written,result:'原句已经封好。明天未揭，还不能查。'}
+    items.push(switches('想看明天哪种走势',[0,1,2,3],s.branch,branch=>change({branch}),i=>nextBars[i]))
+    if (s.branch<0) return {items,formula:written,result:'你的判断已经存好了。选一种明天的走势，再看看有没有到要重新判断的时候。'}
     items.push(switches('核对哪个价',/** @type {('high'|'low'|'close')[]} */ (['high','low','close']),s.part,part=>change({part}),
       v=>v==='high'?'看盘中最高':v==='low'?'看盘中最低':'看收盘'))
-    if (state.firstCondition&&written!==state.firstCondition) items.push(more('查看第一次封存的原句',state.firstCondition))
+    if (state.firstCondition&&written!==state.firstCondition) items.push(more('看看第一次存下的话',state.firstCondition))
     const gap=price=>money(today.close-price,2,true)+' 元'
     if (s.part==='close') items.push(el('p','note','收盘减 11 元得 '+gap(first.low)+'，减 13 元得 '+gap(first.high)+'。'))
     const direction=crossed(first,today.close)
     const due=s.condition===2?direction!=='都没':s.condition===0?direction==='下':direction==='上'
-    const read=s.part!=='close'?'盘中'+(s.part==='high'?'最高 '+yuan(today.high):'最低 '+yuan(today.low))+'。真正核对时用收盘。':
+    const read=s.part!=='close'?'盘中'+(s.part==='high'?'最高 '+yuan(today.high):'最低 '+yuan(today.low))+'。你约好的是收盘以后再看。点「看收盘」，用收盘价和线比。':
       '收盘 '+yuan(today.close)+'，'+(direction==='都没'?'没有越过两端。':'越过'+direction+'端。')
-    return {items,formula:written,result:read+(due?'按原句要重看。':'按原句没到重看条件。')}
+    return {items,formula:written,result:read+(due?'你定的条件到了，该重新判断了。':'还没到你说的要重新判断的时候。')}
   },s=>s.branch>=0)
 }
 
@@ -122,14 +122,14 @@ function reviewDiary(state,save,source,showDemo=false) {
       onMark:mark=>change({mark,day:mark.day}),onDay:day=>change({day,mark:null})}),
       switches('对照哪份原稿',[0,1,2],s.group,changeGroup,i=>ledgers[i]),
       action('cover',s.short?'打开完整记录':'只看到第 5 天',()=>change({short:!s.short,day:5,mark:null})),
-      action('volume',s.volumes?'收起固定量线':'点亮固定量线',()=>change({volumes:!s.volumes}))]
+      action('volume',s.volumes?'先不看成交量的三倍线':'画出成交量的三倍线',()=>change({volumes:!s.volumes}))]
     if (s.short&&s.group!==1) {
       const other=s.group===0?2:0
       items.push(action('other','整份换到'+ledgers[other],()=>changeGroup(other)))
     }
-    const decision=day===8?'':acted.action==='卖'?'决定离场。':acted.action==='买'?'决定买 100 股。':'决定不动。'
+    const decision=day===8?'':acted.action==='卖'?'决定卖掉手里的股票。':acted.action==='买'?'决定买 100 股。':'决定不动。'
     const written=ledgers[s.group]+'第 '+day+' 天原话 · '+statement(acted,selected.bar)+decision
-    const volumeText=s.volumes?'第 '+high.join('、')+' 天够三倍。':''
+    const volumeText=s.volumes?'第 '+high.join('、')+' 天的成交量到了前三天平均数的三倍。':''
     if (s.short) {
       const checked=s.mark?'第 '+s.mark.day+' 天'+(s.mark.filled?'实际成交。':'留下决定。'):''
       const comparison=s.group===1?'只看记录二前五天。':'记录一和记录三前五天的行情相同，原话和决定各自保留。'
@@ -143,7 +143,7 @@ function reviewDiary(state,save,source,showDemo=false) {
       const side=crossed(prior,selected.bar.close)
       const boundary=day===6&&s.group!==1?'第 5 天的最低价 '+yuan(prior.low)+'，最高价 '+yuan(prior.high)+'。第 6 天收 '+money(selected.bar.close)+' 元，'+
         (side==='都没'?'两端都没越过。':'越过'+side+'端。'):''
-      return {items,formula:written,result:volumeText+label+(boundary||'点一个标记可核对买卖。')}
+      return {items,formula:written,result:volumeText+label+(boundary||'点图上的标记，看看哪天做的决定，哪天真的买到或卖掉。')}
     }
     const mark=s.mark
     const decided=mark.filled?mark.day-1:mark.day
@@ -157,7 +157,7 @@ function reviewDiary(state,save,source,showDemo=false) {
   return lab
 }
 
-const exits=['第 5 天决定走，没成再报','第 6 天才决定走','一直留到结尾']
+const exits=['第 5 天决定卖，没卖掉再下单','第 6 天才决定卖','一直拿到最后一天']
 
 /** @param {Experiment} state @param {()=>void} save @param {PhaseDiary} [source] @param {boolean} [showDemo] */
 function reconcile(state,save,source,showDemo=false) {
@@ -168,16 +168,17 @@ function reconcile(state,save,source,showDemo=false) {
   const originalReceipt=(group,day,fees)=>phaseRun(group,diaries[group].slice(0,day-1).map(entry=>entry.action),fees?5:0).at(-1)
   const lab=experiment(state,save,initial,phasesGaps[5],(s,change)=>{
     const choosePlan=selectOne('怎么离场',[-2,-1,0,1,2],s.plan,plan=>change({plan,day:plan===-1?3:s.day}),
-      plan=>plan===-2?(personal?'看本人回单':'看示范回单'):plan===-1?'先固定第 3 天买入':exits[plan])
+      plan=>plan===-2?(personal?'看我自己的成交记录':'看示范的成交记录'):plan===-1?'先固定第 3 天买入':exits[plan])
     const chooseFees=switches('这次每笔扣多少',[false,true],s.fees,fees=>change({fees}),on=>on?'每笔扣 5 元':'先不扣费')
     if (s.plan===-2) {
       const group=s.originalGroup??0
       const receipt=originalReceipt(group,s.originalDay??1,s.fees)
       const {day,status,shares,cash,total}=receipt
       /** @type {HTMLElement[]} */
-      const items=[note(personal?'你的三份原始回单':'示范记录 · 三份课堂回单'),phaseBalance({shares,cash,total}),choosePlan,chooseFees,
-        selectOne('查哪份回单',[0,1,2],group,originalGroup=>change({originalGroup,originalDay:1}),i=>ledgers[i])]
-      if (day<8&&status!=='不足') items.push(action('original-next','翻到第 '+(day+1)+' 天的回单',
+      const items=[note(personal?'你第一次做的三份成交记录':'示范记录 · 三份模拟成交记录'),phaseBalance({shares,cash,total}),choosePlan,chooseFees,
+        selectOne('想看哪份成交记录',[0,1,2],group,originalGroup=>change({originalGroup,originalDay:1}),i=>ledgers[i])]
+      items.splice(1,0,note('要把记录一和记录三并排看，点第一个菜单，选「先固定第 3 天买入」。'))
+      if (day<8&&status!=='不足') items.push(action('original-next','翻到第 '+(day+1)+' 天的成交记录',
         ()=>change({originalDay:day+1},day===7?'original-back':'original-next'),true))
       if (day>1) items.push(action('original-back','翻回上一张',()=>change({originalDay:day-1},day===2?'original-next':'original-back')))
       return {items,formula:receiptLine(receipt),result:status==='不足'?'加上费用后这笔钱不够，回放停在第 '+day+' 天。可以关掉费用重看原稿。':
@@ -192,17 +193,17 @@ function reconcile(state,save,source,showDemo=false) {
       phaseComparison({left,right}),choosePlan,chooseFees]
     if (s.plan<0) return {items,formula:receiptLine(receipt),
       result:'第 3 天按 23.10 元买入 100 股。两份记录买入日相同。'}
-    items.push(selectOne('查哪份回单',[0,2],s.group,group=>change({group}),i=>ledgers[i]))
-    if (s.day<8) items.push(action('next','翻到第 '+(s.day+1)+' 天的回单',()=>change({day:s.day+1},s.day===7?'back':'next'),true))
-    if (s.day>3) items.push(action('back',s.day===8?'回到买入那张':'翻回上一张',
+    items.push(selectOne('想看哪份成交记录',[0,2],s.group,group=>change({group}),i=>ledgers[i]))
+    if (s.day<8) items.push(action('next','翻到第 '+(s.day+1)+' 天的成交记录',()=>change({day:s.day+1},s.day===7?'back':'next'),true))
+    if (s.day>3) items.push(action('back',s.day===8?'回去看买入那一天':'翻回上一张',
       ()=>change({day:s.day===8?3:s.day-1},'next')))
-    const chosen=s.plan===2?'一路留到结尾。':s.plan===1?'第 6 天才决定离场。':'第 5 天决定离场，未成就重报。'
+    const chosen=s.plan===2?'一直拿到最后一天。':s.plan===1?'第 6 天才决定卖掉手里的股票。':'第 5 天决定卖掉股票，没卖掉就再下单。'
     const line=receiptLine(receipt)
     const sold=focused.find(row=>row.order==='卖'&&row.status==='成交')
     if (s.day===8) return {items,formula:chosen+line,result:ledgers[s.group]+(sold?'在第 '+sold.day+' 天按 '+money(sold.price)+' 元卖成。':'还拿着 100 股。')+
       '账上 '+yuan(receipt.total)+'，累计费用 '+yuan(receipt.fees)+'。'}
     items.push(phaseReceipts({rows:[{label:'第 '+s.day+' 天',value:line,note:receipt.status==='成交'?'本笔费用 '+yuan(receipt.fee)+'。':'没有成交就没有卖款或卖费。'}]}))
-    return {items,result:chosen+'今天查 '+ledgers[s.group]+' 的回单。'}
+    return {items,result:chosen+'今天查 '+ledgers[s.group]+' 的成交记录。'}
   },s=>{
     if (s.plan!==-2) return s.day===8
     if (s.originalDay!==8) return false

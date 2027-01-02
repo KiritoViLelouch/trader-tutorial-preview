@@ -2,7 +2,7 @@ import {el, button} from './dom.js'
 import {answerNumber} from './numbers.js'
 import {minimum} from './entry-math.js'
 
-const accountNames = ['证券账户', '资金账户', '已生效委托协议']
+const accountNames = ['证券账户', '资金账户', '委托协议']
 const assetGoal = minimum.创业板
 
 /**
@@ -13,7 +13,7 @@ const assetGoal = minimum.创业板
 export function accountLines(done, focus = -1) {
   const list = el('ul', 'entry-accounts')
   list.setAttribute('role', 'list')
-  list.setAttribute('aria-label', '三项基本手续')
+  list.setAttribute('aria-label', '开户要办的三样手续')
   accountNames.forEach((name, i) => {
     const line = el('li', 'entry-account')
     if (i === focus) line.setAttribute('aria-current', 'true')
@@ -62,7 +62,7 @@ export function codeTicket(prefix, lit, onInspect) {
     cell.setAttribute('aria-hidden', 'true')
     ticket.append(cell)
   }
-  area.append(el('p', 'entry-code-caption', '股票代码识别练习，尾号遮住'), ticket)
+  area.append(el('p', 'entry-code-caption', '股票代码的后几位已经遮住了'), ticket)
   return area
 }
 
@@ -70,7 +70,7 @@ export function codeTicket(prefix, lit, onInspect) {
  * @param {number[]} values 可计资产实录，单位万元。
  * @param {boolean} even 是否显示摊匀后的金额。
  * @param {(() => void) | null} onLast 点击最后一天的操作，空值表示只读。
- * @param {number | null} mean 已算好的均值，缺记录时为 null。
+ * @param {number | null} mean 已算好的均值，还没有这一天的记录时为 null。
  * @param {boolean} [distributed] 是否在演示逐格分配。
  * @returns {HTMLElement}
  */
@@ -82,15 +82,15 @@ export function assetDays(values, even, onLast, mean, distributed=false) {
   const average = even && last !== undefined ? mean : null
   const max = Math.max(30, ...values, average ?? 0)
   grid.setAttribute('aria-label', average === null
-    ? (distributed?'二十个交易日分配后的资产，单位万元':'二十个交易日的可计资产实录，单位万元')
-    : '二十个交易日摊匀后的可计资产，单位万元')
+    ? (distributed?'二十个交易日分配后的资产，单位万元':'这 20 个交易日每天有多少钱能算进去，单位是万元')
+    : '把钱平均分到 20 个交易日，每天有多少万元')
 
   for (let i = 0; i < 20; i++) {
     const row = el('li', 'entry-day')
     const value = values[i]
     const amount = average ?? value
     const label = '第 ' + (i + 1) + ' 个交易日，' + (amount === undefined
-      ? '缺记录' : (average === null ? (distributed?'分配后 ':'实录 ') : '摊匀后 ') + answerNumber(amount) + ' 万元')
+      ? '还没有这一天的记录' : (average === null ? (distributed?'分配后 ':'原来有 ') : '摊匀后 ') + answerNumber(amount) + ' 万元')
     const control = i === 19 && onLast
       ? button('', onLast, 'entry-day-cell')
       : el('span', 'entry-day-cell')
@@ -127,10 +127,10 @@ export function assetDays(values, even, onLast, mean, distributed=false) {
 
   const caption = el('figcaption', 'entry-days-caption')
   if (last === undefined) {
-    caption.append(el('p', '', '实录还缺第 20 天，不能算日均。'))
+    caption.append(el('p', '', '还缺第 20 天的记录，算不出平均每天有多少钱。'))
   } else {
     const actual = values.some(value => value < assetGoal) ? '有些天不足 10 万元' : '每天都达到 10 万元'
-    caption.append(el('p', '', '第 20 天可计 ' + answerNumber(last) + ' 万元，' + actual + '。'))
+    caption.append(el('p', '', '第 20 天能算进去的有 ' + answerNumber(last) + ' 万元，' + actual + '。'))
     if (average !== null) {
       const result = average < assetGoal ? '未到 10 万元' : '达到 10 万元'
       caption.append(el('p', '', '摊匀后每天 ' + answerNumber(average) + ' 万元，' + result + '。'))
@@ -160,7 +160,7 @@ export function eligibilityWindows(assets, months, requiredAssets, requiredMonth
     card.setAttribute('aria-label', title)
     const entries = el('dl', 'entry-window-values')
     entries.append(el('dt', '', '要求'), el('dd', '', answerNumber(required) + ' ' + unit),
-      el('dt', '', '已到'), el('dd', '', answerNumber(actual) + ' ' + unit))
+      el('dt', '', '你有'), el('dd', '', answerNumber(actual) + ' ' + unit))
     const status = el('p', 'entry-window-status', gap > 0
       ? '还差 ' + answerNumber(gap) + ' ' + unit : '已达到')
     card.append(el('strong', 'entry-window-title', title), entries, status)

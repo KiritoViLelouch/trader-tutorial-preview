@@ -136,7 +136,7 @@ function fund(state,save) {
     const name = difference>0?'溢价':'折价'
     const formula = sold?'把卖出和买入的差额除以买价，再乘 100%，就知道赚了或亏了百分之多少。':
       percent?'把买价和当时净值的差额除以净值：差额 ÷ 净值 × 100% ＝ '+money(rate,2,true)+'%。':'用买价减去当时的净值：买价 − 净值 ＝ '+money(difference/100,2,true)+' 元。'
-    const result = sold ? (profit?'你卖出一份，'+(profit>0?'赚了 ':'亏了 ')+yuan(Math.abs(profit))+'。和买价比，变动了 '+money(returnRate,2,true)+'%。':'你按买入的价钱卖出，赚亏都是 0 元，收益率是 0.00%。') :
+    const result = sold ? (profit?'你卖出一份，'+(profit>0?'赚了 ':'亏了 ')+yuan(Math.abs(profit))+'。和买价比，变动了 '+money(returnRate,2,true)+'%。':'你按买入的价钱卖出，不赚不亏（0 元），收益率是 0.00%。') :
       !label?'买一份，你付的钱和当时的净值刚好一样。':'买一份和当时的净值比，你'+label+'了 '+yuan(Math.abs(difference))+'。这叫'+name+'。'
     return {items,formula,result,movement:sold?profit:0}
   })

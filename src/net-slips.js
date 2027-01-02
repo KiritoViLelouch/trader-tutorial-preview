@@ -15,12 +15,12 @@ const groups = [
 export function netSlips(values, placed, onPlace) {
   const node = el('div', 'net-slips')
   node.setAttribute('role', 'group')
-  node.setAttribute('aria-label', '每笔交易的净额纸条，模拟数据')
+  node.setAttribute('aria-label', '模拟数据。每张小票上写着一笔买卖最后赚了或亏了多少钱。')
   node.dataset.readonly = String(!onPlace)
 
   const pending = el('div', 'net-slips-pending')
   pending.setAttribute('role', 'group')
-  pending.setAttribute('aria-label', onPlace ? '待归位纸条，点一张放入相应列' : '未归位纸条')
+  pending.setAttribute('aria-label', onPlace ? '点一张小票，看看它应该放在哪一列' : '还没分好的小票')
   const columns = el('div', 'net-slips-columns')
   const lists = groups.map(({kind, title}) => {
     const column = el('div', 'net-slips-column')
@@ -46,7 +46,7 @@ export function netSlips(values, placed, onPlace) {
     slip.dataset.value = String(value)
     if (!landed && onPlace) {
       slip.dataset.focus = 'net-slip-' + i
-      slip.setAttribute('aria-label', '把第 ' + (i + 1) + ' 笔 ' + text + ' 归位')
+      slip.setAttribute('aria-label', '把第 ' + (i + 1) + ' 笔 ' + text + ' 放进对应的那一列')
     }
     if (landed) {
       const index = value > 0 ? 0 : value < 0 ? 1 : 2

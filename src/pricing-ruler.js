@@ -13,9 +13,9 @@ const assumptions = new Map([
  */
 export function priceRuler({points, selected, quote}) {
   const figure = el('figure', 'pricing-ruler')
-  figure.append(el('figcaption', 'pricing-ruler-caption', '按假设试算 · 元/股'))
+  figure.append(el('figcaption', 'pricing-ruler-caption', '假设不同，每股值几元？'))
   if (!points.length && !quote) {
-    figure.append(el('p', 'pricing-ruler-empty', '还没有盖章的价格'))
+    figure.append(el('p', 'pricing-ruler-empty', '先选一个倍数，再看价格'))
     return figure
   }
 
@@ -42,7 +42,7 @@ export function priceRuler({points, selected, quote}) {
   plot.append(list)
   if (quote) {
     figure.classList.add('pricing-ruler-has-quote')
-    const tag = el('strong', 'pricing-ruler-quote', '报价 10 元')
+    const tag = el('strong', 'pricing-ruler-quote', '每股卖 10 元')
     tag.style.insetInlineStart = 10 / max * 100 + '%'
     plot.append(tag)
   }

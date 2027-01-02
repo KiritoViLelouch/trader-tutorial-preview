@@ -67,7 +67,7 @@
 }
 .source-thread-message[data-traced="true"] { border-inline-end: 2px solid var(--chart-note); }
 .source-thread-detail { color: var(--chart-note); font-size: .75rem; }
-.source-thread-source { margin-inline: 3px; gap: 1px; }
+.source-thread-source { margin-inline: 3px; gap: 7px; }
 .source-thread-code { line-height: 1; }
 .source-thread-source[aria-pressed="true"] {
   outline: 2px solid var(--chart-mark);

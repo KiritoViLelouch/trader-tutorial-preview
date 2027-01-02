@@ -12,6 +12,14 @@ export function paperVersion(paper) {
     paper.questionVersion ?? last?.questionVersion ?? 1
 }
 
+// U6 第四题在整卷换版前单独换过题。先认题号和同一次交卷的题号，再查那次单题修订。
+/** @param {Pick<import('./tasks.js').Paper,'marks'|'questionVersion'|'filingVersion'>} source
+ * @param {import('./tasks.js').Attempt} [last] */
+export function filingEdition(source,last) {
+  return source.marks[3]?.edition ?? last?.marks[3]?.edition ?? source.filingVersion ??
+    source.questionVersion ?? last?.questionVersion ?? 1
+}
+
 /** @param {string} key @param {import('./tasks.js').Paper} [paper] */
 export function archivedPaper(key,paper) {
   if (paper?.submitted && paperVersion(paper)<choiceEdition) return previousPapers[key]
@@ -37,5 +45,5 @@ export function archivedAttempt(key,attempt,beforeSplit) {
 
 /** 不拿上一版情景的选择序号去推算新账户。 */
 export function currentEnding(id,record) {
-  return !revised(id) || record?.exerciseEdition===choiceEdition ? record?.ending : undefined
+  return !revised(id) || (record?.exerciseEdition ?? 0)>=choiceEdition ? record?.ending : undefined
 }

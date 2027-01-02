@@ -29,7 +29,7 @@ export function saleCalendar(day, holiday, held, allowed) {
     caption.append(el('strong', '', '休市'))
   } else {
     caption.append(el('span', '', '持有 ' + held + ' 股'),
-      el('strong', '', '可报卖 ' + allowed + ' 股'))
+      el('strong', '', '能卖 ' + allowed + ' 股'))
   }
   figure.append(dates, caption)
   return figure
@@ -45,8 +45,8 @@ export function holdingRows(older, bought, allowed) {
   const figure = el('figure', 'resale-holdings')
   const entries = el('dl', 'resale-holding-rows')
   const rows = [
-    {name: '今天开始时就有', count: older, earlier: true},
-    {name: '今天才买', count: bought, earlier: false}
+    {name: '以前买的还剩多少', count: older, earlier: true},
+    {name: '今天新买了多少', count: bought, earlier: false}
   ]
   for (const {name, count, earlier} of rows) {
     const row = el('div', 'resale-holding-row')
@@ -63,14 +63,14 @@ export function holdingRows(older, bought, allowed) {
     row.append(el('dt', '', name), contents)
     entries.append(row)
   }
-  figure.append(entries, el('figcaption', 'resale-holding-caption', '可报卖 ' + allowed + ' 股'))
+  figure.append(entries, el('figcaption', 'resale-holding-caption', '能卖 ' + allowed + ' 股'))
   return figure
 }
 
 /**
  * @param {number} held 当前持有股数。
  * @param {number} reserved 原卖单占用的股数。
- * @param {number} available 当前可另报股数。
+ * @param {number} available 当前还能卖股数。
  * @param {boolean} pending 撤单是否仍在等待确认。
  * @returns {HTMLElement}
  */
@@ -82,10 +82,10 @@ export function orderEnvelope(held, reserved, available, pending) {
     el('strong', '', '占用 ' + reserved + ' 股'))
 
   const ledger = el('dl', 'resale-order-ledger')
-  ledger.append(el('dt', '', '手里持有'), el('dd', '', held + ' 股'),
-    el('dt', '', '可另报'), el('dd', '', available + ' 股'))
+  ledger.append(el('dt', '', '手里还有'), el('dd', '', held + ' 股'),
+    el('dt', '', '还能卖'), el('dd', '', available + ' 股'))
   figure.append(envelope, ledger)
-  if (pending) figure.append(el('figcaption', 'resale-order-caption', '撤单待确认'))
+  if (pending) figure.append(el('figcaption', 'resale-order-caption', '正在等撤单确认'))
   return figure
 }
 

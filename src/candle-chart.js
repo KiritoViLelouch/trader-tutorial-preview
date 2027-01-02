@@ -75,7 +75,7 @@ export function makeCandleEditor(onEdit, onPick) {
   const chart = makeCandleChart({ticks:[5, 10, 15, 20]})
   const layer = el('div', 'candle-layer')
   const tickets = el('ol', 'candle-tape')
-  tickets.setAttribute('aria-label', '按成交先后排列的模拟小票')
+  tickets.setAttribute('aria-label', '模拟数据。每一笔都按成交的先后顺序排列。')
   const trail = svg('svg', {
     class:'candle-trail', viewBox:'0 0 100 100', preserveAspectRatio:'none', 'aria-hidden':'true'
   })

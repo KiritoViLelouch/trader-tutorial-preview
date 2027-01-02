@@ -38,23 +38,23 @@ function line(rows) {
   return group
 }
 
-/** @param {{data:Allocation,stage?:'prices'|'notice'|'draft'|'complete',late?:boolean}} view */
-export function payoutLedger({data,stage='complete',late=false}) {
-  const node=pane('ledger',stage==='prices'?'只看两张价格牌':'按参考价核这笔分配的账')
+/** @param {{data:Allocation,lab?:boolean,stage?:'prices'|'notice'|'draft'|'complete',late?:boolean}} view */
+export function payoutLedger({data,lab=false,stage='complete',late=false}) {
+  const node=pane('ledger',stage==='prices'?'比较昨天的收盘价和公告里的参考价':(lab?'按参考价算算，分红后你有多少股票和现金':'按参考价核这笔分配的账'))
   if (stage==='notice') {
     node.append(line([['登记日股数',shares(100)],['登记日收盘',yuan(21)]]))
     return node
   }
   if (stage==='prices') {
-    node.append(line([['登记日收盘',yuan(21)],['公告参考价',yuan(data.ref)]]))
+    node.append(line([['登记日收盘',yuan(21)],['公告里的参考价',yuan(data.ref)]]))
     return node
   }
   const list=el('div','payout-ledger-rows')
   const showShares=stage!=='draft'
   const showRef=stage==='complete'
-  list.append(cell(late?'除权日买入':'分配后总股数',showShares?shares(data.shares):'待补'),
-    cell(late?'这次应得现金':'现金或应收',yuan(data.cash)),
-    cell('每股参考价',showRef?yuan(data.ref):'待补'))
+  list.append(cell(late?'除权日买入':'分配后总股数',showShares?shares(data.shares):'请在下面填写'),
+    cell(late?'这次应得现金':(lab?'这次能分到的钱':'现金或应收'),yuan(data.cash)),
+    cell('每股参考价',showRef?yuan(data.ref):'请在下面填写'))
   if (showRef) {
     const total=cell('税前合计',yuan(data.total))
     total.dataset.total=''
@@ -77,7 +77,7 @@ const tiers=[['含一个月','已经超过一个月'],['含一年','已经超过
 export function payoutCalendar({slip,index,net=false}) {
   const node=pane('calendar','持有日历与本次分红税')
   if (!slip.last||!slip.settled||index===4) {
-    node.append(line([['送股计税金额 · 按票面',yuan(slip.base)],['这批应扣税',yuan(slip.tax)]]))
+    node.append(line([['按股票面额算出的红利',yuan(slip.base)],['这些股票要交的税',yuan(slip.tax)]]))
     return node
   }
   const range=slip.last.startsWith('2025')?0:1
@@ -91,7 +91,7 @@ export function payoutCalendar({slip,index,net=false}) {
     dates.append(edge)
   }
   node.append(dates,line([['转让交割日',dividendDate(slip.settled)],['本次分红税',yuan(slip.tax)]]))
-  if (net&&slip.net!=null) node.append(cell('分红扣税后留下',yuan(slip.net)))
+  if (net&&slip.net!=null) node.append(cell('扣完税你拿到的钱',yuan(slip.net)))
   return node
 }
 
@@ -122,7 +122,7 @@ export function payoutFill({bars,selected=bars.length-1,mode='reference',value,s
   if (!value||mode!=='account') return current
   const gross=money(value.gross,2,true)+' 元'
   const summary=sold?line([['分红税',yuan(value.tax)],['卖出费用',yuan(value.fee)],
-    ['相对登记日原值，扣后',money(value.net,2,true)+' 元']]):line([['相对登记日原值，税前',gross]])
+    ['扣完税费，比登记日多或少多少钱',money(value.net,2,true)+' 元']]):line([['扣税前，比登记日多或少多少钱',gross]])
   current.append(summary)
   return current
 }
@@ -136,8 +136,8 @@ export function payoutEvidence({bars,checks,part,selected,note,onPick}) {
   node.append(payoutChart({bars,selected,part,reads,volume:true,onPick}))
   if (note) node.append(el('p','payout-evidence-note',note))
   if (checks) {
-    const claims=line([['甲说指定股东卖了 500 股',checks.a?'仍可能':'已排除'],
-      ['乙说公司收到取消通知，其他人至少卖了 100 股',checks.b?'仍可能':'已排除']])
+    const claims=line([['甲说指定股东卖了 500 股',checks.a?'还有这种可能':'这个说法和记录对不上'],
+      ['乙说公司收到取消通知，其他人至少卖了 100 股',checks.b?'还有这种可能':'这个说法和记录对不上']])
     claims.classList.add('payout-claims')
     if (!checks.a) claims.children[0].setAttribute('data-excluded','')
     if (!checks.b) claims.children[1].setAttribute('data-excluded','')
@@ -225,13 +225,13 @@ export function payoutRebound({bars,ticket,selected=bars.length-1,compare='origi
   node.dataset.comparison=compare
   if (!ticket) return node
   if (ticket.shares==null||ticket.cash==null||ticket.total==null) {
-    node.append(line([['实际回单','待核对']]))
+    node.append(line([['卖单有没有成交','还没查到记录']]))
     return node
   }
-  const summary=line([['仍持有',shares(ticket.shares)],['卖款',yuan(ticket.cash)],['小计',yuan(ticket.total)]])
+  const summary=line([['手里还剩多少股',shares(ticket.shares)],['卖出金额，还没扣税费',yuan(ticket.cash)],['股票和现金加起来值多少',yuan(ticket.total)]])
   if (fill!=null) {
     node.dataset.sold=''
-    const receipt=el('strong','payout-sale','第 3 天开盘已成交 · '+yuan(fill))
+    const receipt=el('strong','payout-sale','第 3 天开盘时卖掉了，每股卖了 '+yuan(fill)+'。')
     summary.prepend(receipt)
   }
   node.append(summary)

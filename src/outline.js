@@ -124,14 +124,14 @@ export function historyPage() {
           const split = db.beforeSplit?.[key]
           const old = archivedAttempt(key,source,split)
           const questions = old && id==='U6' ?
-            filingQuestions(old.questions,paper.replacedDraft?.filingVersion ?? paper.filingVersion,source.marks[3]?.turn ?? 0) :
+            filingQuestions(old.questions,{...source,filingVersion:paper.replacedDraft?.filingVersion ?? paper.filingVersion}) :
             old?.questions ?? paperQuestions(chapter,book)
           for (const [i,mark] of source.marks.entries()) {
             const lesson = questions[i]
             if (!lesson) continue
             const pair = questionAt(id,i,mark,lesson.quiz,source.questionVersion)
             const {task,topic,otherPrompt} = savedWording(id,i,mark,variant(pair,mark.turn),
-              paperTopic(id,source,i,lesson.topic),source.questionVersion)
+              paperTopic(id,source,i,lesson.topic),source.questionVersion ?? (old && id.startsWith('U') ? 1 : undefined))
             saved.append(el('h3','',topic),el('p','',task.prompt),
               ...(old && task.hint ? [el('p','note',task.hint)] : []),
               ...reviewAnswers(task,mark,otherPrompt,/^[AU]/.test(id)),el('p','',gradeQuestion(task,mark).text))

@@ -62,19 +62,19 @@ export function matchSlips(view, onTime) {
   papers.toggleAttribute('data-provisional', before)
 
   const market = el('section', 'watch-paper watch-market-paper')
-  market.setAttribute('aria-label', before ? '试配行情' : '开盘行情')
+  market.setAttribute('aria-label', before ? '开盘前试着算出的价格和股数' : '开盘行情')
   const marketFields = el('dl', 'watch-paper-fields')
   if (before) {
-    marketFields.append(paperField('参考价', reading(view.reference, '元')), paperField('试配量', reading(view.qty, '股')))
+    marketFields.append(paperField('参考价', reading(view.reference, '元')), paperField('能配成', reading(view.qty, '股')))
   } else {
     marketFields.append(paperField('开盘价', reading(view.open, '元', '还没有开盘价')))
   }
-  market.append(el('strong', 'watch-paper-title', before ? '市场试配' : '市场开盘'), marketFields)
+  market.append(el('strong', 'watch-paper-title', before ? '开盘前试算' : '市场开盘'), marketFields)
   const receipt = el('section', 'watch-paper watch-my-paper')
-  receipt.setAttribute('aria-label', '我的回执')
+  receipt.setAttribute('aria-label', '我的买单')
   const myFields = el('dl', 'watch-paper-fields')
-  myFields.append(paperField('开盘成交', before ? '待开盘' : reading(view.bought, '股', '未收到回执')))
-  receipt.append(el('strong', 'watch-paper-title', '我的回执'), myFields)
+  myFields.append(paperField('开盘成交', before ? '还没开盘' : reading(view.bought, '股', '还没收到消息')))
+  receipt.append(el('strong', 'watch-paper-title', '我的买单'), myFields)
   papers.append(market, receipt)
   figure.append(papers)
   return figure
@@ -83,7 +83,7 @@ export function matchSlips(view, onTime) {
 /** @param {Ticket[]} tickets @param {(index:number)=>void} onPick @returns {HTMLElement} */
 export function orderTrail(tickets, onPick) {
   const figure = figureOf('watch-trail')
-  figure.setAttribute('aria-label', '按委托编号串起回执')
+  figure.setAttribute('aria-label', '按时间点开同一张买单的记录，先核对单号')
   const path = el('ol', 'watch-ticket-list')
   const confirmed = tickets.map((ticket, index) => ticket.matched ? index : -1).filter(index => index >= 0)
   const head = confirmed[0] ?? -1
@@ -96,7 +96,7 @@ export function orderTrail(tickets, onPick) {
     const mark = el('span', 'watch-ticket-marker', ticket.matched ? '✓' : '')
     mark.setAttribute('aria-hidden', 'true')
     const select = control('watch-ticket-' + index, ticket.ref, () => onPick(index), 'watch-ticket-ref')
-    select.setAttribute('aria-label', ticket.time + '，委托编号 ' + ticket.ref + '，' + ticket.detail)
+    select.setAttribute('aria-label', ticket.time + '，单号 ' + ticket.ref + '，' + ticket.detail)
     select.setAttribute('aria-pressed', String(ticket.matched))
     row.append(mark, el('span', 'watch-ticket-time', ticket.time), select,
       el('span', 'watch-ticket-detail', ticket.detail))
@@ -112,7 +112,7 @@ export function orderTrail(tickets, onPick) {
  */
 export function visitStrip(times, selected, onToggle) {
   const figure = figureOf('watch-visits')
-  figure.append(timeStrip('watch-visit', '时间带，点选今天要看的时刻', times,
+  figure.append(timeStrip('watch-visit', '点一下你今天想看行情的时间，再点一次就取消', times,
     time => selected.includes(time), onToggle))
   return figure
 }
@@ -124,12 +124,12 @@ export function visitStrip(times, selected, onToggle) {
 export function reminders(orderTime, closeTime, noOrder, onPick) {
   const figure = figureOf('watch-reminders')
   /** @type {{key:Reminder,title:string,time:string|null}[]} */
-  const rows = [{key:'close', title:'记收盘', time:closeTime}]
-  if (!noOrder) rows.unshift({key:'order', title:'查原单', time:orderTime})
+  const rows = [{key:'close', title:'记下收盘价', time:closeTime}]
+  if (!noOrder) rows.unshift({key:'order', title:'查原来的单', time:orderTime})
   for (const {key, title, time} of rows) {
     const ticket = el('div', 'watch-reminder')
     const name = el('strong', 'watch-reminder-label', title)
-    ticket.append(name, timeStrip('watch-reminder-' + key, title + '提醒时刻', reminderTimes,
+    ticket.append(name, timeStrip('watch-reminder-' + key, title + '的时间', reminderTimes,
       pick => pick === time, pick => onPick(key, pick)))
     figure.append(ticket)
   }

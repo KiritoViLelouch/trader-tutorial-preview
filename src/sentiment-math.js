@@ -12,7 +12,7 @@ export const percent=(a,b)=>Number.isFinite(a)&&a>0&&Number.isFinite(b)?(b-a)*10
 export const change=(before,after)=>before>0&&Number.isFinite(after)?percent(cents(before),cents(after)):null
 export const move=row=>change(row.bars.at(-1).previous,row.bars.at(-1).close)
 export const share=(up,n)=>n>0?100*up/n:null
-export const kind={up:'涨',down:'跌',flat:'平盘',halt:'停牌',missing:'待补',compared:'可比收盘'}
+export const kind={up:'涨',down:'跌',flat:'平盘',halt:'停牌',missing:'没查到',compared:'能比较的股票'}
 
 /** @param {Stock} row @returns {RecordLine} */
 function line(row) {
@@ -99,7 +99,7 @@ export function streak(flags) {
 export function heat(up,total,prior,today,chains) {
   const marks=[total>0?up*2>total:null,prior==null||today==null?null:today>prior,chains==null?null:chains>0]
   const score=marks.includes(null)?null:marks.filter(Boolean).length
-  const word=score==null?'待补':score===0?'偏冷':score===3?'偏热':'有冷有热'
+  const word=score==null?'没查到':score===0?'偏冷':score===3?'偏热':'有冷有热'
   return {marks,score,word}
 }
 

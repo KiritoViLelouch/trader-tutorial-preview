@@ -34,32 +34,32 @@ const zoom=(state,save)=>experiment(state,save,
       else if(s.layer==='group'&&key==='firm0')change({layer:'stock'})
     }
     if(s.layer==='stock')return {items:[leadersZoom({layer:'stock',label:'设备第一家',rows:[valueLine('第一家',6)],onPick:pick,onBack:s.visited?back:undefined})],
-      result:s.visited?'只知道这家今天涨 6%。退一层，看看另外两家。':'点这根横条，先看清这家自己的涨幅。'}
+      result:s.visited?'现在只知道这家今天涨了 6%。点「返回上一层」，看看同组的另外两家。':'先点这根横条，看看这家公司今天涨了多少。'}
     if(s.layer==='group') {
       const rows=now.moves.map((v,i)=>valueLine('第'+['一','二','三'][i]+'家',v,old.moves[i],i?'':'firm0'))
-      const chart=leadersZoom({layer:'group',label:'设备 · 三家一样重',rows,onBack:back,onPick:pick,
+      const chart=leadersZoom({layer:'group',label:'设备组里三家公司各占三分之一',rows,onBack:back,onPick:pick,
         readings:[item('平均',moves(now.average)),item('第一家领先',money(now.gap)+' 个百分点')]})
-      return {items:[chart],formula:'三家涨跌幅相加再除以 3。',result:'设备组'+moves(now.average)+'。再退一层看模拟指数。点第一家能回到原处。'}
+      return {items:[chart],formula:'三家涨跌幅相加再除以 3。',result:'设备组'+moves(now.average)+'。再点一次「返回上一层」，看看模拟指数。点第一家公司能回到原来的图。'}
     }
     const rows=[valueLine('设备',now.average,old.average,'team'),valueLine('其余',s.other,s.previous.other,'other'),valueLine('指数',now.market,old.market,'index')]
     const entry=labEntry(state,save,s,change,'portion',[integer('设备贡献','个百分点',1,'设备平均涨 4%，只取其中的四分之一。')])
-    const graph=leadersZoom({layer:'market',label:'全场 · 昨收权重',rows,
+    const graph=leadersZoom({layer:'market',label:'看整个市场，每组占多少按昨天收盘时算',rows,
       readings:[item('设备占',s.portion+'%'),item('其余占',100-s.portion+'%'),item('设备贡献',s.broad&&!entry.ok?'请算一算':now.contribution?money(now.contribution,2,true)+' 个百分点':'没有增减')]})
     /** @type {HTMLElement[]} */
     const items=[graph,action('return-group','回到设备组',()=>change({layer:'group'}))]
     if(!s.broad&&!entry.ok)items.push(action('broad','设备改成 +6%、+4%、+2%',()=>trade({broad:true}),true))
     if(s.broad&&!entry.ok) {
       items.push(entry.form)
-      return {items,formula:'贡献＝组平均的百分数 × 本组权重。填整数。',result:entry.message||'只换了设备组的两家。其余仍然跌 1%。',judgment:entry.judgment}
+      return {items,formula:'设备组给指数带来的变化＝设备组平均涨跌幅 × 设备组占的比例。用百分点表示，填整数。',result:entry.message||'只换了设备组的两家。其余仍然跌 1%。',judgment:entry.judgment}
     }
     if(entry.ok) {
-      items.push(options('其余股票',['别处跌 1%','别处改涨 3%'],s.other===3?1:0,i=>trade({other:i?3:-1,done:true})))
-      if(s.done)items.push(switches('只动设备权重',[25,50],s.portion,portion=>trade({portion}),n=>'设备占 '+n+'%'),
-        action('members',s.broad?'还原最初三家':'设备三家都涨',()=>trade({broad:!s.broad})))
+      items.push(options('其余股票',['其他股票跌 1%','其他股票改成涨 3%'],s.other===3?1:0,i=>trade({other:i?3:-1,done:true})))
+      if(s.done)items.push(switches('只改设备组占的比例',[25,50],s.portion,portion=>trade({portion}),n=>'设备占 '+n+'%'),
+        action('members',s.broad?'换回设备组三家最初的涨跌幅':'设备三家都涨',()=>trade({broad:!s.broad})))
     }
     const line='大盘'+moves(now.market)+'，设备'+moves(now.average)+'，第一家领先组内平均 '+money(now.gap)+' 个百分点。'
-    const explanation=now.aligned?'三层都涨。':'这次没有三层同涨。'
-    if(s.done)items.push(more('把四次对照放在一起看','设备最初三家、别处跌 1%、设备占 25% 时，只有第一家涨。换成设备三家都涨后，分别试别处跌 1%、别处涨 3%、别处跌 1% 且设备占 50%。这三次都是三层同涨。'))
+    const explanation=now.aligned?'这家公司、设备组和大盘都涨了。':'这家公司、设备组和大盘并没有一起涨。'
+    if(s.done)items.push(more('把四种情况放在一起比较','设备最初三家、其他股票跌 1%、设备占 25% 时，只有第一家涨。换成设备三家都涨后，分别试其他股票跌 1%、别处涨 3%、其他股票跌 1% 且设备占 50%。这三次都是三层同涨。'))
     return {items,formula:'（'+money(now.average)+' × '+s.portion+'%）＋（'+money(s.other)+' × '+(100-s.portion)+'%）＝ '+money(now.market)+'。单位是 %。',
       result:line+explanation+(s.done?'设备比大盘'+(now.lead>0?'高':'低')+' '+money(Math.abs(now.lead))+' 个百分点。':''),
       judgment:entry.ok&&!s.done?entry.judgment:undefined}
@@ -69,7 +69,7 @@ const links={body:'整机把各部分装到一起。',sense:'传感器感知外�
 function material(i,sample) {
   const r=reports[i]
   if(i===3)return sample?'计划下个月送样品。':'正在关注人形机器人。'
-  return r.part+'已交付 '+r.delivered+' '+r.unit+'。'+(r.amount!=null?'本期报告单列收入 '+r.amount+' 万元。':'本期报告未单列这项收入。')+
+  return r.part+'已交付 '+r.delivered+' '+r.unit+'。'+(r.amount!=null?r.name+'本期报告写明，这项收入是 '+r.amount+' 万元。':'这家公司的报告没有单独写这项收入。')+
     (i===2?'也给汽车供货。':'')
 }
 /** @type {import('./story.js').Lab} */
@@ -82,31 +82,31 @@ const robot=(state,save)=>experiment(state,save,
     /** @type {HTMLElement[]} */
     const items=[graph]
     if(!s.step) {
-      if(part)items.push(action('open-reports','翻模拟披露',()=>change({step:1}),true))
-      return {items,result:part?links[part]+'再看四家公司的材料。':'点整机、感知和动作，看看各自负责什么。'}
+      if(part)items.push(action('open-reports','翻开四家公司的模拟报告',()=>change({step:1}),true))
+      return {items,result:part?links[part]+'再看四家公司的材料。':'点「整机」「感知」和「执行」，看看各部分做什么。'}
     }
     const i=s.step-1
     if(i<4) {
       const correct=category(i,s.sample)
-      const records=[{name:'模拟披露 · '+reports[i].name,detail:material(i,s.sample)}]
+      const records=[{name:'模拟报告 · '+reports[i].name,detail:material(i,s.sample)}]
       items[0]=leadersRobot({selected:part,onPart,records})
-      if(i===3)items.push(action('sample',s.sample?'换回只说关注':'换成下月送样',()=>change({sample:!s.sample,answer:-1})))
+      if(i===3)items.push(action('sample',s.sample?'换回只说正在关注的报告':'换成计划下个月送样品的报告',()=>change({sample:!s.sample,answer:-1})))
       items.push(options('交货进度',status,s.answer,answer=>change.answer({answer})))
-      if(s.answer===correct)items.push(action('next-record',i<3?'下一份':'按交付看名单',()=>change({step:s.step+1,answer:-1}),true))
-      return {items,result:i===3?'蓝岩这两版都没说已经交货。':'本期有没有单列收入，要另查。这一步只看是否已经交货。',
-        judgment:s.answer<0?undefined:judged(s.answer===correct,'归到“'+status[correct]+'”。',i===3?'看清关注和计划送样的分别。':'再找已经送到客户手里的数量。','交货进度'+s.answer)}
+      if(s.answer===correct)items.push(action('next-record',i<3?'下一份':'看看哪些公司真的交过货',()=>change({step:s.step+1,answer:-1}),true))
+      return {items,result:i===3?'蓝岩这两版都没说已经交货。':'先看公司有没有把货送到。下一步查这项收入。收入还要扣掉成本和费用，才知道有没有赚到钱。',
+        judgment:s.answer<0?undefined:judged(s.answer===correct,'归到“'+status[correct]+'”。',i===3?'只说关注，还不等于准备送样品。再读一遍蓝岩的原话，重新选一次。':'再看报告里有没有写交了多少货。写了数量就选「已有相关交付」。','交货进度'+s.answer)}
     }
     const list=confirmed(s.income)
     const records=reports.map((r,j)=>({name:r.name,mark:list.list.includes(r),group:list.list.includes(r)?'计入':'不计',
-      detail:s.income?r.amount==null?'本项未知':r.amount+' 万元':j===3?status[category(3,s.sample)]:r.delivered+' '+r.unit}))
-    items[0]=leadersRobot({records,readings:[item(s.income?'本期单列':'已有交付',list.list.length+' 家')]})
-    items.push(switches('按哪一栏',[false,true],s.income,income=>change({income}),n=>n?'报告单列收入':'已交付'),
+      detail:s.income?r.amount==null?'这项收入还不知道':r.amount+' 万元':j===3?status[category(3,s.sample)]:r.delivered+' '+r.unit}))
+    items[0]=leadersRobot({records,readings:[item(s.income?'本期报告单独列了收入':'已有交付',list.list.length+' 家')]})
+    items.push(switches('按哪一栏',[false,true],s.income,income=>change({income}),n=>n?'只看单独写了收入的公司':'已交付'),
       action('why-missing','还要看哪一页',()=>change({detail:!s.detail})))
-    if(s.detail)items.push(note('桥臂要找本期报告中单列相关收入的明细，蓝岩还缺交付材料。远瞳同时给汽车供货，不能把它的全部生意都算进机器人。'))
+    if(s.detail)items.push(note('还要查桥臂有没有单独写出这笔收入，蓝岩有没有已经交货的记录。远瞳同时给汽车供货，不能把它的全部生意都算进机器人。'))
     items.push(more('为什么放在一起','整机厂接到新订单，可能多买部件。部件还要过测试、交货和结算。这段关系叫产业逻辑。样品试用、客户下单、交货、报告入账各有记录，不代替公司判断在哪一期确认收入。'),
-      action('compare-delivery','只比晴虎两期整机',()=>change({prior:true})))
+      action('compare-delivery','只比晴虎前后两次交了多少台整机',()=>change({prior:true})))
     return {items,formula:s.prior?'晴虎交付从 '+priorDelivery+' 台到 '+reports[0].delivered+' 台，多 '+(reports[0].delivered-priorDelivery)+' 台。':'',
-      result:(s.income?'按报告单列留下 '+list.list.length+' 家，共 '+list.amount+' 万元。桥臂未知，不能填零。':'按交付留下 '+list.list.length+' 家。台、组、件分开看。')+
+      result:(s.income?'单独列出这项收入的有 '+list.list.length+' 家，共 '+list.amount+' 万元。桥臂这项收入还不知道，不能填零。报告没说成本和费用，光看收入还不知道哪家公司赚了钱。':'确实交过货的有 '+list.list.length+' 家。台、组、件的单位不同，不能加在一起。')+
         (s.prior?'前后两期同一种产品的订单和交付才提供需求变化的线索。':'')}
   },s=>s.step===5&&s.income)
 
@@ -116,7 +116,7 @@ function originalPrices(records) {
   const body=el('div')
   body.append(note('用收盘价（元）算各家涨跌幅，三家平均后才保留两位小数。'))
   firms.forEach((name,i)=>body.append(note(name+'（'+current[i]+' − '+previous[i]+'）÷ '+previous[i]+' × 100%')))
-  return more('展开原数',body)
+  return more('展开每天的收盘价',body)
 }
 
 /** @type {import('./story.js').Lab} */
@@ -125,7 +125,7 @@ const track=(state,save)=>experiment(state,save,
     const {rows,ledger,records}=history(s.day,s.revision)
     const day=rows.at(-1)
     const stats=day.report
-    const field=labEntry(state,save,s,change,'continuous',[integer('现在连几天','天',2,'第 1 天只有一家够。第 2 天起逐日查两问。')])
+    const field=labEntry(state,save,s,change,'continuous',[integer('到今天连续了几天','天',2,'第 1 天只有一家跑赢大盘。从第 2 天开始，一天一天查这组股票是否满足条件。')])
     const waiting=s.day===3&&!s.revision&&!field.ok
     const days=rows.map(({day,report})=>{
       if(!report||!s.together)return !report?{day,confirmed:null}:{day}
@@ -133,28 +133,29 @@ const track=(state,save)=>experiment(state,save,
       return {day,count:report.enough,streak:entered?report.streak:undefined,confirmed:entered?report.together:undefined}
     })
     const bars=day.moves.slice(0,s.together?3:1).map((value,i)=>valueLine(firms[i],value))
-    const chart=leadersTrack({days,selected:s.day,market:stats?.market,rows:bars,
-      readings:s.together?[item('组平均',pct(day.moves.reduce((sum,n)=>sum+n,0)/3)),item('超过两条线',stats?stats.enough+' 家':'待补')]:[]})
+    const chart=leadersTrack({lab:true,days,selected:s.day,market:stats?.market,rows:bars,
+      readings:s.together?[item('组平均',pct(day.moves.reduce((sum,n)=>sum+n,0)/3)),item('上涨又跑赢大盘的公司',stats?stats.enough+' 家':'还不知道')]:[]})
     /** @type {HTMLElement[]} */
     const items=[chart]
-    if(!s.together)return {items:[chart,action('together','还有谁跟上',()=>change({together:true}),true)],
+    if(!s.together)return {items:[chart,action('together','看看另外两家涨了多少',()=>change({together:true}),true)],
       result:'第 1 天晴虎涨 8%，大盘涨 1%。要查的还有另外两家。'}
     items.push(originalPrices(records))
-    const rule='平均数要高过零、也高过大盘。同时至少两家分别过这两条线。打平不算。'
-    if(waiting)return {items:[...items,field.form],judgment:field.judgment,formula:rule,result:field.message||'第 3 天的平均和家数都给出了。从今天往前数。'}
+    const rule='这组股票平均要上涨，涨幅还要超过大盘。同时，至少两家自己也上涨，涨幅也超过大盘。一样高不算超过。'
+    if(waiting)return {items:[...items,field.form],judgment:field.judgment,formula:rule,result:field.message||'图上有第 3 天的平均涨幅和跑赢大盘的家数。从这一天往前数，看看连续几天都符合条件。'}
     if(s.day<4)items.push(action('next-day','再看一天',()=>change({day:s.day+1}),true))
     else {
-      const views=['原图','第 3 天大盘涨 3%','缺第 3 天大盘']
-      items.push(selectOne('换参照',views,views[s.revision],key=>change({revision:views.indexOf(key),need:3})))
+      const views=['原图','第 3 天大盘涨 3%','拿走第 3 天的大盘数据']
+      items.push(selectOne('换一组大盘数据',views,views[s.revision],key=>change({revision:views.indexOf(key),need:3})))
       if(s.revision===0)items.push(switches('最低连续天数',[3,2],s.need,need=>change({need}),n=>'连续 '+n+' 天'))
       items.push(action('repeat','从第一天再查',()=>change({day:1,together:false,revision:0,need:3,...emptyEntry()})))
     }
-    if(!stats)return {items,result:'这段待补。第 3 天缺大盘，不能把这天删掉接着数。三家公司都留在名单里。'}
+    if(!stats)return {items,result:'第 3 天的大盘涨跌幅没查到，所以不能判断这一天是否算数。三家公司都还在，不能跳过这一天接着数。'}
     const first=earliest(ledger,s.need)
     const reached=first?'按连续 '+s.need+' 天的约定，第 '+first+' 天才能列为主线。':'还没有连够 '+s.need+' 天。'
-    const flags='平均过两条线 '+(stats.average>Math.max(0,stats.market)?'是':'否')+'，至少两家过线 '+(stats.enough>=2?'是':'否')+'。'
+    const flags='这组平均上涨又跑赢大盘吗？'+(stats.average>Math.max(0,stats.market)?'是':'否')+'。至少两家也上涨并跑赢大盘吗？'+(stats.enough>=2?'是':'否')+'。'
     return {items,judgment:s.day===3?field.judgment:undefined,formula:s.day===1?rule:flags,
-      result:'第 '+s.day+' 天，'+stats.enough+' 家既上涨又超过大盘，两问连续答是 '+stats.streak+' 天。'+(s.day===4?reached:'')}
+      result:'第 '+s.day+' 天，'+stats.enough+' 家既上涨又超过大盘。'+
+        (stats.streak?'这些条件已经连续满足了 '+stats.streak+' 天。':'这组股票今天没达到上面的条件。')+(s.day===4?reached:'')}
   },s=>s.day===4)
 
 const yuan=n=>whole(n)+' 万元'
@@ -164,7 +165,7 @@ const branches=['整机','执行器','传感器']
 const ruler=(state,save)=>experiment(state,save,
   {active:false,team:200,total:1000,share:false,listed:false,pick:-1,overlap:-1,...emptyEntry()},leadersGaps[4],(s,change)=>{
     const {prev,today,delta,points}=compareAmounts(1000,200,s.total,s.team)
-    const entry=labEntry(state,save,s,change,'remainder',[integer('今天其余成交','万元',600,'全场 1,000 万元减去本组 400 万元。')])
+    const entry=labEntry(state,save,s,change,'remainder',[integer('其他股票今天成交了多少钱','万元',600,'全场 1,000 万元减去本组 400 万元。')])
     const filled=s.team===400&&entry.ok
     const pending=s.team===400&&!entry.ok
     /** @type {{label:string,team:number,total:number,other:number|null,share:number|null}[]} */
@@ -174,41 +175,41 @@ const ruler=(state,save)=>experiment(state,save,
     /** @type {HTMLElement[]} */
     const items=[chart]
     if(!s.active)return {items:[chart,action('fixed','全场仍是 1,000 万元',()=>change({active:true}),true)],
-      result:'昨天本组占 20%，其余 800 万元。今天先用同样大小的全场。'}
+      result:'昨天机器人组占两成，其他股票成交了 800 万元。先让今天整个市场的成交金额和昨天一样。'}
     if(!filled) {
       const step=by=>change({team:s.team+by,...emptyEntry()})
       const buttons=[]
-      if(s.team>200)buttons.push(action('minus','本组减 100 万元',()=>step(-100)))
-      if(s.team<400)buttons.push(action('plus','本组加 100 万元',()=>step(100)))
+      if(s.team>200)buttons.push(action('minus','给机器人组减少 100 万元',()=>step(-100)))
+      if(s.team<400)buttons.push(action('plus','给机器人组增加 100 万元',()=>step(100)))
       items.push(row(...buttons))
       if(pending)items.push(entry.form)
-      return {items,formula:'每格 100 万元。其余＝全场 − 本组，填整数。',judgment:entry.judgment,
-        result:entry.message||(pending?'本组到了 400 万元。另一侧还剩多少？':'本组 '+yuan(s.team)+'，再挪一格给它。')}
+      return {items,formula:'每格是 100 万元。用全市场的成交金额减去机器人组的成交金额。按万元填整数。',judgment:entry.judgment,
+        result:entry.message||(pending?'机器人组成交了 400 万元，其他股票成交了多少钱？':'本组 '+yuan(s.team)+'，再挪一格给它。')}
     }
     if(!s.listed) {
-      items.push(switches('今天全场',turnover,s.total,total=>change({total}),n=>yuan(n)),
-        action('share',s.share?'回到金额尺':'改看各占几成',()=>change({share:!s.share})))
+      items.push(switches('今天全市场成交了多少钱',turnover,s.total,total=>change({total}),n=>yuan(n)),
+        action('share',s.share?'换回成交金额':'改看各占几成',()=>change({share:!s.share})))
       if(s.share)items.push(action('parts','展开名单，回到 1,000 万元',()=>change({listed:true,total:1000,share:false})))
-      return {items,formula:'本组占 '+money(today.share)+'%，'+rise(points,'个百分点')+'。',
-        result:'其余 '+yuan(today.other)+'，'+rise(delta,'万元')+'。'+(s.total===1500?'两边成交都增加了。':'占比和金额各算一次。'),
+      return {items,formula:'机器人组占 '+money(today.share)+'%，'+rise(points,'个百分点')+'。',
+        result:'其他股票成交了 '+yuan(today.other)+'，'+rise(delta,'万元')+'。'+(s.total===1500?'机器人组和其他股票的成交金额都增加了。':'再切换一下，比较成交金额和占比。'),
         judgment:s.total===1000&&!s.share?entry.judgment:undefined}
     }
     items[0]=leadersTurnover({rows,details:branches.map((name,i)=>item(name,whole(amounts[0][i])+' → '+whole(amounts[1][i])+' 万元'))})
     items.push(note('今天增加最多的是哪一段？'),options('找增量',branches,s.pick,pick=>change.answer({pick,overlap:-1})))
     if(s.pick!==1)return {items,result:'分别用今天减昨天。整机多 40 万元，另两段呢？',
-      judgment:s.pick<0?undefined:judged(false,'','比两天的差，不比今天谁的总数大。','找增量'+s.pick)}
+      judgment:s.pick<0?undefined:judged(false,'','你要找的是比昨天多得最多的那一项。每一项都用今天减昨天，再比一次。','找增量'+s.pick)}
     if(s.overlap<0){
       items.push(more('为什么有人说是分支','有人把反复受关注的主要方向叫核心主线，把延伸到零部件的叫分支。今天增加最多，说明不了以后哪一段会成为核心。'),
         action('add-cars','把远瞳也放进汽车组',()=>change({overlap:0}),true))
-      return {items,result:branches.map((name,i)=>name+'多 '+yuan(increments[i])).join('，')+'。',judgment:judged(true,'执行器这段多得最多。','')}
+      return {items,result:branches.map((name,i)=>name+'多 '+yuan(increments[i])).join('，')+'。',judgment:judged(true,'执行器这一组成交金额增加得最多。','')}
     }
     const union=separate(1000,400,250,80)
     items.splice(1)
     items[0]=leadersTurnover({rows:[rows[1]],details:[item('机器人组','400 万元'),item('汽车组','250 万元'),item('都含远瞳','80 万元')]})
-    items.push(note('两份名单里都有远瞳。要扣哪一截？'),options('排重',['一截也不扣','去掉重复的 80 万元','两份都扣掉'],s.overlap-1,i=>change.answer({overlap:i+1})))
-    if(s.overlap===2)items.push(action('scale','回到成交尺',()=>change({listed:false,pick:-1,overlap:-1})))
+    items.push(note('两份名单里都有远瞳。把两组金额加在一起时，要扣掉多少钱？'),options('排重',['一截也不扣','去掉重复的 80 万元','两份都扣掉'],s.overlap-1,i=>change.answer({overlap:i+1})))
+    if(s.overlap===2)items.push(action('scale','回去看成交金额',()=>change({listed:false,pick:-1,overlap:-1})))
     return {items,formula:s.overlap===2?'400 ＋ 250 − 80 ＝ '+yuan(union.union)+'。两组以外 '+yuan(union.other)+'。':'',
-      result:s.overlap===2?'名单重叠时查明重复金额再合并。全场为零时占比不算。本组大过全场，先查范围。':'合起来让远瞳出现一次。缺重叠那一栏先别相加。',
+      result:s.overlap===2?'两个组都有同一家公司，要先查清楚重复算了多少。全市场成交金额是零时，不能算占比。如果一组比整个市场还多，先检查两边各算了哪些股票。':'合起来让远瞳出现一次。缺重叠那一栏先别相加。',
       judgment:s.overlap?judged(s.overlap===2,'远瞳只计了一次。','重复的一份要扣掉，原来的一份要保留。','排重'+(s.overlap-1)):undefined}
   },s=>s.share)
 
@@ -239,16 +240,16 @@ const highs=(state,save)=>{
     const graph=leadersHighs({days:done?rows.map(results):days,selectedDay:day,
       companies,selectedCompany:String(firm),onCompany:pick,
       bars:s.missing?undefined:bars,selectedBar:day,priorHigh:s.missing?undefined:checked.prior,
-      readings:s.missing?[item('昨天','缺收盘'),item('今天',money(close)+' 元')]:[]})
+      readings:s.missing?[item('昨天','还没查到收盘价'),item('今天',money(close)+' 元')]:[]})
     /** @type {HTMLElement[]} */
     const items=[graph]
     if(!done){
       const prompt='第 '+day+' 天，'+name+'收 '+money(close)+' 元。'
       if(s.known[firm]===4)return {items:[graph,action('remaining','查下一家',()=>pick(String(s.known.findIndex(n=>n<4))),true)],
-        result:name+'四天查齐。再查其余公司。'}
+        result:name+'这家公司的四天都看完了。点「查下一家」，再看看别的公司。'}
       const correct=s.missing?2:Number(!checked.high)
       const answered=s.verdict===correct
-      if(day===3&&firm===0)items.push(action('missing',s.missing?'补回旧记录':'若缺昨天记录',()=>change({missing:!s.missing,verdict:-1})))
+      if(day===3&&firm===0)items.push(action('missing',s.missing?'补上昨天的记录':'拿走昨天的记录试试',()=>change({missing:!s.missing,verdict:-1})))
       items.push(options('要超过，持平不算',['创了新高','没有新高','缺资料'],s.verdict,verdict=>change.answer({verdict})))
       if(answered&&!s.missing)items.push(action('record-high',day===4?'记下第 4 天':'记下，再看一天',()=>{
         const known=s.known.slice()
@@ -256,7 +257,7 @@ const highs=(state,save)=>{
         const next=day===4?known.findIndex(n=>n<4):firm
         change({known,firm:next<0?0:next,verdict:-1})
       },true))
-      return {items,result:prompt+(s.missing?'昨天那页缺失，旧高无法确认。':'今天要收得比哪天都高，平了也不算。'),
+      return {items,result:prompt+(s.missing?'不知道昨天的收盘价，就没法确认以前最高是多少。':'今天的收盘价要比以前每一天都高，正好一样高也不算。'),
         judgment:s.verdict<0?undefined:judged(answered,s.missing?'先补齐昨天。':checked.high?'超过了自己的旧高。':'没有超过旧高。',
           s.missing?'昨天可能收得更高。':'别和别人比，等于自己旧高也不算。','要超过，持平不算'+s.verdict)}
     }
@@ -270,20 +271,20 @@ const highs=(state,save)=>{
       input.oninput=()=>{book.sentence=input.value;save()}
       if(!book.pinned)items.push(note(original),node)
       else items.push(note('第一次记下的 · '+book.pinned))
-      items.push(action('pin-four','留下第 4 天的原话',()=>{
+      items.push(action('pin-four','记下我对第 4 天的判断',()=>{
         book.pinned??=original+(input.value.trim()?' 我写下“'+input.value.trim()+'”':'')
         change({step:2})
       },true))
       return {items,result:'前四天新高次数，'+totals+'。第 3 天有桥臂、远瞳两家创新高，涨幅第一只有桥臂。'}
     }
     items.push(note('第一次记下的 · '+book.pinned),
-      options('恢复第 3 节原图再往后接',['第 5 天一起涨','第 5 天一起跌'],s.ending,ending=>change({ending})))
-    if(s.ending<0)return {items,result:'按原图，第 4 天刚好连三天。明天还够吗？第一名会换吗？还有新高吗？'}
+      options('用第 3 节原来的图，再看第 5 天',['第 5 天一起涨','第 5 天一起跌'],s.ending,ending=>change({ending})))
+    if(s.ending<0)return {items,result:'原图里，到第 4 天刚好连续三天符合条件。明天还能接上吗？涨幅第一名会换吗？还有谁的收盘价创新高？'}
     items.push(originalPrices(records))
     const last=rows.at(-1),info=last.report
-    return {items,formula:'第 5 天大盘持平，组平均 '+pct(info.average)+'，够 '+info.enough+' 家，连续 '+info.streak+' 天。',
+    return {items,formula:'第 5 天，大盘没涨没跌。这一组平均'+pct(info.average)+'，有 '+info.enough+' 家上涨并跑赢了大盘。整组已经连续符合条件'+info.streak+' 天。',
       result:'第 5 天涨跌幅第一是'+last.first+'，新高 '+last.highs+' 家。'+(s.ending?
-        '第一名没换。晴虎自己跌了 '+money(Math.abs(last.moves[0]))+'%，共同走强中断。':'共同走强延长，但第一名换了。')+'第 4 天原稿不改。'}
+        '第一名没换。晴虎自己跌了 '+money(Math.abs(last.moves[0]))+'%，这组股票连续走强的日子断了。':'这组股票又走强了一天，涨幅第一名却换了。')+'你对第 4 天的判断还留在原处。'}
   },s=>s.ending>=0)
 }
 

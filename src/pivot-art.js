@@ -12,7 +12,7 @@ const turns = oldPath.map((_,i)=>turningPoint(oldPath,i))
 /** @param {Line} side @param {number} price */
 function describe(side,price) {
   const name = side==='support' ? '支撑' : '压力'
-  if (price==null) return name+'未画'
+  if (price==null) return name+'线还没画'
   const {hits} = levelResult(oldPath,price,[])
   return name+' '+price+' 元 · '+hits+' 次'
 }
@@ -36,7 +36,7 @@ export function drawLevels(state,save) {
       const now = current()
       const side = now.editing
       if (turns[index]!==side) {
-        change({note:side==='support'?'找左右两笔都比它高的点。':'找左右两笔都比它低的点。'})
+        change({note:side==='support'?'这里不是低点。请点一个比左边和右边都低的点。':'这里不是高点。请点一个比左边和右边都高的点。'})
         return
       }
       const picked = now.selected.includes(index)
@@ -52,34 +52,34 @@ export function drawLevels(state,save) {
     if (!visible) {
       const price = s[editing] ?? 10
       const sidesList = /** @type {Line[]} */ (['support','resistance'])
-      items.push(switches('调整哪条线',sidesList,editing,
+      items.push(switches('你要调哪条线？',sidesList,editing,
         value=>change({editing:value,note:''}),side=>describe(side,s[side])))
-      const down = action('down','下移 1 元',()=>setLine(price-1))
-      const up = action('up','上移 1 元',()=>setLine(price+1))
+      const down = action('down','把线往下移 1 元',()=>setLine(price-1))
+      const up = action('up','把线往上移 1 元',()=>setLine(price+1))
       down.disabled = price<=6
       up.disabled = price>=14
-      items.push(adjusters('挪动当前这条线',down,action('align','对齐'+sides[editing],
+      items.push(adjusters('把选好的线往上或往下移',down,action('align','对齐'+sides[editing],
         ()=>setLine(oldPath[turns.indexOf(editing)])),up))
       const draw = support!=null && resistance!=null
-      if (draw) items.push(row(action('reveal','揭开第一段',()=>change({branch:0}),true)))
+      if (draw) items.push(row(action('reveal','揭开后面的第一种走法',()=>change({branch:0}),true)))
       const count = selected.filter(i=>turns[i]===editing).length
-      let guide = draw ? '两条线会留在图上。揭开后看最后一笔落在哪儿。'
-        : '点'+sides[editing]+'（'+count+' / 3），也能用上下键调线，再切换另一条。'
-      if (s[editing]!=null && !levelResult(oldPath,price,[]).hits) guide = '这个价没对上旧转折。可对齐，也可以保留。'
+      let guide = draw ? '两条线都画好了。点「揭开后面的第一种走法」，看看最后一笔比线高还是低。'
+        : '点'+sides[editing]+'（'+count+' / 3）。点满三个，图上就会画出一条线。也可以用按钮上下移，再换另一条线。'
+      if (s[editing]!=null && !levelResult(oldPath,price,[]).hits) guide = '这条线没对上前面的转折点。可以点「对齐低点」或「对齐高点」，也可以留在这里。'
       return {items,result:s.note || guide}
     }
     const level = branch===3 ? resistance : support
     const {hits,end,difference} = levelResult(oldPath,level,future)
     const relation = difference===0 ? '正好落在线上' :
       (difference>0?'高出':'低于')+'这条线 '+Math.abs(difference)+' 元'
-    const back = action('hide','收起后续',()=>change({branch:-1}))
-    const previous = action('prev','上一段',()=>change({branch:branch-1}))
-    const next = action('next','下一段',()=>change({branch:branch+1}),true)
+    const back = action('hide','收起后面的走势，回去调线',()=>change({branch:-1}))
+    const previous = action('prev','上一种走法',()=>change({branch:branch-1}))
+    const next = action('next','下一种走法',()=>change({branch:branch+1}),true)
     previous.disabled = branch===0
     next.disabled = branch===continuations.length-1
     items.push(row(back,previous,next))
     const formula = '第 '+(branch+1)+' 种走法　10 → '+future.join(' → ')+' 元，和'+
       (branch===3?'压力':'支撑')+'线比'
-    return {items,formula,result:'过去在 '+level+' 元回过头 '+hits+' 次。这次最后到 '+end+' 元，'+relation+'。'}
+    return {items,formula,result:'过去在 '+level+' 元改变方向 '+hits+' 次。这次最后到 '+end+' 元，'+relation+'。'}
   },s=>s.branch>=0)
 }

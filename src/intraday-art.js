@@ -8,7 +8,7 @@ const price=n=>money(n)+' 元'
 
 /** 价签从小到大，键盘上下移动焦点，回车才落点。 */
 function priceTags(prices,choose) {
-  const keys=switches('选价签落点',prices,null,choose,price)
+  const keys=switches('选这个时间点上的价格',prices,null,choose,price)
   const buttons=Array.from(keys.querySelectorAll('button'))
   keys.onkeydown=event=>{
     if (!['ArrowUp','ArrowDown'].includes(event.key)) return
@@ -32,37 +32,37 @@ function placePoints(state,save) {
       day:gap?false:day,index,cursor})
     const items=[chart]
     if (gap) {
-      items.push(action('gap','换回有记录',()=>change({gap:false})))
-      return {items,result:'9:35 的记录没传来，留空。不能当成已知没有新成交。'}
+      items.push(action('gap','把这笔记录放回来',()=>change({gap:false})))
+      return {items,result:'9:35 的记录没收到，这里先留空。没收到记录，不等于这时没有成交。'}
     }
     if (placing) {
       const last=snapshot(count+1).last
-      const record=next.trade==null?'有人报卖 '+price(next.ask)+'，没成交。':'刚成交 '+price(next.trade)+'。'
-      const hint=last.from===cursor?'用这一笔。':'别用报价，沿用 '+last.from+' 成交的 '+price(last.price)+'。'
+      const record=next.trade==null?'有人想卖 '+price(next.ask)+'，没成交。':'刚成交 '+price(next.trade)+'。'
+      const hint=last.from===cursor?'请点刚才成交的价钱。':'卖家报的价没有成交。请点上一次的成交价，也就是 '+last.from+' 成交时的 '+price(last.price)+'。'
       const tags=count<3?[10,10.2,10.3]:[10,10.2,next.trade].sort((a,b)=>a-b)
       items.push(priceTags(tags,n=>{
         if (n!==last.price) return change({miss:true})
         change({placing:false,count:count+1,view:count,miss:false},count===2?'later':count===5?'index':'next')
       }))
-      return {items,result:cursor+' '+record+(miss?hint:'请点价签。')}
+      return {items,result:cursor+' '+record+(miss?hint:'点一个价钱，把这个点画上去。')}
     }
     const controls=row()
     if (!index && count===3 && !day) {
-      controls.append(action('later','当天后来怎样',()=>change({day:true},'next'),true))
+      controls.append(action('later','接着看这一天的成交',()=>change({day:true},'next'),true))
     } else if (!index && count<6) {
-      controls.append(action('next','点 '+next.time,()=>change({placing:true},'选价签落点0'),true))
+      controls.append(action('next','点 '+next.time,()=>change({placing:true},'选这个时间点上的价格0'),true))
     }
     if (count>=3) controls.append(action('index',index?'看个股':'看大盘',()=>change({index:!index,view:count-1})))
-    if (!index && count>=2) controls.append(action('gap','试缺记录',()=>change({gap:true})))
+    if (!index && count>=2) controls.append(action('gap','要是少了一笔记录，会怎样？',()=>change({gap:true})))
     items.push(controls)
-    if (!count) return {items,result:'今天还没成交。先看第一张小票。'}
-    if (index || count===6) items.push(switches('逐点看记录',points.map(p=>p.time),points[view].time,
+    if (!count) return {items,result:'今天还没成交。点第一个时间，看看第一笔成交的价钱。'}
+    if (index || count===6) items.push(switches('选一个时间，查看当时的记录',points.map(p=>p.time),points[view].time,
       time=>change({view:points.findIndex(p=>p.time===time)})))
     const p=points[view]
     const line=index?p.time+' 街区指数是 '+whole(p.price)+' 点。':
       p.time+' 这一个点是 '+price(p.price)+'，取自 '+p.from+' 那笔成交。'
-    const delta=view===5?'较昨收 '+whole(prev)+(index?' 点':' 元')+'涨 '+money(Math.abs(rate),index?1:0)+'%。':''
-    return {items,result:line+delta+(view===4?'午休处断开。':'')}
+    const delta=view===5?'比昨天收盘的 '+whole(prev)+(index?' 点':' 元')+'涨 '+money(Math.abs(rate),index?1:0)+'%。':''
+    return {items,result:line+delta+(view===4?'午休时没有交易，所以中间的线断开了。':'')}
   },s=>s.count>=3)
 }
 
@@ -77,12 +77,12 @@ function meanLine(state,save) {
       if (count>=0 && count<=3) change({[side]:count})
     })]
     const controls=row()
-    if (high===3 && low===1) controls.append(action('move','移两张到 10 元',()=>change({low:3,high:1},'combine')))
-    controls.append(action('combine',next?'去掉下一笔':'并进下一笔',()=>change({next:!next}),!next),
-      action('clear','全清空',()=>change({low:0,high:0,next:false})))
+    if (high===3 && low===1) controls.append(action('move','把两张纸片移到 10 元那边',()=>change({low:3,high:1},'combine')))
+    controls.append(action('combine',next?'拿走刚加的这一笔':'把下一笔也算进去',()=>change({next:!next}),!next),
+      action('clear','拿走所有纸片',()=>change({low:0,high:0,next:false})))
     items.push(controls)
     if (!shares) return {items,result:'今天还没成交，没有均价。加一张纸片试试。'}
-    const result=(next?'再来 10 元 100 股。':'')+'今天成交 '+whole(total)+' 元 ÷ '+whole(shares)+
+    const result=(next?'再加一张，每股 10 元，一共 100 股。':'')+'今天成交 '+whole(total)+' 元 ÷ '+whole(shares)+
       ' 股，平均每股'+(tally.totalCents%shares?'约 ':' ')+price(average)+'。最近一笔是 '+price(latest)+'。'
     return {items,result}
   })
@@ -96,13 +96,15 @@ function highPoint(state,save) {
     const clip=()=>change({clipped:true})
     const items=[intradayChart({mode:'retreat',points,clipped,previous:10},clip)]
     if (!clipped) {
-      items.push(action('pin','夹住 10.80 元',clip,true))
-      return {items,result:'左边从昨收 10 元量起。右边从刚才的高点量起。'}
+      items.push(action('pin','标出高点 10.80 元',clip,true))
+      return {items,result:'左边和昨天收盘的 10 元比。右边和刚才的最高价比。'}
     }
-    items.push(switches('换终点',[10.5,10,9.9,10.8,10.9],now,n=>change({now:n}),price))
+    items.push(switches('换一个后来的价格',[10.5,10,9.9,10.8,10.9],now,n=>change({now:n}),price))
     const {above,decline,daily}=retreat(now)
     const dailyText=daily===0?'持平':(daily>0?'还涨 ':'已经跌 ')+money(Math.abs(daily))+' 元'
-    const result=(above?'高过刚才的点 '+price(above):'从刚才的高点回落 '+price(decline))+'。和昨天收盘相比，今天'+dailyText+'。'
+    const result=(above?'比刚才的高点还高 '+price(above):decline?'从刚才的高点回落 '+price(decline):
+      '现在正好回到刚才的高点，相差 0.00 元')+'。和昨天收盘相比，今天'+dailyText+'。'+
+      '要看自己是赚是亏，得拿现在的股价和自己买入的价格比，还要算上费用。'
     return {items,result}
   },s=>s.clipped)
 }
@@ -117,12 +119,13 @@ function slope(state,save) {
     const finish={time:'10:'+String(duration).padStart(2,'0'),price:end}
     const speed=pace(start,finish)
     const items=[intradayChart({mode:'pace',scale,points:duration?[start,finish]:[start]}),
-      switches('只改画法',[...scales],scale,value=>change({scale:value})),
-      switches('换用时，回原宽',[5,10,20,0],duration,n=>change({duration:n,scale:'原宽'}),n=>n?n+' 分钟':'同一刻')]
-    if (speed==null) return {items,result:'两点在同一刻，相隔 0 分钟，不能除以 0。'}
-    items.push(switches('换终价，回原宽',[10.4,10,9.8],end,n=>change({end:n,scale:'原宽'}),price))
+      switches('换个画法，价格和时间都不变',[...scales],scale,value=>change({scale:value}),
+        value=>value==='原宽'?'恢复原图':value==='半宽'?'宽度减半':'把图上下压扁'),
+      switches('换一段时间，图就恢复原来的宽度',[5,10,20,0],duration,n=>change({duration:n,scale:'原宽'}),n=>n?n+' 分钟':'同一刻')]
+    if (speed==null) return {items,result:'两个点相隔 0 分钟。不能除以 0，所以算不出每分钟涨跌多少。'}
+    items.push(switches('换最后的价格，图就恢复原来的宽度',[10.4,10,9.8],end,n=>change({end:n,scale:'原宽'}),price))
     const direction=speed>0?'涨':'跌'
-    const result=speed?'这段用时 '+duration+' 分钟，平均每分钟'+direction+' '+money(Math.abs(speed),0)+' 分。':'两个端点一样高，平均每分钟变化 0 分。'
+    const result=speed?'这段用时 '+duration+' 分钟，平均每分钟'+direction+' '+money(Math.abs(speed),0)+' 分。':'开头和最后的价格一样，平均每分钟变化 0 分。'
     return {items,result,movement:speed}
   })
 }
@@ -140,18 +143,18 @@ function distances(state,save) {
     const minutes=interval(points,selected)
     const items=[intradayChart({mode:'peaks',points,selected},choose)]
     const times=points.map(p=>p.time)
-    const byTime=switches('点时刻标出高点',times,'',value=>choose(times.indexOf(value)))
+    const byTime=switches('点一个时间，标出小高点',times,'',value=>choose(times.indexOf(value)))
     byTime.querySelectorAll('button').forEach((key,i)=>key.setAttribute('aria-pressed',String(selected.includes(i))))
     items.push(byTime)
-    if (!uncover) items.push(action('next','揭开下一格',()=>change({uncover:true,checked:-1},'点时刻标出高点3'),true))
+    if (!uncover) items.push(action('next','揭开下一格',()=>change({uncover:true,checked:-1},'点一个时间，标出小高点3'),true))
     else items.push(switches('换第二个高点的时刻',[15,25,35],second,n=>change({second:n,selected:selected.filter(i=>i===1),checked:-1}),n=>'换到 10:'+n))
-    const judgment=checked<0 ? undefined : judged(possible.includes(checked),'这里是小高点。','这里不能确认为小高点。','点时刻标出高点'+checked)
+    const judgment=checked<0 ? undefined : judged(possible.includes(checked),'这里是小高点。','这个点还不能算小高点。','点一个时间，标出小高点'+checked)
     if (checked>=0 && !possible.includes(checked)) {
-      const side=checked===0?'左边没有可比较的点。':checked===points.length-1?'右边的记录还没来，暂时不能确认这里。':'它没有同时高过左右两边。'
+      const side=checked===0?'左边没有点可以比。试试中间的点。':checked===points.length-1?'还看不到右边的价格，暂时不能确认。先点「揭开下一格」。':'它没有同时高过左右两边。换一个比两边都高的点。'
       return {items,judgment,result:times[checked]+' 是 '+price(points[checked].price)+'。'+side}
     }
-    if (!uncover) return {items,judgment,result:(selected.length?'能确认 1 个小高点。':'')+'右边的记录还没来，暂时量不出两次间隔。'}
-    if (minutes==null) return {items,judgment,result:selected.length?'已标出一个。再点另一个比两边都高的点。':'点两个各自比左右两边都高的点。'}
+    if (!uncover) return {items,judgment,result:(selected.length?'能确认 1 个小高点。':'')+'点「揭开下一格」，看看能不能找出第二个小高点。'}
+    if (minutes==null) return {items,judgment,result:selected.length?'已经找到一个了。再点另一个比两边都高的点。':'点两个各自比左右两边都高的点。'}
     const [a,b]=possible
     return {items,judgment,result:'从 '+times[a]+' 到 '+times[b]+'，两次小高点相隔 '+minutes+' 分钟。'}
   },s=>s.selected.length===2)
@@ -175,16 +178,16 @@ function rangeBox(state,save) {
     const judgment=hit==null || afternoon || extra ? undefined : judged(hit,'找到了。','再看上午的最高和最低。')
     if (!fixed) {
       const controls=row()
-      if (!low) controls.append(action('low','对齐已知最低',()=>change({low:true,hit:null},high?'later':'high')))
-      if (!high) controls.append(action('high','对齐已知最高',()=>change({high:true,hit:null},low?'later':'low')))
+      if (!low) controls.append(action('low','标出上午的最低价',()=>change({low:true,hit:null},high?'later':'high')))
+      if (!high) controls.append(action('high','标出上午的最高价',()=>change({high:true,hit:null},low?'later':'low')))
       items.push(controls)
-      return {items,judgment,result:low?'已夹住最低，再找最高。':high?'已夹住最高，再找最低。':'先找出上午最低和最高的两笔。'}
+      return {items,judgment,result:low?'已经找到最低价了，再点最高价。':high?'已经找到最高价了，再点最低价。':'先找出上午最低和最高的两笔。'}
     }
     const buttons=row()
     if (extra<3) buttons.append(action('later','再来一笔',()=>change({extra:extra+1},extra===2?'scope':'later'),true))
     buttons.append(action('scope',afternoon?'从早上看':'只看下午',()=>change({afternoon:!afternoon})))
     items.push(buttons)
-    if (!range) return {items,result:'下午还没有记录，暂时不画框。'}
+    if (!range) return {items,result:'下午还没有记录。点「再来一笔」，看看下午的第一笔成交。'}
     const last=points.at(-1)
     const name=afternoon?'下午':extra?'全天':'上午'
     const result='到 '+last.time+' 为止，'+name+'最低 '+price(range.low)+'，最高 '+price(range.high)+'，相差 '+price(range.width)+'。'

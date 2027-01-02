@@ -16,7 +16,7 @@ export function balancePath({balances, peaks, steps, selected}, onPick, drawdown
   const node = el('div', 'balance-path')
   node.dataset.steps = String(steps)
   node.setAttribute('role', 'group')
-  node.setAttribute('aria-label', '每笔交易后的账户余额，模拟数据')
+  node.setAttribute('aria-label', '模拟数据。图上画的是每做完一笔买卖，账户里还剩多少钱。')
   if (!balances.length) return node
 
   const last = balances.length - 1
@@ -73,10 +73,10 @@ export function balancePath({balances, peaks, steps, selected}, onPick, drawdown
     graph.append(guide)
     distance.dataset.value = String(gap)
     distance.textContent = drawdown ? '两点相差 ' + amount(gap) + ' 元'
-      : (canPick ? '第 ' + measured + ' 笔 ' : '') + '离当时最高少 ' + amount(gap) + ' 元'
+      : (canPick ? '第 ' + measured + ' 笔 ' : '') + '比那时账户里最多的钱少 ' + amount(gap) + ' 元'
   } else {
     distance.textContent = drawdown ? '从左到右是起点和四笔结束时的余额。'
-      : '点「接一张收据」，看账户余额和最高线。'
+      : '点「再算一张小票」，看账户余额和到那时为止的最高金额。'
   }
 
   plot.append(graph)

@@ -1,5 +1,5 @@
 import {aUnits} from './a-units.js'
-import {archivedPaper} from './chapter-editions.js'
+import {archivedPaper,filingEdition} from './chapter-editions.js'
 import {chapter as U12} from './u-overnight.js'
 import {chapter as U11} from './u-delisting.js'
 import {chapter as U10} from './u-options.js'
@@ -58,10 +58,7 @@ export function paperQuestions(chapter, book, paper) {
         paper.questionVersion ?? last?.questionVersion ?? 1
       if (edition===1) return archived.questions.map((q,i)=>i===2 ? {...q,part:2} : q)
     }
-    if (book.key==='U6') {
-      const turn = paper.marks[3]?.turn ?? paper.attempts.at(-1)?.marks[3]?.turn ?? 0
-      return filingQuestions(archived.questions,paper.filingVersion,turn)
-    }
+    if (book.key==='U6') return filingQuestions(archived.questions,paper,paper.attempts.at(-1))
     return archived.questions
   }
   const unit = bookUnit(book)
@@ -79,11 +76,16 @@ export function paperQuestions(chapter, book, paper) {
   return questions
 }
 
-// 第四题在初版考 6-K，修订后考董事交易日。两版的补考都回第一节。
-export function filingQuestions(questions,filingVersion,turn) {
-  if (filingVersion && turn%2===0) return questions
+/** 第四题在初版考 6-K，修订后考董事交易日。两版的补考都回第一节。
+ * @param {import('./previous-papers.js').Question[]} questions
+ * @param {Pick<import('./tasks.js').Paper,'marks'|'questionVersion'|'filingVersion'>} source
+ * @param {import('./tasks.js').Attempt} [last] */
+export function filingQuestions(questions,source,last) {
+  const turn = source.marks[3]?.turn ?? last?.marks[3]?.turn ?? 0
+  const original = filingEdition(source,last)===1
+  if (!original && turn%2===0) return questions
   return questions.map((q,i)=>i!==3 ? q : {
     ...q,part:1,topic:questions[0].topic,
-    quiz:filingVersion ? q.quiz : {...q.quiz,first:originalFilingQuestion}
+    quiz:original ? {...q.quiz,first:originalFilingQuestion} : q.quiz
   })
 }

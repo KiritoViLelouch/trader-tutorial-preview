@@ -19,7 +19,7 @@ function picture({kind, total = 100, count = 0, bars = []}) {
   if (kind === 'shares') {
     const sheet = el('div', 'practice-share-sheet')
     sheet.setAttribute('role', 'img')
-    sheet.setAttribute('aria-label', '共 ' + total + ' 份，持有 ' + count + ' 份')
+    sheet.setAttribute('aria-label', '每格 100 元，共 ' + total + ' 格。其中 ' + count + ' 格买了股票，剩下的是现金。')
     for (let index = 0; index < total; index++) {
       sheet.append(el('span', index < count ? 'practice-share-owned' : ''))
     }
@@ -70,7 +70,7 @@ export function practice(spec, state, save) {
   const visualization = el('div')
   const detail = el('p', 'practice-detail')
   const result = el('div')
-  const side = ledger('这一步怎么算')
+  const side = ledger('这些数是怎么算出来的？')
   result.setAttribute('aria-live', 'polite')
   result.setAttribute('aria-atomic', 'true')
   figure.append(number)
@@ -87,7 +87,12 @@ export function practice(spec, state, save) {
     format: value => money(value, Number.isInteger(value) ? 0 : 2) + (unit ? ' ' + unit : ''),
     onInput: select
   })
-  const reset = button('恢复起始值', () => select(start), 'practice-reset')
+  if (slider && unit === '股') {
+    const [minus, plus] = slider.node.querySelectorAll('button')
+    minus.setAttribute('aria-label','少算 1 股')
+    plus.setAttribute('aria-label','多算 1 股')
+  }
+  const reset = button('换回一开始的数', () => select(start), 'practice-reset')
   card.append(visualization, result, controls ?? slider.node, detail, reset)
   // 拖动中不滚动课文。选定后把数值和紧邻控件的说明放进同一屏。
   function reveal() {

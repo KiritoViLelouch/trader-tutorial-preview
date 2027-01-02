@@ -26,6 +26,22 @@ export function selectOne(name,options,selected,change,describe=String) {
   return list
 }
 
+/** @template T
+ * @param {string} name @param {T[]} options @param {T} selected
+ * @param {(option:T)=>void} change @param {(item:T)=>string} [describe] */
+export function wrappingSelect(name,options,selected,change,describe=String) {
+  const menu=selectOne(name,options,selected,change,describe)
+  menu.classList.add('wrapping-select')
+  if (CSS.supports('appearance','base-select')) return menu
+
+  // 有些手机上的原生菜单只能显示一行。仍由它负责选取，另把选中的整句话排出来。
+  const holder=el('div','wrapping-select-field')
+  const line=el('span','chart-select',describe(selected))
+  line.setAttribute('aria-hidden','true')
+  holder.append(line,menu)
+  return holder
+}
+
 /** @param {string} title @param {string|HTMLElement} text */
 export function more(title,text) {
   const panel=el('details','chart-more')
@@ -37,8 +53,8 @@ export function more(title,text) {
 /** 不预报结局。一次只开一条，换路时从同一处重新分开。
  * @param {number} sign @param {(value:number)=>void} pick */
 export function branches(sign,pick,period='下一天') {
-  return sign ? switches('换路',[1,-1,0],sign,pick,n=>n===1?'高收这条':n===-1?'低收这条':'盖回去') :
-    adjusters('选'+period+'的收盘方向',action('higher',period+'高收',()=>pick(1)),action('lower',period+'低收',()=>pick(-1)))
+  return sign ? switches('换一种走势',[1,-1,0],sign,pick,n=>n===1?'看收盘价更高的例子':n===-1?'看收盘价更低的例子':'盖回去') :
+    adjusters('选'+period+'的收盘方向',action('higher',period+'收盘价更高',()=>pick(1)),action('lower',period+'收盘价更低',()=>pick(-1)))
 }
 
 /** 第一次点猜题时保留全部选项和演示。开始动手后让出画图的位置，随时可原地改选。

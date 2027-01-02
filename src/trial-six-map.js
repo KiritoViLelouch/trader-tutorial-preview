@@ -87,7 +87,7 @@ function overview(root,report,show,actions) {
     const line = body.insertRow()
     const name = el('th','','第 '+(i+1)+' 场')
     name.scope = 'row'
-    line.append(name,el('td','',report.first[i]+' / 8'),el('td','',value+' / 8'+(value<6?' · 未达线':'')))
+    line.append(name,el('td','',report.first[i]+' / 8'),el('td','',value+' / 8'+(value<6?' · 还没到 6 道':'')))
   })
 
   const result=el('p','six-map-verdict',scoreMessage(report))

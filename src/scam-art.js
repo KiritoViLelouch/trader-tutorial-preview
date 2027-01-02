@@ -26,7 +26,7 @@ export function scamArt(state, save, panels) {
     })
     return {rows, entries}
   })
-  const tabs = artChoices('查看模拟页面', panels.map(panel => panel.title), index => {
+  const tabs = artChoices('选一页，看看对方说了什么', panels.map(panel => panel.title), index => {
     state.scamPanel = index
     render()
     save()
@@ -57,7 +57,7 @@ export function scamArt(state, save, panels) {
       for (const [clueIndex, {row, flag}] of entries.entries()) {
         const visited = seen(panelIndex).includes(clueIndex)
         row.setAttribute('aria-expanded', String(clueIndex === state.scamLast?.[panelIndex]))
-        flag.textContent = visited ? panels[panelIndex].clues[clueIndex].warning ? ' · 有破绽' : ' · 已核对' : ''
+        flag.textContent = visited ? panels[panelIndex].clues[clueIndex].warning ? ' · 这句话有问题' : ' · 只看这句还判断不了' : ''
       }
     }
     const last = state.scamLast?.[active]
@@ -65,7 +65,8 @@ export function scamArt(state, save, panels) {
     // 反馈跟着刚才点的那句话走，长段解释也不用到列表底找。
     if (clue) layout[active].entries[last].row.after(feedback)
     else card.append(feedback)
-    feedback.textContent = clue ? clue.label + ' · ' + clue.explanation : '点一行你想核对的内容。'
+    const tip = active === 0 ? '已经换到另一个群了。直接点上面的消息，一条条查。' : '点开上面的一行，看看对方在哪一步要你付钱。'
+    feedback.textContent = clue ? clue.label + ' · ' + clue.explanation : tip
   }
 
   render()

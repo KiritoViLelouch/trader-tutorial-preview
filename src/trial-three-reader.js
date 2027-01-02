@@ -97,7 +97,7 @@ export function lesson(ctx,content) {
         el('h2','section-title','自己算一次'),question(ctx,'practice',content.practice,finish))
       if (state.practice?.ok && state.ready && state.guess?.ok && !state.done) finish(true)
     }
-    const notes = fold('依据与回看',content.note)
+    const notes = fold('这些话从哪里来',content.note)
     for (const [chapterId,n,name] of content.reviews ?? []) {
       notes.append(revisit({id:chapterId,part:n,label:name},id+' 第 '+part+' 节'))
     }

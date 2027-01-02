@@ -22,35 +22,35 @@ export const names=[]
 for (const sign of [1,-1]) {
   const side=sign===1?'阳':'阴'
   names.push(
-    {name:'小'+side+'星',delta:sign*.2,upper:1,lower:1,note:'实体极短，两边有影',
+    {name:'小'+side+'星',delta:sign*.2,upper:1,lower:1,note:'实体很短，上下都有影线',
       test:s=>s.delta===sign*.2 && s.upper>0 && s.lower>0},
-    {name:'小'+side+'线',delta:sign,upper:1,lower:1,note:'实体短，影子不限',
+    {name:'小'+side+'线',delta:sign,upper:1,lower:1,note:'实体短，有没有影线都行',
       test:s=>s.delta===sign},
-    {name:'上影'+side+'线',delta:sign,upper:3,lower:0,note:'只向上伸',
+    {name:'上影'+side+'线',delta:sign,upper:3,lower:0,note:'只有上面有影线',
       test:s=>s.delta*sign>0 && s.upper>0 && s.lower===0},
-    {name:'下影'+side+'线',delta:sign,upper:0,lower:3,note:'只向下伸',
+    {name:'下影'+side+'线',delta:sign,upper:0,lower:3,note:'只有下面有影线',
       test:s=>s.delta*sign>0 && s.lower>0 && s.upper===0},
-    {name:'光头'+side+'线',delta:sign,upper:0,lower:1,note:'上面不伸，下端不限',
+    {name:'光头'+side+'线',delta:sign,upper:0,lower:1,note:'没有上影线，有没有下影线都行',
       test:s=>s.delta*sign>0 && !s.upper})
 }
 names.push(
-  {name:'穿头破脚阳线',delta:3,upper:1,lower:1,note:'单根阳线，两端有影',
+  {name:'穿头破脚阳线',delta:3,upper:1,lower:1,note:'这根阳线上下都有影线',
     test:s=>s.delta>0 && s.upper>0 && s.lower>0},
-  {name:'光脚阴线',delta:-1,upper:1,lower:0,note:'下面不伸，上端不限',
+  {name:'光脚阴线',delta:-1,upper:1,lower:0,note:'没有下影线，有没有上影线都行',
     test:s=>s.delta<0 && !s.lower},
-  {name:'光头光脚阳线',delta:3,upper:0,lower:0,note:'阳线，两端都不伸',
+  {name:'光头光脚阳线',delta:3,upper:0,lower:0,note:'这根阳线上下都没有影线',
     test:s=>s.delta>0 && !s.upper && !s.lower},
-  {name:'光头光脚大阴线',delta:-3,upper:0,lower:0,note:'长阴线，两端都不伸',
+  {name:'光头光脚大阴线',delta:-3,upper:0,lower:0,note:'这根阴线的实体长，上下都没有影线',
     test:s=>s.delta===-3 && !s.upper && !s.lower},
-  {name:'T 形线',delta:0,upper:0,lower:3,note:'开收相同，只向下伸',
+  {name:'T 形线',delta:0,upper:0,lower:3,note:'开盘价和收盘价相同，只有下面有影线',
     test:s=>!s.delta && !s.upper && s.lower>0},
-  {name:'倒 T 形线',delta:0,upper:3,lower:0,note:'开收相同，只向上伸',
+  {name:'倒 T 形线',delta:0,upper:3,lower:0,note:'开盘价和收盘价相同，只有上面有影线',
     test:s=>!s.delta && s.upper>0 && !s.lower},
-  {name:'十字星',delta:0,upper:1,lower:1,note:'开收相同，上下有影',
+  {name:'十字星',delta:0,upper:1,lower:1,note:'开盘价和收盘价相同，上下都有影线',
     test:s=>!s.delta && s.upper>0 && s.lower>0},
-  {name:'下影十字星',delta:0,upper:1,lower:3,note:'十字的下影长过上影',
+  {name:'下影十字星',delta:0,upper:1,lower:3,note:'这根十字星的下影线比上影线长',
     test:s=>!s.delta && s.upper>0 && s.lower>s.upper},
-  {name:'上吊阳线',delta:1,upper:0,lower:3,note:'短阳、长下影，还要看前面是否涨过',
+  {name:'上吊阳线',delta:1,upper:0,lower:3,note:'阳线的实体短，下影线长。还要看前面是否涨过',
     test:s=>s.delta===1 && !s.upper && s.lower===3}
 )
 

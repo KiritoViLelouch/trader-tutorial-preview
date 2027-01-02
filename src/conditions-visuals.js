@@ -64,7 +64,7 @@ export function conditionsChart({days,selected=days.length-1,range,thresholds=[]
 
 /** @param {{prices:readonly number[],start?:number,summary?:{high:number,low:number,span:number},next?:number}} view */
 export function conditionsRange({prices,start=0,summary,next}) {
-  const node=panel('用所选几天的最高和最低收盘量跨度')
+  const node=panel('看选中的这几天，最高和最低收盘价差多少')
   if (!prices.length) return node
   const shown=next===undefined?prices:[...prices,next]
   const bars=shown.map((close,index)=>({label:dayName(index),open:close,close,low:close,high:close}))
@@ -82,7 +82,7 @@ export function conditionsRange({prices,start=0,summary,next}) {
   node.append(chart)
   if (measured) {
     const ruler=facts([{label:'最低 · '+dayName(span.low),value:price(summary.low)},
-      {label:'这一段跨度',value:price(summary.span)},{label:'最高 · '+dayName(span.high),value:price(summary.high)}])
+      {label:'两个价相差',value:price(summary.span)},{label:'最高 · '+dayName(span.high),value:price(summary.high)}])
     ruler.classList.add('conditions-range-ruler')
     node.append(ruler)
   }
@@ -138,7 +138,7 @@ export function conditionsTape({prints,marks=[],compare=[],next}) {
     node.append(chart,times)
     if (known.length) node.append(actorRows(prints,known))
   }
-  if (next!==undefined) node.append(el('p','conditions-original','次日开盘另列 · '+price(next)))
+  if (next!==undefined) node.append(el('p','conditions-original','第二天的开盘价是 '+price(next)))
   if (compare.length) node.append(facts(compare))
   return node
 }
@@ -167,20 +167,20 @@ export function conditionsCompare({left,right,delta}) {
 
 /** @param {{held:number,original?:number,common?:number,quote?:number,cancelled?:boolean}} view */
 export function conditionsOffset({held,original=200,common=Math.min(100,held,original),quote,cancelled=false}) {
-  const node=panel('先抵掉两边都留下的股票')
+  const node=panel('两个账户都有的股票先放一边，再比剩下的')
   const pair=el('div','grid-pair conditions-offset')
   for (const [name,total] of /** @type {const} */ ([['按选择处理',held],['一直拿着',original]])) {
     const account=el('div','conditions-offset-account')
     account.append(el('strong','',name))
-    const repeated=field({label:'两边一样的',value:shares(common)+(quote===undefined?'':' · '+price(common*quote))})
+    const repeated=field({label:'两个账户都有',value:shares(common)+(quote===undefined?'':' · '+price(common*quote))})
     repeated.classList.add('conditions-common')
     if (common) repeated.dataset.lot='true'
     if (cancelled) repeated.dataset.cancelled='true'
-    account.append(repeated,field({label:'这一边另外还有',value:shares(total-common)}))
+    account.append(repeated,field({label:'这个账户另外还有',value:shares(total-common)}))
     pair.append(account)
   }
   node.append(pair)
-  if (cancelled) node.append(el('p','screen-key','两边一样的股数和估值已抵消。'))
+  if (cancelled) node.append(el('p','screen-key','两个账户都有这 100 股，值的钱也一样，所以先不算它们。'))
   return node
 }
 

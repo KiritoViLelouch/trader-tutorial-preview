@@ -91,12 +91,12 @@ function series(layer,known,key,yOf) {
 
 /** @param {number|null|undefined} value */
 function shareText(value) {
-  return value == null ? '缺记录' : whole(value)+' 股'
+  return value == null ? '没收到记录' : whole(value)+' 股'
 }
 
 /** @param {number|null} value */
 function priceText(value) {
-  return value === null ? '缺记录' : money(value)+' 元'
+  return value === null ? '没收到记录' : money(value)+' 元'
 }
 
 /** @param {string} style @param {string} label */
@@ -111,7 +111,7 @@ function volumes(known,selected,onPick) {
   caption.append(el('strong','','本分钟新成交'),el('span','','股'))
   const chart = el('div','minute-layers-volumes')
   chart.setAttribute('role','group')
-  chart.setAttribute('aria-label','本分钟新成交，点量柱看累计')
+  chart.setAttribute('aria-label','这一分钟新成交了多少股，点柱子看当天累计成交股数')
   const maximum = Math.max(400,...known.map(item=>item.row.volume ?? 0))
   for (const {row,index,slot} of known) {
     const control = onPick
@@ -207,7 +207,7 @@ function dailyFrame(frame,first,compare) {
 export function minuteLayers(view,onPick) {
   const node = el('figure','minute-layers')
   const header = el('figcaption','minute-layers-caption')
-  header.append(el('strong','',view.label ?? (view.daily?'两天叠成日图':'逐分钟看成交')),
+  header.append(el('strong','',view.label ?? (view.daily?'把甲乙两份日线放在一起看':'逐分钟看成交')),
     el('span','minute-layers-unit','价格 · 元'))
   node.append(header)
   if (view.daily) {

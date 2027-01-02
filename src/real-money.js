@@ -7,6 +7,7 @@ import {savedReport} from './trial-six-state.js'
 
 export const realMoneyVersion = 1
 export const realMoneyZero = '通过本路线的三个月练习和自查前，首次拟用金额只能填 0。'
+export const usClosingZero = '美股三个月练习和检查还没通过。这次连手续费只能填 0 美元。'
 export const legacyMoneyText = '这笔金额是在旧规则下签的。保留原记录，今天能不能用真钱要重新核对。'
 
 /** @param {import('./trial-records.js').Ledger} [ledger] */

@@ -163,7 +163,7 @@ function drawEdge(paper,edge,i,inline=false) {
     const label = el('strong','trend-inline-label',edge.label)
     const end=!!paper.track.dataset.outside
     const t = end ? 1 : i===0 ? .64 : .74
-    const upper=edge.label==='上边'||edge.label==='近线'
+    const upper=edge.label==='上边'||edge.label==='第二条线'
     label.dataset.placement = upper ? 'above' : 'below'
     label.dataset.side = placement
     label.style.setProperty('--trend-anchor',x1 + (x2 - x1) * t + '%')
@@ -202,15 +202,15 @@ function calendar(paper,{bars,partial,stamps=[],flagStart}) {
     } else {
       cell.textContent = '—'
       cell.dataset.masked = ''
-      cell.setAttribute('aria-label',labelOf(index) + '未揭')
+      cell.setAttribute('aria-label',labelOf(index) + '还没揭开')
     }
     const bar = bars[index]
     if (bar) {
       const previous = bar.previous
-      const movement = previous == null ? '没有昨收' : bar.close === previous ? '和昨收一样' :
+      const movement = previous == null ? '没有昨天的收盘价' : bar.close === previous ? '和昨天的收盘价一样' :
         (bar.close > previous ? '涨 ' : '跌 ') + price(Math.abs(bar.close - previous))
-      cell.append(el('span','sr-only','，开 '+price(bar.open)+'，高 '+price(bar.high)+
-        '，低 '+price(bar.low)+'，收 '+price(bar.close)+'，'+movement+'。'))
+      cell.append(el('span','sr-only','，开盘价 '+price(bar.open)+'，最高价 '+price(bar.high)+
+        '，最低价 '+price(bar.low)+'，收盘价 '+price(bar.close)+'，'+movement+'。'))
     }
     if (index === flagStart) cell.dataset.seam = ''
     const stamp = stamps.find(item=>item.index === index)
@@ -453,7 +453,8 @@ export function trendPaper(view,previous) {
   const edges = el('div','trend-edge-tags')
   const lines = view.lines ?? []
   // 通道右端留独立的名字栏，价格点和日期轴仍在同一列。
-  const outside=lines.some(edge=>edge.label==='上边' && edge.to.index===6)
+  const outside=lines.some(edge=>edge.label==='上边' && edge.to.index===6 ||
+    edge.label==='第二条线' && edge.to.index===7)
   root.classList.toggle('trend-channel',outside)
   if (outside) paper.track.dataset.outside='yes'
   root.classList.toggle('trend-drag-labels',!!view.drag?.length)

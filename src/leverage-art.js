@@ -14,7 +14,7 @@ const dollars=n=>money(n,Number.isInteger(n)?0:2)+' 美元'
 const signed=n=>money(n,Number.isInteger(n)?0:2,true)
 const percent=n=>signed(n)+'%'
 const pressure=m=>m===3?'起初买了三倍的股票（只试风险）':m===2?'起初买了两倍的股票':'不借钱'
-const outcome=n=>n<0?'自己的钱用完后还欠 '+dollars(-n)+'。':n===0?'自己的钱刚好全用来还债。':'自己的钱还剩 '+dollars(n)+'。'
+const outcome=n=>n<0?'就算把自己的钱全用来还债，你还欠 '+dollars(-n)+'。':n===0?'自己的钱刚好全用来还债。':'自己的钱还剩 '+dollars(n)+'。'
 
 /** @type {import('./story.js').Lab} */
 function widerPosition(state,save) {
@@ -29,7 +29,7 @@ function widerPosition(state,save) {
     const formula=item?'手里的股票值 '+dollars(item.value)+' ，减掉欠券商的 '+dollars(item.debt)+' ＝ '+dollars(item.equity)+'。'+
       (item.current==null?'':'现在股票价值是自己剩下的钱的 '+money(item.current)+' 倍。'):
       '让股价跌 1 美元，100、200、300 股分别少 100、200、300 美元。买到三倍的例子只用来看看风险。'
-    const result=item?pressure(item.m)+'，'+outcome(item.equity)+(item.current==null?'':item.change===0?'和起初一样多。':'和刚开始相比，自己的钱变了 '+signed(item.change)+' 美元。'):
+    const result=item?pressure(item.m)+'，'+outcome(item.equity)+(item.current==null?'':item.change===0?'自己的钱和刚开始一样多。':'和刚开始相比，自己的钱变了 '+signed(item.change)+' 美元。'):
       '每股 '+dollars(s.price)+'。'+rows.map(row=>pressure(row.m)+' '+outcome(row.equity)).join('')
     return {items,formula,result,movement:item?.change}
   },s=>s.stepped)
@@ -62,7 +62,7 @@ function openAccount(state,save) {
     items.push(action('notice','看券商关于更换规则的通知',()=>change({notice:true},'old-screenshot')))
     if (mode==='old') return {items,formula:'这一条查的是新单子。旧股票跌了，要另外查还能不能继续拿着。卖掉再买，就要查新单子的要求。',
       result:'股价跌了以后，自己的钱还剩 1,900 美元。要查券商要求你留多少钱。欠钱或欠股票时，取钱以后还得满足这个要求。'}
-    if (mode==='cash') return {items,result:original.allowed?'用自己的钱付了 '+dollars(s.cost)+'。自己的现金还剩 '+dollars(original.rest)+'。加上刚买的股票，账户里自己的钱仍是 '+dollars(s.cash)+'。':
+    if (mode==='cash') return {items,result:original.allowed?'用自己的钱付了 '+dollars(s.cost)+'。账户里自己的现金还剩 '+dollars(original.rest)+'。加上刚买的股票，账户里自己的钱仍是 '+dollars(s.cash)+'。':
       '现金还差 '+dollars(original.gap)+'，这张单子没买成。你的现金仍是 '+dollars(s.cash)+'。'}
     const full=newOrder(s.cost,s.cash,'cash')
     return {items,formula:full.allowed?'自己付全款够了，还剩 '+dollars(full.rest)+'。':
@@ -92,7 +92,7 @@ function maintain(state,save) {
   const progress=note('')
   progress.setAttribute('role','status')
   progress.setAttribute('aria-atomic','true')
-  const shortPaths=['25%','30%','跌到 27 后回升']
+  const shortPaths=['要求留 25% 的走势','要求留 30% 的走势','跌到 27 美元就涨回去的走势']
   /** @param {{runs: ReturnType<typeof startRun>[]}} sample */
   const checked=sample=>paths.map((_,branch)=>finished(branch,sample.runs[branch]))
   function updateProgress() {
@@ -102,8 +102,8 @@ function maintain(state,save) {
     const count=completed.filter(Boolean).length
     const statuses=shortPaths.map((label,branch)=>{
       const current=branch===sample.branch
-      const status=completed[branch]?(current?'已完成（当前）':'已完成'):current?'当前':'还没试'
-      return label+' '+status
+      if (completed[branch]) return current?'已经看完'+label+'，现在还在这一路。':'已经看完'+label+'。'
+      return current?'正在看'+label+'。':'还没看'+label+'。'
     })
     let next='三种走势都看完了，可以继续做练习。'
     if (nextBranch>=0) {
@@ -114,7 +114,7 @@ function maintain(state,save) {
       else if (checkRun(branch,run).pending.length) next=resume+(run.pick===1?'先打开券商卖出成交的记录。':'先选券商要不要卖掉股票。')
       else next=resume+'看下一天的股价。'
     }
-    const text='已完成 '+count+'/3。'+statuses.join(' · ')+'。'+next
+    const text='三种走势里看完了 '+count+' 种。'+statuses.join('')+next
     // 提示紧贴报价和按钮。切到补空或选看时移到页签下，仍能接着走。
     if (state.filling||sample.view) lab.firstElementChild?.after(progress)
     else lab.querySelector('.leverage-maintain')?.append(progress)
@@ -129,14 +129,14 @@ function maintain(state,save) {
     const edit=(patch,focus='')=>change({runs:s.runs.map((item,i)=>i===s.branch?{...item,...patch}:item)},focus)
     const back=action('back','回去看股价一天一天变',()=>change({view:0},'next'))
     if (s.view===1) return {items:[leverageGate({mode:'notice',cash:0,heading:'券商能怎么做，第 '+(s.notice+1)+' / 4',note:notices[s.notice]}),
-      action('notice-next','看下一条说明',()=>change({notice:(s.notice+1)%notices.length})),back],
+      action('notice-next','看券商说明的下一条',()=>change({notice:(s.notice+1)%notices.length})),back],
       result:'这里说的是券商有权做什么。股票卖没卖掉，要看成交记录。'}
     if (s.view===2) {
       const interest=interestCost()
       const row=longRow(2,20,25,interest)
       return {items:[leverageMaintain({price:20,rate:25,rows:[{...row,multiple:row.m,shortfall:row.gap}]}),back],
         formula:'这个例子只算 10 天利息，用的是 6% 的年利率。3,000 美元 × 6% × 10 ÷ 360 ＝ '+dollars(interest)+'。这是另一个模拟账户。',
-        result:'欠款含利息共 '+dollars(row.debt)+'。'+outcome(row.equity)+'按 25% 还差 '+dollars(row.gap)+'。'}
+        result:'加上利息，一共欠券商 '+dollars(row.debt)+'。'+outcome(row.equity)+'券商要求至少留 25%，还差 '+dollars(row.gap)+'。'}
     }
     const items=[leverageMaintain({price:data.price,rate:data.rate,timeline:data.prices,pending:data.pending,
       rows:data.rows.map(row=>({...row,multiple:row.m,shortfall:row.gap})),selected,
@@ -204,14 +204,14 @@ function borrowedShares(state,save) {
       recall:s.settled,renewed:false,tail:-1,settled:false
     },s.settled?'replace':'选择买回来时的股价0')))
     items.push(more('借来的股票分红了，该怎么办？','借来的股票分红时，你通常要给出借人补同一笔钱。这个例子没有发分红。借股费也会变。假设借 100 股，头两天每天每股收 1 美分，两天共 2 美元。第三天涨到每股 3 美分，这一天就要 3 美元。你要付多少，要看借股合同。'))
-    if (theory) return {items,formula:'40 美元 × 10 股 ＝ '+dollars(until.proceeds)+'。算最多能赚多少时，最低的买回成本按零算。',
+    if (theory) return {items,formula:'你用每股 40 美元卖掉 10 股，收到 '+dollars(until.proceeds)+'。算最多能赚多少时，最低的买回成本按零算。',
       result:'还没算借股费，最多能赚 '+dollars(until.gross)+'。能不能买到要另查。还没看到成交记录，账上仍欠 10 股。'}
-    if (!settled) return {items,formula:'还欠 10 股。买回要花 '+dollars(until.cost)+'，当时卖出去收到了 400 美元。',
-      result:(s.recall&&!s.renewed?'当日报价 50 美元，出借人要求还股。':s.recall&&s.tail<0?'另找一家借同样的股票，仍欠 10 股。':'报价 '+dollars(current)+'。')+
+    if (!settled) return {items,formula:'你还欠出借人 10 股。现在买回来要花 '+dollars(until.cost)+'，当时卖出去收到了 400 美元。',
+      result:(s.recall&&!s.renewed?'当天股价是 50 美元，出借人要求你归还股票。':s.recall&&s.tail<0?'另找一家借同样的股票，仍欠 10 股。':'报价 '+dollars(current)+'。')+
         '先不算借股费，现在买回来会'+coverOutcome(until.gross,true)+'。股价再涨，买回更贵，亏损没有固定上限。'}
     return {items,movement:until.net,formula:'按每股 '+dollars(until.price)+' 买回 10 股。先不算借股费，这笔'+coverOutcome(until.gross)+'。借股费是 '+dollars(until.fee)+'。',
       result:'借来的股票已经还清。把借股费也算上，这笔'+coverOutcome(until.net)+'。'+
-        (s.recall?'现在看到的报价是 '+dollars(current)+'。当初卖股票收到的钱已经拿去买回股票了。':'')}
+        (s.recall?'这次打开的股价是 '+dollars(current)+'。当初卖股票收到的钱已经拿去买回股票了。':'')}
   },s=>s.closed)
 }
 
@@ -236,7 +236,7 @@ function shortMargin(state,save) {
         ()=>move({stage:s.stage+1},s.stage?'选择现在的股价0':'short-open-0'),true))
       const result=s.stage===0?'开始时每股 50 美元，你借了 100 股来卖。先乘 150%，算账户里总共要放多少钱。':
         task.ok?'账户总共要放 '+dollars(data.total)+'。卖股票收的钱已经留了 '+dollars(data.proceeds)+'，你还得放自己的 '+dollars(data.extra)+'。':
-          '卖款已经留在账户里。再算另外要有多少自己的钱。'
+          '卖股票收到的钱已经留在账户里。再算你自己还要放多少钱。'
       return {items,judgment:task.judgment,result:task.message||result}
     }
     if (s.stage===3) {
@@ -248,7 +248,7 @@ function shortMargin(state,save) {
         switches('选择两个金额中较大的',[0,1],s.answer,answer=>change.answer({answer,done:s.done||answer===correct}),
           i=>i?'用按股价算的金额':'用固定的金额'),
         action('back','回到整个账户要留多少钱',()=>move({stage:2},'per'))]
-      return {items,formula:s.check>=5?'股价至少 5 美元，比较 5 美元和现价的 30%。':'股价低于 5 美元，比较 2.50 美元和现价全额。',
+      return {items,formula:s.check>=5?'股价至少是 5 美元，就比一比 5 美元和现在股价的 30%，哪个金额更大。':'股价低于 5 美元，就比一比 2.50 美元和现在的股价，哪个金额更大。',
         judgment:s.answer<0?undefined:judged(s.answer===correct,'对了，两个数里这个金额更大。','你选了较小的数。把它们都换成每股多少钱，再选较大的。','选择两个金额中较大的'+s.answer),
         result:s.answer===correct?'按这个股价，每股要留 '+dollars(per.per)+'。这里只用较大的那个数。':'这是两种算法算出每股要留的钱。请选较大的金额。'}
     }
@@ -263,7 +263,7 @@ function shortMargin(state,save) {
     items.push(action('per','算算每股要留多少钱',()=>move({stage:3,answer:-1},'选择现在每股多少美元0')))
     const formula=s.returned?'成交记录写着，券商按当时的价格买回了 100 股。股票已经还清。':
       '把账户里的 7,500 美元减去现在买回这些股票的钱， '+dollars(snapshot.value)+'，就是现在还剩的自己的钱。'
-    return {items,formula,result:outcome(snapshot.equity)+(s.returned?'现在没有欠股。':s.missing?
+    return {items,formula,result:outcome(snapshot.equity)+(s.returned?'现在已经还清了借来的股票。':s.missing?
       '还没收到买回股票的成交记录，账上先留着欠的 100 股。':'券商要求至少留 '+dollars(snapshot.required)+'，还差 '+dollars(snapshot.gap)+'。')}
   },s=>s.done||s.stage===2)
 }
@@ -297,7 +297,7 @@ function dailyFund(state,save) {
     if (s.finished&&s.stage===0) items.push(switches('选择接下来试哪段指数涨跌',[0,1,2],s.branch,branch=>restart({branch}),i=>markets[i]))
     items.push(switches('选择要算的基金',[2,-1],s.m,m=>restart({m}),
       n=>n===2?'每天涨跌幅是指数两倍的基金':'每天涨跌幅和指数相反的基金'))
-    const formula=data.rate===0?'指数这天没动，所以基金一天结束时和开始时一样多。':'指数今天变动 '+percent(data.indexRate)+'，基金当天变动 '+percent(data.rate)+'。'+(s.stage!==1?
+    const formula=data.rate===0?'指数这天没动，所以基金一天结束时和开始时一样多。':'今天指数的涨跌幅是 '+percent(data.indexRate)+'，基金的涨跌幅是 '+percent(data.rate)+'。'+(s.stage!==1?
       dollars(s.stage===2?s.carry:data.start)+' ×（1 '+(data.rate<0?'− ':'＋ ')+money(Math.abs(data.rate),2)+'%）＝ '+dollars(data.end)+'。':'')
     const result=s.stage===1?task.message||(task.ok?'第二天开始的钱填对了。现在可以算这天结束时还剩多少。':'先把第一天结束时剩的钱填进这一页。'):
       '第 '+day+' 天最后剩 '+dollars(data.end)+'。'+(s.wrong?

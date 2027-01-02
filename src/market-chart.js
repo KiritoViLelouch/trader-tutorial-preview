@@ -1,3 +1,4 @@
+import {labReading} from './lab-readings.js'
 import {keyed} from './legend.js'
 import {button, el} from './dom.js'
 import {money, whole} from './numbers.js'
@@ -29,6 +30,8 @@ import {bodyEdges} from './candle-math.js'
 /** @typedef {{min:number,max:number,ticks:readonly number[]}} PriceAxis */
 
 const fields = {open:'开',high:'高',low:'低',close:'收',volume:'成交',change:'较昨收'}
+const prices = {open:'开盘价',high:'最高价',low:'最低价',close:'收盘价',volume:'成交量'}
+const points = {open:'开盘点位',high:'最高点位',low:'最低点位',close:'收盘点位',volume:'成交量'}
 const pricePad = {top:8,bottom:92}
 
 /** @param {ChartView} view @param {boolean} sketch @returns {Layout} */
@@ -378,13 +381,20 @@ function readout(view,column,unit) {
     const reference = key==='change' && view.compareTo!=='open' && bar.previousIsReference && bar.previous!=null
     const label = reference ? '较参考价 '+priceText(bar.previous,unit) :
       key === 'change' && view.compareTo === 'open' ? '较今开' : fields[key]
-    field.append(el('dt','',label))
+    const reading = key !== 'change' ? (unit==='点' ? points : prices)[key] :
+      reference ? '和参考价 '+priceText(bar.previous,unit)+'比' :
+      view.compareTo==='open' ? '和今天开盘时比' : '和前一天收盘时比'
+    field.append(labReading(el('dt','',label),reading))
     const value = reference && delta===0 ? '持平' :
       key === 'change' ? changeText(delta,unit,view.compareTo==='open') :
       key === 'volume' ? bar.volume == null ? '缺成交量' : whole(bar.volume)+' 股' :
       priceText(bar[key],unit)
     const amount = el('dd','',value)
-    if (key === 'change' && delta != null) amount.dataset.tone=tone(delta)
+    if (key === 'change' && delta != null) {
+      amount.dataset.tone=tone(delta)
+      if (money(Math.abs(delta))==='0.00') labReading(amount,'没有变化')
+    }
+    if (key === 'volume' && bar.volume == null) labReading(amount,'还没查到成交量')
     field.append(amount)
     result.append(field)
   }
@@ -405,7 +415,9 @@ function picking(target,columns,selected,onPick) {
   const plotPick = el('button','market-control market-plot-pick')
   plotPick.type = 'button'
   plotPick.dataset.focus = 'market-plot'
-  plotPick.setAttribute('aria-label', '选择 K 线，当前 '+(selected?.bar?.label ?? columns[0].bar?.label ?? '')+'。用方向键换一根。')
+  const label = selected?.bar?.label ?? columns[0].bar?.label ?? ''
+  const when = /^\d+$/.test(label) ? '第 '+label+' 天' : label.replace(/^前段 (\d+)$/, '前一段的第 $1 天')
+  plotPick.setAttribute('aria-label', '现在选中的是'+when+'的 K 线。按左右方向键，可以换一根看。')
   plotPick.onclick = event => {
     if (!event.detail) {
       onPick(columns[chosen].index)
@@ -425,7 +437,7 @@ function picking(target,columns,selected,onPick) {
     onPick(columns[Math.max(0,Math.min(columns.length-1,next))].index)
   }
   target.append(plotPick)
-  const ends = ['前一根','后一根'].map((label,index)=>{
+  const ends = ['看前一根 K 线','看后一根 K 线'].map((label,index)=>{
     const next = chosen+(index ? 1 : -1)
     const valid = next >= 0 && next < columns.length
     const item = control(index?'market-next':'market-prev',index?'›':'‹',()=>{

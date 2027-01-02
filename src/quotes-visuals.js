@@ -17,7 +17,7 @@ const columns = [
   {key: 'rise', label: '每股涨额', unit: '元'},
   {key: 'percent', label: '涨幅', unit: '%'},
   {key: 'amount', label: '累计成交金额', unit: '万元'},
-  {key: 'volume', label: '成交量', unit: '相对股数'}
+  {key: 'volume', label: '成交量', unit: '比股数'}
 ]
 let disclosureSequence = 0
 
@@ -63,9 +63,9 @@ export function quotePair(view, onScope, onAlign) {
   const figure = el('figure','quotes-panel quotes-pair')
   figure.setAttribute('aria-label','同一时刻的行情')
   const header = el('div', 'quotes-pair-grid quotes-pair-head')
-  const align = control('quote-align', view.aligned ? '已对齐昨收' : '对齐昨收', onAlign, 'quotes-align')
+  const align = control('quote-align', view.aligned ? '已对齐昨天的收盘价' : '对齐昨天的收盘价', onAlign, 'quotes-align')
   align.setAttribute('aria-pressed', String(view.aligned))
-  if (view.aligned) align.setAttribute('aria-label', '已对齐昨收，再点一次取消对齐')
+  if (view.aligned) align.setAttribute('aria-label', '已对齐昨天的收盘价，再点一次取消对齐')
   header.append(align, el('span', '', '同一时刻'))
   if (!view.percent) figure.append(header)
 
@@ -73,7 +73,7 @@ export function quotePair(view, onScope, onAlign) {
   const marker = el('span', 'quotes-disclosure-mark', view.scope ? '−' : '+')
   marker.setAttribute('aria-hidden', 'true')
   scope.append(marker)
-  const scopeDetail = el('p', 'quotes-scope-detail', '范围是整个模拟街区，由一组股票合成。')
+  const scopeDetail = el('p', 'quotes-scope-detail', '晴禾纸品就在里面。街区指数看的是整个模拟街区里一组股票的涨跌。图里只写了晴禾一家公司的名字。')
   disclosure(scope, scopeDetail, view.scope)
   const names = [scope, el('strong', 'quotes-stock-name', '晴禾纸品')]
   const pairs = [
@@ -178,7 +178,7 @@ export function quoteBook(view, onSide, onCount) {
   const side = view.side
   const levels = side === '买' ? view.bids : view.asks
   if (!levels.length) {
-    figure.append(el('p', 'quotes-book-empty', '暂无行情 · 数量留空'))
+    figure.append(el('p', 'quotes-book-empty', '没收到行情，股数先不填'))
     return figure
   }
 
@@ -191,7 +191,7 @@ export function quoteBook(view, onSide, onCount) {
     row.setAttribute('aria-label', name + '，' + money(level.price) + ' 元，' + whole(level.qty) + ' '+unit+'。数到这里')
     row.toggleAttribute('data-in-range', rank <= view.count)
     row.toggleAttribute('data-slip', view.slip && rank === 6)
-    row.append(...bookCells(name, level, rank === 6 ? '底单' : rank === view.count ? '数到这里' : ''))
+    row.append(...bookCells(name, level, rank === 6 ? '第六档' : rank === view.count ? '数到这里' : ''))
     stack.append(row)
   }
   if (view.count > 0) {
@@ -200,7 +200,7 @@ export function quoteBook(view, onSide, onCount) {
     bracket.style.gridRowEnd = String(1 + Math.min(view.count, levels.length))
     stack.append(bracket)
   }
-  const summary = view.count === 0 ? '点一个档位，数到这里' :
+  const summary = view.count === 0 ? '点哪一行，就从第一行加到哪一行' :
     view.total === null ? '合计未知' : '合计 ' + whole(view.total) + ' '+unit
   const total = el('strong', 'quotes-book-total', summary)
   if (levels.length === 2) total.prepend(el('span', '', '只见两档 · '))
@@ -233,10 +233,10 @@ export function changedBook(view, onRecords) {
   const rows = view.unknown ? 5 : view.bids.length
   for (let index = 0; index < rows; index++) {
     const level = view.bids[index]
-    const note = !level ? '新档未知' :
-      reorders && index === 0 ? '原买二' :
-      reorders && index === 4 ? '原买六' :
-      view.event === '部分' && index === 0 ? '余单' : ''
+    const note = !level ? '看不到' :
+      reorders && index === 0 ? '原来的买二' :
+      reorders && index === 4 ? '原来的买六' :
+      view.event === '部分' && index === 0 ? '还在等' : ''
     const row = el('div', 'quotes-book-row')
     row.toggleAttribute('data-changed', !!note)
     row.append(...bookCells('买' + tierNames[index], level, note))
@@ -246,7 +246,7 @@ export function changedBook(view, onRecords) {
   const total = el('strong', 'quotes-book-total', '买方五档合计 ' +
     (view.total === null ? '未知' : whole(view.total) + ' 股'))
   const records = el('div', 'quotes-records')
-  const compare = control('quote-records', view.open ? '收起成交记录' : '对成交记录', onRecords, 'quotes-record-toggle')
+  const compare = control('quote-records', view.open ? '收起成交记录' : '查看成交记录', onRecords, 'quotes-record-toggle')
   disclosure(compare, records, view.open)
 
   const table = el('table', 'quotes-record-table')
@@ -302,10 +302,10 @@ export function quoteRanks(view, onColumn, onCompany, onToggle) {
   const figure = panel('三家公司 · 同一时刻', 'quotes-ranks')
   const table = el('div', 'quotes-rank-table')
   table.setAttribute('role', 'table')
-  table.setAttribute('aria-label', '公司行情，可勾选范围和切换排序')
+  table.setAttribute('aria-label', '勾选想比较的公司，点列名就能换一种排法')
   const header = el('div', 'quotes-rank-row quotes-rank-head')
   header.setAttribute('role', 'row')
-  const range = el('span', '', '范围')
+  const range = el('span', '', '比较')
   const company = el('span', '', '名次 / 公司')
   range.setAttribute('role', 'columnheader')
   company.setAttribute('role', 'columnheader')
@@ -320,7 +320,7 @@ export function quoteRanks(view, onColumn, onCompany, onToggle) {
     }, 'quotes-rank-sort')
     if (current) title.setAttribute('aria-disabled', 'true')
     title.append(el('span', '', label), el('small', '', unit + (current ? ' ↓' : '')))
-    title.setAttribute('aria-label', key === 'volume' ? '按成交量从多到少排，比较累计成交股数的相对顺序' :
+    title.setAttribute('aria-label', key === 'volume' ? '按成交量排序，成交股数最多的排在前面' :
       '按' + label + '从高到低排，单位' + (unit === '%' ? '百分比' : unit))
     cell.append(title)
     header.append(cell)
@@ -340,7 +340,7 @@ export function quoteRanks(view, onColumn, onCompany, onToggle) {
     check.type = 'checkbox'
     check.checked = entry.included
     check.dataset.focus = 'quote-include-' + entry.name
-    check.setAttribute('aria-label', '把' + entry.name + '列入范围')
+    check.setAttribute('aria-label', '选' + entry.name + '参加比较')
     check.onchange = () => onToggle(entry.name)
     target.append(check)
     cell.append(target)
@@ -351,7 +351,7 @@ export function quoteRanks(view, onColumn, onCompany, onToggle) {
     select.setAttribute('aria-pressed', String(entry.name === view.selected))
     const rank = el('span', 'quotes-rank-position', entry.rank === null ? '—' : String(entry.rank))
     rank.setAttribute('aria-hidden', 'true')
-    select.setAttribute('aria-label', entry.name + (entry.rank === null ? '，未排名' : '，第 ' + entry.rank + ' 名') + '，看昨收和现价')
+    select.setAttribute('aria-label', entry.name + (entry.rank === null ? '，没有参加排名' : '，第 ' + entry.rank + ' 名') + '，查看昨天收盘价和现在的股价')
     select.append(rank, el('strong', '', entry.name))
     who.append(select)
     row.append(cell, who)
@@ -359,7 +359,7 @@ export function quoteRanks(view, onColumn, onCompany, onToggle) {
     for (const {key} of columns) {
       const value = rankValue(key, entry[key])
       value.setAttribute('role', 'cell')
-      if (entry[key] === null) value.setAttribute('aria-label', '资料缺失')
+      if (entry[key] === null) value.setAttribute('aria-label', '还没查到')
       row.append(value)
     }
     body.append(row)
@@ -378,8 +378,8 @@ export function quoteRanks(view, onColumn, onCompany, onToggle) {
     if (selected.rank === null) caption.append(el('small', '', ' · 未排名'))
     else if (view.previous !== null && view.previous !== selected.rank)
       caption.append(el('small', '', ' · 第 ' + view.previous + ' 名 → 第 ' + selected.rank + ' 名'))
-    const before = el('span', '', '昨收 ' + money(selected.prev) + ' 元')
-    const current = el('span', '', '现价 ' + money(selected.price) + ' 元')
+    const before = el('span', '', '昨天收盘价 ' + money(selected.prev) + ' 元')
+    const current = el('span', '', '现在的股价 ' + money(selected.price) + ' 元')
     detail.append(caption, before, current)
     figure.append(detail)
   }

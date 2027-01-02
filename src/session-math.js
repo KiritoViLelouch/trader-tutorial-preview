@@ -61,7 +61,7 @@ export const receipts = [
 /** 等回复时确认撤掉的数量是未知，不能当作 0，也不能算成功。 */
 export function cancellation(time,filled,pending=false,quantity=300) {
   const left = quantity-filled
-  if (!left) return {cancelled:0,reply:'没有可撤部分'}
+  if (!left) return {cancelled:0,reply:'全都成交了，一股也撤不回来'}
   if (!sessionAt(time).cancel) return {cancelled:0,reply:'交易所此时不接撤单'}
   if (pending) return {cancelled:null,reply:'还在等确认，撤掉几股还不知道'}
   return {cancelled:left,reply:'确认撤掉 '+left+' 股'}

@@ -47,7 +47,7 @@ export function rankingGate({board,metric,rank,threshold,value,qualified,selecte
   const boardText=typeof board==='number'?boards[board]:board
   const metricText=typeof metric==='number'?['收盘','振幅','换手'][metric]:metric
   const node=paper('gate',boardText+' · '+metricText+'日榜')
-  node.append(el('strong','ranking-title',boardText+' · '+metricText+'一路'))
+  node.append(el('strong','ranking-title',boardText+' · '+metricText+(fields.length?'排名':'一路')))
   if (fields.length) {
     const facts=el('div','ranking-line')
     for (const {label,value} of fields) facts.append(cell(label,value))
@@ -72,7 +72,9 @@ export function rankingGate({board,metric,rank,threshold,value,qualified,selecte
     places.append(ticket)
   }
   node.append(places)
-  const status=selected==null?'资料不齐，这一路待查':selected?'这一路入选':'这一路未入选'
+  const status=fields.length?
+    (selected==null?'少了一个数字，还不知道能不能上榜':selected?'按这一项能上榜':'按这一项上不了榜'):
+    selected==null?'资料不齐，这一路待查':selected?'这一路入选':'这一路未入选'
   node.append(el('strong','ranking-title',status))
   return node
 }
@@ -92,7 +94,7 @@ export function rankingSeat({row,face='buy',missing=false,split=false,total,wide
   }
   const rank=face==='buy'?row.buyRank:row.sellRank
   const facing=face==='buy'?'买入榜':'卖出榜'
-  const label=missing||rank>5?facing+'未列 · 保留原行':facing+'第 '+rank+' 名'
+  const label=missing||rank>5?facing+(wide?'没有这一行，还显示着上一张榜的记录':'未列 · 保留原行'):facing+'第 '+rank+' 名'
   node.append(el('strong','ranking-title',row.label+' · '+label),
     metricLine([['买入',amount(row.buy)],['卖出',amount(row.sell)],['买卖差额',difference(row.net)]]))
   if (split&&row.buy===27000) {
@@ -104,8 +106,8 @@ export function rankingSeat({row,face='buy',missing=false,split=false,total,wide
   return node
 }
 
-/** @param {{result:Flow,min?:number,other?:number}} view */
-export function rankingFlows({result,min=2,other=0}) {
+/** @param {{result:Flow,lab?:boolean,min?:number,other?:number}} view */
+export function rankingFlows({result,lab=false,min=2,other=0}) {
   const node=paper('flows','每一笔成交同时有买和卖')
   const book=el('div','ranking-flow-book')
   const heads=el('div','ranking-flow-head')
@@ -123,12 +125,12 @@ export function rankingFlows({result,min=2,other=0}) {
       el('span','ranking-filter',row.included?'计入':'未计'))
     const quantity=row.quantity==null?'':('成交 '+whole(row.quantity)+' 股，')
     slip.setAttribute('aria-label',label+'，'+quantity+'买方 '+wan(row.amount)+
-      '，卖方 '+wan(row.amount)+'，主动'+(row.buy?'买':'卖')+'，'+(row.included?'计入':'这档未计'))
+      '，卖方 '+wan(row.amount)+'，主动'+(row.buy?'买':'卖')+'，'+(row.included?'计入':(lab?'没达到选定的金额，这次不算':'这档未计')))
     book.append(slip)
   }
-  node.append(el('strong','ranking-title',(other?'合看同组两只 · ':'')+(min?'只计至少 '+wan(min):'所有单都计入')),
-    book,metricLine([['全场每边',wan(result.both)],['计入主动买',wan(result.bought)],
-      ['计入主动卖',wan(result.sold)],['差额',money(result.net,2,true)+' 万元']]))
+  node.append(el('strong','ranking-title',(other?(lab?'两只股票一起算 · ':'合看同组两只 · '):'')+(min?'只计至少 '+wan(min):'所有单都计入')),
+    book,metricLine([[(lab?'买方和卖方各自合计':'全场每边'),wan(result.both)],[(lab?'算进去的主动买入':'计入主动买'),wan(result.bought)],
+      [(lab?'算进去的主动卖出':'计入主动卖'),wan(result.sold)],['差额',money(result.net,2,true)+' 万元']]))
   return node
 }
 
@@ -160,7 +162,7 @@ export function rankingCalendar({time,day,events=[]}) {
     for (const item of visible.filter(event=>event.day===i)) step.append(eventMark(item))
     list.append(step)
   }
-  if (time<'16:30') node.append(el('strong','ranking-title','未见完整榜'))
+  if (time<'16:30') node.append(el('strong','ranking-title','还看不到完整的榜单'))
   list.style.setProperty('--ranking-dates',String(Math.max(1,shown.length+day)))
   node.append(list)
   return node
@@ -177,7 +179,7 @@ function eventMark(item) {
 /** @param {{bars:readonly Bar[],time:string,day:number,receipt?:Trade,board?:number|string,
  * bid?:number,events?:readonly Event[]}} view */
 export function rankingTrade({bars,time,day,receipt,board,bid,events=[]}) {
-  const node=paper('trade','看到完整榜才决定是否申报')
+  const node=paper('trade','等榜单公布后再决定要不要下单')
   /** @type {Event[]} */
   const marks=[...events]
   if (receipt&&day>0&&receipt.buy!=null) marks.push({day:1,when:'开盘',label:'买成',price:receipt.buy})
@@ -188,27 +190,27 @@ export function rankingTrade({bars,time,day,receipt,board,bid,events=[]}) {
   const limit=bid===1?27:bid===2?29.7:undefined
   if (bars.length) {
     const chart=marketChart({bars,selected:bars.length-1,title:name?name+' · 到今天为止的价格':'到今天为止的价格',
-      volume:false,reads:['close','change'],alt:'只包含已经揭开的日线。价格单位元。',
+      volume:false,reads:['close','change'],alt:'只画到你现在看到的这一天。每股价格的单位是元。',
       baselines:limit!=null&&day>0?[{price:limit,label:'委托上限 '+yuan(limit),from:1}]:undefined})
     chart.classList.add('ranking-chart')
     node.append(chart)
   }
   const own=receipt?yuan(receipt.total):yuan(4000)
-  const account=metricLine([['你的总值',own],['朋友始终留现金',yuan(4000)]])
+  const account=metricLine([['你的总值',own],['朋友一直没买股票',yuan(4000)]])
   account.classList.add('ranking-accounts')
   node.append(account)
-  if (receipt&&day>0) node.append(metricLine([['实际回单',receipt.state],
+  if (receipt&&day>0) node.append(metricLine([['你的单子怎么样了',receipt.state],
     ['持股',whole(receipt.shares)+' 股'],['现金',yuan(receipt.cash)]]))
   return node
 }
 
 /** @param {{result:Totals,chosen?:number,fees?:number|boolean,onPick?:(index:number)=>void}} view */
 export function rankingTotals({result,chosen,fees,onPick}) {
-  const node=paper('totals','把委托和成交放回原次序')
+  const node=paper('totals','按顺序看三次下单和成交的结果')
   const book=el('div','ranking-ticket-book')
   if (onPick) {
     book.setAttribute('role','group')
-    book.setAttribute('aria-label','选择回单，核对实际成交和费用')
+    book.setAttribute('aria-label','选一次买卖，看看有没有成交、收了多少费用')
   }
   for (const [i,receipt] of result.rows.entries()) {
     const item=onPick?el('button','ranking-ticket'):el('div','ranking-ticket')
@@ -219,10 +221,10 @@ export function rankingTotals({result,chosen,fees,onPick}) {
     item.append(el('strong','',boardNames[i]),el('span','',receipt.state),delta)
     if (chosen===i) {
       const notes=el('div','ranking-ticket-detail')
-      if (receipt.buy==null) notes.append(el('span','','没有买入成交号'))
+      if (receipt.buy==null) notes.append(el('span','','没有买到，所以没有成交编号'))
       else notes.append(el('span','','买价 '+yuan(receipt.buy)))
       if (receipt.sell!=null) notes.append(el('span','','卖价 '+yuan(receipt.sell)))
-      if (fees||receipt.fees) notes.append(el('span','','实扣 '+yuan(receipt.fees)))
+      if (fees||receipt.fees) notes.append(el('span','','实际扣了 '+yuan(receipt.fees)))
       item.append(notes)
     } else if (receipt.state==='未成交') item.append(el('span','ranking-ticket-detail','最低价高于限价'))
     if (item instanceof HTMLButtonElement) {
@@ -241,8 +243,8 @@ export function rankingTotals({result,chosen,fees,onPick}) {
     event.preventDefault()
     buttons[i+(event.key==='ArrowUp'?-1:1)]?.focus()
   })
-  node.append(book,metricLine([['送出／买成',result.sent+' 张／'+result.filled+' 笔'],
-    ['账户合计',yuan(result.total)],['相对朋友',signed(result.delta)]]))
+  node.append(book,metricLine([['下了几张买单，买到了几笔',result.sent+' 张／'+result.filled+' 笔'],
+    ['账户合计',yuan(result.total)],['比朋友多或少多少钱',signed(result.delta)]]))
   return node
 }
 

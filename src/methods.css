@@ -71,11 +71,11 @@
     column-gap: var(--tight);
   }
   .self-check-lesson .bench-surface:where(:has(> p[data-real-money-gate="open"])) > * { grid-column: 1 / -1; }
-  .self-check-lesson .bench-surface > [aria-label="资金用途"],
+  .self-check-lesson .bench-surface > [aria-label="这笔钱是做什么用的？"],
   .self-check-lesson .bench-surface > .text-link:has(+ .bench-actions > [data-focus=consider]) {
     grid-column: 1;
   }
-  .self-check-lesson .bench-surface > [aria-label="资金用途"] + .text-link,
+  .self-check-lesson .bench-surface > [aria-label="这笔钱是做什么用的？"] + .text-link,
   .self-check-lesson .bench-surface > .text-link + .bench-actions:has(> [data-focus=consider]) {
     grid-column: 2;
   }

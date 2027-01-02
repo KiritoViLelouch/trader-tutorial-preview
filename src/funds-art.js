@@ -140,7 +140,7 @@ function priceLab(state,save) {
       more('为什么要除以 70 美元？','两家公司昨天的股价加起来是 70 美元。指数用一个数把这笔钱换成点数，叫除数。今天除数没变，算涨跌幅时就可以约掉。名单换了公司时，除数可能变动。')]
     if (!data.delta) return {items,formula:'昨天每股价格加起来是 70 美元，今天也是 70 美元。',
       result:'两家的股价都没动。按价格加权，指数和昨天一样。'}
-    return {items,formula:'股价合计变了 '+signed(data.delta)+' 美元 ÷ 70 美元 × 100%。',
+    return {items,formula:'先算两家股价合起来变了多少：'+signed(data.delta)+' 美元。再除以昨天合起来的 70 美元，乘以 100%。',
       result:(s.which?'3':'1')+' 号每股变 '+signed(data.delta)+' 美元，另一家的股价没动。按价格加权，指数'+move(data.percent)+'。',movement:data.percent}
   })
 }

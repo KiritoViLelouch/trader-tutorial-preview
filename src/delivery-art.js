@@ -24,7 +24,7 @@ function valueOfTime(state,save) {
       previous,maximum:172,unit:'整张'}):optionsSlip({title:'模拟的看涨期权',
       fields:[field('离到期还有多久',s.days+' 天'),field('整张期权现在卖多少钱',usd(quote.total))]})
     const jump=selectOne('选择离到期还有几天',days,s.days,days=>change({days,oneDay:false,seen:s.seen||days===0}),
-      n=>n===0?'到期那天':n===15?'还剩 15 天':n===7?'还剩 7 天':n===1?'还剩 1 天':'剩 '+n+' 天')
+      n=>n===0?'到期那天':'还剩 '+n+' 天')
     const items=[figure,jump,action('split-quote',s.split?'收起价格的两部分':'看期权的价格分成哪两部分',()=>change({split:!s.split}))]
     if (next!=null) items.push(action('advance-calendar',next===s.days-1?'往后翻一天':'看下一天有报价的记录',()=>change({days:next,previous:s.days,
       oneDay:true,seen:true},'选择离到期还有几天'),true))
@@ -68,7 +68,7 @@ function afterNews(state,save) {
     const result=net===0?'正好回本':(net<0?'会亏 ':'会赚 ')+usd(Math.abs(net))
     const items=[optionsSlip({title:'消息已经出来，离到期还有六天',fields:[field('股价',usd(stock)),field('现在整张期权卖多少钱',usd(quote.total)),
       field('买期权时付了多少钱',usd(start))]}),selectOne('选择消息出来后的股价',[50,49,51,53],stock,stock=>change({stock}),
-      n=>n===50?'股价先留在 50 美元':usd(n)),
+      n=>n===50?'先把股价留在 50 美元':usd(n)),
     action('news-liquidity',noBuyer?'改回有人肯买':'试试现在没人肯买',()=>change({noBuyer:!noBuyer})),restart]
     return {items,result:noBuyer?'现在只知道估价。没有人买，所以还没卖出去。':stock===50?'先选另一个股价，再比现在的价格和先前买入的价格。':
       '如果照这个价格卖掉，减去原先付的 248 美元，'+result+'。'}
@@ -122,10 +122,10 @@ function sellerDelivery(state,save) {
     if (hasStock&&!s.basisChecked) {
       items.unshift(optionsSlip({title:'先看原来那 100 股买时花了多少钱',fields:[field('到期股价',usd(spot))],note:basis}))
       items.push(action('writer-basis','算进原来买股票花的钱',()=>change({basisChecked:true,seen:true,...(trade.assigned?{deliveries:viewedDelivery()}:{})},'writer-contrast'),true))
-      return {items,result:'先看买股花了多少，再把股票和合约一起算。'}
+      return {items,result:'先看当初买股票花了多少钱，再把股票和期权的盈亏合起来算。'}
     }
     if (trade.assigned) items.unshift(exchange)
-    items.unshift(optionsSlip({title:'合计',fields:[field('卖出期权时先收到的钱',usd(trade.paid)),field('只算期权的盈亏',signed(trade.net)),
+    items.unshift(optionsSlip({title:'卖这张期权赚了还是亏了？',fields:[field('卖出期权时先收到的钱',usd(trade.paid)),field('只算期权的盈亏',signed(trade.net)),
       ...(hasStock?[field('当初买股票花的钱',usd(trade.basis)),field('股票和期权放在一起算的盈亏',signed(trade.combined)),field('还剩多少股',shares(trade.kept))]:[])]}))
     items.push(action('writer-contrast','比较卖掉旧期权和卖出新期权',()=>change({stage:'contrast'},'writer-back')))
     const stockValue=trade.assigned?trade.takeCash:spot*trade.kept
@@ -152,7 +152,7 @@ function checkExercise(state,save) {
     if (resolution==='sell') return {items:[optionsSlip({title:'在这次模拟里，期权提前卖掉了',fields:[field('每股报价','0.05 美元'),
       field('卖掉期权收到多少钱',usd(resolved.soldFor)),field('还需要用掉这张期权吗？','不需要')]}),
     action('exercise-back','回到到期那天的情形',()=>change({resolution:'hold'},'exercise-sell'))],
-    formula:'卖掉期权收到多少钱 '+usd(resolved.soldFor)+' − 买入付过 150 美元 ＝ '+signed(resolved.soldFor-150)+'。',
+    formula:'卖掉期权收到 '+usd(resolved.soldFor)+'。减去买期权花的 150 美元，算出来是 '+signed(resolved.soldFor-150)+'。',
     result:'这一张一共亏了 '+usd(150-resolved.soldFor)+'。你已经把期权卖掉了，不用再交买股的钱或股票。'}
     if (resolution==='waive') return {items:[optionsSlip({title:'你决定不用掉期权',fields:[field('放弃了这张期权值的钱',usd(exercise.value))]}),
       action('exercise-back','回到到期那天的情形',()=>change({resolution:'hold'},'exercise-waive'))],
@@ -179,7 +179,7 @@ function checkExercise(state,save) {
     if (exercise.shortCash) return {items,result:'还差 '+usd(exercise.shortCash)+'。券商可能提前卖掉期权，也可能请你把钱补足。'}
     if (exercise.shortShares) return {items,result:'还缺 '+shares(exercise.shortShares)+'，算出的差价还没有变成到账的钱。'}
     return {items,result:call?'付完买股票的钱，账户还剩 '+usd(exercise.afterCash)+'，手里多了 '+shares(exercise.afterShares)+'。':
-      '交出 100 股，按原约收到 '+usd(5000)+'。'}
+      '你交出 100 股，按说好的价格收到 '+usd(5000)+'。'}
   },s=>s.seen)
 }
 

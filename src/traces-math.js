@@ -9,7 +9,7 @@ export function traceBars(tail=-1,day=5) {
 }
 
 export const traceClaims=[
-  '月末少 200 户','收盘低了 1 元','成交 600 股','公告说订单取消','所以某人故意压价','有人要把股票全收走'
+  '上个月底的股东比上上个月底少了 200 户','今天的收盘价比昨天低了 1 元','今天成交了 600 股','公告说这笔订单已经取消了','所以有人故意把股价压低了','有人要把股票全收走'
 ]
 export function traceBucket(index,withNotice=true) {
   if(index===3&&!withNotice) return '缺原件'

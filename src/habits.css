@@ -72,4 +72,9 @@
   align-items: end;
 }
 .diary-footer .practice-reset { min-height: var(--target); margin: 0; }
+/* 窄屏时，日期和时间要占满一行，以免和清空按钮挤在一起。 */
+@container (max-width: 24rem) {
+  .diary-footer { grid-template-columns: minmax(0,1fr); }
+  .diary-footer .practice-reset { justify-self: end; }
+}
 .diary-sheet .feedback:empty { display: none; }

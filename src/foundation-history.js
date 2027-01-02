@@ -1,4 +1,4 @@
-import {choiceEdition,revised,paperVersion} from './chapter-editions.js'
+import {choiceEdition,revised,paperVersion,filingEdition} from './chapter-editions.js'
 import {thirdEdition} from './third-edition.js'
 import {earlierWording} from './archived-questions.js'
 import {editions} from './previous-editions.js'
@@ -16,6 +16,18 @@ const currentVersion = 4
 
 /** @type {Record<string,string[]>} */
 const changedLessons = {
+  'U11/2':['exercise'],
+  'U10/4':['guess'],
+  'U8/3':['exercise'],
+  'U7/5':['guess'],
+  'A30/4':['exercise'],
+  'A28/2':['exercise'],
+  'A23/2':['exercise'],
+  'A22/4':['exercise'],
+  'A21/4':['guess'],
+  'A12/3':['guess'],
+  'A1/1':['exercise'],
+  'A3/1':['exercise'],
   'F2/1':['recall'],
   'F2/6':['guess','exercise'],
   'F3/1':['guess'],
@@ -35,10 +47,11 @@ const changedLessons = {
 /** 只归档作答，读者的图、笔记、完成标记都留在原位。
  * @param {string} id @param {SectionProgress} record @param {number} [part] */
 export function prepareLesson(id,record,part) {
-  const version = revised(id) ? choiceEdition : editions[id] ? currentVersion : undefined
+  const changed = changedLessons[id+'/'+part] ?? []
+  const version = revised(id) ? (changed.length ? choiceEdition+1 : choiceEdition)
+    : editions[id] ? currentVersion : undefined
   if (!version || record.exerciseEdition===version) return
-  if (editions[id] && record.exerciseEdition===3) {
-    const changed = changedLessons[id+'/'+part] ?? []
+  if (version===currentVersion && record.exerciseEdition===3) {
     const fields = []
     if (changed.includes('recall')) fields.push('recall','recallDraft')
     if (changed.includes('guess')) fields.push('guess','guessOpen')
@@ -70,11 +83,16 @@ export function prepareLesson(id,record,part) {
   record.exerciseEdition = version
 }
 
+// 第三版起 A 股和美股按小节出选择题。只有小考换过字的章才发第四版卷。
+function examVersion(id) {
+  return thirdEdition[id] ? currentVersion : choiceEdition
+}
+
 /** 仅在打开试卷时换掉未交的旧草稿。交过的卷及所有历史快照都保留。
  * @param {string} id @param {Paper|undefined} prior @param {number} size
  * @returns {Paper} */
 export function openPaper(id,prior,size) {
-  const version = revised(id) ? choiceEdition : editions[id] ? currentVersion : undefined
+  const version = revised(id) ? examVersion(id) : editions[id] ? currentVersion : undefined
   if (!version) return prior ?? startPaper(size)
   if (prior?.submitted || prior?.questionVersion===version || (revised(id) && prior && paperVersion(prior)===version)) return prior
   const next = startPaper(size)
@@ -99,14 +117,15 @@ export function openPaper(id,prior,size) {
  * @param {Variants} current @param {number} [version] */
 export function questionAt(id,i,mark,current,version=1) {
   const archive = editions[id]
+  const selected = mark.edition ?? version
+  if (selected===3) {
+    const previous = thirdEdition[id]?.[i+1]
+    return previous ? {...current,...previous} : current
+  }
   if (!archive) return current
-  switch (mark.edition ?? version) {
+  switch (selected) {
     case 1: return previousQuestions[id][i]?.quiz ?? current
     case 2: return archive.preview[i] ?? current
-    case 3: {
-      const previous = thirdEdition[id]?.[i+1]
-      return previous ? {...current,...previous} : current
-    }
     default: return current
   }
 }
@@ -172,22 +191,26 @@ export function previousExercise(id, part, record) {
 export function paperEdition(id, paper, current) {
   if (revised(id)) {
     const last = paper.submitted ? paper.attempts.at(-1) : undefined
-    const version = paper.submitted ? paperVersion(paper) : choiceEdition
+    const version = paper.submitted ? paperVersion(paper) : examVersion(id)
     const sheet = paper.questionVersion ?? last?.questionVersion
     // 正式站与早期预览都未写版号。补记原题时保留这个事实，直到开启新卷。
     if (paper.submitted && (id==='F11' || id==='F17') && paper.reflectionEdition==null && sheet==null) {
       paper.unknownReflection = true
     }
     paper.reflectionEdition ??= sheet ?? 1
+    const filing = id==='U6' && version<choiceEdition ? filingEdition(paper,last) : undefined
     paper.marks.forEach((mark,i)=>{
-      const known = mark.edition ?? last?.marks[i]?.edition ?? sheet
+      const known = mark.edition ?? (i===3 ? filing : undefined) ?? last?.marks[i]?.edition ?? sheet
       // 换选择题的章节中，只有入门课按双题面回看。两地旧卷缺号时按原卷补号。
       if (paper.submitted && known==null && id.startsWith('F') &&
           earlierWording(id,i,mark,current[i]?.first)) mark.unknownWording = true
-      mark.edition = known ?? (paper.submitted ? 1 : choiceEdition)
+      // 补考时只给要重答的空格换版，保留答对的旧题和它的批语。
+      mark.edition = !paper.submitted && !mark.ok && !mark.draft
+        ? version : known ?? (paper.submitted ? 1 : version)
     })
+    if (!paper.submitted) paper.questionVersion = version
     paper.questionVersion ??= version
-    return current
+    return current.map((pair,i)=>questionAt(id,i,paper.marks[i],pair,version))
   }
   if (editions[id]) {
     // 逐题版号优先。试卷和交卷快照还可能只记了整卷版号。

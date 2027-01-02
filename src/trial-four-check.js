@@ -160,8 +160,8 @@ export function lab(ctx, complete) {
         s.stage >= 1 ? '应该有 300 股，新单写着 ' + whole.format(selected.shares) + ' 股' : '点「看看股数一样吗」',
         s.stage >= 1 && row.shareGap !== 0),
       cell('现金有多少', s.stage >= 2 ? gapText(row.cashGap, unit) : '等你核对',
-        s.stage >= 2 ? '应该有 ' + amount(800, unit) + '，新单写着 ' +
-          (s.cover ? '这一栏看不见' : amount(selected.cash, unit)) : '点「看看现金一样吗」',
+        s.stage >= 2 ? '应该有 ' + amount(800, unit) + '，' +
+          (s.cover ? '新单上这一栏被盖住了' : '新单写着 ' + amount(selected.cash, unit)) : '点「看看现金一样吗」',
         s.stage >= 2 && row.cashGap !== 0))
     if (s.stage < 2) {
       outcome.textContent = nextTask()

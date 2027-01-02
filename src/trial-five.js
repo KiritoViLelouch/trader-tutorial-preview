@@ -30,8 +30,8 @@ function amount(prompt,hint,answer,why,problem) {
 
 function references(refs,part) {
   const section = el('details','s5-references')
-  section.append(el('summary','','依据与时效'),el('p','note',
-    '共同基础与市场练习核于 2026-12-28 至 29。周五核价、固定费用和过关线是课堂约定。'))
+  section.append(el('summary','','这些话从哪里来'),el('p','note',
+    '记自己的账时，请先看练习里怎么定。每周五查价格、每笔收多少固定费用、做到哪一步才过关，都是这堂课的约定。想复习，可以点下面的课。我们在 2026-12-28 至 29 核对过共同基础和市场练习。'))
   section.addEventListener('toggle',async()=>{
     const {revisit} = await import('./revisit.js')
     for (const [id,n,label] of refs) section.append(revisit({id,part:n,label},'回到 S5 第 '+part+' 节'))

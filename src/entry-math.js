@@ -65,8 +65,8 @@ export function readTicket(text) {
 
 // 只用于分组答错的票。缺位和抄错字符在读票时单独提示。
 export function ticketHint(prefix,pick) {
-  if (prefix==='001') return '第四位还遮着，单看 001 能确定类别吗？'
-  if (prefix==='0012') return '第四位已经露出 2。按 0012 查，这张是深市主板股票。'
+  if (prefix==='001') return '001 是深圳主板常见的开头。这张还要核对一位。第四位还遮着，先点「还要查」。'
+  if (prefix==='0012') return '第四位已经露出 2。0012 开头就在 001200 到 001999 这段里，选「深主板」。'
   const heads=groups.find(group=>group.name===pick)?.heads
   if (!heads) return '这张票看 '+prefix+' 就能分组。本题只有 001 还要再看一位。'
   const sameFirst=heads.some(head=>head[0]===prefix[0])

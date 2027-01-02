@@ -24,14 +24,14 @@ export function yearBars({prices, profits}) {
     const year = el('li', 'company-years-item')
     const heading = index === 3 ? '下一年' : '第 ' + (index + 1) + ' 年'
     const stamp = el('div', 'company-years-heading')
-    const priceLabel = el('span', '', price === null ? '箱价 ？' : amounts.format(price) + ' 元/箱')
-    if (price === null) priceLabel.setAttribute('aria-label', '每箱售价未知')
+    const priceLabel = el('span', '', price === null ? '每箱几元？' : amounts.format(price) + ' 元/箱')
+    if (price === null) priceLabel.setAttribute('aria-label', '还不知道每箱卖多少钱')
     stamp.append(el('strong', '', heading), priceLabel)
 
     const chart = el('div', 'company-years-chart')
     if (profit === null) {
       const unknown = el('strong', 'company-years-unknown', '？')
-      unknown.setAttribute('aria-label', '全年利润未知')
+      unknown.setAttribute('aria-label', '还算不出这一年赚了多少')
       chart.append(unknown)
     } else {
       const change = Math.min(Math.abs(profit) * scale, profit < 0 ? 13 : 44)

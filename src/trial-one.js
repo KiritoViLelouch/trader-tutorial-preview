@@ -12,11 +12,12 @@ import {evidence} from './trial-one-math.js'
 function source(ctx) {
   const d = evidence[ctx.market]
   const list = el('div','stack')
-  list.append(el('p','note',d.company+' · '+d.period+'报告，'+d.published+' 公开。原表单位为'+d.rawUnit+'，页码看报告印刷页。2026-12-29 核实。这是当时的资料，不是今天的建议。'),
+  list.append(el('p','note','想核对这几个数，请打开'+d.company+'的 '+d.period+'报告。按纸上印的页码找，表里的单位是'+d.rawUnit+'。'+
+    '这是当时的资料，不是今天的建议。报告在 '+d.published+' 公开。我们在 2026-12-29 核对过。'),
     external(d.report,'打开年度报告 ↗'))
-  if (ctx.market==='A') list.append(external(d.notesReport,'伊利同版年报与附注 ↗'))
+  if (ctx.market==='A') list.append(external(d.notesReport,'看同一版伊利年报和后面的补充说明 ↗'))
   else list.append(external(d.filing,'查年度报告的提交日 ↗'))
-  if (ctx.part===5) list.append(external(d.quoteReport,ctx.market==='A'?'上交所行情 · 600887 ↗':'AMD 封面 · 收盘记录 ↗'))
+  if (ctx.part===5) list.append(external(d.quoteReport,ctx.market==='A'?'去上交所查 600887 的股价 ↗':'到 AMD 报告封面查收盘价 ↗'))
   return list
 }
 

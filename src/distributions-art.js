@@ -128,7 +128,7 @@ const splitStock=(state,save)=>experiment(state,save,
     const r=split(2,100,factor,quote)
     const field=labEntry(state,save,s,change,'shares',[integer('拆完一共是多少股？','股',r.shares,'用原有的 2 股乘每一股拆成的股数。')])
     const after={segments:r.shares,shares:field.ok?r.shares:null,price:field.ok?r.reference:null,
-      label:quote?r.shares+' 股。只算拆股时，每股 '+usd(r.reference):'先只改股数，手里的股票总值没变。'}
+      label:quote?'拆完有 '+r.shares+' 股。只按拆股来算，每股值 '+usd(r.reference):'先只改股数，手里的股票总值没变。'}
     const actual=quote?{shares:r.shares,price:quote,total:r.actual}:undefined
     const graph=distributionsSplit({before,after,actual})
     if(!field.ok){
@@ -140,7 +140,7 @@ const splitStock=(state,save)=>experiment(state,save,
       items.push(switches('选择拆股后的实际成交价',[9,10,11],quote,quote=>change({quote}),n=>'选 '+usd(n)+'的成交价'))
       if(quote)items.push(action('event','看英伟达的拆股公告',()=>change({document:true})))
     }
-    const formula='用原来每股的价格除以每股拆成的股数。100 ÷ '+factor+' ＝ '+usd(r.reference)+'。'
+    const formula='拆股前每股值 100 美元。用这个价格除以每股拆成的 '+factor+' 股，算出拆股后每股值 '+usd(r.reference)+'。'
     return {items,formula,movement:r.delta,judgment:quote?undefined:field.judgment,
       result:quote?'按实际成交价，手里的股票共值 '+usd(r.actual)+'，'+against('原来',r.delta)+'。':
         '拆完一共 '+r.shares+' 股，手里的股票还是值 200 美元。'+(factor===10?'再选一个实际成交价来算总值。':'再试试每股拆成 10 股。')}
@@ -214,7 +214,7 @@ const purchases=(state,save)=>experiment(state,save,
       result:'还不知道哪段时间有多少股。年中股数变了，要先按各段时间的长短算一年的平均股数，再拿利润去除。'}
     items.push(switches('保持股数不变，只改下一年赚的钱',[360,240],s.profit,profit=>change({profit}),n=>'让公司赚 '+usd(n)))
     if(s.bought)items.push(action('mid','改成在年中才买完',()=>change({midYear:true})))
-    items.push(more('钱从公司付出去，你收到钱了吗？',cash+' 公司原有 150 美元。'+fixed))
+    items.push(more('钱从公司付出去，你收到钱了吗？',cash+' 公司原来有 150 美元。'+fixed))
     const diff=r.eps-3.6
     return {items,judgment:s.profit===360?input.judgment:undefined,
       formula:'这一整年都有 '+r.outside+' 股，4 ÷ '+r.outside+(s.bought===10?' ≈ ':' ＝ ')+pct(r.ownership)+'。每股收益＝'+r.profit+' ÷ '+r.outside+' ＝ '+eps(r.eps)+'。',
@@ -234,7 +234,7 @@ const issuance=(state,save)=>experiment(state,save,
       return {items:[distributionsIssue({before:100,personal:4,after:r.outside,ownership:r.ownership,
         readings:[{label:'公司实际买回的股数',value:'20 股'},{label:'公司新发给员工的股数',value:'20 股'}]}),
         action('back','回到公司发新股的记录',()=>change({match:false}))],
-        formula:'100 − 20 ＋ 20 ＝ '+r.outside+' 股。',result:'公司买回和新发的股数一样多。和两笔交易之前比，增加了 '+r.change+' 股。你仍有 4 股，占 '+pct(r.ownership)+'。'}
+        formula:'100 − 20 ＋ 20 ＝ '+r.outside+' 股。',result:'公司买回和新发的股数一样多。和两笔交易之前比，增加了 '+r.change+' 股。你手里还是 4 股，占总股数的 '+pct(r.ownership)+'。'}
     }
     const r=issue(s.path,s.profit)
     const field=labEntry(state,save,s,change,'stake',[amount('你的 4 股占总股数的百分之几？','%',digits(r.ownership),'只填百分号前面的数，最后四舍五入到小数点后两位。','用你自己的 4 股除以现在一共有的 '+r.outside+' 股，再乘 100。')])
@@ -250,7 +250,7 @@ const issuance=(state,save)=>experiment(state,save,
     items.push(action('match','同时看公司买回的股票和新发给员工的股票',()=>change({match:true})))
     return {items,judgment:s.profit===360?field.judgment:undefined,
       formula:'股数在年初前变了。这一整年都有 '+r.outside+' 股。'+s.profit+' ÷ '+r.outside+' ＝ '+eps(r.eps)+'。',
-      result:'你仍有 4 股，占 '+pct(r.ownership)+'。用这一年的利润来算，每股赚 '+eps(r.eps)+'。'+(s.profit===600?'公司赚的钱变了，你手里的股数和所占比例都没有改动。':'')}
+      result:'你手里还是 4 股，占总股数的 '+pct(r.ownership)+'。用这一年的利润来算，每股赚 '+eps(r.eps)+'。'+(s.profit===600?'公司赚的钱变了，你手里的股数和所占比例都没有改动。':'')}
   },s=>s.path>=0&&s.submitted&&readAmount(s.values[0]??'')===digits(issue(s.path).ownership))
 
 /** @type {Record<number,import('./story.js').Lab>} */

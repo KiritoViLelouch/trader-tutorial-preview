@@ -3,7 +3,7 @@
  * @typedef {{seen:string,thought:string,condition:string,cap:string,kind:string,
  *    quantity:string,fee:string,judgment:string,next:string}} Draft
  * @typedef {{at:number,text:string}} Addition
- * @typedef {{id:number,planned:number,acted:number,finished:number,fields:Draft,notes:Addition[]}} Entry
+ * @typedef {{id:number,planned:number,acted:number,finished:number,fields:Draft,notes:Addition[],words?:2}} Entry
  * @typedef {{entries:Entry[],draft:Draft,planned:number,acted:number,selected:number,
  *    addition:string}} Diary
  */
@@ -34,23 +34,23 @@ function whole(value) {
 /** @param {Draft} d */
 export function planIssue(d) {
   if (d.seen!=='一张没日期的图') return '中午还没看到晚上那份公告。请选当时看见的事。'
-  if (!d.thought.trim()) return '请留下当时的想法，感受不分对错。'
-  if (d.condition!=='核实订单后，最高 10 元') return '按题设，核实订单后才能买，最高 10 元。'
-  if (whole(d.cap)!==2) return '计划最多 2 股。请按题设填整数。'
+  if (!d.thought.trim()) return '你还没写当时的想法。填一句就行，感受没有对错。'
+  if (d.condition!=='核实订单后，最高 10 元') return '只看转发还不够。请选「核实订单后，最高 10 元」。'
+  if (whole(d.cap)!==2) return '计划是最多买 2 股。请在股数这一栏填 2。'
   return ''
 }
 
 /** 旧版未成交的单子自动填 0，没有记录想买的股数。只在读回时兼容。
  * @param {Draft} d @param {boolean} [saved] */
 export function orderIssue(d,saved=false) {
-  if (!Object.hasOwn(actions,d.kind)) return '请选实际做的事。没下单也要明确选「没买」。'
+  if (!Object.hasOwn(actions,d.kind)) return '请选实际做的事。没下单就选「没买，没下单」。'
   const requested = whole(d.quantity)
   if (d.kind==='skip') {
     if (requested!==0) return '没下单，股数记 0。'
   } else if (!(saved && d.kind==='miss' && requested===0)) {
-    if (!Number.isInteger(requested) || requested<1 || requested>4) return '填想买的股数，限 1 至 4 股，填整数。没下单选「没买」，空白不能当 0。'
+    if (!Number.isInteger(requested) || requested<1 || requested>4) return '想买的股数只能填 1、2、3 或 4。没下单就选「没买，没下单」。空白不能当 0。'
   }
-  if (whole(d.fee)!==0) return '题里不计费，请明确填 0 元。'
+  if (whole(d.fee)!==0) return '这次不收手续费。请在费用这一栏填 0。'
   return ''
 }
 
@@ -78,7 +78,7 @@ export function finishEntry(diary,at) {
   if (diary.selected || !diary.planned || !diary.acted || !diaryResult(fields) ||
       !fields.judgment || !fields.next.trim()) return false
   const id = (diary.entries.at(-1)?.id ?? 0)+1
-  diary.entries.push({id,planned:diary.planned,acted:diary.acted,finished:at,fields:{...fields},notes:[]})
+  diary.entries.push({id,planned:diary.planned,acted:diary.acted,finished:at,fields:{...fields},notes:[],words:2})
   diary.selected = id
   diary.draft = blankFields()
   diary.planned = diary.acted = 0

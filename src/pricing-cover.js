@@ -16,9 +16,9 @@ export function equipmentSheet({assets, equity, multiple, checked}) {
   figure.setAttribute('aria-label', '设备检查单，模拟数据')
   const header = el('div', 'pricing-cover-header')
   const quote = el('span', 'pricing-cover-quote')
-  quote.append(el('span', '', '甲店总报价'), el('strong', '', '80 元'))
+  quote.append(el('span', '', '甲店的市值'), el('strong', '', '80 元'))
   const check = el('span', 'pricing-cover-check')
-  check.append(el('span', '', '设备等资产'), el('strong', '', assets + ' 元'))
+  check.append(el('span', '', '设备等一共值'), el('strong', '', assets + ' 元'))
   header.append(quote, check)
 
   const track = el('div', 'pricing-cover-track')
@@ -41,12 +41,12 @@ export function equipmentSheet({assets, equity, multiple, checked}) {
   }
 
   const facts = el('div', 'pricing-cover-facts')
-  const balance = equity < 0 ? '账面缺口 −' + Math.abs(equity) : '账面家底 ' + equity
+  const balance = equity < 0 ? '净资产 −' + Math.abs(equity) : '净资产 ' + equity
   facts.append(el('span', '', '欠款 ' + debt + ' 元'), el('strong', '', balance + ' 元'))
   figure.append(facts)
   const compare = el('div', 'pricing-cover-compare')
-  compare.append(el('span', '', '每 1 元家底要付'))
-  if (multiple === null) compare.append(el('strong', '', '甲店不作比较'))
+  compare.append(el('span', '', '每 1 元净资产，要花多少钱买？'))
+  if (multiple === null) compare.append(el('strong', '', '甲店暂时没法比'))
   else compare.append(el('strong', '', '甲店 ' + multipleText.format(multiple) + ' 元'))
   compare.append(el('strong', '', '乙店 1.20 元'))
   figure.append(compare)

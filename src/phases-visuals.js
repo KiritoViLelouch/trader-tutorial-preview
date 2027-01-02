@@ -126,15 +126,15 @@ export function phaseChart({bars,day,marks=[],selected=day,ranges=[],bursts,onMa
 /** @param {{bars:readonly Bar[],base:number,threshold:number,marked:readonly boolean[],
  * picked?:readonly number[],locked?:boolean,grouped?:boolean,onPick?:(index:number)=>void}} view */
 export function phaseBursts({bars,base,threshold,marked,picked=[],locked=true,grouped=false,onPick}) {
-  const node=panel('volume','按固定起始均量数高量日')
+  const node=panel('volume','以前三天的平均数为准，数一数成交量达到三倍的日子')
   const shown=locked?bars:bars.slice(0,3)
   const maximum=Math.max(1,base,threshold,...shown.map(bar=>bar.volume??0))
-  node.append(el('p','phase-guide',locked?'起始日均 '+shares(base)+' · 三倍线 '+shares(threshold):'成交股数 · 股'))
+  node.append(el('p','phase-guide',locked?'前三天平均每天成交 '+shares(base)+' · 三倍线 '+shares(threshold):'成交股数 · 股'))
   const grid=el('div','phase-volume-grid')
   grid.style.setProperty('--phase-count',String(shown.length))
   if (onPick&&!locked) {
     grid.setAttribute('role','group')
-    grid.setAttribute('aria-label','选入起始均量的日期')
+    grid.setAttribute('aria-label','选择用来计算平均成交量的日期')
   }
   for (const [i,bar] of shown.entries()) {
     const count=bar.volume
@@ -160,7 +160,7 @@ export function phaseBursts({bars,base,threshold,marked,picked=[],locked=true,gr
     if (cell instanceof HTMLButtonElement) {
       cell.type='button'
       cell.dataset.focus='phase-volume-'+i
-      cell.setAttribute('aria-label',date(i+1)+'，'+(count==null?'股数缺失':shares(count)))
+      cell.setAttribute('aria-label',date(i+1)+'，'+(count==null?'还不知道成交了多少股':shares(count)))
       cell.setAttribute('aria-pressed',String(picked.includes(i)))
       cell.onclick=()=>onPick(i)
     }
@@ -195,7 +195,7 @@ export function phaseReview({bars,part,lower,upper}) {
   const min=Math.floor(Math.min(...lows))-.25
   const max=Math.ceil(Math.max(...highs))+.25
   const chart=marketChart({bars,part,selected:Math.max(0,bars.length-1),title:'目前看到的报价',
-    alt:'复查收盘和约定价位，未揭处没有价格',note:simulation,volume:false,
+    alt:'把收盘价和约好的价格比一比。还没翻开的地方不显示价格',note:simulation,volume:false,
     baselines:thresholds.map(line=>({price:line.price,label:line.label+' '+yuan(line.price)})),
     reads:part==='high'?['high','close']:part==='low'?['low','close']:['close'],
     priceRange:{min,max,ticks:Array.from({length:Math.floor(max)-Math.ceil(min)+1},(_,i)=>Math.ceil(min)+i)}})
@@ -221,11 +221,11 @@ export function phaseBalance({shares:held,cash,total}) {
 /** @param {{rows:readonly {label:string,value:string,note?:string}[],selected?:number,
  * onPick?:(index:number)=>void}} view */
 export function phaseReceipts({rows,selected,onPick}) {
-  const node=panel('receipts','逐张对回单')
+  const node=panel('receipts','一张一张核对成交记录')
   const list=el('div','phase-receipt-list')
   if (onPick) {
     list.setAttribute('role','group')
-    list.setAttribute('aria-label','选一张回单')
+    list.setAttribute('aria-label','选一张成交记录')
   }
   for (const [i,{label,value,note}] of rows.entries()) {
     const row=onPick?el('button','phase-receipt'):el('div','phase-receipt')

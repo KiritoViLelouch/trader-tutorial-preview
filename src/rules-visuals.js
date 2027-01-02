@@ -39,7 +39,7 @@ export function rulesSheet({time,quote,limit,fields=[],status,budget,need}) {
   if (time||quote!==undefined||limit!==undefined) {
     const watch=el('div','rules-watch')
     if (time) watch.append(el('span','',time))
-    if (quote!==undefined) watch.append(el('strong','','最近成交 '+price(quote)))
+    if (quote!==undefined) watch.append(el('strong','','最近一笔成交价 '+price(quote)))
     if (limit!==undefined) watch.append(el('span','screen-key','涨停价 '+price(limit)))
     node.append(watch)
   }
@@ -55,7 +55,7 @@ export function rulesSheet({time,quote,limit,fields=[],status,budget,need}) {
 
 /** @param {{bars?:readonly Bar[],selected?:number,checks?:readonly {label:string,value:string,active?:boolean}[],intraday?:{label:string,price:number},top?:number,open?:number,body?:{low:number,high:number}}} view */
 export function rulesCandles({bars=[],selected=bars.length-1,checks=[],intraday,top,open,body}) {
-  const node=panel('按已经收盘的日线核对词义')
+  const node=panel('看已经收盘的那几天，判断日线的形状叫什么')
   if (bars.length) {
     /** @type {import('./market-chart.js').Baseline[]} */
     const baselines=[]
@@ -63,8 +63,8 @@ export function rulesCandles({bars=[],selected=bars.length-1,checks=[],intraday,
     if (open!==undefined) baselines.push({price:open,label:'开盘 '+price(open),from:selected})
     if (body) {
       const previous=Math.max(0,selected-1)
-      baselines.push({price:body.low,label:'前一根实体下端 '+price(body.low),from:previous},
-        {price:body.high,label:'前一根实体上端 '+price(body.high),from:previous})
+      baselines.push({price:body.low,label:'前一根实体的下边是 '+price(body.low),from:previous},
+        {price:body.high,label:'前一根实体的上边是'+price(body.high),from:previous})
     }
     const chart=marketChart({bars,selected,title:intraday?'只画已经收盘的交易日':'到今天为止的收盘记录',volume:false,reads:['open','close'],baselines})
     chart.classList.add('screen-chart','rules-candles')
@@ -85,7 +85,7 @@ export function rulesReceipt({title,fields=[],before,after,change,status}) {
   const cash=[]
   if (before!==undefined) cash.push({label:'起始现金',value:yuan(before)})
   if (after!==undefined) cash.push({label:'现在现金',value:yuan(after)})
-  if (change!==undefined) cash.push({label:'这笔变化',value:changeText(change)})
+  if (change!==undefined) cash.push({label:'现金增减了多少',value:changeText(change)})
   if (cash.length) node.append(facts(cash))
   if (status) node.append(el('p','rules-status',status))
   return node
@@ -98,7 +98,8 @@ function ledgerDot({index,balance,change,label},low,span,selected,drawdown) {
   if (index===selected) item.setAttribute('aria-current','step')
   const empty=label==='未成'||label==='未报'
   const at=drawdown?.from===index?'最高处':drawdown?.to===index?'后来低点':''
-  const description='第 '+index+' 次 '+(label??'')+'，余额 '+yuan(balance)+(at?'，'+at:'')
+  const detail=label==='未成'?'下了买单，没买到':label==='未报'?'没有下单':label
+  const description='第 '+index+' 次'+(detail?'，'+detail:'')+'，账户里还剩 '+yuan(balance)+(at?'，'+at:'')
   item.append(el('span','sr-only',description))
   const column=el('span','rules-ledger-column')
   const dot=el('span','rules-ledger-dot')
@@ -124,7 +125,7 @@ const stop=index=>index===0?'起点':'第 '+whole(index)+' 次后'
 
 /** @param {{rows:readonly LedgerRow[],page?:number,prior?:number,drawdown?:Drawdown,selected?:number,summary?:readonly Field[]}} view */
 export function rulesLedger({rows,page=0,prior,drawdown,selected,summary=[]}) {
-  const node=panel('三十次的余额账本')
+  const node=panel('三十次买卖以后，账户里的钱怎样变')
   if (rows.length) {
     const first=page*10+1
     const last=first+9
@@ -135,19 +136,19 @@ export function rulesLedger({rows,page=0,prior,drawdown,selected,summary=[]}) {
     const high=Math.max(...points)
     const chart=el('ol','rules-ledger')
     chart.dataset.page=String(page)
-    chart.setAttribute('aria-label','当前页余额，第 '+first+' 至 '+last+' 次。空心点表示没有成交。')
+    chart.setAttribute('aria-label','这页是账户余额，从第 '+first+' 至 '+last+' 次。空心点表示那次没有成交。')
     node.append(el('p','screen-key','第 '+first+' 至 '+last+' 次'+(prior===undefined?'':' · 本页开始 '+yuan(prior))))
     for (const row of shown) chart.append(ledgerDot(row,low,high-low,selected,drawdown))
     node.append(chart)
     const active=shown.find(row=>row.index===selected)??shown.at(-1)
     if (active) node.append(facts([{label:stop(active.index),value:yuan(active.balance)},
-      {label:'该次记录',value:active.label??(active.change==null?'待查':changeText(active.change))}]))
+      {label:'这一次的成交记录',value:active.label??(active.change==null?'待查':changeText(active.change))}]))
   }
   if (summary.length) node.append(facts(summary))
   if (drawdown) {
     const endpoints=facts([{label:'最高 · '+stop(drawdown.from),value:yuan(drawdown.peak),state:'active'},
       {label:'后来低点 · '+stop(drawdown.to),value:yuan(drawdown.trough),state:'active'},
-      {label:'这段少了',value:yuan(drawdown.amount)}])
+      {label:'这一段余额少了',value:yuan(drawdown.amount)}])
     endpoints.classList.add('rules-drawdown')
     node.append(endpoints)
   }
@@ -156,7 +157,7 @@ export function rulesLedger({rows,page=0,prior,drawdown,selected,summary=[]}) {
 
 /** @param {{old?:{label:string,fields:readonly Field[]},next?:{label:string,fields:readonly Field[]},balance?:number,status?:string}} view */
 export function rulesSwitch({old,next,balance,status}) {
-  const node=panel('先查旧股卖出，再查新股委托')
+  const node=panel('先看原来的股票卖掉了没有，再看新的股票有没有买到')
   const flow=el('div','rules-switch')
   for (const receipt of [old,next]) {
     if (!receipt) continue

@@ -13,8 +13,8 @@ export function returnCalendar({closes, selected, locked}, onPick) {
   if (selected != null) node.dataset.selected = String(selected)
   node.setAttribute('role', 'group')
   node.setAttribute('aria-label', selected === 0
-    ? '三天开盘和收盘价，模拟数据，本轮跳过'
-    : '三天开盘和收盘价，模拟数据')
+    ? '模拟数据。这次你跳过了买卖。下面是三天的开盘价和收盘价。'
+    : '模拟数据。这是三天的开盘价和收盘价。')
 
   for (const day of [1, 2, 3]) {
     const title = '第 ' + day + ' 天'
@@ -38,9 +38,9 @@ export function returnCalendar({closes, selected, locked}, onPick) {
     const label = el('strong', 'return-day-label', title)
     const open = el('span', 'return-day-price', '开盘 10 元')
     const ending = el('span', 'return-day-price return-day-close', close == null
-      ? '收盘待揭晓'
+      ? '还没看到收盘价'
       : '收盘 ' + price)
-    const status = el('span', 'return-day-status', chosen ? locked ? '已锁定' : '已选' : '')
+    const status = el('span', 'return-day-status', chosen ? locked ? '已选好，不能改' : '已选' : '')
     card.append(label, open, ending, status)
     node.append(card)
   }
